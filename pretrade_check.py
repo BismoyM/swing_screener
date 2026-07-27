@@ -1,0 +1,488 @@
+#!/usr/bin/env python3
+"""
+pretrade_check.py — Pre-Trade Go/No-Go Checklist
+Run before entering ANY new swing trade. Gets a structured verdict from live data.
+
+Usage:
+    python3 pretrade_check.py CAPLIPOINT
+    python3 pretrade_check.py AZAD --entry 2450 --stop 2380 --shares 13
+    python3 pretrade_check.py THANGAMAYL --entry 7500 --stop 7200 --shares 4
+
+Checks run (10 points):
+    1.  Market regime       (BULL/SIDEWAYS/BEAR)
+    2.  Open position count (vs MAX_POSITIONS = 5)
+    3.  Duplicate position  (already holding this symbol?)
+    4.  Earnings risk       (any earnings in next 10 days?)
+    5.  Price vs EMA21      (uptrend present?)
+    6.  RSI zone            (45–72 = momentum zone)
+    7.  ADX trend strength  (>20 trend forming, >25 trending)
+    8.  Volume confirmation (≥1.5× avg = breakout quality)
+    9.  Risk sizing         (stop distance / max loss vs 1% rule)
+   10.  Portfolio drawdown  (capital health — size restrictions?)
+
+Verdict: GO / CAUTION / NO-GO
+"""
+
+import sys
+import argparse
+from datetime import date
+
+import pandas as pd
+import yfinance as yf
+
+from journal import get_open_trades
+from drawdown import get_drawdown_stats
+
+# ── Config ─────────────────────────────────────────────────────
+CAPITAL    = 300_000   # ₹3L
+MAX_POS    = 5
+BASE_RISK  = int(CAPITAL * 0.01)  # ₹3,000 = 1%
+
+PASS_ICON = '✅'
+WARN_ICON = '⚠️ '
+FAIL_ICON = '❌'
+
+
+# ─────────────────────────────────────────────────────────────
+# DATA HELPERS
+# ─────────────────────────────────────────────────────────────
+
+def _fetch_stock_data(symbol: str):
+    """
+    Fetch 80 days of OHLCV and compute EMA21, RSI, ADX, ATR, volume ratio.
+    Returns dict or None on failure.
+    """
+    try:
+        ticker = yf.Ticker(f"{symbol}.NS")
+        df     = ticker.history(period="80d")
+        if df.empty or len(df) < 21:
+            return None
+
+        close = df['Close']
+        high  = df['High']
+        low   = df['Low']
+
+        ema21 = float(close.ewm(span=21, adjust=False).mean().iloc[-1])
+        ema50 = float(close.ewm(span=50, adjust=False).mean().iloc[-1])
+
+        # RSI(14)
+        delta = close.diff()
+        gain  = delta.clip(lower=0).rolling(14).mean()
+        loss  = (-delta.clip(upper=0)).rolling(14).mean()
+        rsi   = float((100 - 100 / (1 + gain / loss)).iloc[-1])
+
+        # ATR(14)
+        tr  = pd.concat([
+            high - low,
+            (high - close.shift()).abs(),
+            (low  - close.shift()).abs(),
+        ], axis=1).max(axis=1)
+        atr = float(tr.rolling(14).mean().iloc[-1])
+
+        # ADX(14) — simplified
+        plus_dm  = high.diff().clip(lower=0)
+        minus_dm = (-low.diff()).clip(lower=0)
+        tr14     = tr.rolling(14).sum()
+        pdi      = 100 * plus_dm.rolling(14).sum()  / tr14
+        mdi      = 100 * minus_dm.rolling(14).sum() / tr14
+        dx       = 100 * (pdi - mdi).abs() / (pdi + mdi + 1e-9)
+        adx      = float(dx.rolling(14).mean().iloc[-1])
+
+        # Volume ratio (today vs 20-day avg)
+        vol_ratio = float(df['Volume'].iloc[-1]) / float(df['Volume'].tail(20).mean())
+
+        price = float(close.iloc[-1])
+
+        return {
+            'price':     price,
+            'ema21':     ema21,
+            'ema50':     ema50,
+            'rsi':       rsi,
+            'adx':       adx,
+            'atr':       atr,
+            'vol_ratio': vol_ratio,
+        }
+    except Exception:
+        return None
+
+
+def _fetch_nifty_regime() -> str:
+    """
+    Quick Nifty regime check.
+    Returns 'BULL' / 'SIDEWAYS' / 'BEAR' / 'UNKNOWN'.
+    """
+    try:
+        df = yf.Ticker('^NSEI').history(period='300d')
+        if df.empty or len(df) < 200:
+            return 'UNKNOWN'
+
+        close  = df['Close']
+        ema200 = float(close.ewm(span=200, adjust=False).mean().iloc[-1])
+        ema21  = float(close.ewm(span=21,  adjust=False).mean().iloc[-1])
+        ema50  = float(close.ewm(span=50,  adjust=False).mean().iloc[-1])
+        price  = float(close.iloc[-1])
+
+        # RSI
+        delta  = close.diff()
+        gain   = delta.clip(lower=0).rolling(14).mean()
+        loss   = (-delta.clip(upper=0)).rolling(14).mean()
+        rsi    = float((100 - 100 / (1 + gain / loss)).iloc[-1])
+
+        bull = sum([price > ema200, price > ema21, ema21 > ema50, rsi > 55])
+        bear = sum([price < ema200, price < ema21, ema21 < ema50, rsi < 45])
+
+        if bull >= 3:
+            return 'BULL'
+        elif bear >= 3:
+            return 'BEAR'
+        return 'SIDEWAYS'
+    except Exception:
+        return 'UNKNOWN'
+
+
+def _check_earnings(symbol: str, days_ahead: int = 10):
+    """
+    Return (days, has_data) tuple.
+      days     : int days to next earnings if within days_ahead, else None
+      has_data : True if yfinance returned a populated calendar; False if absent/empty
+    Distinguishes "no upcoming earnings" from "no calendar data at all" so the
+    caller can show a manual-verify warning for small-caps with no yfinance coverage.
+    """
+    try:
+        cal = yf.Ticker(f"{symbol}.NS").calendar
+        if not cal or 'Earnings Date' not in cal:
+            return None, False
+        ed = cal['Earnings Date']
+        if isinstance(ed, (list, tuple)) and ed:
+            ed = ed[0]
+        if hasattr(ed, 'date'):
+            ed = ed.date()
+        elif hasattr(ed, 'to_pydatetime'):
+            ed = ed.to_pydatetime().date()
+        days = (ed - date.today()).days
+        return (days if 0 <= days <= days_ahead else None), True
+    except Exception:
+        return None, False
+
+
+def _sector_of(symbol: str) -> str:
+    """Look up sector for a symbol from config.SECTOR_MAP."""
+    try:
+        from config import SECTOR_MAP
+        for sector, syms in SECTOR_MAP.items():
+            if symbol.upper() in syms:
+                return sector
+    except Exception:
+        pass
+    return 'Unknown'
+
+
+# ─────────────────────────────────────────────────────────────
+# CHECKLIST ENGINE
+# ─────────────────────────────────────────────────────────────
+
+def run_pretrade_check(symbol: str,
+                       entry_price: float = None,
+                       stop_price:  float = None,
+                       shares:      int   = None) -> dict:
+    """
+    Run all 10 pre-trade checks for a given symbol.
+
+    Returns dict:
+        symbol     : str
+        checks     : [(icon, text, level)] where level = 'pass'|'warn'|'fail'
+        fails      : int
+        warns      : int
+        verdict    : 'GO' | 'CAUTION' | 'NO-GO'
+        stock_data : raw indicator dict (or None)
+        regime     : 'BULL' | 'SIDEWAYS' | 'BEAR' | 'UNKNOWN'
+        drawdown   : drawdown stats dict
+    """
+    symbol = symbol.upper()
+    checks = []
+
+    # --- Fetch all data upfront ---------------------------------
+    print(f"  Fetching data for {symbol}...", end=' ', flush=True)
+    stock = _fetch_stock_data(symbol)
+    print("done")
+
+    print(f"  Checking Nifty regime...", end=' ', flush=True)
+    regime = _fetch_nifty_regime()
+    print(regime)
+
+    print(f"  Checking earnings calendar...", end=' ', flush=True)
+    earnings_days, earnings_has_data = _check_earnings(symbol)
+    if earnings_days is not None:
+        print(f"{earnings_days} day(s)")
+    elif earnings_has_data:
+        print("none in 10d")
+    else:
+        print("no data — verify manually")
+
+    open_trades = get_open_trades()
+    drawdown    = get_drawdown_stats()
+
+    # ── Check 1: Market regime ──────────────────────────────────
+    if regime == 'BULL':
+        checks.append((PASS_ICON,
+            f"Regime BULL — all setups valid, normal sizing", 'pass'))
+    elif regime == 'SIDEWAYS':
+        checks.append((WARN_ICON,
+            f"Regime SIDEWAYS — only high-RS stocks, size 75%", 'warn'))
+    elif regime == 'BEAR':
+        checks.append((FAIL_ICON,
+            f"Regime BEAR — avoid new swing entries, high failure rate", 'fail'))
+    else:
+        checks.append((WARN_ICON,
+            f"Regime UNKNOWN — treat as SIDEWAYS (size 75%)", 'warn'))
+
+    # ── Check 2: Position count ─────────────────────────────────
+    open_count = len(open_trades)
+    if open_count >= MAX_POS:
+        checks.append((FAIL_ICON,
+            f"Positions: {open_count}/{MAX_POS} already open — no new entries (max reached)", 'fail'))
+    elif open_count == MAX_POS - 1:
+        checks.append((WARN_ICON,
+            f"Positions: {open_count}/{MAX_POS} — this would be your last slot, choose carefully", 'warn'))
+    else:
+        checks.append((PASS_ICON,
+            f"Positions: {open_count}/{MAX_POS} — {MAX_POS - open_count} slot(s) available", 'pass'))
+
+    # ── Check 3: Duplicate / already in this symbol ─────────────
+    same = [t for t in open_trades if t['symbol'] == symbol]
+    if same:
+        checks.append((FAIL_ICON,
+            f"Already holding {symbol} (Trade #{same[0]['id']}) — no double entries", 'fail'))
+    else:
+        # Sector concentration warning
+        sym_sector = _sector_of(symbol)
+        if sym_sector != 'Unknown':
+            open_sectors = [_sector_of(t['symbol']) for t in open_trades]
+            sector_count = open_sectors.count(sym_sector)
+            if sector_count >= 2:
+                checks.append((WARN_ICON,
+                    f"Sector concentration: already {sector_count} open positions in {sym_sector}", 'warn'))
+            else:
+                checks.append((PASS_ICON,
+                    f"No existing position in {symbol} (Sector: {sym_sector})", 'pass'))
+        else:
+            checks.append((PASS_ICON,
+                f"No existing position in {symbol}", 'pass'))
+
+    # ── Check 4: Earnings risk ──────────────────────────────────
+    if earnings_days is not None:
+        if earnings_days <= 5:
+            checks.append((FAIL_ICON,
+                f"Earnings in {earnings_days} day(s) — HIGH event risk, skip or wait for results", 'fail'))
+        else:
+            checks.append((WARN_ICON,
+                f"Earnings in {earnings_days} day(s) — reduce position size or wait for post-results", 'warn'))
+    elif earnings_has_data:
+        checks.append((PASS_ICON,
+            f"No earnings in the next 10 days", 'pass'))
+    else:
+        checks.append((WARN_ICON,
+            f"Earnings data unavailable for {symbol} — verify NSEIndia calendar manually", 'warn'))
+
+    # ── Checks 5–8: Technical (require stock data) ───────────────
+    if stock is None:
+        checks.append((WARN_ICON, f"Could not fetch price data for {symbol} — verify manually", 'warn'))
+        checks.append((WARN_ICON, "RSI check skipped — no data", 'warn'))
+        checks.append((WARN_ICON, "ADX check skipped — no data", 'warn'))
+        checks.append((WARN_ICON, "Volume check skipped — no data", 'warn'))
+    else:
+        price     = stock['price']
+        ema21     = stock['ema21']
+        rsi       = stock['rsi']
+        adx       = stock['adx']
+        atr       = stock['atr']
+        vol_ratio = stock['vol_ratio']
+
+        # Check 5: Price vs EMA21
+        if price > ema21:
+            gap_pct = (price / ema21 - 1) * 100
+            if gap_pct > 8:
+                checks.append((WARN_ICON,
+                    f"Price ₹{price:.0f} is {gap_pct:.1f}% above EMA21 ₹{ema21:.0f} — extended, wait for pullback", 'warn'))
+            else:
+                checks.append((PASS_ICON,
+                    f"Price ₹{price:.0f} above EMA21 ₹{ema21:.0f} (+{gap_pct:.1f}%) — uptrend confirmed", 'pass'))
+        else:
+            checks.append((FAIL_ICON,
+                f"Price ₹{price:.0f} BELOW EMA21 ₹{ema21:.0f} — no uptrend, do not enter", 'fail'))
+
+        # Check 6: RSI zone (45–72)
+        if 45 <= rsi <= 72:
+            checks.append((PASS_ICON,
+                f"RSI {rsi:.0f} — in momentum zone (45–72), ideal for swing entry", 'pass'))
+        elif rsi > 72:
+            if rsi > 80:
+                checks.append((FAIL_ICON,
+                    f"RSI {rsi:.0f} — severely overbought, risk of reversal is high", 'fail'))
+            else:
+                checks.append((WARN_ICON,
+                    f"RSI {rsi:.0f} — approaching overbought (>72), wait for pullback to 65", 'warn'))
+        else:
+            checks.append((FAIL_ICON,
+                f"RSI {rsi:.0f} — below momentum zone (<45), no buying pressure confirmed", 'fail'))
+
+        # Check 7: ADX trend strength
+        if adx >= 25:
+            checks.append((PASS_ICON,
+                f"ADX {adx:.0f} — strong trend (>25), directional moves work here", 'pass'))
+        elif adx >= 20:
+            checks.append((WARN_ICON,
+                f"ADX {adx:.0f} — trend forming (20–25), use tighter stop", 'warn'))
+        else:
+            checks.append((FAIL_ICON,
+                f"ADX {adx:.0f} — choppy/sideways (<20), swing trades have low win rate", 'fail'))
+
+        # Check 8: Volume confirmation
+        if vol_ratio >= 1.5:
+            checks.append((PASS_ICON,
+                f"Volume {vol_ratio:.1f}× average — strong conviction, genuine breakout", 'pass'))
+        elif vol_ratio >= 1.0:
+            checks.append((WARN_ICON,
+                f"Volume {vol_ratio:.1f}× average — moderate, not a clear breakout", 'warn'))
+        else:
+            checks.append((FAIL_ICON,
+                f"Volume {vol_ratio:.1f}× average — weak volume, move may be unsustained", 'fail'))
+
+    # ── Check 9: Risk sizing ────────────────────────────────────
+    drawdown_multiplier = drawdown['size_multiplier']
+    effective_risk_limit = int(BASE_RISK * drawdown_multiplier)
+
+    if entry_price and stop_price and shares:
+        risk_per_share = entry_price - stop_price
+        total_risk     = risk_per_share * shares
+        if risk_per_share <= 0:
+            checks.append((FAIL_ICON,
+                f"Stop ₹{stop_price:.0f} must be BELOW entry ₹{entry_price:.0f}", 'fail'))
+        elif total_risk <= effective_risk_limit:
+            stop_pct = risk_per_share / entry_price * 100
+            checks.append((PASS_ICON,
+                f"Risk: ₹{total_risk:,.0f}  (₹{risk_per_share:.0f}/share × {shares},"
+                f" stop {stop_pct:.1f}% below entry) — within limit ₹{effective_risk_limit:,}", 'pass'))
+        else:
+            over = total_risk - effective_risk_limit
+            max_shares_ok = int(effective_risk_limit / risk_per_share) if risk_per_share > 0 else 0
+            checks.append((FAIL_ICON,
+                f"Risk ₹{total_risk:,.0f} exceeds limit ₹{effective_risk_limit:,} "
+                f"(over by ₹{over:,.0f}) — reduce to {max_shares_ok} shares", 'fail'))
+    elif stock and stock.get('atr', 0) > 0:
+        # Compute implied sizing from ATR
+        atr       = stock['atr']
+        price     = stock['price']
+        impl_stop = price - 1.5 * atr
+        impl_risk = price - impl_stop
+        max_shrs  = int(effective_risk_limit / impl_risk) if impl_risk > 0 else 0
+        capital   = max_shrs * price
+        checks.append((PASS_ICON,
+            f"Implied stop ₹{impl_stop:.0f}  (1.5× ATR)  |"
+            f"  Max shares at {int(drawdown_multiplier*100)}% size: {max_shrs}"
+            f"  (₹{capital:,.0f})", 'pass'))
+    else:
+        checks.append((WARN_ICON,
+            f"Provide --entry --stop --shares for exact risk calculation", 'warn'))
+
+    # ── Check 10: Portfolio drawdown headroom ───────────────────
+    alert = drawdown['alert_level']
+    if alert == 'STOP_TRADING':
+        checks.append((FAIL_ICON,
+            f"Portfolio drawdown {drawdown['drawdown_pct']:.1f}% — DO NOT TRADE today", 'fail'))
+    elif alert == 'DANGER':
+        checks.append((WARN_ICON,
+            f"Portfolio drawdown {drawdown['drawdown_pct']:.1f}% — size 50%  "
+            f"(max ₹{drawdown['effective_risk']:,} risk)", 'warn'))
+    elif alert == 'CAUTION':
+        checks.append((WARN_ICON,
+            f"Portfolio drawdown {drawdown['drawdown_pct']:.1f}% — size 75%  "
+            f"(max ₹{drawdown['effective_risk']:,} risk)", 'warn'))
+    else:
+        checks.append((PASS_ICON,
+            f"Portfolio health NORMAL — full sizing (₹{BASE_RISK:,} risk per trade)", 'pass'))
+
+    # ── Verdict ─────────────────────────────────────────────────
+    fails = sum(1 for _, _, lvl in checks if lvl == 'fail')
+    warns = sum(1 for _, _, lvl in checks if lvl == 'warn')
+
+    if fails == 0 and warns <= 1:
+        verdict = 'GO'
+    elif fails == 0:
+        verdict = 'CAUTION'
+    else:
+        verdict = 'NO-GO'
+
+    return {
+        'symbol':     symbol,
+        'checks':     checks,
+        'fails':      fails,
+        'warns':      warns,
+        'verdict':    verdict,
+        'regime':     regime,
+        'stock_data': stock,
+        'drawdown':   drawdown,
+    }
+
+
+# ─────────────────────────────────────────────────────────────
+# REPORT PRINTER
+# ─────────────────────────────────────────────────────────────
+
+def print_pretrade_report(result: dict):
+    W = 65
+    sym     = result['symbol']
+    verdict = result['verdict']
+
+    verdict_lines = {
+        'GO':      '✅  GO      — All clear. Conditions favour entry.',
+        'CAUTION': '⚠️   CAUTION — Proceed but reduce position size.',
+        'NO-GO':   '❌  NO-GO   — Do not enter. Fix issues first.',
+    }
+
+    print(f"\n{'═' * W}")
+    print(f"  PRE-TRADE CHECKLIST  —  {sym}")
+    print(f"{'═' * W}\n")
+
+    for i, (icon, text, _) in enumerate(result['checks'], 1):
+        print(f"  {i:>2}. {icon}  {text}")
+
+    print(f"\n{'─' * W}")
+    print(f"  Fails: {result['fails']}  |  Warnings: {result['warns']}")
+
+    print(f"\n  VERDICT:  {verdict_lines.get(verdict, verdict)}")
+    print(f"{'═' * W}\n")
+
+
+# ─────────────────────────────────────────────────────────────
+# ENTRY POINT
+# ─────────────────────────────────────────────────────────────
+
+def main():
+    p = argparse.ArgumentParser(
+        description="Pre-trade go/no-go checklist for swing entries",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog=(
+            "Examples:\n"
+            "  python3 pretrade_check.py CAPLIPOINT\n"
+            "  python3 pretrade_check.py AZAD --entry 2450 --stop 2380 --shares 13\n"
+        ),
+    )
+    p.add_argument('symbol',         type=str,   help='NSE ticker symbol, e.g. CAPLIPOINT')
+    p.add_argument('--entry',  '-e', type=float, help='Planned entry price')
+    p.add_argument('--stop',   '-s', type=float, help='Planned stop loss price')
+    p.add_argument('--shares', '-n', type=int,   help='Planned number of shares')
+    args = p.parse_args()
+
+    print(f"\n  Running pre-trade checks for {args.symbol.upper()}...")
+    result = run_pretrade_check(
+        args.symbol,
+        entry_price=args.entry,
+        stop_price =args.stop,
+        shares     =args.shares,
+    )
+    print_pretrade_report(result)
+
+
+if __name__ == '__main__':
+    main()

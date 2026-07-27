@@ -1,0 +1,186 @@
+"""
+automate.py — Scheduled Report Delivery
+
+Orchestrator for all 4 scheduled reports. Calls the appropriate module,
+wraps output in HTML, and delivers via email and Telegram.
+
+Usage
+-----
+    python3 automate.py morning   # 8:45 AM  Mon-Fri
+    python3 automate.py entry     # 9:50 AM  Mon-Fri
+    python3 automate.py eod       # 3:40 PM  Mon-Fri
+    python3 automate.py weekly    # 9:00 AM  Saturday
+
+This module contains NO business logic. Each report's data and formatting
+lives in its own module (morning_brief, entry_report, eod_report, weekly_review).
+See ADR-011.
+"""
+
+import sys
+import html as _html_mod
+from datetime import datetime
+from io import StringIO
+
+from notify import send_email, send_telegram
+import morning_brief
+import weekly_review
+import entry_report
+import eod_report
+
+
+# ─────────────────────────────────────────────────────────────
+# UTILITIES
+# ─────────────────────────────────────────────────────────────
+
+def _to_html(text: str) -> str:
+    """Wrap plain-text console output in a dark-background <pre> block."""
+    safe = _html_mod.escape(text)
+    return (
+        '<html><body style="background:#0d1117;margin:0;padding:0">'
+        '<pre style="font-family:\'Courier New\',Courier,monospace;'
+        'font-size:13px;line-height:1.45;color:#e6edf3;'
+        'padding:20px 24px;margin:0;white-space:pre-wrap">'
+        f'{safe}'
+        '</pre></body></html>'
+    )
+
+
+def _capture_stdout(fn) -> str:
+    """Call fn(), capture everything it prints, return as a string."""
+    buf = StringIO()
+    old = sys.stdout
+    sys.stdout = buf
+    try:
+        fn()
+    finally:
+        sys.stdout = old
+    return buf.getvalue()
+
+
+def _now_label() -> str:
+    return datetime.now().strftime('%a %d %b %Y')
+
+
+# ─────────────────────────────────────────────────────────────
+# REPORT RUNNERS
+# ─────────────────────────────────────────────────────────────
+
+def run_morning() -> None:
+    """Deliver the 8:45 AM morning brief."""
+    label   = _now_label()
+    subject = f'Morning Brief — {label}'
+
+    html_body = morning_brief.format_morning_html()
+
+    ok_email = send_email(subject, html_body)
+    ok_tg    = send_telegram(f'<b>Morning Brief delivered</b> — {label}')
+
+    _log('morning', ok_email, ok_tg)
+
+
+def run_entry() -> None:
+    """Deliver the 9:50 AM entry confirmation report."""
+    label   = _now_label()
+    data    = entry_report.get_entry_confirmation()
+    signal  = data.get('overall_signal', '—')
+
+    subject = f'Entry Report — {label} — {signal}'
+
+    html_body = entry_report.format_entry_html(data)
+
+    opps     = data.get('opportunities', [])
+    tg_parts = [f'<b>Entry Confirmation — {label}</b>']
+    for o in opps:
+        icon = {'IN ZONE': '🟢', 'CHASING': '🔴', 'NOT YET': '🟡', 'SKIP': '🔴'}.get(o['verdict'], '⚪')
+        tg_parts.append(f"{icon} <b>{o['symbol']}</b> — {o['verdict']}")
+    tg_parts.append(f'\nVerdict: <b>{signal}</b>')
+
+    ok_email = send_email(subject, html_body)
+    ok_tg    = send_telegram('\n'.join(tg_parts))
+
+    _log('entry', ok_email, ok_tg)
+
+
+def run_eod() -> None:
+    """Deliver the 3:40 PM end-of-day review."""
+    label   = _now_label()
+    data    = eod_report.get_eod_data()
+
+    nifty    = data.get('nifty') or {}
+    n_close  = nifty.get('close')
+    n_chg    = nifty.get('day_chg')
+    total    = data.get('total_mtm', 0)
+    alerts   = [p for p in data.get('positions', []) if p['near_stop'] or p['near_target']]
+
+    n_str    = f"Nifty {n_close:,.0f} ({n_chg:+.2f}%)" if n_close else 'Nifty — data N/A'
+    mtm_sign = '+' if total >= 0 else ''
+    mtm_str  = f"MTM {mtm_sign}₹{abs(total):,.0f}"
+    alt_str  = '  |  '.join(f"⚠ {a['symbol']} {'near stop' if a['near_stop'] else 'near T1'}" for a in alerts)
+    tg_msg   = f'<b>EOD Review — {label}</b>\n{n_str}  |  {mtm_str}' + (f'\n{alt_str}' if alt_str else '')
+
+    subject   = f'EOD Review — {label}'
+    html_body = eod_report.format_eod_html(data)
+
+    ok_email = send_email(subject, html_body)
+    ok_tg    = send_telegram(tg_msg)
+
+    _log('eod', ok_email, ok_tg)
+
+
+def run_screener() -> None:
+    """Deliver the 9:00 AM NSE screener email (runs notify.py main())."""
+    import notify as _notify
+    _notify.main()
+
+
+def run_weekly() -> None:
+    """Deliver the Saturday weekly review."""
+    label   = _now_label()
+    subject = f'Weekly Review — {label}'
+
+    html_body = weekly_review.format_weekly_html()
+
+    ok_email = send_email(subject, html_body)
+    ok_tg    = send_telegram(f'<b>Weekly Review delivered</b> — {label}')
+
+    _log('weekly', ok_email, ok_tg)
+
+
+# ─────────────────────────────────────────────────────────────
+# INTERNAL
+# ─────────────────────────────────────────────────────────────
+
+def _log(report_type: str, ok_email: bool, ok_tg: bool) -> None:
+    ts  = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+    em  = 'OK' if ok_email else 'FAIL'
+    tg  = 'OK' if ok_tg   else 'FAIL'
+    msg = f'[{ts}] {report_type:<8}  email={em}  telegram={tg}'
+    print(msg)
+
+    import os
+    log_path = os.path.expanduser('~/swing_screener_cron.log')
+    try:
+        with open(log_path, 'a') as f:
+            f.write(msg + '\n')
+    except Exception:
+        pass
+
+
+# ─────────────────────────────────────────────────────────────
+# CLI
+# ─────────────────────────────────────────────────────────────
+
+_COMMANDS = {
+    'screener': run_screener,
+    'morning':  run_morning,
+    'entry':    run_entry,
+    'eod':      run_eod,
+    'weekly':   run_weekly,
+}
+
+if __name__ == '__main__':
+    if len(sys.argv) < 2 or sys.argv[1] not in _COMMANDS:
+        print('Usage: python3 automate.py {morning|entry|eod|weekly}')
+        sys.exit(1)
+
+    _COMMANDS[sys.argv[1]]()

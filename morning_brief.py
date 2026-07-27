@@ -1,0 +1,376 @@
+#!/usr/bin/env python3
+"""
+morning_brief.py — Pre-Market Morning Briefing
+Run this every morning BEFORE the market opens to know exactly what to do today.
+
+Usage: python3 morning_brief.py
+
+What it does:
+  1. Capital health — drawdown status, sizing rules for today
+  2. Exit signals   — EXIT NOW / WATCH / HOLD for every open trade
+  3. Daily rules    — discipline reminders and pretrade checklist pointer
+"""
+
+import sys
+from datetime import datetime
+
+from journal import get_open_trades, get_stats
+from exit_signals import run_exit_signals, print_exit_report
+from drawdown import get_drawdown_stats, print_drawdown_panel
+
+# Decision engine modules (imported lazily inside run_full_brief to avoid
+# slowing down run_morning_brief which doesn't need them)
+
+
+
+def _print_banner(now: str):
+    W = 72
+    print(f"\n{'═' * W}")
+    print(f"  MORNING BRIEF  —  NSE Swing Screener")
+    print(f"  {now}")
+    print(f"{'═' * W}")
+
+
+def _print_journal_summary():
+    """Compact summary of total journal performance."""
+    stats = get_stats()
+    if stats['total_trades'] == 0:
+        return
+    sign = '+' if stats['total_pnl'] >= 0 else ''
+    pf   = f"{stats['profit_factor']:.2f}" if stats['profit_factor'] != float('inf') else "∞"
+    print(f"\n  Journal summary: {stats['total_trades']} closed trades  |  "
+          f"Win rate: {stats['win_rate']:.0f}%  |  "
+          f"Total P&L: {sign}₹{stats['total_pnl']:,.0f}  |  "
+          f"Profit factor: {pf}")
+
+
+def _print_open_summary(trades: list):
+    """Show total open-position count and capital at risk."""
+    if not trades:
+        return
+    total_risk = sum(
+        (t['entry_price'] - t['stop_loss']) * t['shares']
+        for t in trades
+        if t['stop_loss'] and t['entry_price']
+    )
+    symbols = ', '.join(t['symbol'] for t in trades)
+    print(f"\n  Open positions  : {len(trades)}/5  →  {symbols}")
+    print(f"  Capital at risk : ₹{total_risk:,.0f}  (worst-case if all stops hit)")
+
+
+def _print_rules(drawdown_stats: dict, open_count: int):
+    """Print today's trading rules, adjusted for current portfolio state."""
+    W = 72
+    alert = drawdown_stats['alert_level']
+    size  = drawdown_stats['size_multiplier']
+    risk  = drawdown_stats['effective_risk']
+
+    print(f"\n{'─' * W}")
+    print(f"  TODAY'S RULES")
+
+    if alert == 'STOP_TRADING':
+        print(f"  🚨 DO NOT ENTER NEW TRADES — drawdown > 10%. Review first.")
+    elif alert == 'DANGER':
+        print(f"  🔴 Size 50% only — max ₹{risk:,} risk per trade")
+    elif alert == 'CAUTION':
+        print(f"  🟡 Size 75% only — max ₹{risk:,} risk per trade")
+    else:
+        print(f"  🟢 Full sizing — max ₹{risk:,} risk per trade (1% of ₹3L)")
+
+    slots = 5 - open_count
+    if slots <= 0:
+        print(f"  ❌ Max positions reached ({open_count}/5) — no new entries today")
+    else:
+        print(f"  ✅ {slots} position slot(s) available")
+
+    print(f"  ─")
+    print(f"  Enter only after 9:45 AM. Never average down on a loser.")
+    print(f"  Before any new entry → python3 pretrade_check.py <SYMBOL>")
+    print(f"{'═' * W}\n")
+
+
+def run_morning_brief():
+    now = datetime.now().strftime("%d %b %Y  %I:%M %p")
+    _print_banner(now)
+
+    # 1. Capital health
+    d = get_drawdown_stats()
+    print_drawdown_panel(d)
+    _print_journal_summary()
+
+    # 2. Open positions + exit signals
+    trades = get_open_trades()
+    _print_open_summary(trades)
+
+    if not trades:
+        print("\n  No open trades — full capital available for new setups.")
+        print("  Run: python3 main.py --fast    (quick screener scan)")
+    else:
+        print(f"\n  Checking exit signals for {len(trades)} open trade(s)...\n")
+        results = run_exit_signals(verbose=False)
+        print_exit_report(results)
+
+    # 3. Rules
+    _print_rules(d, len(trades))
+
+
+def run_full_brief():
+    """
+    Full Morning Decision Engine — 10-section briefing.
+    Existing run_morning_brief() is left completely untouched.
+    """
+    from decision_engine import (
+        get_market_decision, get_capital_allocation,
+        get_portfolio_health, build_ai_summary,
+        print_market_panel, print_capital_panel,
+        print_portfolio_panel, print_ai_summary,
+    )
+    from holdings_advisor  import get_all_holdings_actions, print_holdings_panel
+    from opportunity_finder import get_top_opportunities, print_opportunities_panel
+    from breadth           import get_breadth_data, print_breadth_panel
+    from learning          import get_todays_lesson, print_lesson
+    from weekly_review     import is_weekend, print_weekly_review
+
+    W   = 72
+    now = datetime.now().strftime("%d %b %Y  %I:%M %p")
+
+    print(f"\n{'═' * W}")
+    print(f"  MORNING DECISION ENGINE  —  NSE Swing Screener")
+    print(f"  {now}")
+    print(f"{'═' * W}")
+
+    # ── Fetch shared data once ────────────────────────────────
+    print("\n  Fetching live data...", flush=True)
+
+    drawdown_stats  = get_drawdown_stats()
+    open_trades     = get_open_trades()
+    open_symbols    = [t['symbol'] for t in open_trades]
+
+    print("  ▸ Market regime & VIX...", end=' ', flush=True)
+    market_decision = get_market_decision(drawdown_stats=drawdown_stats)
+    print("done")
+
+    print("  ▸ Holdings analysis...", end=' ', flush=True)
+    holdings_actions = get_all_holdings_actions(skip_fundamentals=True)
+    print("done")
+
+    print("  ▸ Market breadth...", end=' ', flush=True)
+    breadth_data = get_breadth_data()
+    print("done")
+
+    print("  ▸ Top swing opportunities...", end=' ', flush=True)
+    opportunities = get_top_opportunities(n=None, exclude_symbols=open_symbols)
+    print("done")
+
+    print("  ▸ Exit signals...", end=' ', flush=True)
+    exit_results = run_exit_signals(verbose=False)
+    print("done")
+
+    try:
+        from notify import HOLDINGS_META as _hm_brief
+    except ImportError:
+        _hm_brief = {}
+    _hd_brief       = sum(m.get('allocated', 0) for m in _hm_brief.values())
+    capital_alloc   = get_capital_allocation(market_decision, drawdown_stats, open_trades,
+                                             holdings_deployed=_hd_brief)
+    portfolio_health = get_portfolio_health(holdings_actions, open_trades, drawdown_stats,
+                                            holdings_deployed=_hd_brief)
+    ai_summary_text  = build_ai_summary(
+        market_decision, holdings_actions, exit_results, capital_alloc, breadth_data
+    )
+
+    # ── Journal summary line ─────────────────────────────────
+    _print_journal_summary()
+
+    # ── Section 1: Market Environment ────────────────────────
+    print_market_panel(market_decision)
+
+    # ── Section 2: Long-Term Holdings ────────────────────────
+    print_holdings_panel(holdings_actions)
+
+    # ── Section 3: Top Swing Opportunities ───────────────────
+    print_opportunities_panel(opportunities, exclude_symbols=open_symbols)
+
+    # ── Section 4: Capital Allocation ────────────────────────
+    print_capital_panel(capital_alloc)
+
+    # ── Section 5: Market Breadth ─────────────────────────────
+    print_breadth_panel(breadth_data)
+
+    # ── Section 6: Exit Engine ────────────────────────────────
+    print(f"\n{'─' * W}")
+    print(f"  SECTION 6 — EXIT ENGINE  ({len(open_trades)} open swing trade(s))")
+    print(f"{'─' * W}")
+    if open_trades:
+        _print_open_summary(open_trades)
+        print()
+        print_exit_report(exit_results)
+    else:
+        print(f"\n  No open swing trades — full capital available.")
+
+    # ── Section 7: Portfolio Health ───────────────────────────
+    print_portfolio_panel(portfolio_health)
+
+    # ── Section 8: AI Summary ─────────────────────────────────
+    print_ai_summary(ai_summary_text)
+
+    # ── Section 9: Daily Learning ─────────────────────────────
+    lesson = get_todays_lesson()
+    print_lesson(lesson)
+
+    # ── Section 10: Weekly Review (weekends only) ─────────────
+    if is_weekend():
+        print_weekly_review(
+            market_decision=market_decision,
+            drawdown_stats=drawdown_stats,
+        )
+
+    # ── Footer ────────────────────────────────────────────────
+    print(f"\n{'═' * W}")
+    print(f"  Enter only after 9:45 AM  |  Never average down on a loser")
+    print(f"  Before any new entry → python3 pretrade_check.py <SYMBOL>")
+    print(f"{'═' * W}\n")
+
+
+# ─────────────────────────────────────────────────────────────
+# HTML FORMATTER
+# ─────────────────────────────────────────────────────────────
+
+def format_morning_html() -> str:
+    """
+    Morning Decision Engine v4.0 — 8-section card-based HTML email.
+
+    Section order:
+      Header → TODAY'S PLAN → Market Status → Portfolio Health →
+      Open Positions → Top Opportunities → Capital Deployment →
+      Risk Warnings → Checklist → AI Coach → Lesson → Footer
+
+    All business logic lives in plan_engine.py (ADR-011).
+    No business logic in this function — orchestrator only.
+    """
+    import html as _h
+    from decision_engine import (
+        get_market_decision, get_capital_allocation,
+        get_portfolio_health, build_ai_summary,
+    )
+    from holdings_advisor  import get_all_holdings_actions
+    from opportunity_finder import get_top_opportunities
+    try:
+        from notify import HOLDINGS_META as _holdings_meta
+    except ImportError:
+        _holdings_meta = {}
+    from breadth  import get_breadth_data
+    from learning import get_todays_lesson
+    import plan_engine as _pe
+
+    now_label = datetime.now().strftime('%A, %d %b %Y  %I:%M %p')
+
+    # ── Fetch data ────────────────────────────────────────────
+    drawdown_stats   = get_drawdown_stats()
+    open_trades      = get_open_trades()
+    open_symbols     = [t['symbol'] for t in open_trades]
+    market           = get_market_decision(drawdown_stats=drawdown_stats)
+    exit_results     = run_exit_signals(verbose=False)
+    opportunities    = get_top_opportunities(n=None, exclude_symbols=open_symbols)
+    breadth_data     = get_breadth_data()
+    lesson           = get_todays_lesson()
+    stats            = get_stats()
+    holdings_actions   = get_all_holdings_actions(skip_fundamentals=True)
+    _holdings_deployed = sum(m.get('allocated', 0) for m in _holdings_meta.values())
+    capital_alloc      = get_capital_allocation(market, drawdown_stats, open_trades,
+                                                holdings_deployed=_holdings_deployed)
+    portfolio_health   = get_portfolio_health(holdings_actions, open_trades, drawdown_stats,
+                                              holdings_deployed=_holdings_deployed)
+    ai_text          = build_ai_summary(market, holdings_actions, exit_results,
+                                        capital_alloc, breadth_data)
+
+    # ── plan_engine synthesis ─────────────────────────────────
+    position_data  = _pe.build_position_data(exit_results)
+    plan           = _pe.get_todays_plan(
+        market, capital_alloc, open_trades, exit_results,
+        opportunities, drawdown_stats, stats, breadth_data,
+    )
+    risk_warnings  = _pe.get_risk_warnings(
+        market, open_trades, opportunities, portfolio_health, breadth_data
+    )
+
+    # ── Lesson HTML ───────────────────────────────────────────
+    lesson_html = ''
+    if lesson:
+        lesson_html = f"""
+        <div style="background:white;padding:20px;margin-top:2px">
+          <h3 style="margin:0 0 10px;color:#2c3e50">&#128214; Daily Learning</h3>
+          <div style="border-left:4px solid #2980b9;padding:10px 14px;background:#f0f7ff;border-radius:0 6px 6px 0">
+            <div style="font-weight:bold;color:#2c3e50;margin-bottom:6px">{_h.escape(lesson.get('title',''))}</div>
+            <div style="font-size:13px;color:#555;line-height:1.6">{_h.escape(lesson.get('body',''))}</div>
+            <div style="margin-top:8px;font-size:12px;color:#2980b9;font-style:italic">
+              &#128204; Application: {_h.escape(lesson.get('application',''))}
+            </div>
+          </div>
+        </div>"""
+
+    # ── Header journal summary ────────────────────────────────
+    j_stats = ''
+    if stats.get('total_trades', 0) > 0:
+        pnl     = stats.get('total_pnl', 0)
+        pnl_col = '#27ae60' if pnl >= 0 else '#e74c3c'
+        pf      = stats.get('profit_factor', 0)
+        pf_s    = f"{pf:.2f}" if pf != float('inf') else '&#8734;'
+        j_stats = f"""
+        <div style="font-size:12px;color:rgba(255,255,255,0.6);margin-top:8px">
+          {stats['total_trades']} closed trades &nbsp;&#124;&nbsp;
+          Win rate {stats.get('win_rate',0):.0f}% &nbsp;&#124;&nbsp;
+          P&amp;L <span style="color:{pnl_col};font-weight:bold">{'+'if pnl>=0 else ''}&#8377;{abs(pnl):,.0f}</span> &nbsp;&#124;&nbsp;
+          Profit factor {pf_s}
+        </div>"""
+
+    return f"""<html><body style="font-family:Arial,sans-serif;max-width:900px;margin:auto;padding:20px;background:#f5f6fa">
+
+    <!-- HEADER -->
+    <div style="background:#2c3e50;color:white;padding:20px;border-radius:8px 8px 0 0">
+      <h2 style="margin:0">&#127758; Morning Decision Engine</h2>
+      <p style="margin:5px 0;opacity:0.8">NSE Swing Screener &nbsp;&#124;&nbsp; {_h.escape(now_label)}</p>
+      {j_stats}
+    </div>
+
+    <!-- SECTION 1: TODAY'S PLAN -->
+    {_pe.format_plan_html(plan)}
+
+    <!-- SECTION 2: PORTFOLIO HEALTH -->
+    {_pe.format_portfolio_health_html(portfolio_health, drawdown_stats, stats, capital_alloc)}
+
+    <!-- SECTION 3: OPEN POSITIONS -->
+    {_pe.format_positions_html(position_data)}
+
+    <!-- SECTION 4: HOLDINGS REVIEW -->
+    {_pe.format_holdings_html(holdings_actions, _holdings_meta)}
+
+    <!-- SECTION 5: TOP OPPORTUNITIES -->
+    {_pe.format_opportunities_html(opportunities, n=5)}
+
+    <!-- SECTION 6: CAPITAL DEPLOYMENT -->
+    {_pe.format_capital_html(capital_alloc, market)}
+
+    <!-- SECTION 7: RISK WARNINGS -->
+    {_pe.format_risk_warnings_html(risk_warnings)}
+
+    <!-- SECTION 8: CHECKLIST -->
+    {_pe.format_checklist_html(plan)}
+
+    <!-- SECTION 9: AI COACH -->
+    {_pe.format_coach_html(ai_text)}
+
+    <!-- LESSON -->
+    {lesson_html}
+
+    <!-- FOOTER -->
+    <div style="background:#fff3cd;padding:15px;margin-top:2px;border-radius:0 0 8px 8px;font-size:13px;color:#856404">
+      &#9888; Enter only after 9:45 AM. Never average down on a loser.<br>
+      &#9888; Before any new entry &#8594; <strong>python3 pretrade_check.py SYMBOL</strong>
+    </div>
+
+    </body></html>"""
+
+
+if __name__ == '__main__':
+    run_full_brief()
