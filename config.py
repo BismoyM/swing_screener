@@ -94,6 +94,8 @@ SECTOR_MAP = {
         'LATENTVIEW',  # LatentView Analytics — analytics & data science services
         'SONATSOFTW',  # Sonata Software — IT services & Microsoft platform specialist
         'TATATECH',  # Tata Technologies — engineering & digital services for auto/aero
+    
+        'AURIONPRO', 'BBOX', 'CAPILLARY', 'DATAMATICS', 'HEXT', 'IKS', 'LTM', 'MASTEK', 'RATEGAIN', 'ZAGGLE',
     ],
     'Semiconductor': [
         # No fab in India yet — design, EMS, and embedded software plays
@@ -115,6 +117,8 @@ SECTOR_MAP = {
         'RBLBANK',    # RBL Bank — private sector mid-sized bank
         'BANDHANBNK', # Bandhan Bank — microfinance-turned-universal bank
         'MAHABANK',   # Bank of Maharashtra — PSU bank, strong in western India
+    
+        'CSBBANK', 'DCBBANK', 'EQUITASBNK', 'J&KBANK', 'JSFB', 'KTKBANK', 'SOUTHBANK', 'TMB', 'UJJIVANSFB',
     ],
     'NBFC': [
         # Non-Banking Financial Companies — lend without a bank licence
@@ -177,6 +181,8 @@ SECTOR_MAP = {
         'UNIONBANK',  # Union Bank of India — PSU bank
         'YESBANK',  # Yes Bank — private bank (recovered from 2020 crisis)
         'PSB',  # Punjab & Sind Bank — PSU bank (small, government-owned)
+    
+        'AADHARHFC', 'AIIL', 'CHOICEIN', 'CHOLAHLDNG', 'CRAMC', 'CRISIL', 'EDELWEISS', 'FEDFINA', 'IIFLCAPS', 'INDIASHLTR', 'MAHSCOOTER', 'PRUDENT', 'RELIGARE', 'SAMMAANCAP', 'SHAREINDIA', 'STYL', 'TATAINVEST', 'TSFINV',
     ],
     'Insurance': [
         'HDFCLIFE', 'SBILIFE', 'ICICIGI', 'POLICYBZR',
@@ -184,6 +190,8 @@ SECTOR_MAP = {
         'STARHEALTH',  # Star Health — largest standalone health insurer
         'GODIGIT',     # Go Digit — tech-first general insurance (IPO 2024)
         'NIVABUPA',    # Niva Bupa Health Insurance — standalone health insurer
+    
+        'CANHLIFE', 'STAR',
     ],
     'Exchange-Fintech': [
         # Stock exchanges, depositories, registrar/transfer agents, brokers
@@ -192,6 +200,8 @@ SECTOR_MAP = {
         'ANGELONE', # Angel One — largest retail broker by active clients
         'NSDL',     # National Securities Depository — equity depository
         'KFINTECH', # KFin Technologies — registrar & transfer agent
+    
+        'CCAVENUE', 'PINELABS',
     ],
 
     # ── Healthcare ───────────────────────────────────────────
@@ -223,15 +233,21 @@ SECTOR_MAP = {
         'POLYMED',  # Poly Medicure — medical devices: IV sets, catheters
         'RAINBOW',  # Rainbow Children's Medicare — paediatric hospital chain
         'INDGN',  # Indegene — healthcare technology & analytics for pharma companies
+    
+        'AARTIDRUGS', 'AARTIPHARM', 'ADVENZYMES', 'AKUMS', 'ALIVUS', 'APLLTD', 'BLUEJET', 'CORONA', 'MARKSANS', 'PPLPHARMA', 'RUBICON', 'SAILIFE', 'SANOFICONR', 'SHILPAMED', 'SPARC', 'SUPRIYA', 'VIYASH',
     ],
     'Hospital': [
         # Hospital chains — asset-heavy, high capex
         'APOLLOHOSP', 'MAXHEALTH', 'FORTIS',
         'GAUDIUMIVF',  # Gaudium IVF & Women Health — fertility clinic chain
+    
+        'AGARWALEYE', 'HCG', 'JLHL', 'ONESOURCE', 'PARKHOSPS', 'YATHARTH',
     ],
     'Diagnostics': [
         # Pathology labs — asset-light, high margins
         'LALPATHLAB', 'METROPOLIS',
+    
+        'THYROCARE', 'VIJAYA',
     ],
     'Biotech': [
         # CDMO, biologics, biosimilars
@@ -259,6 +275,8 @@ SECTOR_MAP = {
         'HONASA',  # Honasa Consumer — Mamaearth & The Derma Co. (D2C beauty)
         'LTFOODS',  # LT Foods — Daawat basmati rice, organic foods
         'ZYDUSWELL',  # Zydus Wellness — Complan, Sugar Free, EverYuth, Nutralite
+    
+        'AVANTIFEED', 'BBTC', 'BECTORFOOD', 'CUPID', 'GAEL', 'GODREJAGRO', 'GOKULAGRO', 'HERITGFOOD', 'INDIAGLYCO', 'JYOTHYLAB', 'KRBL', 'KSCL', 'MANORAMA', 'ORKLAINDIA', 'PICCADIL', 'RENUKA', 'TI', 'TRIVENI',
     ],
     'Liquor': [
         # Alcoholic beverages — IMFL (Indian-made foreign liquor)
@@ -289,6 +307,8 @@ SECTOR_MAP = {
         'TBOTEK',  # TBO Tek — B2B travel marketplace (hotels, flights)
         'TRAVELFOOD',  # TravelFood Services — railway catering, lounge management
         'KALYANJIL',  # Kalyan Jewellers — pan-India jewellery retail chain (IPO 2021)
+    
+        'ARVINDFASN', 'ETHOSLTD', 'MANYAVAR', 'MEDPLUS', 'PCJEWELLER', 'PNGJL', 'SENCO', 'SKYGOLD', 'V2RETAIL', 'VAIBHAVGBL', 'WESTLIFE',
     ],
     'Consumer-Durables': [
         # White goods, home appliances, wearables, cameras
@@ -301,6 +321,8 @@ SECTOR_MAP = {
         'CPPLUS',     # Aditya Infotech — CPPLUS surveillance cameras & electronics
         'BATAINDIA',  # Bata India — retail footwear chain
         'JSWDULUX',  # JSW Paints — decorative & industrial paints (JSW group)
+    
+        'BAJAJELEC', 'CAMPUS', 'CELLO', 'CENTURYPLY', 'CERA', 'EUREKAFORB', 'IFBIND', 'REDTAPE', 'SAFARI', 'SFL', 'SHAILY', 'VIPIND', 'WAKEFIT',
     ],
     'Paints': [
         'ASIANPAINT', 'BERGEPAINT', 'INDIGOPNTS', 'KANSAINER',
@@ -345,6 +367,8 @@ SECTOR_MAP = {
         'TVSMOTOR',  # TVS Motor Company — 2-wheelers & 3-wheelers
         'UNOMINDA',  # UNO Minda — switches, alloy wheels, acoustic systems
         'ZFCVINDIA',  # ZF Commercial Vehicle Control — braking systems for CVs
+    
+        'ARE&M', 'ASKAUTOLTD', 'BANCOINDIA', 'FIEMIND', 'JAMNAAUTO', 'LUMAXTECH', 'SANSERA', 'SHRIPISTON', 'SKFINDIA', 'TMPV', 'VARROC',
     ],
 
     # ── Industry & Manufacturing ─────────────────────────────
@@ -390,6 +414,8 @@ SECTOR_MAP = {
         'TIMKEN',  # Timken India — tapered roller bearings for auto & industrial
         'USHAMART',  # Usha Martin — steel wire rope, specialty wire products
         'WELCORP',  # Welspun Corp — large diameter pipes for oil & gas
+    
+        'ANUP', 'ATLANTAELE', 'AVALON', 'BALUFORGE', 'ELECTCAST', 'EPL', 'FINPIPE', 'GMMPFAUDLR', 'GREAVESCOT', 'GRINDWELL', 'GRWRHITECH', 'INOXINDIA', 'JAYNECOIND', 'KRN', 'KSB', 'LLOYDSENGG', 'MAHSEAMLES', 'OSWALPUMPS', 'PRAJIND', 'PREMIERENE', 'RATNAMANI', 'SHAKTIPUMP', 'SKFINDUS', 'SKIPPER', 'SMLMAH', 'SUBROS', 'SURYAROSNI', 'TARIL', 'TEXRAIL', 'TIMETECHNO', 'TMCV', 'TRANSRAILL', 'VOLTAMP',
     ],
     'Defence': [
         # Atmanirbhar Bharat — domestic defence manufacturers
@@ -413,6 +439,8 @@ SECTOR_MAP = {
         'SIGMAADV',    # Sigma Advanced Systems — electronic warfare & countermeasures
         'UNIMECH',     # Unimech Aerospace — precision machined components for aerospace
         'APOLLO',      # Apollo Micro Systems — embedded defence electronics, missiles
+    
+        'ASTRAMICRO', 'AXISCADES', 'DYNAMATECH', 'MIDHANI',
     ],
     'Railways': [
         # Railway infrastructure, rolling stock, operations
@@ -454,6 +482,8 @@ SECTOR_MAP = {
         'SOLARINDS',  # Solar Industries — explosives, defence ammunition
         'SUMICHEM',  # Sumitomo Chemical India — agrochemicals (JV with Sumitomo Japan)
         'UPL',  # UPL — global agrochemical & post-harvest solutions
+    
+        'ACI', 'AETHER', 'ALKYLAMINE', 'ANURAS', 'BALAMINES', 'CLEAN', 'ELLEN', 'GHCL', 'GNFC', 'GSFC', 'IONEXCHANG', 'LXCHEM', 'NEOGEN', 'NFL', 'PRIVISCL', 'RAIN', 'RALLIS', 'RCF', 'REFEX', 'SHARDACROP', 'SPLPETRO', 'STYRENIX', 'SUDARSCHEM', 'SUDEEPPHRM', 'SWANCORP',
     ],
 
     # ── Real Assets ──────────────────────────────────────────
@@ -466,6 +496,8 @@ SECTOR_MAP = {
         'VASCONEQ',   # Vascon Engineers — construction + real estate development
         'PHOENIXLTD',  # Phoenix Mills — retail malls + mixed-use real estate
         'SIGNATURE',  # Signature Global — affordable housing (NCR)
+    
+        'DBREALTY', 'EMBDL', 'HEMIPROP', 'LOTUSDEV', 'PURVA', 'SUNTECK', 'TARC',
     ],
     'Metals': [
         # Steel, aluminium, zinc, copper, iron ore
@@ -480,6 +512,8 @@ SECTOR_MAP = {
         'JSL',  # Jindal Stainless — stainless steel (largest in India)
         'JINDALSTEL',  # Jindal Steel & Power — steel + power (JSP)
         'SARDAEN',  # Sarda Energy & Minerals — ferro alloys, sponge iron, steel
+    
+        'ASHAPURMIN', 'IMFA', 'JAIBALAJI', 'JAINREC', 'LLOYDSENT', 'MOIL', 'NSLNISP',
     ],
     'Infra-Cement': [
         # Cement, ports, road infra, plastics pipe
@@ -506,6 +540,8 @@ SECTOR_MAP = {
         'ORIENTCEM',  # Orient Cement — cement (south India focus)
         'PRSMJOHNSN',  # Prism Johnson — cement + tiles + bath products
         'STARCEMENT',  # Star Cement — northeast India cement leader
+    
+        'AHLUCONT', 'ASHOKA', 'CEMPRO', 'DBL', 'EIEL', 'HCC', 'HGINFRA', 'KNRCON', 'PNCINFRA', 'POWERMECH', 'TECHNOE', 'WELENT',
     ],
 
     # ── Energy ───────────────────────────────────────────────
@@ -521,6 +557,8 @@ SECTOR_MAP = {
         'CHENNPETRO',  # Chennai Petroleum — refining (PSU, IOCL subsidiary)
         'COALINDIA',  # Coal India — world's largest coal producer (PSU)
         'MRPL',  # MRPL — Mangalore refinery (ONGC subsidiary)
+    
+        'AEGISLOG', 'AEGISVOPAK',
     ],
     'Power-Renewables': [
         # Power generation and transmission — solar, thermal, hydro, wind
@@ -539,6 +577,8 @@ SECTOR_MAP = {
         'NHPC',  # NHPC — hydro power PSU
         'NTPCGREEN',  # NTPC Green Energy — renewable arm of NTPC
         'SJVN',  # SJVN — hydro + solar power PSU
+    
+        'BORORENEW', 'EMMVEE', 'GMRP&UI', 'INOXGREEN', 'KPIGREEN', 'NAVA', 'PTC', 'RPOWER', 'RTNPOWER', 'SAATVIKGL', 'SWSOLAR', 'VIKRAMSOLR', 'WEBELSOLAR',
     ],
 
     # ── Emerging / Thematic ──────────────────────────────────
@@ -565,6 +605,8 @@ SECTOR_MAP = {
         'JSWINFRA',  # JSW Infrastructure — port operator (JSW group)
         'REDINGTON',  # Redington India — IT product distribution (Apple, HP, Lenovo)
         'ECLERX',  # eClerx Services — KPO services for financial & digital industries
+    
+        'BLS', 'BLACKBUCK', 'CMSINFO', 'GPPL', 'QUESS', 'TVSSCS',
     ],
     'Aviation': [
         'INDIGO',  # IndiGo — dominant low-cost carrier
@@ -574,6 +616,8 @@ SECTOR_MAP = {
         'INDHOTEL', 'LEMONTREE', 'CHALET',
         'ORIENTHOT', # Oriental Hotels — Taj group associate hotel chain
         'PVRINOX',   # PVR Inox — largest multiplex cinema chain in India
+    
+        'NESCO', 'SAMHI', 'THOMASCOOK',
     ],
     'Telecom': [
         'BHARTIARTL',
@@ -581,6 +625,8 @@ SECTOR_MAP = {
         'INDUSTOWER',  # Indus Towers — largest telecom tower company in India
         'TATACOMM',  # Tata Communications — global network, cloud, CDN
         'IDEA',  # Vodafone Idea — 3rd telecom operator (turnaround play)
+    
+        'ITI', 'OPTIEMUS', 'TTML',
     ],
     'New-Age': [
         # Internet-first businesses — growing to profitability
@@ -593,6 +639,8 @@ SECTOR_MAP = {
         'KISSHT',      # OnEMI Technology Solutions — consumer BNPL & EMI platform
         'AMAGI',       # Amagi Media Labs — cloud broadcast & CTV AdTech platform
         'RTNINDIA',    # RattanIndia Enterprises — EV brand (Revolt) + drones
+    
+        'ABLBL', 'AVL', 'AWFIS', 'CRIZAC', 'EMIL', 'ENTERO', 'IGIL', 'IXIGO', 'JSLL', 'JUSTDIAL', 'LENSKART', 'MEESHO', 'MMTC', 'MSTCLTD', 'PWL', 'RBA', 'SMARTWORKS', 'VMM', 'WEWORK',
     ],
 
     # ── REITs & Real Estate InvITs ───────────────────────────
@@ -609,6 +657,8 @@ SECTOR_MAP = {
         'KPRMILL',    # KPR Mill — yarn, fabric, garments, ethanol (integrated)
         'TRIDENT',    # Trident — terry towels, bed linen, yarn, paper
         'WELSPUNLIV', # Welspun Living — home textiles (towels, sheets) global exports
+    
+        'ALOKINDS', 'ARVIND', 'GOKEX', 'ICIL', 'KITEX', 'PGIL', 'RAYMONDLSL', 'VTL',
     ],
     'Media': [
         'SAREGAMA',   # Saregama India — music catalogue monetisation + Carvaan
@@ -619,16 +669,20 @@ SECTOR_MAP = {
         'NAZARA',  # Nazara Technologies — mobile gaming & esports platform
         'NETWORK18',  # Network18 Media — news (CNBCTV18, CNN-News18) + entertainment
         'TIPSMUSIC',  # Tips Music — music streaming rights & catalogue monetisation
+    
+        'PFOCUS',
     ],
     'Diversified': [
         '3MINDIA',    # 3M India — industrial, consumer, healthcare, transport products
         'DCMSHRIRAM', # DCM Shriram — sugar, chlor-alkali, cement, seeds
         'GODREJIND',  # Godrej Industries — chemicals, real estate, FMCG holding
+    
+        'JKPAPER',
     ],
 
     # ── Bismoy's holdings (always screened) ──────────────────
     'Smallcap': [
-        'E2E', 'PARAS', 'AZAD',
+        'E2E', 'AZAD',
     ],
 }
 
