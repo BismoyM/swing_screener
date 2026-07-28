@@ -12,7 +12,7 @@ import urllib.parse
 import smtplib
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, date
 
 try:
     from config import SECTOR_MAP, WATCHLIST as _UNIVERSE
@@ -35,7 +35,7 @@ except ImportError:
     scr_fetch_batch = None
 
 try:
-    from credentials import BOT_TOKEN, CHAT_ID, GMAIL_USER, GMAIL_PASS, EMAIL_TO
+    from credentials import BOT_TOKEN, CHAT_ID, SMTP_USER, SMTP_PASS, EMAIL_FROM, EMAIL_TO
 except ImportError:
     raise SystemExit(
         "credentials.py not found.\n"
@@ -43,17 +43,14 @@ except ImportError:
     )
 
 HOLDINGS = [
-    "E2E",        # E2E Networks — cloud/GPU infra          (+24.6%)
-    "PARAS",      # Paras Defence — optics, anti-drone      (-0.9%)
-    "AZAD",       # Azad Engineering — aerospace precision  (+0.3%)
-    "BSE",        # BSE Ltd — stock exchange                (-5.1%)
-    "HEG",        # HEG — graphite electrodes               (+12.5%)
-    "HFCL",       # HFCL — telecom-infra cables & fibre    (-8.8%)
-    "KSHINTL",    # KSH International                       (+13.6%)
-    "RADICO",     # Radico Khaitan — premium spirits        (+3.1%)
-    "RELIANCE",   # Reliance Industries                     (-1.1%)
-    "ANANTRAJ",   # Anant Raj — data centres + realty       (+10.0%)
-    "COALINDIA",  # Coal India                              (-2.3%)
+    "PARAS",      # Paras Defence — optics, anti-drone
+    "AZAD",       # Azad Engineering — aerospace precision
+    "BSE",        # BSE Ltd — stock exchange
+    "HFCL",       # HFCL — telecom-infra cables & fibre
+    "RADICO",     # Radico Khaitan — premium spirits
+    "RELIANCE",   # Reliance Industries
+    "ANANTRAJ",   # Anant Raj — data centres + realty
+    "COALINDIA",  # Coal India
 ]
 
 # Long-term portfolio alias — same list, used in email labelling and morning brief.
@@ -62,17 +59,15 @@ LONG_TERM_HOLDINGS = HOLDINGS
 
 # Real broker data — update entry_date when you know the actual purchase date.
 # Gain% = (current / entry_price - 1) * 100  |  Trail stop = current_price * 0.93
-# Total invested: ₹2,01,257  |  Remaining capital: ₹98,743  (₹3L total)
+# Total invested: ₹1,86,248  |  Remaining capital: ₹1,17,015  (₹3L total)
+# Sold 2026-07-28: E2E (+23.2%), HEG (+12.2%), KSHINTL (+11.5%) — total realized +₹3,263
 HOLDINGS_META = {
     #            avg_price   first_buy      qty   invested (broker)
     "ANANTRAJ":  {"entry_price": 560.60,  "entry_date": "2026-07-09", "shares": 20,  "allocated": 11212},
     "AZAD":      {"entry_price": 2442.95, "entry_date": "2026-07-13", "shares": 2,   "allocated": 4886},
     "BSE":       {"entry_price": 3698.91, "entry_date": "2025-12-09", "shares": 11,  "allocated": 40688},
     "COALINDIA": {"entry_price": 439.17,  "entry_date": "2025-12-24", "shares": 2,   "allocated": 878},
-    "E2E":       {"entry_price": 435.53,  "entry_date": "2026-06-23", "shares": 30,  "allocated": 13066},
-    "HEG":       {"entry_price": 582.05,  "entry_date": "2026-05-15", "shares": 2,   "allocated": 1164},
     "HFCL":      {"entry_price": 212.19,  "entry_date": "2026-05-26", "shares": 22,  "allocated": 4668},
-    "KSHINTL":   {"entry_price": 778.80,  "entry_date": "2026-05-26", "shares": 1,   "allocated": 779},
     "PARAS":     {"entry_price": 1226.80, "entry_date": "2026-07-13", "shares": 10,  "allocated": 12268},
     "RADICO":    {"entry_price": 4032.00, "entry_date": "2026-02-11", "shares": 11,  "allocated": 44352},
     "RELIANCE":  {"entry_price": 1294.15, "entry_date": "2026-07-09", "shares": 52,  "allocated": 67296},
@@ -400,15 +395,13 @@ def _enrich_candidates(candidates):
     Event dict keys: type, days_to, date, label, severity ('CRITICAL'|'WARN')
     CRITICAL (≤2 days) → recommend WAIT; WARN (3–7 days) → recommend CAUTION.
     """
-    from datetime import datetime as _dt, date as _date
-
     try:
         import yfinance as yf
         from patterns import detect_all_patterns
     except ImportError:
         return
 
-    today = _date.today()
+    today = date.today()
 
     for c in candidates:
         sym = c.get('symbol', '')
@@ -453,7 +446,7 @@ def _enrich_candidates(candidates):
                 info       = ticker.info
                 ex_div_ts  = info.get('exDividendDate')
                 if ex_div_ts:
-                    ex_div_date = _dt.utcfromtimestamp(ex_div_ts).date()
+                    ex_div_date = datetime.utcfromtimestamp(ex_div_ts).date()
                     if ex_div_date >= today:
                         days_to = (ex_div_date - today).days
                         if days_to <= 7:
@@ -961,8 +954,6 @@ def _build_opp_cards_html(candidates, regime_label="UNKNOWN", total_qualified=No
 
 def _build_economic_calendar_html():
     """Next 7 calendar days — hardcoded 2026 confirmed event dates."""
-    from datetime import date as _date
-
     # ── 2026 confirmed event dates ──────────────────────────────
     # Format: (month, day): [(label, color), ...]
     _EVENTS_2026 = {
@@ -1152,15 +1143,14 @@ def send_email(subject: str, html_body: str) -> bool:
     try:
         msg = MIMEMultipart("alternative")
         msg["Subject"] = subject
-        msg["From"]    = GMAIL_USER
+        msg["From"]    = EMAIL_FROM
         msg["To"]      = EMAIL_TO
         msg.attach(MIMEText(html_body, "html"))
-
-        with smtplib.SMTP("smtp.gmail.com", 587, timeout=15) as server:
+        with smtplib.SMTP("in-v3.mailjet.com", 587, timeout=15) as server:
             server.ehlo()
             server.starttls()
-            server.login(GMAIL_USER, GMAIL_PASS)
-            server.sendmail(GMAIL_USER, EMAIL_TO, msg.as_string())
+            server.login(SMTP_USER, SMTP_PASS)
+            server.sendmail(EMAIL_FROM, EMAIL_TO, msg.as_string())
         return True
     except Exception as e:
         print(f"Email error: {e}")

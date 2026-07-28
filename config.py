@@ -332,7 +332,7 @@ SECTOR_MAP = {
     # ── Automobile ───────────────────────────────────────────
     'Auto': [
         # OEMs — passenger vehicles, 2-wheelers, trucks
-        'MARUTI', 'TATAMOTORS', 'M&M', 'BAJAJ-AUTO', 'HEROMOTOCO', 'EICHERMOT',
+        'MARUTI', 'M&M', 'BAJAJ-AUTO', 'HEROMOTOCO', 'EICHERMOT',
         'ASHOKLEY',   # Ashok Leyland — #2 truck/bus maker in India (Hinduja group)
     ],
     'Auto-Ancillary': [
@@ -699,13 +699,10 @@ WATCHLIST = list(dict.fromkeys(
 # Add promising post-IPO listings or any stock you're monitoring here.
 MY_WATCHLIST = [
     # ── All current holdings (always screened regardless of --sector) ──
-    'E2E',        # E2E Networks — cloud/GPU infra
     'PARAS',      # Paras Defence — optics, anti-drone
     'AZAD',       # Azad Engineering — aerospace precision mfg
     'BSE',        # BSE Ltd — stock exchange
-    'HEG',        # HEG — graphite electrodes
     'HFCL',       # HFCL — telecom-infra cables & fibre
-    'KSHINTL',    # KSH International
     'RADICO',     # Radico Khaitan — premium spirits
     'RELIANCE',   # Reliance Industries
     'ANANTRAJ',   # Anant Raj — data centres + realty
