@@ -88,6 +88,12 @@ SECTOR_MAP = {
         'HAPPSTMNDS',  # Happiest Minds — digital transformation, cloud services
         'ZENSARTECH',  # Zensar Technologies — IT services & digital engineering
         'SAGILITY',    # Sagility India — healthcare IT BPO (claims, revenue cycle)
+        'AFFLE',  # Affle India — mobile advertising & consumer intelligence platform
+        'BSOFT',  # Birlasoft — IT services for BFSI, manufacturing, life sciences
+        'INTELLECT',  # Intellect Design Arena — banking & insurance software products
+        'LATENTVIEW',  # LatentView Analytics — analytics & data science services
+        'SONATSOFTW',  # Sonata Software — IT services & Microsoft platform specialist
+        'TATATECH',  # Tata Technologies — engineering & digital services for auto/aero
     ],
     'Semiconductor': [
         # No fab in India yet — design, EMS, and embedded software plays
@@ -123,6 +129,53 @@ SECTOR_MAP = {
         'HDBFS',       # HDB Financial Services — HDFC group's retail NBFC
         'CREDITACC',   # CreditAccess Grameen — microfinance for rural women
         'PNBHOUSING',  # PNB Housing Finance — affordable & retail home loans
+        '360ONE',  # 360 ONE WAM — wealth management & asset management
+        'AUBANK',  # AU Small Finance Bank — SFB focused on SME & retail
+        'AAVAS',  # Aavas Financiers — affordable housing finance
+        'ABCAPITAL',  # Aditya Birla Capital — diversified NBFC + insurance conglomerate
+        'ABSLAMC',  # Aditya Birla Sun Life AMC — mutual fund AMC
+        'ANANDRATHI',  # Anand Rathi Wealth — wealth management
+        'APTUS',  # Aptus Value Housing Finance — affordable housing loans
+        'BAJAJHLDNG',  # Bajaj Holdings — investment holding company
+        'BANKINDIA',  # Bank of India — PSU bank
+        'GROWW',  # Groww / Billionsmiles — discount broker & fintech (IPO 2025)
+        'CANFINHOME',  # Can Fin Homes — housing finance (Canara Bank subsidiary)
+        'CENTRALBK',  # Central Bank of India — PSU bank
+        'CGCL',  # Capri Global Capital — MSME & housing finance NBFC
+        'CUB',  # City Union Bank — south India private bank
+        'FIVESTAR',  # Five Star Business Finance — MSME secured loans
+        'GICRE',  # GIC Re — national reinsurer (PSU)
+        'HDFCAMC',  # HDFC AMC — largest mutual fund AMC by equity AUM
+        'HOMEFIRST',  # Home First Finance — affordable housing loans
+        'HUDCO',  # HUDCO — housing & urban infra lending (PSU)
+        'ICICIAMC',  # ICICI Prudential AMC — mutual fund AMC
+        'ICICIPRULI',  # ICICI Prudential Life Insurance
+        'IDBI',  # IDBI Bank — bank (LIC holds major stake)
+        'IIFL',  # IIFL Finance — gold loans, home finance, MSME loans
+        'INDIANB',  # Indian Bank — PSU bank (south-focused)
+        'IEX',  # Indian Energy Exchange — power trading exchange
+        'IOB',  # Indian Overseas Bank — PSU bank
+        'IREDA',  # IREDA — renewable energy finance (PSU)
+        'JMFINANCIL',  # JM Financial — investment banking, wealth, NBFC
+        'KARURVYSYA',  # Karur Vysya Bank — private bank (south India)
+        'LICHSGFIN',  # LIC Housing Finance — home loans (LIC subsidiary)
+        'M&MFIN',  # M&M Financial Services — vehicle finance for rural
+        'MANAPPURAM',  # Manappuram Finance — gold loans NBFC
+        'MFSL',  # Max Financial Services — Max Life Insurance holding
+        'MOTILALOFS',  # Motilal Oswal Financial — broking, AMC, wealth, NBFC
+        'NAM-INDIA',  # Nippon India AMC — mutual fund AMC
+        'NUVAMA',  # Nuvama Wealth — wealth management (ex-Edelweiss)
+        'PIRAMALFIN',  # Piramal Finance — wholesale & retail lending NBFC
+        'PFC',  # Power Finance Corporation — power sector loans (PSU)
+        'RECLTD',  # REC Ltd — rural electrification & power infra loans (PSU)
+        'SBFC',  # SBFC Finance — MSME & home loans
+        'SUNDARMFIN',  # Sundaram Finance — vehicle finance NBFC (south India)
+        'TATACAP',  # Tata Capital — NBFC: personal, business, housing loans
+        'NIACL',  # New India Assurance — largest general insurer (PSU)
+        'UCOBANK',  # UCO Bank — PSU bank
+        'UTIAMC',  # UTI AMC — mutual fund AMC (oldest in India)
+        'UNIONBANK',  # Union Bank of India — PSU bank
+        'YESBANK',  # Yes Bank — private bank (recovered from 2020 crisis)
     ],
     'Insurance': [
         'HDFCLIFE', 'SBILIFE', 'ICICIGI', 'POLICYBZR',
@@ -149,6 +202,25 @@ SECTOR_MAP = {
         'ZYDUSLIFE',   # Zydus Lifesciences — generics + biosimilars
         'CAPLIPOINT',  # Caplin Point Labs — niche generics (Latin America, Africa)
         'WOCKPHARMA',  # Wockhardt — specialty pharma, novel antibiotics pipeline
+        'LAURUSLABS',  # Laurus Labs — API + CDMO, strong US generics pipeline
+        'ABBOTINDIA',  # Abbott India — branded pharma: Digene, Brufen, Duphaston
+        'AJANTPHARM',  # Ajanta Pharma — branded generics in India & Africa
+        'ASTERDM',  # Aster DM Healthcare — hospitals & clinics (Middle East + India)
+        'COHANCE',  # Cohance Lifesciences — CRAMS + specialty API
+        'CONCORDBIO',  # Concord Biotech — biologics fermentation APIs
+        'EMCURE',  # Emcure Pharmaceuticals — cardiology, gynaecology, oncology
+        'ERIS',  # Eris Lifesciences — branded chronic care drugs
+        'GLAXO',  # GSK Pharmaceuticals India — vaccines + branded Rx
+        'MEDANTA',  # Global Health (Medanta) — super-speciality hospital chain
+        'JUBLPHARMA',  # Jubilant Pharmova — CRAMS, radiopharma, allergy therapy
+        'KIMS',  # KIMS Hospitals — tertiary care hospitals (Telangana/AP)
+        'MANKIND',  # Mankind Pharma — branded generics, consumer health
+        'NATCOPHARM',  # Natco Pharma — oncology generics, US & India
+        'NH',  # Narayana Health — affordable cardiac & multi-speciality care
+        'NEULANDLAB',  # Neuland Laboratories — API CRAMS (niche regulated markets)
+        'PFIZER',  # Pfizer India — branded Rx & OTC medicines
+        'POLYMED',  # Poly Medicure — medical devices: IV sets, catheters
+        'RAINBOW',  # Rainbow Children's Medicare — paediatric hospital chain
     ],
     'Hospital': [
         # Hospital chains — asset-heavy, high capex
@@ -176,6 +248,15 @@ SECTOR_MAP = {
         'PATANJALI',   # Patanjali Foods (was Ruchi Soya) — edible oils, FMCG products
         'GOPAL',       # Gopal Snacks — regional snack brand (Gujarat, expanding India)
         'CCL',         # CCL Products India — B2B instant coffee, exports to 90 countries
+        'AWL',  # Adani Wilmar — edible oils & foods (Fortune brand)
+        'BALRAMCHIN',  # Balrampur Chini — sugar, ethanol, co-gen power
+        'BIKAJI',  # Bikaji Foods — ethnic snacks (bhujia, namkeen, sweets)
+        'DOMS',  # DOMS Industries — stationery (pencils, art supplies)
+        'EIDPARRY',  # EID Parry — sugar, farm inputs, nutraceuticals
+        'EMAMILTD',  # Emami — personal care (BoroPlus, Fast Relief, Navratna)
+        'HONASA',  # Honasa Consumer — Mamaearth & The Derma Co. (D2C beauty)
+        'LTFOODS',  # LT Foods — Daawat basmati rice, organic foods
+        'ZYDUSWELL',  # Zydus Wellness — Complan, Sugar Free, EverYuth, Nutralite
     ],
     'Liquor': [
         # Alcoholic beverages — IMFL (Indian-made foreign liquor)
@@ -194,6 +275,17 @@ SECTOR_MAP = {
         'KALYANKJIL',  # Kalyan Jewellers — pan-India branded jewellery
         'BLUESTONE',   # Bluestone Jewellery — online-first jewellery (IPO 2024)
         'THANGAMAYL',  # Thangamayil Jewellery — South India jewellery chain
+        'ABFRL',  # Aditya Birla Fashion — Pantaloons, brands (Van Heusen, Allen Solly)
+        'FIRSTCRY',  # FirstCry — baby & kids products (online + offline)
+        'DEVYANI',  # Devyani International — KFC, Pizza Hut, Costa in India
+        'EIHOTEL',  # EIH (Oberoi Hotels) — luxury hotel chain
+        'ITCHOTELS',  # ITC Hotels — hospitality demerger from ITC
+        'INDIAMART',  # IndiaMart InterMESH — B2B marketplace for SMEs
+        'THELEELA',  # The Leela Palaces — ultra-luxury hotel chain
+        'SAPPHIRE',  # Sapphire Foods — Yum! Brands franchisee (KFC, Pizza Hut)
+        'SWIGGY',  # Swiggy — food delivery + Instamart quick commerce
+        'TBOTEK',  # TBO Tek — B2B travel marketplace (hotels, flights)
+        'TRAVELFOOD',  # TravelFood Services — railway catering, lounge management
     ],
     'Consumer-Durables': [
         # White goods, home appliances, wearables, cameras
@@ -204,6 +296,8 @@ SECTOR_MAP = {
         'SYMPHONY',   # Symphony — world's largest residential air cooler brand
         'HAWKINCOOK', # Hawkins Cookers — premium pressure cookers
         'CPPLUS',     # Aditya Infotech — CPPLUS surveillance cameras & electronics
+        'BATAINDIA',  # Bata India — retail footwear chain
+        'JSWDULUX',  # JSW Paints — decorative & industrial paints (JSW group)
     ],
     'Paints': [
         'ASIANPAINT', 'BERGEPAINT', 'INDIGOPNTS', 'KANSAINER',
@@ -228,6 +322,26 @@ SECTOR_MAP = {
         'RICOAUTO',   # Rico Auto Industries — die-cast aluminium components
         'PRICOLLTD',  # Pricol — instrument clusters & sensors for vehicles
         'CRAFTSMAN',  # Craftsman Automation — precision machined parts for auto & aero
+        'ASAHIINDIA',  # Asahi India Glass — automotive glass, architectural glass
+        'BELRISE',  # Belrise Industries — metal stampings, chassis parts for 2W/4W
+        'CIEINDIA',  # CIE Automotive India — forgings, castings (Spanish auto group)
+        'ENDURANCE',  # Endurance Technologies — aluminium die-castings, braking systems
+        'EXIDEIND',  # Exide Industries — automotive & industrial batteries
+        'FORCEMOT',  # Force Motors — tractors, light commercial vehicles
+        'HYUNDAI',  # Hyundai Motor India — Korean OEM, passenger cars
+        'JBMA',  # JBM Auto — bus bodies, EV buses, auto stampings
+        'JKTYRE',  # JK Tyre — commercial & passenger vehicle tyres
+        'MRF',  # MRF — largest tyre maker in India
+        'MINDACORP',  # Spark Minda — switches, actuators, lighting for vehicles
+        'MSUMI',  # Motherson Sumi Wiring — wiring harness for auto OEMs
+        'OLAELEC',  # Ola Electric — electric scooters (D2C, IPO 2024)
+        'OLECTRA',  # Olectra Greentech — electric buses, composites
+        'RKFORGE',  # Ramkrishna Forgings — heavy forgings for railways & auto
+        'SCHAEFFLER',  # Schaeffler India — bearings, clutches, chain drives
+        'SONACOMS',  # Sona BLW Precision — differential assemblies, traction motors
+        'TVSMOTOR',  # TVS Motor Company — 2-wheelers & 3-wheelers
+        'UNOMINDA',  # UNO Minda — switches, alloy wheels, acoustic systems
+        'ZFCVINDIA',  # ZF Commercial Vehicle Control — braking systems for CVs
     ],
 
     # ── Industry & Manufacturing ─────────────────────────────
@@ -244,6 +358,35 @@ SECTOR_MAP = {
         'ADANIENT',    # Adani Enterprises — diversified: airports, solar, data centres
         'KIRLPNU',     # Kirloskar Pneumatic — air & gas compressors, HVAC systems
         'TDPOWERSYS',  # TD Power Systems — industrial generators (up to 15MW)
+        'AIAENG',  # AIA Engineering — chrome-steel mill liners & grinding media
+        'ACE',  # Action Construction Equipment — cranes, forklifts, agri equipment
+        'APARINDS',  # Apar Industries — conductors, cables, transformer oils
+        'CGPOWER',  # CG Power — motors, drives, switchgear, power transformers
+        'CARBORUNIV',  # Carborundum Universal — abrasives & electrominerals
+        'ELECON',  # Elecon Engineering — industrial gearboxes & material handling
+        'ELGIEQUIP',  # Elgi Equipments — air compressors (global presence)
+        'ESCORTS',  # Escorts Kubota — tractors, railway & construction equipment
+        'GVT&D',  # GE Vernova T&D — power transformers & switchgear (GE JV)
+        'GALLANTT',  # Gallantt Ispat — long products steel + power
+        'GPIL',  # Godawari Power & Ispat — sponge iron, steel & pellets
+        'GRAPHITE',  # Graphite India — graphite electrodes for EAF steel
+        'HEG',  # HEG — graphite electrodes, one of world's largest producers
+        'POWERINDIA',  # Hitachi Energy India — power transformers, grid automation
+        'HONAUT',  # Honeywell Automation India — process automation & DCS
+        'INOXWIND',  # Inox Wind — wind turbine manufacturer
+        'JINDALSAW',  # Jindal SAW — large diameter pipes for oil, gas, water
+        'JWL',  # Jupiter Wagons — freight wagons, composite brake blocks
+        'JYOTICNC',  # Jyoti CNC Automation — CNC machining centres
+        'KIRLOSENG',  # Kirloskar Electric — transformers, motors, alternators
+        'PTCIL',  # Punjab Tractors / PTCIL — agricultural tractors (Swaraj brand)
+        'RHIM',  # RHI Magnesita — refractory materials for steel & glass
+        'SCHNEIDER',  # Schneider Electric — energy management & industrial automation
+        'SHYAMMETL',  # Shyam Metalics — long steel, ferro alloys, aluminium
+        'ENRIN',  # Engineers India — PSU engineering consultancy for hydrocarbons
+        'TEGA',  # Tega Industries — polymer-based mill liners for mining
+        'TIMKEN',  # Timken India — tapered roller bearings for auto & industrial
+        'USHAMART',  # Usha Martin — steel wire rope, specialty wire products
+        'WELCORP',  # Welspun Corp — large diameter pipes for oil & gas
     ],
     'Defence': [
         # Atmanirbhar Bharat — domestic defence manufacturers
@@ -294,6 +437,20 @@ SECTOR_MAP = {
         'ACUTAAS',     # Acutaas Chemicals (was Ami Organics) — pharma intermediates & specialty
         'DEEPAKFERT',  # Deepak Fertilisers & Petrochemicals — TAN, ANP, IPA chemicals
         'SOTL',        # Savita Oil Technologies — specialty lubricants, transformer oils
+        'AARTIIND',  # Aarti Industries — benzene-based specialty chemicals & pharma
+        'ATUL',  # Atul Ltd — diversified chemicals: agrochemicals, polymers, pharma
+        'BAYERCROP',  # Bayer CropScience — herbicides, fungicides, crop protection
+        'CHAMBLFERT',  # Chambal Fertilisers — urea & DAP (India's largest private urea)
+        'COROMANDEL',  # Coromandel International — phosphatic fertilizers & crop protection
+        'FACT',  # FACT — fertilizers & chemicals (PSU, Kerala)
+        'FLUOROCHEM',  # Gujarat Fluorochemicals — fluoropolymers, refrigerants
+        'HSCL',  # Himadri Speciality Chemical — coal tar pitch, carbon black
+        'JUBLINGREA',  # Jubilant Ingrevia — specialty chemicals, nutrition ingredients
+        'LINDEINDIA',  # Linde India — industrial gases (oxygen, nitrogen, argon)
+        'PIIND',  # PI Industries — agrochemicals, custom synthesis (CRAMS)
+        'SOLARINDS',  # Solar Industries — explosives, defence ammunition
+        'SUMICHEM',  # Sumitomo Chemical India — agrochemicals (JV with Sumitomo Japan)
+        'UPL',  # UPL — global agrochemical & post-harvest solutions
     ],
 
     # ── Real Assets ──────────────────────────────────────────
@@ -304,6 +461,8 @@ SECTOR_MAP = {
         'SOBHA', 'ANANTRAJ',
         'ABREL',      # Aditya Birla Real Estate (was Century Textiles real estate vertical)
         'VASCONEQ',   # Vascon Engineers — construction + real estate development
+        'PHOENIXLTD',  # Phoenix Mills — retail malls + mixed-use real estate
+        'SIGNATURE',  # Signature Global — affordable housing (NCR)
     ],
     'Metals': [
         # Steel, aluminium, zinc, copper, iron ore
@@ -313,6 +472,11 @@ SECTOR_MAP = {
         'HINDCOPPER', # Hindustan Copper — primary copper producer (PSU)
         'SANDUMA',    # Sandur Manganese & Iron Ores — manganese + iron ore miner
         'LLOYDSME',   # Lloyds Metals & Energy — sponge iron + steel + power
+        'GRAVITA',  # Gravita India — lead recycling & aluminium (circular economy)
+        'GMDCLTD',  # GMDC — lignite & bauxite mining (Gujarat PSU)
+        'JSL',  # Jindal Stainless — stainless steel (largest in India)
+        'JINDALSTEL',  # Jindal Steel & Power — steel + power (JSP)
+        'SARDAEN',  # Sarda Energy & Minerals — ferro alloys, sponge iron, steel
     ],
     'Infra-Cement': [
         # Cement, ports, road infra, plastics pipe
@@ -320,6 +484,20 @@ SECTOR_MAP = {
         'ACC',         # ACC — cement (Adani group, formerly Holcim India)
         'KAJARIACER',  # Kajaria Ceramics — largest tiles manufacturer in India
         'IRB',         # IRB Infrastructure — highway toll collection & BOT roads
+        'AFCONS',  # Afcons Infrastructure — marine, hydro, metro EPC (Shapoorji)
+        'AMBUJACEM',  # Ambuja Cements — large cement producer (Adani group)
+        'DALBHARAT',  # Dalmia Bharat — cement, focused on east & south India
+        'ENGINERSIN',  # Engineers India — PSU engineering consultancy
+        'IRCON',  # IRCON International — railway & road EPC (PSU)
+        'INDIACEM',  # India Cements — south India cement (acquired by UltraTech)
+        'JKCEMENT',  # JK Cement — grey + white cement, paints
+        'JSWCEMENT',  # JSW Cement — cement (JSW group)
+        'KPIL',  # Kalpataru Projects — power T&D and civil infra EPC
+        'NBCC',  # NBCC — PSU construction, project management, redevelopment
+        'NUVOCO',  # Nuvoco Vistas — cement (Nirma group)
+        'RITES',  # RITES — PSU technical consultancy for railways & transport
+        'SHREECEM',  # Shree Cement — 3rd largest cement in India
+        'RAMCOCEM',  # Ramco Cements — cement (south India focus)
     ],
 
     # ── Energy ───────────────────────────────────────────────
@@ -329,6 +507,12 @@ SECTOR_MAP = {
         'OIL',         # Oil India — upstream oil & gas exploration (PSU)
         'HINDPETRO',   # HPCL — refining & petroleum marketing (PSU)
         'IOC',         # Indian Oil Corporation — largest refiner + petrol pump network
+        'ATGL',  # Adani Total Gas — city gas distribution (CNG, PNG)
+        'BPCL',  # BPCL — refining + retail fuel (PSU)
+        'CASTROLIND',  # Castrol India — automotive & industrial lubricants
+        'CHENNPETRO',  # Chennai Petroleum — refining (PSU, IOCL subsidiary)
+        'COALINDIA',  # Coal India — world's largest coal producer (PSU)
+        'MRPL',  # MRPL — Mangalore refinery (ONGC subsidiary)
     ],
     'Power-Renewables': [
         # Power generation and transmission — solar, thermal, hydro, wind
@@ -341,6 +525,12 @@ SECTOR_MAP = {
         'WAAREEENER',  # Waaree Energies — solar panel manufacturer (largest in India)
         'KPEL',        # KP Energy — wind energy project development (IPP + EPC)
         'NLCINDIA',    # NLC India — lignite mining + solar & thermal power (PSU)
+        'ACMESOLAR',  # ACME Solar Holdings — utility-scale solar IPP
+        'ADANIENSOL',  # Adani Energy Solutions — power T&D, smart metering
+        'JPPOWER',  # Jaiprakash Power — thermal + hydro power generation
+        'NHPC',  # NHPC — hydro power PSU
+        'NTPCGREEN',  # NTPC Green Energy — renewable arm of NTPC
+        'SJVN',  # SJVN — hydro + solar power PSU
     ],
 
     # ── Emerging / Thematic ──────────────────────────────────
@@ -361,6 +551,12 @@ SECTOR_MAP = {
         'DELHIVERY', 'BLUEDART',
         'GESHIP',    # Great Eastern Shipping — dry bulk + tanker fleet (largest in India)
         'SCI',       # Shipping Corporation of India — PSU shipping, tankers & bulk
+        'CONCOR',  # CONCOR — container rail freight (PSU monopoly on rail logistics)
+        'FSL',  # Firstsource Solutions — BPM services (BFSI, healthcare)
+        'GMRAIRPORT',  # GMR Airports — Delhi & Hyderabad airports operator
+        'JSWINFRA',  # JSW Infrastructure — port operator (JSW group)
+        'REDINGTON',  # Redington India — IT product distribution (Apple, HP, Lenovo)
+        'ECLERX',  # eClerx Services — KPO services for financial & digital industries
     ],
     'Aviation': [
         'INDIGO',  # IndiGo — dominant low-cost carrier
@@ -373,6 +569,10 @@ SECTOR_MAP = {
     ],
     'Telecom': [
         'BHARTIARTL',
+        'BHARTIHEXA',  # Bharti Hexacom — Airtel's NE India & Rajasthan circle
+        'INDUSTOWER',  # Indus Towers — largest telecom tower company in India
+        'TATACOMM',  # Tata Communications — global network, cloud, CDN
+        'IDEA',  # Vodafone Idea — 3rd telecom operator (turnaround play)
     ],
     'New-Age': [
         # Internet-first businesses — growing to profitability
@@ -385,6 +585,23 @@ SECTOR_MAP = {
         'KISSHT',      # OnEMI Technology Solutions — consumer BNPL & EMI platform
         'AMAGI',       # Amagi Media Labs — cloud broadcast & CTV AdTech platform
         'RTNINDIA',    # RattanIndia Enterprises — EV brand (Revolt) + drones
+    ],
+
+    # ── New Sectors (Nifty 500 expansion) ────────────────────
+    'Textiles': [
+        'KPRMILL',    # KPR Mill — yarn, fabric, garments, ethanol (integrated)
+        'TRIDENT',    # Trident — terry towels, bed linen, yarn, paper
+        'WELSPUNLIV', # Welspun Living — home textiles (towels, sheets) global exports
+    ],
+    'Media': [
+        'SAREGAMA',   # Saregama India — music catalogue monetisation + Carvaan
+        'SUNTV',      # Sun TV Network — south India's largest broadcaster
+        'ZEEL',       # Zee Entertainment — broadcast, OTT (ZEE5), studios
+    ],
+    'Diversified': [
+        '3MINDIA',    # 3M India — industrial, consumer, healthcare, transport products
+        'DCMSHRIRAM', # DCM Shriram — sugar, chlor-alkali, cement, seeds
+        'GODREJIND',  # Godrej Industries — chemicals, real estate, FMCG holding
     ],
 
     # ── Bismoy's holdings (always screened) ──────────────────
