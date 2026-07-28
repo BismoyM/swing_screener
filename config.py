@@ -176,6 +176,7 @@ SECTOR_MAP = {
         'UTIAMC',  # UTI AMC — mutual fund AMC (oldest in India)
         'UNIONBANK',  # Union Bank of India — PSU bank
         'YESBANK',  # Yes Bank — private bank (recovered from 2020 crisis)
+        'PSB',  # Punjab & Sind Bank — PSU bank (small, government-owned)
     ],
     'Insurance': [
         'HDFCLIFE', 'SBILIFE', 'ICICIGI', 'POLICYBZR',
@@ -221,6 +222,7 @@ SECTOR_MAP = {
         'PFIZER',  # Pfizer India — branded Rx & OTC medicines
         'POLYMED',  # Poly Medicure — medical devices: IV sets, catheters
         'RAINBOW',  # Rainbow Children's Medicare — paediatric hospital chain
+        'INDGN',  # Indegene — healthcare technology & analytics for pharma companies
     ],
     'Hospital': [
         # Hospital chains — asset-heavy, high capex
@@ -286,6 +288,7 @@ SECTOR_MAP = {
         'SWIGGY',  # Swiggy — food delivery + Instamart quick commerce
         'TBOTEK',  # TBO Tek — B2B travel marketplace (hotels, flights)
         'TRAVELFOOD',  # TravelFood Services — railway catering, lounge management
+        'KALYANJIL',  # Kalyan Jewellers — pan-India jewellery retail chain (IPO 2021)
     ],
     'Consumer-Durables': [
         # White goods, home appliances, wearables, cameras
@@ -498,6 +501,11 @@ SECTOR_MAP = {
         'RITES',  # RITES — PSU technical consultancy for railways & transport
         'SHREECEM',  # Shree Cement — 3rd largest cement in India
         'RAMCOCEM',  # Ramco Cements — cement (south India focus)
+        'BIRLACORPN',  # Birla Corporation — cement (UP, Rajasthan, MP; Mukand group)
+        'JKLAKSHMI',  # JK Lakshmi Cement — cement (north & west India)
+        'ORIENTCEM',  # Orient Cement — cement (south India focus)
+        'PRSMJOHNSN',  # Prism Johnson — cement + tiles + bath products
+        'STARCEMENT',  # Star Cement — northeast India cement leader
     ],
 
     # ── Energy ───────────────────────────────────────────────
@@ -587,6 +595,15 @@ SECTOR_MAP = {
         'RTNINDIA',    # RattanIndia Enterprises — EV brand (Revolt) + drones
     ],
 
+    # ── REITs & Real Estate InvITs ───────────────────────────
+    'REITs': [
+        'EMBASSY',    # Embassy Office Parks REIT — largest office REIT in India
+        'MINDSPACE',  # Mindspace Business Parks REIT — office parks (Mumbai, Pune, Hyd)
+        'BIRET',      # Brookfield India Real Estate Trust — office REIT
+        'NXST',       # Nexus Select Trust REIT — retail mall REIT (17 malls)
+        'KRT',        # KRT — Nifty REITs & Realty index constituent
+    ],
+
     # ── New Sectors (Nifty 500 expansion) ────────────────────
     'Textiles': [
         'KPRMILL',    # KPR Mill — yarn, fabric, garments, ethanol (integrated)
@@ -597,6 +614,11 @@ SECTOR_MAP = {
         'SAREGAMA',   # Saregama India — music catalogue monetisation + Carvaan
         'SUNTV',      # Sun TV Network — south India's largest broadcaster
         'ZEEL',       # Zee Entertainment — broadcast, OTT (ZEE5), studios
+        'DBCORP',  # D.B. Corp — print media (Dainik Bhaskar, largest Hindi newspaper)
+        'HATHWAY',  # Hathway Cable & Datacom — cable TV + broadband ISP
+        'NAZARA',  # Nazara Technologies — mobile gaming & esports platform
+        'NETWORK18',  # Network18 Media — news (CNBCTV18, CNN-News18) + entertainment
+        'TIPSMUSIC',  # Tips Music — music streaming rights & catalogue monetisation
     ],
     'Diversified': [
         '3MINDIA',    # 3M India — industrial, consumer, healthcare, transport products
