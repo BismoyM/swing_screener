@@ -663,17 +663,19 @@ Sends a message to `CHAT_ID` via Telegram bot. Raises on network or auth failure
 ### `send_email()`
 
 ```python
-def send_email(subject: str, body: str) -> None
+def send_email(subject: str, html_body: str) -> bool
 ```
 
-Sends a plain-text email from `GMAIL_USER` to `GMAIL_USER` (self-addressed). Raises on SMTP failure.
+Sends an HTML email via Mailjet SMTP. Returns `True` on success, `False` on failure. Subject and HTML body are passed as arguments; sender/recipient come from `credentials.py`.
 
 ### Constants
 
 ```python
 HOLDINGS: list[str]   # Long-term portfolio tickers — used by holdings_advisor.py
-BOT_TOKEN: str
-CHAT_ID:   str
-GMAIL_USER: str
-GMAIL_PASS: str
+BOT_TOKEN:  str       # from credentials.py
+CHAT_ID:    str       # from credentials.py
+SMTP_USER:  str       # Mailjet API key
+SMTP_PASS:  str       # Mailjet secret key
+EMAIL_FROM: str       # validated sender address
+EMAIL_TO:   str       # recipient address
 ```

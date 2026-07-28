@@ -5,7 +5,7 @@
 - Python 3.9+
 - macOS or Linux (developed on macOS)
 - Internet connection for market data (yfinance, screener.in)
-- Gmail account with App Password for email delivery
+- Mailjet account for email delivery (free tier, no verified domain required)
 - Telegram bot token for push notifications
 
 ## Dependencies
@@ -42,14 +42,24 @@ Or if you have the files already, just ensure they are in a single directory.
 
 ### 2. Configure your credentials
 
-Open `notify.py` and set your credentials:
+Copy `credentials.py.example` to `credentials.py` and fill in your values:
+
+```bash
+cp credentials.py.example credentials.py
+```
 
 ```python
-BOT_TOKEN = "your-telegram-bot-token"
-CHAT_ID   = "your-telegram-chat-id"
-GMAIL_USER = "your.email@gmail.com"
-GMAIL_PASS = "your-app-password"   # Gmail App Password, not your login password
+BOT_TOKEN  = "your-telegram-bot-token"
+CHAT_ID    = "your-telegram-chat-id"
+
+# Mailjet SMTP — get from mailjet.com → Account Settings → SMTP & SEND API
+SMTP_USER  = "your-mailjet-api-key"
+SMTP_PASS  = "your-mailjet-secret-key"
+EMAIL_FROM = "your-verified-sender@example.com"   # must be validated in Mailjet
+EMAIL_TO   = "your-receiving-email@example.com"
 ```
+
+`credentials.py` is gitignored and never committed.
 
 **To get a Telegram bot token:**
 1. Message `@BotFather` on Telegram
@@ -60,11 +70,11 @@ GMAIL_PASS = "your-app-password"   # Gmail App Password, not your login password
 1. Message `@userinfobot` on Telegram
 2. It replies with your numeric chat ID
 
-**To get a Gmail App Password:**
-1. Enable 2FA on your Google account
-2. Go to Google Account → Security → App passwords
-3. Create an app password for "Mail"
-4. Use that 16-character password (not your account password)
+**To get Mailjet credentials:**
+1. Sign up at mailjet.com (free tier — 200 emails/day)
+2. Go to Account Settings → API Key Management
+3. Copy your API Key (SMTP_USER) and Secret Key (SMTP_PASS)
+4. Validate your sender email under Sender Policy → Add a Sender
 
 ### 3. Configure capital and risk
 
@@ -153,4 +163,4 @@ The ticker may be delisted, suspended, or spelled incorrectly. NSE tickers use t
 Expected for small-cap and recently listed stocks. `pretrade_check.py` will show "verify manually" instead of a false PASS.
 
 **Telegram message not delivered**
-Check `BOT_TOKEN` and `CHAT_ID` in `notify.py`. Send `/start` to your bot on Telegram first — bots cannot message users who haven't started a conversation.
+Check `BOT_TOKEN` and `CHAT_ID` in `credentials.py`. Send `/start` to your bot on Telegram first — bots cannot message users who haven't started a conversation.
