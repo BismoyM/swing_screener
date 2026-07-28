@@ -682,7 +682,7 @@ SECTOR_MAP = {
 
     # ── Bismoy's holdings (always screened) ──────────────────
     'Smallcap': [
-        'E2E', 'AZAD',
+        'PARAS', 'AZAD',
     ],
 }
 
