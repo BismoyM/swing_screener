@@ -214,6 +214,7 @@ SECTOR_MAP = {
         'CAPLIPOINT',  # Caplin Point Labs — niche generics (Latin America, Africa)
         'WOCKPHARMA',  # Wockhardt — specialty pharma, novel antibiotics pipeline
         'LAURUSLABS',  # Laurus Labs — API + CDMO, strong US generics pipeline
+        'JBCHEPHARM',  # JB Chemicals & Pharma — branded generics + CDMO
         'ABBOTINDIA',  # Abbott India — branded pharma: Digene, Brufen, Duphaston
         'AJANTPHARM',  # Ajanta Pharma — branded generics in India & Africa
         'ASTERDM',  # Aster DM Healthcare — hospitals & clinics (Middle East + India)
