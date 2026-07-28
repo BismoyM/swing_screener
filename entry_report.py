@@ -94,27 +94,110 @@ def _zone_verdict(price, zone_low, zone_high):
             return 'SKIP', round(pct_below, 1)
 
 
-def _overall_signal(opps_with_verdict, market, drawdown):
+def _compute_signal_and_sizing(opps_with_verdict, market, drawdown):
     """
-    Derive GO / CAUTIOUS / NO_GO.
-    GO       — at least 1 IN ZONE + regime not BEAR + drawdown not DANGER/STOP_TRADING
-    CAUTIOUS — at least 1 IN ZONE but regime is SIDEWAYS or drawdown is CAUTION
-    NO_GO    — all setups CHASING/SKIP, or BEAR regime, or drawdown is DANGER/STOP_TRADING
-    """
-    in_zone_count = sum(1 for o in opps_with_verdict if o['verdict'] == 'IN ZONE')
+    Apply the regime × score decision matrix.
 
+    Matrix
+    ------
+    BULL     score >= 70  →  GO,       100%
+    BULL     score <  70  →  CAUTIOUS, 100%
+    SIDEWAYS score >= 80  →  CAUTIOUS,  75%
+    SIDEWAYS score <  80  →  NO_GO,      0%
+    BEAR     score >= 90  →  CAUTIOUS,  50%  (exceptional setups only)
+    BEAR     score <  90  →  NO_GO,      0%
+    UNKNOWN  score >= 80  →  CAUTIOUS,  75%
+    UNKNOWN  score <  80  →  NO_GO,      0%
+
+    Hard overrides (checked first):
+    - Drawdown DANGER / STOP_TRADING → NO_GO, 0%
+    - No IN ZONE opportunities → NO_GO, 0%
+    - All IN ZONE plans stale (price > T1) → NO_GO, 0%
+
+    Returns (signal, sizing_pct, reasons, best_score)
+    """
+    reasons  = []
     dd_level = drawdown.get('alert_level', 'NORMAL') if drawdown else 'NORMAL'
-    regime   = market.get('regime', 'UNKNOWN') if market else 'UNKNOWN'
+    regime   = (market.get('regime', 'UNKNOWN') if market else 'UNKNOWN')
 
+    # Hard blocker: drawdown
     if dd_level in ('DANGER', 'STOP_TRADING'):
-        return 'NO_GO'
-    if regime == 'BEAR':
-        return 'NO_GO'
-    if in_zone_count == 0:
-        return 'NO_GO'
-    if regime == 'SIDEWAYS' or dd_level == 'CAUTION':
-        return 'CAUTIOUS'
-    return 'GO'
+        reasons.append(f'Drawdown: {dd_level} — all entries suspended')
+        return 'NO_GO', 0, reasons, 0
+
+    in_zone = [o for o in opps_with_verdict if o['verdict'] == 'IN ZONE']
+
+    # Hard blocker: nothing in zone
+    if not in_zone:
+        reasons.append('No setups currently in entry zone')
+        return 'NO_GO', 0, reasons, 0
+
+    best_score = max(o['score'] for o in in_zone)
+
+    # Stale plan detection: current price has already exceeded T1
+    stale = [o for o in in_zone
+             if o.get('current_price') and o.get('target_1')
+             and o['current_price'] > o['target_1']]
+    if stale:
+        syms = ', '.join(o['symbol'] for o in stale)
+        if len(stale) == len(in_zone):
+            reasons.append(
+                f'Price above T1 on all in-zone setups ({syms}) — '
+                f'plans are stale. Wait for next scan to recalculate.'
+            )
+            return 'NO_GO', 0, reasons, best_score
+        else:
+            reasons.append(
+                f'Price above T1 for {syms} — those plans are stale. '
+                f'Regenerate at next scan; use remaining in-zone setups only.'
+            )
+
+    # Regime × score matrix
+    if regime == 'BULL':
+        if best_score >= 70:
+            signal, sizing = 'GO', 100
+        else:
+            signal, sizing = 'CAUTIOUS', 100
+            reasons.append(f'Best score {best_score} below 70 in BULL regime')
+    elif regime == 'SIDEWAYS':
+        if best_score >= 80:
+            signal, sizing = 'CAUTIOUS', 75
+            reasons.append(f'Sideways regime — reduced position size (75%)')
+        else:
+            signal, sizing = 'NO_GO', 0
+            reasons.append(f'Sideways regime: score {best_score} below 80 threshold')
+    elif regime == 'BEAR':
+        if best_score >= 90:
+            signal, sizing = 'CAUTIOUS', 50
+            reasons.append(
+                f'Bear regime: score {best_score} meets 90+ threshold — '
+                f'exceptional setup only. Reduced size (50%).'
+            )
+        else:
+            signal, sizing = 'NO_GO', 0
+            reasons.append(f'Bear regime: score {best_score} below 90 threshold')
+    else:  # UNKNOWN
+        if best_score >= 80:
+            signal, sizing = 'CAUTIOUS', 75
+            reasons.append(f'Regime unknown — treating as SIDEWAYS (75% size)')
+        else:
+            signal, sizing = 'NO_GO', 0
+            reasons.append(f'Regime unknown: score {best_score} below 80 threshold')
+
+    # Drawdown CAUTION: downgrade GO → CAUTIOUS
+    if dd_level == 'CAUTION' and signal == 'GO':
+        signal = 'CAUTIOUS'
+        reasons.append('Drawdown CAUTION — reduced sizing recommended')
+
+    # Late-session flag (within 90 min of 15:30 close → after 14:00)
+    now = datetime.now()
+    if now.hour >= 14:
+        reasons.append(
+            f'Late-session entry ({now.strftime("%H:%M")}) — '
+            f'within 90 min of market close'
+        )
+
+    return signal, sizing, reasons, best_score
 
 
 def get_entry_confirmation(open_trades=None) -> dict:
@@ -163,6 +246,7 @@ def get_entry_confirmation(open_trades=None) -> dict:
         price      = _live_price(sym)
         verdict, dev = _zone_verdict(price, zone_low, zone_high)
 
+        t1 = o['target_1']
         opps_out.append({
             'symbol':        sym,
             'score':         o['score'],
@@ -175,8 +259,9 @@ def get_entry_confirmation(open_trades=None) -> dict:
             'rr_ratio':      o['rr_ratio'],
             'confidence_pct': o['confidence_pct'],
             'stop':          o['stop'],
-            'target_1':      o['target_1'],
+            'target_1':      t1,
             'why_narrative': o['why_narrative'],
+            'plan_stale':    bool(price and t1 and price > t1),
         })
 
     # Open position alerts (moved >3% against entry)
@@ -207,14 +292,19 @@ def get_entry_confirmation(open_trades=None) -> dict:
                 'flag':        flag,
             })
 
-    overall = _overall_signal(opps_out, market, drawdown)
+    signal, sizing_pct, reasons, best_score = _compute_signal_and_sizing(
+        opps_out, market, drawdown
+    )
 
     return {
         'generated_at':  generated_at,
         'nifty_now':     nifty_now,
         'opportunities': opps_out,
         'open_alerts':   open_alerts,
-        'overall_signal': overall,
+        'overall_signal': signal,
+        'sizing_pct':    sizing_pct,
+        'reasons':       reasons,
+        'best_score':    best_score,
         'market':        market,
         'drawdown':      drawdown,
     }
@@ -239,6 +329,19 @@ _SIGNAL_LABELS = {
 }
 
 
+_DECISION_LABELS = {
+    'GO':       'ENTER — CONDITIONS MET',
+    'CAUTIOUS': 'CONSIDER — REDUCED SIZE',
+    'NO_GO':    'DO NOT ENTER TODAY',
+}
+
+_DECISION_ICONS = {
+    'GO':       '[GO ]',
+    'CAUTIOUS': '[WAIT]',
+    'NO_GO':    '[STOP]',
+}
+
+
 def format_entry_report(data: dict) -> str:
     W     = 72
     lines = []
@@ -250,23 +353,52 @@ def format_entry_report(data: dict) -> str:
     def _sign(v):
         return '+' if v >= 0 else ''
 
+    sig        = data.get('overall_signal', 'NO_GO')
+    sizing_pct = data.get('sizing_pct', 0)
+    reasons    = data.get('reasons', [])
+    best_score = data.get('best_score', 0)
+
     add('')
     add('═' * W)
     add('  ENTRY CONFIRMATION REPORT  —  NSE Swing Screener')
     add(f"  Generated: {data.get('generated_at', '—')}")
     add('═' * W)
 
-    # Overall signal (always first — primary decision)
-    sig     = data.get('overall_signal', 'NO_GO')
-    sig_box = f"  VERDICT: {sig}  —  {_SIGNAL_LABELS.get(sig, '')}"
+    # ── DECISION CARD ─────────────────────────────────────────
     add('')
-    add(sig_box)
+    add('  TRADE DECISION')
+    _sep()
+    add(f"  Decision   : {_DECISION_ICONS[sig]}  {_DECISION_LABELS.get(sig, sig)}")
+    add(f"  Signal     : {sig}")
+    if best_score:
+        add(f"  Setup Score: {best_score}/100  (best in-zone opportunity)")
 
-    # Market snapshot
+    if sizing_pct:
+        dd_level = (data.get('drawdown') or {}).get('alert_level', 'NORMAL')
+        eff_risk = (data.get('drawdown') or {}).get('effective_risk') or 3000
+        risk_amt = int(eff_risk * sizing_pct / 100)
+        add(f"  Sizing     : {sizing_pct}%  (₹{risk_amt:,} risk per trade)")
+    else:
+        add(f"  Sizing     : —  (NO_GO)")
+
+    if reasons:
+        add('')
+        add('  Reasons')
+        add('  ' + '─' * (W - 2))
+        for r in reasons:
+            add(f"    + {r}")
+
+    add('')
+    add('  Next Review')
+    add('    08:30 AM — Morning Brief')
+    add('    09:50 AM — Entry Confirmation')
+    _sep()
+
+    # ── MARKET CONDITIONS ─────────────────────────────────────
     market   = data.get('market') or {}
     drawdown = data.get('drawdown') or {}
     add('')
-    add('  MARKET CONDITIONS AT 9:50 AM')
+    add('  MARKET CONDITIONS')
     _sep()
 
     nifty = data.get('nifty_now', {})
@@ -311,7 +443,12 @@ def format_entry_report(data: dict) -> str:
 
             if verdict == 'IN ZONE':
                 add(f"  Zone depth: {dev:.0f}% into zone")
-                add(f"  Action    : VALID entry. Run pretrade check, then place order.")
+                if o.get('plan_stale'):
+                    add(f"  Plan stale: price has already exceeded T1 ₹{o['target_1']:.2f}.")
+                    add(f"              Original entry/stop/target no longer valid.")
+                    add(f"              Wait for next scan to recalculate a fresh plan.")
+                else:
+                    add(f"  Action    : VALID entry. Run pretrade check, then place order.")
             elif verdict == 'CHASING':
                 add(f"  Ran past zone by {dev:.1f}%. Do not chase. Wait for next pullback.")
             elif verdict == 'NOT YET':
@@ -321,7 +458,7 @@ def format_entry_report(data: dict) -> str:
 
             add(f"  Stop ₹{o['stop']:.2f}  |  T1 ₹{o['target_1']:.2f}  |  R:R {o['rr_ratio']:.1f}:1")
 
-            if verdict == 'IN ZONE':
+            if verdict == 'IN ZONE' and not o.get('plan_stale'):
                 add(f"\n  → python3 pretrade_check.py {o['symbol']} "
                     f"--entry {o['zone_low']:.2f} --stop {o['stop']:.2f}")
 
@@ -349,19 +486,18 @@ def format_entry_html(data: dict) -> str:
     import html as _h
 
     generated_at = data.get('generated_at', '—')
-    signal = data.get('overall_signal', 'NO_GO')
+    signal       = data.get('overall_signal', 'NO_GO')
+    sizing_pct   = data.get('sizing_pct', 0)
+    reasons      = data.get('reasons', [])
+    best_score   = data.get('best_score', 0)
 
     _sig_cfg = {
-        'GO':       ('#27ae60', '#d4edda', '#155724', '✅'),
-        'CAUTIOUS': ('#f39c12', '#fff3cd', '#856404', '⚠'),
-        'NO_GO':    ('#e74c3c', '#f8d7da', '#721c24', '🚫'),
+        'GO':       ('#27ae60', '#d4edda', '#155724', '&#x2705;'),
+        'CAUTIOUS': ('#f39c12', '#fff3cd', '#856404', '&#x26A0;'),
+        'NO_GO':    ('#e74c3c', '#f8d7da', '#721c24', '&#x1F6AB;'),
     }
-    sig_color, sig_bg, sig_fg, sig_icon = _sig_cfg.get(signal, ('#7f8c8d', '#f8f9fa', '#343a40', '—'))
-    sig_desc = {
-        'GO':       'At least one setup is in its entry zone. Conditions support a new trade.',
-        'CAUTIOUS': 'Setup in zone but market or drawdown conditions warrant reduced position sizing.',
-        'NO_GO':    'Do not enter any new positions today. Market regime or drawdown is unfavourable.',
-    }.get(signal, '')
+    sig_color, sig_bg, sig_fg, sig_icon = _sig_cfg.get(signal, ('#7f8c8d', '#f8f9fa', '#343a40', '&#x2014;'))
+    decision_label = _DECISION_LABELS.get(signal, signal)
 
     market   = data.get('market') or {}
     drawdown = data.get('drawdown') or {}
@@ -401,9 +537,16 @@ def format_entry_html(data: dict) -> str:
         price_s = f"&#8377;{price:,.2f}" if price else '—'
 
         if v == 'IN ZONE':
-            action = (f'<div style="margin-top:8px;padding:8px 12px;background:#d4edda;'
-                      f'border-radius:4px;color:#155724;font-size:12px">&#x2705; VALID entry. '
-                      f'Run <code>python3 pretrade_check.py {_h.escape(o["symbol"])}</code> then place order.</div>')
+            if o.get('plan_stale'):
+                action = (f'<div style="margin-top:8px;padding:8px 12px;background:#fff3cd;'
+                          f'border-radius:4px;color:#856404;font-size:12px">&#x26A0; <strong>Plan stale.</strong> '
+                          f'Price has already exceeded T1 &#8377;{o["target_1"]:.2f}. '
+                          f'Original entry/stop/target are no longer valid. '
+                          f'Wait for next scan to recalculate a fresh plan.</div>')
+            else:
+                action = (f'<div style="margin-top:8px;padding:8px 12px;background:#d4edda;'
+                          f'border-radius:4px;color:#155724;font-size:12px">&#x2705; VALID entry. '
+                          f'Run <code>python3 pretrade_check.py {_h.escape(o["symbol"])}</code> then place order.</div>')
         elif v == 'CHASING':
             action = (f'<div style="margin-top:8px;padding:8px 12px;background:#f8d7da;'
                       f'border-radius:4px;color:#721c24;font-size:12px">&#x274C; Ran past zone by {dev:.1f}%. '
@@ -477,6 +620,26 @@ def format_entry_html(data: dict) -> str:
 
     dd_risk_s = (f'Effective risk &#8377;{eff_risk:,.0f}' if eff_risk else 'No active drawdown')
 
+    # Decision card — reasons list
+    reasons_html = ''
+    for r in reasons:
+        reasons_html += f'<li style="margin-bottom:5px">{_h.escape(r)}</li>'
+    if not reasons_html:
+        reasons_html = '<li>All conditions evaluated — see opportunity detail below.</li>'
+
+    # Sizing row
+    if sizing_pct:
+        risk_amt  = int((eff_risk or 3000) * sizing_pct / 100)
+        sizing_s  = f'{sizing_pct}% sizing &nbsp;&mdash;&nbsp; &#8377;{risk_amt:,} risk per trade'
+        sizing_c  = sig_color
+    else:
+        sizing_s  = '&mdash;&nbsp; NO_GO'
+        sizing_c  = '#e74c3c'
+
+    score_row = (f'<tr><td style="padding:5px 10px;color:#7f8c8d;font-size:12px">Setup Score</td>'
+                 f'<td style="padding:5px 10px;font-weight:bold;font-size:13px">'
+                 f'{best_score}/100</td></tr>') if best_score else ''
+
     return f"""<html><body style="font-family:Arial,sans-serif;max-width:800px;margin:auto;padding:20px;background:#f5f6fa">
 
     <div style="background:#2c3e50;color:white;padding:20px;border-radius:8px 8px 0 0">
@@ -484,13 +647,32 @@ def format_entry_html(data: dict) -> str:
       <p style="margin:5px 0;opacity:0.8">NSE Swing Screener &nbsp;|&nbsp; {_h.escape(generated_at)}</p>
     </div>
 
-    <div style="background:{sig_bg};padding:16px 20px;border-left:5px solid {sig_color};margin-top:2px">
-      <div style="font-size:18px;font-weight:bold;color:{sig_fg}">{sig_icon} Overall Signal: {signal}</div>
-      <div style="font-size:13px;color:{sig_fg};margin-top:4px;opacity:0.85">{sig_desc}</div>
+    <!-- DECISION CARD -->
+    <div style="background:{sig_bg};border-left:5px solid {sig_color};padding:20px;margin-top:2px">
+      <div style="font-size:11px;text-transform:uppercase;color:{sig_fg};letter-spacing:1px;margin-bottom:8px;opacity:0.7">Trade Decision</div>
+      <div style="font-size:22px;font-weight:bold;color:{sig_fg};margin-bottom:12px">{sig_icon}&nbsp; {decision_label}</div>
+      <table style="font-size:13px;border-spacing:0">
+        <tr>
+          <td style="padding:5px 10px;color:#7f8c8d;font-size:12px">Signal</td>
+          <td style="padding:5px 10px;font-weight:bold;font-size:13px;color:{sig_color}">{signal}</td>
+        </tr>
+        {score_row}
+        <tr>
+          <td style="padding:5px 10px;color:#7f8c8d;font-size:12px">Position Sizing</td>
+          <td style="padding:5px 10px;font-weight:bold;font-size:13px;color:{sizing_c}">{sizing_s}</td>
+        </tr>
+      </table>
+      <div style="margin-top:14px">
+        <div style="font-size:11px;text-transform:uppercase;color:{sig_fg};letter-spacing:0.8px;margin-bottom:6px;opacity:0.7">Reasons</div>
+        <ul style="margin:0;padding-left:18px;font-size:13px;color:{sig_fg};line-height:1.7">{reasons_html}</ul>
+      </div>
+      <div style="margin-top:14px;font-size:12px;color:{sig_fg};opacity:0.75">
+        Next Review &nbsp;&mdash;&nbsp; 08:30 AM Morning Brief &nbsp;|&nbsp; 09:50 AM Entry Confirmation
+      </div>
     </div>
 
     <div style="background:white;padding:20px;margin-top:2px">
-      <h3 style="margin:0 0 14px;color:#2c3e50">&#128200; Market Conditions at 9:50 AM</h3>
+      <h3 style="margin:0 0 14px;color:#2c3e50">&#128200; Market Conditions</h3>
       <table style="width:100%;border-spacing:8px">
         <tr>
           <td style="border:1px solid #dee2e6;border-radius:6px;padding:14px;text-align:center;width:33%">
@@ -519,9 +701,9 @@ def format_entry_html(data: dict) -> str:
 
     {alert_section}
 
-    <div style="background:#fff3cd;padding:15px;margin-top:2px;border-radius:0 0 8px 8px;font-size:13px;color:#856404">
+    <div style="background:#f8f9fa;padding:15px;margin-top:2px;border-radius:0 0 8px 8px;font-size:12px;color:#6c757d">
       &#9888; Enter trades only after 9:45 AM once opening volatility settles.<br>
-      &#9888; Max 1% risk per trade (&#8377;3,000). Never exceed 5 positions.<br>
+      &#9888; Max 1% risk per trade. Never exceed 5 positions.<br>
       &#9888; Before any new swing entry &#8594; <strong>python3 pretrade_check.py SYMBOL</strong>
     </div>
 
