@@ -57,20 +57,20 @@ HOLDINGS = [
 # Swing book (short-duration trades) is tracked separately in the journal DB.
 LONG_TERM_HOLDINGS = HOLDINGS
 
-# Real broker data — update entry_date when you know the actual purchase date.
-# Gain% = (current / entry_price - 1) * 100  |  Trail stop = current_price * 0.93
-# Total invested: ₹1,86,248  |  Remaining capital: ₹1,17,015  (₹3L total)
+# Real broker data — validated against Zerodha on 2026-07-30.
+# Total invested: ₹1,86,248.50  |  Remaining capital: ₹1,13,751.50  (₹3L total)
 # Sold 2026-07-28: E2E (+23.2%), HEG (+12.2%), KSHINTL (+11.5%) — total realized +₹3,263
 HOLDINGS_META = {
-    #            avg_price   first_buy      qty   invested (broker)
-    "ANANTRAJ":  {"entry_price": 560.60,  "entry_date": "2026-07-09", "shares": 20,  "allocated": 11212},
-    "AZAD":      {"entry_price": 2442.95, "entry_date": "2026-07-13", "shares": 2,   "allocated": 4886},
-    "BSE":       {"entry_price": 3698.91, "entry_date": "2025-12-09", "shares": 11,  "allocated": 40688},
-    "COALINDIA": {"entry_price": 439.17,  "entry_date": "2025-12-24", "shares": 2,   "allocated": 878},
-    "HFCL":      {"entry_price": 212.19,  "entry_date": "2026-05-26", "shares": 22,  "allocated": 4668},
-    "PARAS":     {"entry_price": 1226.80, "entry_date": "2026-07-13", "shares": 10,  "allocated": 12268},
-    "RADICO":    {"entry_price": 4032.00, "entry_date": "2026-02-11", "shares": 11,  "allocated": 44352},
-    "RELIANCE":  {"entry_price": 1294.15, "entry_date": "2026-07-09", "shares": 52,  "allocated": 67296},
+    #            avg_price   first_buy      qty   invested (broker — exact from Zerodha)
+    "ANANTRAJ":  {"entry_price": 560.60,  "entry_date": "2026-07-09", "shares": 20,  "allocated": 11212.00},
+    "AZAD":      {"entry_price": 2442.95, "entry_date": "2026-07-13", "shares": 2,   "allocated": 4885.90},
+    "BSE":       {"entry_price": 3698.91, "entry_date": "2025-12-09", "shares": 11,  "allocated": 40688.10},
+    "COALINDIA": {"entry_price": 439.17,  "entry_date": "2025-12-24", "shares": 2,   "allocated": 878.35},
+    "HFCL":      {"entry_price": 212.19,  "entry_date": "2026-05-26", "shares": 22,  "allocated": 4668.25},
+    "PARAS":     {"entry_price": 1226.80, "entry_date": "2026-07-13", "shares": 10,  "allocated": 12268.00},
+    "RADICO":    {"entry_price": 4032.00, "entry_date": "2026-02-11", "shares": 11,  "allocated": 44352.00},
+    "RELIANCE":  {"entry_price": 1294.15, "entry_date": "2026-07-09", "shares": 52,  "allocated": 67295.90},
+    # Total invested = ₹1,86,248.50  (matches Zerodha portfolio as of 2026-07-30)
 }
 
 
@@ -956,6 +956,8 @@ def _build_economic_calendar_html():
     """Next 7 calendar days — hardcoded 2026 confirmed event dates."""
     # ── 2026 confirmed event dates ──────────────────────────────
     # Format: (month, day): [(label, color), ...]
+    # NOTE: dates that share the same day must be combined into ONE list entry —
+    # Python dict literals silently drop duplicate keys (last wins).
     _EVENTS_2026 = {
         # FOMC rate decisions (day 2 of each 2-day meeting)
         (1, 29): [('Fed Meeting', '#c0392b')],
@@ -966,35 +968,34 @@ def _build_economic_calendar_html():
         (9, 17): [('Fed Meeting', '#c0392b')],
         (11, 5): [('Fed Meeting', '#c0392b')],
         (12,17): [('Fed Meeting', '#c0392b')],
-        # RBI MPC policy decisions
+        # RBI MPC policy decisions (3-day meetings; announcement on last day)
+        # Pattern: Feb 7=Sat, Apr 9=Thu, Jun 6=Sat, Aug 8=Sat, Oct 9=Fri, Dec 5=Sat
         (2,  7): [('RBI Policy', '#8e44ad')],
         (4,  9): [('RBI Policy', '#8e44ad')],
         (6,  6): [('RBI Policy', '#8e44ad')],
-        (8,  2): [('RBI Policy', '#8e44ad')],
+        (8,  8): [('RBI Policy', '#8e44ad')],   # corrected: Aug 2 (Sun) → Aug 8 (Sat)
         (10, 9): [('RBI Policy', '#8e44ad')],
         (12, 5): [('RBI Policy', '#8e44ad')],
-        # India CPI (actual MoSPI release dates — varies month to month)
+        # India CPI (MoSPI release dates) — combined with US CPI where dates coincide
         (1, 13): [('India CPI', '#e74c3c')],
-        (2, 12): [('India CPI', '#e74c3c')],
+        (2, 12): [('India CPI', '#e74c3c'), ('US CPI', '#e67e22')],  # same day
         (3, 13): [('India CPI', '#e74c3c')],
         (4, 15): [('India CPI', '#e74c3c')],
         (5, 13): [('India CPI', '#e74c3c')],
         (6, 12): [('India CPI', '#e74c3c')],
         (7, 31): [('India CPI', '#e74c3c')],
-        (8, 13): [('India CPI', '#e74c3c')],
+        (8, 13): [('India CPI', '#e74c3c'), ('US CPI', '#e67e22')],  # same day
         (9, 12): [('India CPI', '#e74c3c')],
-        (10,14): [('India CPI', '#e74c3c')],
+        (10,14): [('India CPI', '#e74c3c'), ('India WPI', '#16a085')],  # same day
         (11,13): [('India CPI', '#e74c3c')],
         (12,12): [('India CPI', '#e74c3c')],
-        # US CPI
+        # US CPI (remaining dates that don't coincide with India CPI)
         (1, 15): [('US CPI', '#e67e22')],
-        (2, 12): [('US CPI', '#e67e22')],
         (3, 12): [('US CPI', '#e67e22')],
         (4, 10): [('US CPI', '#e67e22')],
         (5, 14): [('US CPI', '#e67e22')],
         (6, 11): [('US CPI', '#e67e22')],
         (7, 15): [('US CPI', '#e67e22')],
-        (8, 13): [('US CPI', '#e67e22')],
         (9, 11): [('US CPI', '#e67e22')],
         (10,15): [('US CPI', '#e67e22')],
         (11,12): [('US CPI', '#e67e22')],
@@ -1004,7 +1005,7 @@ def _build_economic_calendar_html():
         (5, 29): [('India GDP', '#2980b9')],
         (8, 28): [('India GDP', '#2980b9')],
         (11,28): [('India GDP', '#2980b9')],
-        # India WPI (~14th)
+        # India WPI (~14th) — remaining dates not already merged above
         (1, 14): [('India WPI', '#16a085')],
         (2, 14): [('India WPI', '#16a085')],
         (3, 14): [('India WPI', '#16a085')],
@@ -1014,7 +1015,6 @@ def _build_economic_calendar_html():
         (7, 14): [('India WPI', '#16a085')],
         (8, 14): [('India WPI', '#16a085')],
         (9, 14): [('India WPI', '#16a085')],
-        (10,14): [('India WPI', '#16a085')],
         (11,14): [('India WPI', '#16a085')],
         (12,14): [('India WPI', '#16a085')],
     }

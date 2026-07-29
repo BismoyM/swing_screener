@@ -164,7 +164,56 @@ def run_weekly() -> None:
     _log('weekly', ok_email, ok_tg)
 
 
-def run_health() -> None:
+def run_universe() -> None:
+    """Rebuild the NSE stock universe cache (runs ~15 min, scheduled Saturday 7 AM)."""
+    import time
+    from universe import build_universe
+    ts = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+    print(f'[{ts}] universe  Starting universe rebuild...')
+    t0 = time.monotonic()
+    try:
+        symbols = build_universe()
+        elapsed = round(time.monotonic() - t0)
+        ts2 = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+        print(f'[{ts2}] universe  Done — {len(symbols)} stocks in {elapsed}s')
+
+        import os
+        log_path = os.path.expanduser('~/swing_screener_cron.log')
+        with open(log_path, 'a') as f:
+            f.write(f'[{ts2}] universe  {len(symbols)} stocks  {elapsed}s\n')
+    except Exception as e:
+        print(f'[universe] FAILED: {e}')
+
+
+def run_mf_refresh() -> None:
+    """Refresh MF NAV data and send a brief summary email (daily 9:30 PM)."""
+    from mf_tracker import get_mf_portfolio
+    label   = _now_label()
+    subject = f'MF Portfolio NAV — {label}'
+
+    data     = get_mf_portfolio()
+    funds    = data.get('funds') or []
+    t_invest = data.get('total_invested', 0)
+    t_curr   = data.get('total_current', 0)
+    t_pnl    = data.get('total_pnl', 0)
+    t_pct    = data.get('total_pnl_pct', 0)
+
+    lines = [f'MF Portfolio NAV Update — {label}', '=' * 44, '']
+    for f in funds:
+        nav_str  = f"NAV ₹{f['latest_nav']:.2f} ({f['nav_date']})" if f.get('latest_nav') else 'NAV —'
+        pnl_str  = f"{'+' if (f.get('pnl') or 0) >= 0 else ''}₹{f.get('pnl',0):,.0f} ({f.get('pnl_pct',0):+.1f}%)"
+        lines.append(f"  {f.get('name','—')[:35]:<35}  {nav_str}  {pnl_str}")
+
+    lines += [
+        '',
+        f"  Total Invested : ₹{t_invest:,.0f}",
+        f"  Current Value  : ₹{t_curr:,.0f}",
+        f"  Total P&L      : {'+' if t_pnl >= 0 else ''}₹{t_pnl:,.0f} ({t_pct:+.1f}%)",
+    ]
+
+    html_body = _to_html('\n'.join(lines))
+    ok_email  = send_email(subject, html_body)
+    _log('mf_nav', ok_email, 'disabled')
     """Deliver the Sunday system health report."""
     label   = _now_label()
     subject = f'System Health — {label}'
@@ -212,12 +261,14 @@ def _log(report_type: str, ok_email: bool, ok_tg) -> None:
 # ─────────────────────────────────────────────────────────────
 
 _COMMANDS = {
-    'screener': run_screener,
-    'morning':  run_morning,
-    'entry':    run_entry,
-    'eod':      run_eod,
-    'weekly':   run_weekly,
-    'health':   run_health,
+    'screener':  run_screener,
+    'morning':   run_morning,
+    'entry':     run_entry,
+    'eod':       run_eod,
+    'weekly':    run_weekly,
+    'health':    run_health,
+    'universe':  run_universe,
+    'mf_nav':    run_mf_refresh,
 }
 
 if __name__ == '__main__':

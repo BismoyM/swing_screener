@@ -44,29 +44,69 @@ _SYMBOL_TO_SECTOR = {
 # DATA LAYER — price fetchers
 # ─────────────────────────────────────────────────────────────
 
-_price_cache = {}   # symbol → DataFrame; cleared each run
+_price_cache = {}   # symbol → float price; cleared each run
+
+
+def _fetch_price_yahoo(symbol):
+    """Fetch regularMarketPrice from Yahoo Finance REST API. Returns float or None."""
+    import urllib.request, json, ssl
+    try:
+        ctx = ssl.create_default_context()
+        ctx.check_hostname = False
+        ctx.verify_mode = ssl.CERT_NONE
+        url = f"https://query2.finance.yahoo.com/v8/finance/chart/{symbol}.NS?interval=1d&range=5d"
+        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0", "Accept": "application/json"})
+        with urllib.request.urlopen(req, context=ctx, timeout=6) as r:
+            data = json.loads(r.read())
+        price = data["chart"]["result"][0]["meta"].get("regularMarketPrice")
+        return float(price) if price else None
+    except Exception:
+        return None
+
+
+def _fetch_price_yfinance(symbol):
+    """yfinance fallback — uses dropna to avoid NaN from data lag."""
+    try:
+        df = yf.Ticker(f"{symbol}.NS").history(period="5d")
+        if df is None or df.empty:
+            return None
+        close = df["Close"].dropna()
+        return float(close.iloc[-1]) if not close.empty else None
+    except Exception:
+        return None
+
+
+def _prefetch_prices(symbols):
+    """Fetch live prices for all symbols in parallel. Populates _price_cache."""
+    from concurrent.futures import ThreadPoolExecutor, as_completed
+
+    def _fetch_one(sym):
+        price = _fetch_price_yahoo(sym)
+        if price is None:
+            price = _fetch_price_yfinance(sym)
+        return sym, price
+
+    with ThreadPoolExecutor(max_workers=10) as pool:
+        futures = {pool.submit(_fetch_one, s): s for s in symbols}
+        for f in as_completed(futures):
+            sym, price = f.result()
+            _price_cache[sym] = price
 
 
 def _symbol_df(symbol):
-    """Fetch (and cache) the today's 5-min bar DataFrame for a symbol."""
-    if symbol not in _price_cache:
-        try:
-            df = yf.Ticker(f"{symbol}.NS").history(period='1d', interval='5m')
-            _price_cache[symbol] = df if (df is not None and not df.empty) else None
-        except Exception:
-            _price_cache[symbol] = None
-    return _price_cache[symbol]
+    """Legacy: fetch (and cache) today's 5-min bar DataFrame for a symbol."""
+    return None  # replaced by _prefetch_prices + _live_price
 
 
 def _live_price(symbol):
-    """Fetch the most recent intraday price (5-min bar). Returns None on failure."""
-    df = _symbol_df(symbol)
-    if df is None:
-        return None
-    try:
-        return float(df['Close'].dropna().iloc[-1])
-    except Exception:
-        return None
+    """Return cached price (populated by _prefetch_prices). Falls back to Yahoo REST."""
+    if symbol in _price_cache:
+        return _price_cache[symbol]
+    price = _fetch_price_yahoo(symbol)
+    if price is None:
+        price = _fetch_price_yfinance(symbol)
+    _price_cache[symbol] = price
+    return price
 
 
 def _time_in_zone_label(symbol, zone_low, zone_high):
@@ -337,7 +377,7 @@ def _compute_signal_and_sizing(entry_ready, market, drawdown):
 # MAIN DATA FUNCTION
 # ─────────────────────────────────────────────────────────────
 
-def get_entry_confirmation(open_trades=None):
+def get_entry_confirmation(open_trades=None, opportunities=None):
     """
     Fetch live prices and classify all qualifying opportunities by action group.
 
@@ -391,7 +431,15 @@ def get_entry_confirmation(open_trades=None):
     _price_cache.clear()
 
     # All qualifying opportunities from the full universe
-    raw_opps = get_top_opportunities(n=None, exclude_symbols=open_symbols)
+    # Accept pre-computed list to avoid re-scanning (much faster on refresh)
+    if opportunities is not None:
+        raw_opps = [o for o in opportunities if o.get('symbol') not in open_symbols]
+    else:
+        raw_opps = get_top_opportunities(n=None, exclude_symbols=open_symbols)
+
+    # Prefetch all prices in parallel (Yahoo REST primary, yfinance fallback)
+    all_syms = list({o['symbol'] for o in raw_opps})
+    _prefetch_prices(all_syms)
 
     entry_ready = []
     expired     = []
@@ -423,7 +471,16 @@ def get_entry_confirmation(open_trades=None):
             'stop':                 o['stop'],
             'target_1':             t1,
             'target_2':             o['target_2'],
+            'target_3':             o.get('target_3'),
+            'risk_per_unit':        o.get('risk_per_unit'),
+            'rr_t1':                o.get('rr_t1'),
+            'rr_t2':                o.get('rr_t2'),
+            'rr_t3':                o.get('rr_t3'),
+            'adx':                  o.get('adx'),
+            'vol_ratio':            o.get('vol_ratio'),
+            'ret_1m':               o.get('ret_1m'),
             'why_narrative':        o['why_narrative'],
+            'why_fail':             o.get('why_fail'),
             'expected_holding_days': o['expected_holding_days'],
             'plan_expired':         plan_expired,
             'pct_to_t1':            pct_to_t1,
@@ -996,7 +1053,64 @@ def format_entry_html(data):
             action = ''
 
         pct_to_t1 = o.get('pct_to_t1')
-        t1_upside = f' <span style="color:#27ae60;font-size:11px">(+{pct_to_t1:.1f}%)</span>' if pct_to_t1 else ''
+
+        # Target % gains relative to entry zone low
+        entry_ref = o['zone_low']
+        t2        = o.get('target_2')
+        t3        = o.get('target_3')
+        rr_t1_v   = o.get('rr_t1') or o.get('rr_ratio', 0)
+        rr_t2_v   = o.get('rr_t2') or o.get('rr_ratio', 0)
+        rr_t3_v   = o.get('rr_t3')
+
+        def _tgt_pct_html(tgt, color='#27ae60'):
+            if not tgt or entry_ref <= 0:
+                return ''
+            pct = (tgt / entry_ref - 1) * 100
+            return f' <span style="color:{color};font-size:11px">(+{pct:.1f}%)</span>'
+
+        stop_pct_val = (o['stop'] / entry_ref - 1) * 100 if entry_ref > 0 else 0
+        stop_pct_s   = f' <span style="color:#e74c3c;font-size:11px">({stop_pct_val:+.1f}%)</span>'
+        t1_pct_html  = _tgt_pct_html(o['target_1'])
+        t2_pct_html  = _tgt_pct_html(t2) if t2 else ''
+        t3_pct_html  = _tgt_pct_html(t3, color='#8e44ad') if t3 else ''
+
+        t2_row = ''
+        if t2:
+            t2_row = (
+                f'<tr>'
+                f'<td style="padding:2px 12px 2px 0;color:#7f8c8d"></td>'
+                f'<td style="padding:2px 12px 2px 0"></td>'
+                f'<td style="padding:2px 12px 2px 0;color:#7f8c8d">Target 2</td>'
+                f'<td style="padding:2px 0;font-weight:bold;color:#2980b9">'
+                f'&#8377;{t2:.2f}{t2_pct_html} &nbsp;RR 1:{rr_t2_v:.1f}</td></tr>'
+            )
+        t3_row = ''
+        if t3 and rr_t3_v:
+            t3_row = (
+                f'<tr>'
+                f'<td style="padding:2px 12px 2px 0;color:#7f8c8d"></td>'
+                f'<td style="padding:2px 12px 2px 0"></td>'
+                f'<td style="padding:2px 12px 2px 0;color:#7f8c8d">Target 3</td>'
+                f'<td style="padding:2px 0;font-weight:bold;color:#8e44ad">'
+                f'&#8377;{t3:.2f}{t3_pct_html} &nbsp;RR 1:{rr_t3_v:.1f}</td></tr>'
+            )
+
+        adx_v   = o.get('adx') or 0
+        vol_v   = o.get('vol_ratio') or 0
+        holding = o.get('expected_holding_days', '—')
+        if adx_v > 35:
+            trend_s = f'Strong (ADX {adx_v:.0f})'
+        elif adx_v > 25:
+            trend_s = f'Moderate (ADX {adx_v:.0f})'
+        else:
+            trend_s = f'Weak (ADX {adx_v:.0f})'
+        meta_row = (
+            f'<tr><td style="padding:6px 12px 2px 0;color:#7f8c8d;border-top:1px solid #f0f0f0">'
+            f'Holding</td>'
+            f'<td style="padding:6px 0 2px;border-top:1px solid #f0f0f0;font-size:11px;color:#555" colspan="3">'
+            f'{_h.escape(str(holding))} &nbsp;|&nbsp; {_h.escape(trend_s)} &nbsp;|&nbsp; '
+            f'Vol {vol_v:.1f}&times;</td></tr>'
+        )
 
         # Time in zone row (ENTRY_READY only)
         tz_label = o.get('time_in_zone_label')
@@ -1063,12 +1177,15 @@ def format_entry_html(data):
             </tr>
             <tr>
               <td style="padding:3px 12px 3px 0;color:#7f8c8d">Stop</td>
-              <td style="padding:3px 12px 3px 0;font-weight:bold;color:#e74c3c">&#8377;{o['stop']:.2f}</td>
+              <td style="padding:3px 12px 3px 0;font-weight:bold;color:#e74c3c">&#8377;{o['stop']:.2f}{stop_pct_s}</td>
               <td style="padding:3px 12px 3px 0;color:#7f8c8d">Target 1</td>
-              <td style="padding:3px 0;font-weight:bold;color:#2980b9">&#8377;{o['target_1']:.2f}{t1_upside} &nbsp;(R:R {o['rr_ratio']:.1f}:1)</td>
+              <td style="padding:3px 0;font-weight:bold;color:#2980b9">&#8377;{o['target_1']:.2f}{t1_pct_html} &nbsp;RR 1:{rr_t1_v:.1f}</td>
             </tr>
+            {t2_row}
+            {t3_row}
             {tz_row}
             {earn_row}
+            {meta_row}
           </table>
           {action}
         </div>"""
@@ -1105,10 +1222,10 @@ def format_entry_html(data):
             return _opp_card_html(o, '#27ae60', '#d4edda', '#155724', 'ENTRY READY',
                                   priority_label=tier_label)
 
-        elite_html  = ''.join(_er_card(o, '&#11088; Elite') for o in er_elite_h)
+        elite_html  = ''.join(_er_card(o, '⭐ Elite') for o in er_elite_h)
         show_strong_h  = er_strong_h[:10]
         extra_strong_h = er_strong_h[10:]
-        strong_html = ''.join(_er_card(o, '&#10025; Strong') for o in show_strong_h)
+        strong_html = ''.join(_er_card(o, '✦ Strong') for o in show_strong_h)
 
         collapsed_h = len(extra_strong_h) + len(er_rest_h)
         collapsed_html = ''
