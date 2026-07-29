@@ -16,9 +16,13 @@ Provides:
 import yfinance as yf
 import pandas as pd
 
-CAPITAL      = 300_000
-MAX_POS      = 5
-BASE_RISK    = 3_000   # 1% of ₹3L
+try:
+    from config import CAPITAL, MAX_POSITIONS as MAX_POS, RISK_PER_TRADE_PCT
+    BASE_RISK = int(CAPITAL * RISK_PER_TRADE_PCT / 100)
+except ImportError:
+    CAPITAL   = 300_000
+    MAX_POS   = 5
+    BASE_RISK = 3_000
 
 SECTOR_MAP_LITE = {
     "E2E":        "Technology",

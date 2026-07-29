@@ -26,6 +26,8 @@ import morning_brief
 import weekly_review
 import entry_report
 import eod_report
+import health_report
+import ipo
 
 
 # ─────────────────────────────────────────────────────────────
@@ -70,6 +72,14 @@ def run_morning() -> None:
     label   = _now_label()
     subject = f'Morning Brief — {label}'
 
+    # Sync any newly listed IPOs into the watchlist before building the brief
+    try:
+        added = ipo.sync_ipo_watchlist()
+        if added:
+            print(f'[ipo-sync] Added to watchlist: {", ".join(added)}')
+    except Exception as e:
+        print(f'[ipo-sync] skipped: {e}')
+
     html_body = morning_brief.format_morning_html()
 
     ok_email = send_email(subject, html_body)
@@ -83,17 +93,25 @@ def run_entry() -> None:
     label   = _now_label()
     data    = entry_report.get_entry_confirmation()
     signal  = data.get('overall_signal', '—')
-
     subject = f'Entry Report — {label} — {signal}'
-
     html_body = entry_report.format_entry_html(data)
 
-    opps     = data.get('opportunities', [])
+    groups   = data.get('groups', {})
+    stats    = data.get('stats', {})
+    ready    = groups.get('entry_ready', [])
+    wait     = groups.get('wait', [])
+
     tg_parts = [f'<b>Entry Confirmation — {label}</b>']
-    for o in opps:
-        icon = {'IN ZONE': '🟢', 'CHASING': '🔴', 'NOT YET': '🟡', 'SKIP': '🔴'}.get(o['verdict'], '⚪')
-        tg_parts.append(f"{icon} <b>{o['symbol']}</b> — {o['verdict']}")
-    tg_parts.append(f'\nVerdict: <b>{signal}</b>')
+    for o in ready:
+        tg_parts.append(f"&#x1F7E2; <b>{o['symbol']}</b> — ENTRY READY ({o['score']}/100)")
+    for o in wait[:3]:
+        tg_parts.append(f"&#x1F7E1; <b>{o['symbol']}</b> — WAIT ({o['score']}/100)")
+
+    n_ready = stats.get('entry_ready', len(ready))
+    n_wait  = stats.get('wait', len(wait))
+    n_scan  = stats.get('universe_scanned', '?')
+    tg_parts.append(f'\nScanned {n_scan} | Ready: {n_ready} | Wait: {n_wait}')
+    tg_parts.append(f'Verdict: <b>{signal}</b>')
 
     ok_email = send_email(subject, html_body)
     ok_tg    = send_telegram('\n'.join(tg_parts))
@@ -146,14 +164,37 @@ def run_weekly() -> None:
     _log('weekly', ok_email, ok_tg)
 
 
+def run_health() -> None:
+    """Deliver the Sunday system health report."""
+    label   = _now_label()
+    subject = f'System Health — {label}'
+
+    data      = health_report.get_health_data()
+    text      = health_report.format_health_report(data)
+    html_body = _to_html(text)
+
+    sig      = data.get('signal', '—')
+    sig_icon = {'HEALTHY': '✔', 'DEGRADED': '⚠', 'WARNING': '✖'}.get(sig, '?')
+    bs       = (data.get('universe') or {}).get('build_summary') or {}
+    stocks   = bs.get('qualified', '—')
+    sr       = bs.get('success_rate', '—')
+    tg_msg   = f'<b>System Health — {label}</b>\n{sig_icon} {sig}  |  {stocks} stocks  |  {sr}% download success'
+
+    ok_email = send_email(subject, html_body)
+    ok_tg    = send_telegram(tg_msg)
+
+    _log('health', ok_email, ok_tg)
+
+
 # ─────────────────────────────────────────────────────────────
 # INTERNAL
 # ─────────────────────────────────────────────────────────────
 
-def _log(report_type: str, ok_email: bool, ok_tg: bool) -> None:
+def _log(report_type: str, ok_email: bool, ok_tg) -> None:
     ts  = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
     em  = 'OK' if ok_email else 'FAIL'
-    tg  = 'OK' if ok_tg   else 'FAIL'
+    _tg_map = {'sent': 'OK', 'disabled': 'DISABLED', 'failed': 'FAIL'}
+    tg  = _tg_map.get(ok_tg, 'OK' if ok_tg else 'FAIL') if isinstance(ok_tg, str) else ('OK' if ok_tg else 'FAIL')
     msg = f'[{ts}] {report_type:<8}  email={em}  telegram={tg}'
     print(msg)
 
@@ -176,6 +217,7 @@ _COMMANDS = {
     'entry':    run_entry,
     'eod':      run_eod,
     'weekly':   run_weekly,
+    'health':   run_health,
 }
 
 if __name__ == '__main__':

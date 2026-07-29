@@ -1060,10 +1060,12 @@ def _build_economic_calendar_html():
 
     return f"""
     <div style="background:white;padding:20px;margin-top:2px">
-      <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:10px">
-        <h3 style="margin:0;color:#2c3e50">&#128197; Economic Calendar</h3>
-        <span style="font-size:12px;font-weight:bold;color:{count_color}">{count_label}</span>
-      </div>
+      <table style="width:100%;border-collapse:collapse;margin-bottom:10px">
+        <tr>
+          <td style="padding:0"><h3 style="margin:0;color:#2c3e50">&#128197; Economic Calendar</h3></td>
+          <td style="padding:0;text-align:right;vertical-align:middle"><span style="font-size:12px;font-weight:bold;color:{count_color}">{count_label}</span></td>
+        </tr>
+      </table>
       <table style="width:100%;border-collapse:collapse;font-size:13px">
         <thead>
           <tr style="background:#f8f9fa">
@@ -1123,7 +1125,16 @@ def _build_ai_summary_html(candidates, regime_label, total_qualified):
     </div>"""
 
 
-def send_telegram(message: str) -> bool:
+def send_telegram(message: str) -> str:
+    """Send a Telegram message. Returns 'sent', 'disabled', or 'failed'."""
+    try:
+        from credentials import TELEGRAM_ENABLED
+        if not TELEGRAM_ENABLED:
+            print("Telegram: disabled (TELEGRAM_ENABLED=False in credentials.py)")
+            return "disabled"
+    except ImportError:
+        pass  # old credentials.py without the flag — proceed normally
+
     url  = f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage"
     data = urllib.parse.urlencode({
         "chat_id":    CHAT_ID,
@@ -1133,10 +1144,10 @@ def send_telegram(message: str) -> bool:
     try:
         req = urllib.request.Request(url, data=data, method="POST")
         with urllib.request.urlopen(req, timeout=15) as resp:
-            return resp.status == 200
+            return "sent" if resp.status == 200 else "failed"
     except Exception as e:
         print(f"Telegram error: {e}")
-        return False
+        return "failed"
 
 
 def send_email(subject: str, html_body: str) -> bool:
@@ -1242,8 +1253,10 @@ def _build_ipo_html(ipo_data: dict) -> str:
     if not ipo_data or ipo_data.get('error'):
         return ""
 
-    mainboard = ipo_data.get('mainboard', [])
-    sme       = ipo_data.get('sme', [])
+    mainboard = [i for i in ipo_data.get('mainboard', [])
+                 if i.get('status', '').strip().lower() != 'closed']
+    sme       = [i for i in ipo_data.get('sme', [])
+                 if i.get('status', '').strip().lower() != 'closed']
     recent    = ipo_data.get('recent', [])
 
     if not mainboard and not sme and not recent:
@@ -1302,32 +1315,7 @@ def _build_ipo_html(ipo_data: dict) -> str:
             <td style="padding:7px 10px;text-align:center;font-weight:bold;color:{rec_col}">{ipo['rec']}</td>
         </tr>"""
 
-    recent_rows = ""
-    for ipo in recent:
-        gain      = ipo['listing_gain']
-        gain_str  = f"{gain:+.1f}%" if gain is not None else "—"
-        gain_col  = _gain_color(gain)
-
-        live_price    = ipo.get('live_price')
-        live_chg      = ipo.get('live_chg_today')
-        live_gain     = ipo.get('live_gain_from_ipo')
-        live_price_s  = f"₹{live_price:,.2f}" if live_price else "—"
-        live_chg_s    = f"{live_chg:+.1f}%" if live_chg is not None else "—"
-        live_gain_s   = f"{live_gain:+.1f}%" if live_gain is not None else "—"
-        live_gain_col = _gain_color(live_gain) if live_gain is not None else "#7f8c8d"
-        live_chg_col  = _gain_color(live_chg)  if live_chg  is not None else "#7f8c8d"
-
-        recent_rows += f"""
-        <tr>
-            <td style="padding:7px 10px">{ipo['name']}</td>
-            <td style="padding:7px 10px;text-align:center">₹{ipo['ipo_price']:.0f}</td>
-            <td style="padding:7px 10px;text-align:center">₹{ipo['listing_price']:.0f}</td>
-            <td style="padding:7px 10px;text-align:center;font-weight:bold;color:{gain_col}">{gain_str}</td>
-            <td style="padding:7px 10px;text-align:center;font-weight:bold">{live_price_s}</td>
-            <td style="padding:7px 10px;text-align:center;color:{live_chg_col}">{live_chg_s}</td>
-            <td style="padding:7px 10px;text-align:center;font-weight:bold;color:{live_gain_col}">{live_gain_s}</td>
-            <td style="padding:7px 10px;font-size:12px;color:#555">{ipo['verdict']}</td>
-        </tr>"""
+    # Recent IPO listings moved to weekly_review.py — not shown in daily email.
 
     mainboard_section = ""
     if mainboard:
@@ -1364,25 +1352,7 @@ def _build_ipo_html(ipo_data: dict) -> str:
             <tbody>{sme_rows}</tbody>
         </table>"""
 
-    recent_section = ""
-    if recent:
-        recent_section = f"""
-        <h4 style="margin:15px 0 8px;color:#16a085">📊 Recent IPO Listings Performance</h4>
-        <table style="width:100%;border-collapse:collapse;font-size:13px">
-            <thead>
-                <tr style="background:#16a085;color:white">
-                    <th style="padding:8px 10px;text-align:left">Company</th>
-                    <th style="padding:8px 10px">Issue Price</th>
-                    <th style="padding:8px 10px">Listing Price</th>
-                    <th style="padding:8px 10px">Listing Gain</th>
-                    <th style="padding:8px 10px">Current Price</th>
-                    <th style="padding:8px 10px">Today</th>
-                    <th style="padding:8px 10px">Since IPO</th>
-                    <th style="padding:8px 10px;text-align:left">Verdict</th>
-                </tr>
-            </thead>
-            <tbody>{recent_rows}</tbody>
-        </table>"""
+    recent_section = ""  # moved to weekly_review.py
 
     return f"""
     <div style="background:white;padding:20px;margin-top:2px">
@@ -1730,7 +1700,12 @@ def main():
     tg_msg = build_telegram_message(mood, nifty, fii, dii, candidates, holding_status,
                                     ipo_data=ipo_data, regime_label=regime_label)
     sent_tg = send_telegram(tg_msg)
-    print("✓ Telegram sent" if sent_tg else "✗ Telegram failed (network blocked)")
+    if sent_tg == 'sent':
+        print("✓ Telegram sent")
+    elif sent_tg == 'disabled':
+        print("— Telegram disabled")
+    else:
+        print("✗ Telegram failed (network blocked)")
 
 
 if __name__ == "__main__":

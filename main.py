@@ -24,7 +24,7 @@ from config import (
     CAPITAL, RISK_PER_TRADE_PCT, ATR_STOP_MULTIPLIER,
     RR_T1, RR_T2, RR_T3, EXIT_PCT_T1, EXIT_PCT_T2, EXIT_PCT_T3,
     CRITERIA, FUNDAMENTALS, WATCHLIST, BENCHMARK, RS_PERIOD, MIN_SCORE,
-    SECTOR_MAP, MY_WATCHLIST,
+    SECTOR_MAP,
 )
 from fetch import get_ohlcv, get_all_fundamentals, get_fii_dii, tv_batch
 from technical import add_all, relative_strength, crossover_detected
@@ -618,9 +618,6 @@ def run(fast: bool = False, top_n: int = 15, sector: str = None):
             return
     else:
         scan_list = WATCHLIST
-
-    # Merge MY_WATCHLIST — always included regardless of sector filter
-    scan_list = list(dict.fromkeys(scan_list + MY_WATCHLIST))
 
     # ── Step 1: Market context ─────────────────────────────────
     print("Step 1/4  Fetching FII/DII data...", end=' ', flush=True)

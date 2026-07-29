@@ -431,8 +431,10 @@ def print_ipo_section(ipo_data: dict):
         return
 
     error     = ipo_data.get('error')
-    mainboard = ipo_data.get('mainboard', [])
-    sme       = ipo_data.get('sme', [])
+    mainboard = [i for i in ipo_data.get('mainboard', [])
+                 if i.get('status', '').strip().lower() != 'closed']
+    sme       = [i for i in ipo_data.get('sme', [])
+                 if i.get('status', '').strip().lower() != 'closed']
     recent    = ipo_data.get('recent', [])
 
     if error and not mainboard and not sme and not recent:
@@ -444,7 +446,7 @@ def print_ipo_section(ipo_data: dict):
 
     W = 70
     print(f"\n{'═' * W}")
-    print(f"  IPO TRACKER  [GMP · Apply/Avoid · Listing Performance]")
+    print(f"  🏦 IPO TRACKER  —  GMP · Apply/Avoid Recommendation")
     print(f"{'═' * W}")
 
     # ── Mainboard ──────────────────────────────────────────────
@@ -479,30 +481,7 @@ def print_ipo_section(ipo_data: dict):
                   f"{gmp_display:>14}  {trend_arrow}  {ipo['rec']}")
 
     # ── Recent Listings ────────────────────────────────────────
-    if recent:
-        print(f"\n  ── RECENT IPO LISTINGS (Last ~25 Listed) {'─' * 38}")
-        print(f"  {'Company':<28} {'Issue':>7} {'List':>7} {'List%':>6} {'Today ₹':>9} {'Today%':>7} {'vs IPO':>7}  Verdict")
-        print(f"  {'─'*28} {'─'*7} {'─'*7} {'─'*6} {'─'*9} {'─'*7} {'─'*7}  {'─'*20}")
-        for ipo in recent:
-            lg   = ipo.get('listing_gain')
-            lg_s = f"{lg:+.1f}%" if lg is not None else "—"
-
-            lp   = ipo.get('live_price')
-            lc   = ipo.get('live_chg_today')
-            li   = ipo.get('live_gain_from_ipo')
-
-            lp_s = f"₹{lp:.0f}" if lp else "—"
-            lc_s = f"{lc:+.1f}%" if lc is not None else "—"
-            li_s = f"{li:+.1f}%" if li is not None else "—"
-
-            # color arrows
-            lg_arrow = '↑' if (lg or 0) > 0 else ('↓' if (lg or 0) < 0 else '→')
-            li_arrow = '↑' if (li or 0) > 0 else ('↓' if (li or 0) < 0 else '→')
-
-            print(f"  {ipo['name']:<28} {ipo['ipo_price']:>7.0f} "
-                  f"{ipo['listing_price']:>7.0f} {lg_s:>6} "
-                  f"{lp_s:>9} {lc_s:>7} {li_s:>7}  "
-                  f"{li_arrow} {ipo['verdict']}")
+    # Recent IPO listings moved to weekly_review.py
 
     print(f"\n  ⚠ GMP = Grey Market Premium — unofficial, not exchange data")
     print(f"  ⚠ SME IPOs: high manipulation risk, avoid unless you know the business")

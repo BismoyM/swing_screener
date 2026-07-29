@@ -6,7 +6,7 @@ Replay historical bars for a given signal (RSI zone + EMA aligned).
 For each signal occurrence, measure if price gained N% in the next K bars.
 
 Usage:
-    python3 backtest.py                            # backtest all MY_WATCHLIST stocks
+    python3 backtest.py                            # backtest all WATCHLIST stocks
     python3 backtest.py --symbol AZAD              # single stock
     python3 backtest.py --gain 5 --bars 20         # custom gain target and window
     python3 backtest.py --fast                     # skip data download, use cached
@@ -19,7 +19,7 @@ import numpy as np
 
 from fetch import get_ohlcv
 from technical import add_all
-from config import CRITERIA, MY_WATCHLIST, BENCHMARK
+from config import CRITERIA, WATCHLIST, BENCHMARK
 
 
 def _detect_signal(df: pd.DataFrame, idx: int) -> bool:
@@ -147,7 +147,7 @@ def run_backtest(symbols: list = None, gain_pct: float = 5.0, max_bars: int = 20
     Prints a ranked results table.
     """
     if symbols is None:
-        symbols = MY_WATCHLIST
+        symbols = WATCHLIST
 
     print(f"\nBacktest — Signal: RSI[45-72] + Price>EMA21>EMA50 + ADX≥20")
     print(f"           Target: +{gain_pct}% within {max_bars} bars  |  Stop: 1.5×ATR")

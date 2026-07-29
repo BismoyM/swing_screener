@@ -28,7 +28,7 @@ import sys
 TAG          = '# swing-screener-auto'
 LOG_PATH     = os.path.expanduser('~/swing_screener_cron.log')
 SCRIPT_DIR   = os.path.dirname(os.path.abspath(__file__))
-PYTHON       = sys.executable
+PYTHON       = '/usr/bin/python3'  # fixed path — sys.executable can point to Xcode Python in cron
 AUTOMATE     = os.path.join(SCRIPT_DIR, 'automate.py')
 
 # Cron entries: (cron_expr, report_type, description)
@@ -38,6 +38,7 @@ JOBS = [
     ('50 9  * * 1-5', 'entry',    'Entry confirm    (9:50 AM Mon-Fri)'),
     ('40 15 * * 1-5', 'eod',      'EOD review       (3:40 PM Mon-Fri)'),
     ('0  9  * * 6',   'weekly',   'Weekly review    (9:00 AM Saturday)'),
+    ('30 9  * * 0',   'health',   'System health    (9:30 AM Sunday)'),
 ]
 
 

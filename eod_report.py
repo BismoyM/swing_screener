@@ -5,7 +5,7 @@ Run after 3:40 PM (market close) to see:
   - MTM P&L for every open position vs today's closing price
   - Alerts: positions within 5% of stop or 3% of T1
   - Nifty close and day change
-  - Top 3 gainers / losers from MY_WATCHLIST
+  - Top 3 gainers / losers from WATCHLIST
   - Next-day action plan derived from alerts
 
 Public API
@@ -21,7 +21,7 @@ import yfinance as yf
 from datetime import datetime
 
 from journal import get_open_trades, get_stats
-from config import MY_WATCHLIST, CAPITAL
+from config import WATCHLIST, CAPITAL
 
 
 # ─────────────────────────────────────────────────────────────
@@ -136,7 +136,7 @@ def get_eod_data() -> dict:
         })
 
     # Watchlist movers — sample up to 30 stocks for speed
-    watch_sample = (MY_WATCHLIST or [])[:30]
+    watch_sample = (WATCHLIST or [])[:30]
     watchlist_moves = []
     for sym in watch_sample:
         close, day_chg = _fetch_close(sym)

@@ -2,7 +2,7 @@
 """
 opportunity_finder.py — Top 3 Swing Opportunities
 
-Scans a curated 50-stock NSE universe and scores each stock on:
+Scans WATCHLIST (from config.py SECTOR_MAP) and scores each stock on:
     EMA alignment    25 pts  (price > EMA21 > EMA50)
     RSI zone         20 pts  (45-65 ideal; partial credit 65-72)
     Volume           20 pts  (≥1.5x 20-day avg on most recent session)
@@ -22,35 +22,12 @@ Imported by:    morning_brief.py
 
 import yfinance as yf
 import pandas as pd
+from config import WATCHLIST
 
 
-# ─────────────────────────────────────────────────────────────
-# UNIVERSE — 50 curated NSE swing candidates
-# Diversified across sectors: banking, IT, auto, pharma,
-# cap goods, FMCG, energy, metals, quality mid-caps
-# ─────────────────────────────────────────────────────────────
-
-UNIVERSE = [
-    # Large-cap anchors
-    "RELIANCE", "HDFCBANK", "ICICIBANK", "INFY", "TCS",
-    "AXISBANK", "KOTAKBANK", "SBIN", "BAJFINANCE", "LT",
-    # Auto
-    "MARUTI", "M&M", "EICHERMOT", "BAJAJ-AUTO", "HEROMOTOCO",
-    # Pharma
-    "SUNPHARMA", "DRREDDY", "DIVISLAB", "CIPLA", "APOLLOHOSP",
-    # IT / Tech
-    "HCLTECH", "WIPRO", "TECHM", "PERSISTENT", "MPHASIS",
-    # FMCG
-    "HINDUNILVR", "ITC", "NESTLEIND", "DABUR", "MARICO",
-    # Metals / Commodities
-    "TATASTEEL", "JSWSTEEL", "HINDALCO", "COALINDIA", "NMDC",
-    # Capital Goods / Infra
-    "SIEMENS", "ABB", "BHEL", "CUMMINSIND", "TIINDIA",
-    # Energy
-    "NTPC", "POWERGRID", "ONGC", "BPCL", "GAIL",
-    # Quality Mid-caps
-    "DMART", "PIDILITIND", "PAGEIND", "ASTRAL", "POLYCAB",
-]
+# UNIVERSE is driven by WATCHLIST (auto-generated from SECTOR_MAP in config.py).
+# Add stocks to SECTOR_MAP there — no other list to maintain.
+UNIVERSE = list(dict.fromkeys(WATCHLIST))  # preserve order, deduplicate
 
 MIN_SCORE        = 60
 ATR_MULTIPLIER   = 1.5   # stop = entry - 1.5×ATR
@@ -307,6 +284,14 @@ def _why_fail(ind, levels):
 # PUBLIC API
 # ─────────────────────────────────────────────────────────────
 
+def score_single(df, nifty_ret_1m=0.0):
+    """Score one stock DataFrame. Returns (score, ind, levels, setup_type) or None."""
+    score, ind = _score_stock(df, nifty_ret_1m)
+    if ind is None:
+        return None
+    return score, ind, _compute_levels(ind), _setup_type(ind)
+
+
 def get_top_opportunities(n=None, exclude_symbols=None):
     """
     Scan UNIVERSE, score each stock, return qualifying dicts sorted by score.
@@ -380,8 +365,12 @@ def get_top_opportunities(n=None, exclude_symbols=None):
         why_bullets = _why_narrative(symbol, score, ind, levels, setup).split("  ")
         fail_bullets = _why_fail(ind, levels)
 
-        risk_per_unit = max(0.01, levels['entry_low'] - levels['stop'])
+        risk_per_unit = levels['entry_low'] - levels['stop']
+        if risk_per_unit <= 0:
+            risk_per_unit = ind['atr'] * ATR_MULTIPLIER
         shares = max(1, int(3000 / risk_per_unit))
+        max_shares = max(1, int(120_000 / max(levels['entry_low'], 0.01)))
+        shares = min(shares, max_shares)
         pos_value = round(shares * levels['entry_low'], 0)
 
         scored.append({

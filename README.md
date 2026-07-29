@@ -99,6 +99,34 @@ Minimum score to qualify: 50. Set in `config.py`.
 
 ---
 
+## Running Tests
+
+```bash
+# Install pytest once
+pip3 install pytest
+
+# Run the full test suite (89 tests, ~60s)
+python3 -m pytest tests/ -v
+
+# Run just one section
+python3 -m pytest tests/test_core.py::TestAddRsi -v
+```
+
+Tests cover pure-function modules only — no network calls, SQLite mocked where needed.
+
+| Section | Module(s) | Tests |
+|---|---|---|
+| Risk | `risk.py` | 18 |
+| Indicators | `technical.py` | 22 |
+| Drawdown | `drawdown.py` | 7 |
+| Patterns base | `patterns/base.py` | 6 |
+| Stage analyzer | `patterns/stage.py` | 5 |
+| EOD formatter | `eod_report.py` | 9 |
+| Entry logic | `entry_report.py` | 10 |
+| Position sizing | `opportunity_finder.py` | 3 |
+
+---
+
 ## Documentation
 
 | Document | Contents |
@@ -173,4 +201,27 @@ swing_screener/
 
 ---
 
-*Version 5.2 — July 2026*
+---
+
+## Dashboard
+
+```bash
+python3 -m streamlit run dashboard.py --browser.gatherUsageStats false
+```
+
+8 tabs with complete feature parity to all email reports:
+
+| Tab | Content |
+|---|---|
+| **Home** | AI summary, today's plan, risk warnings, exit signals, lesson, capital allocation, portfolio health |
+| **Market** | Regime, VIX, breadth, sector returns, holdings review, drawdown |
+| **Screener** | All opportunities with score filter, setup filter, symbol search, expandable per-stock cards |
+| **Entry** | 9:50 AM zone check — ENTRY READY / WAIT / WATCH groups, overall GO/NO_GO signal |
+| **Portfolio** | Open positions, live MTM P&L, watchlist movers, tomorrow's action plan |
+| **Journal** | Equity curve, trade log, setup breakdown, streaks, weekly review, STCG tax estimate |
+| **IPO** | Open IPOs, GMP, Apply/Avoid verdict, recent listings |
+| **System** | Health status, API failures, cron schedule, cache info |
+
+---
+
+*Version 5.4 — July 2026*

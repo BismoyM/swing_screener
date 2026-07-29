@@ -5,6 +5,50 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
+## [5.4] — 29 July 2026
+
+### Changed
+
+**`dashboard.py` — 8-tab rewrite (complete feature parity with email reports)**
+
+- **Tab 1 — Home** (new): AI summary, today's plan (stance + action items), risk warnings, exit signals with urgent/non-urgent separation, today's lesson from `learning.py`; Capital Allocation and Portfolio Health panels in right rail; Holdings Actions summary from `holdings_advisor.py`
+- **Tab 4 — Entry** (new): Full 9:50 AM entry confirmation from `entry_report.get_entry_confirmation()` — ENTRY READY / EXPIRED / WAIT / WATCH groups with per-opportunity expandable cards showing live price, entry zone, stop, T1, R:R, confidence, time-in-zone; overall GO/CAUTIOUS/NO_GO signal banner; open position alerts; sector leaders; universe stats row
+- **Tab 3 — Market** (enhanced): Holdings review table (from `holdings_advisor.get_all_holdings_actions()`); deployment reasoning list; regime signals with per-signal score/color; sector returns bar chart (green/red); drawdown section with consecutive-loss warning
+- **Tab 5 — Portfolio** (enhanced): Live MTM P&L table from `eod_report.get_eod_data()` — close, day %, MTM ₹/%, → Stop %, → T1 %; total MTM P&L header; watchlist movers (top gainers/losers); tomorrow's action plan cards; all-time performance metrics
+- **Tab 6 — Journal** (enhanced): Weekly review panel from `weekly_review.get_weekly_stats()` — Nifty benchmark (week/month/FY returns), STCG tax estimate (FY gross profit, net STCG, tax at 20%), this-week stats, monthly P&L bar chart (last 6 months), best/worst trade, journal lessons; streaks panel (max win/loss streak, current streak); setup breakdown table
+- **5 new cached loaders**: `_load_holdings` (ttl=300s), `_load_eod` (ttl=60s), `_load_entry` (ttl=300s), `_load_weekly` (ttl=3600s), `_load_home` (ttl=300s — orchestrates 10 data sources matching `morning_brief.run_full_brief()` call chain)
+- KPI bar unchanged: Regime, Deploy Size, Open Trades, Drawdown Alert, Cash
+- All existing CSS design system preserved verbatim (gstack tokens, grain texture, hidden chrome)
+- Tabs: Screener, IPO, System unchanged
+
+---
+
+## [5.3] — 29 July 2026
+
+### Added
+
+**Test Suite (`tests/test_core.py` — 89 tests, 0 failures)**
+- Section 1 — `risk.py`: `atr_stop`, `support_stop`, `entry_zone` (EMA21 clamping), `calculate_trade` (exit split, position value, capital %, invalid-stop guard), `portfolio_risk_check` (too-many-positions, high-deployment, total-risk warnings, healthy-portfolio no-warnings)
+- Section 2 — `technical.py`: all 9 indicators (`add_ema`, `add_rsi`, `add_macd`, `add_adx`, `add_atr`, `add_bollinger`, `add_volume`, `relative_strength`, `crossover_detected`) on synthetic OHLCV — no network calls
+- Section 3 — `drawdown.py`: alert-level thresholds (NORMAL / CAUTION / DANGER / STOP_TRADING), consecutive-loss counter, empty-DB defaults — SQLite fully mocked
+- Section 4 — `patterns/base.py`: `PatternResult` dataclass construction, `to_snapshot()` key/value contract, `_not_detected()` helper
+- Section 5 — `patterns/stage.py`: `StageAnalyzer.analyse()` with synthetic weekly DataFrames — Stage 2 (uptrend), Stage 4 (downtrend), Stage 0 (insufficient data), None input
+- Section 6 — `eod_report.py`: `format_eod_report()` — symbol, Nifty close, market-close section, tomorrow section, near-stop alert, near-target alert, empty-positions, watchlist movers
+- Section 7 — `entry_report.py`: verdict-logic boundary tests (IN ZONE / CHASING / NOT YET / SKIP / EXPIRED), `format_entry_report()` — signal, symbol, action groups
+- Section 8 — `opportunity_finder.py`: position-sizing guard, `_compute_levels()` always-positive-risk invariant, integration test with ₹1,20,000 cap
+
+### Fixed
+
+**`entry_report.py` — `n_qual` type bug (lines 687, 1337)**
+- `stats.get('qualified', '?')` defaulted to the string `'?'`, which evaluated truthy in the `if n_qual:` guard, causing `TypeError: unsupported operand type(s) for /: 'int' and 'str'` at `n_ready / n_qual * 100`
+- Changed default to `0` so the guard correctly branches to `'—'` when stats are absent
+
+**`opportunity_finder.py` — runaway position sizing (line 368)**
+- `max(0.01, entry_low − stop)` floor allowed risk_per_unit of ₹0.01 → shares = 300,000 → position value of crores for a ₹1,000 stock
+- Fix: remove `max(0.01, ...)` floor; use `ind['atr'] * ATR_MULTIPLIER` fallback (mirrors `_compute_levels`); add hard cap: `max_shares = int(120_000 / entry_low)` (40% of ₹3L capital per position)
+
+---
+
 ## [5.2] — 28 July 2026
 
 ### Added

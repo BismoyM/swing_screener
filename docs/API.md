@@ -293,38 +293,60 @@ Standalone: calls `get_eod_data()` and prints plain-text report to stdout.
 def get_entry_confirmation(open_trades: list = None) -> dict
 ```
 
-Fetches live intraday price for each top opportunity and checks whether it is still in its entry zone.
+Fetches live intraday price for every qualifying opportunity and classifies each
+into one of five action groups. All opportunities from the full UNIVERSE are
+evaluated (no top-N cap).
 
 Returns:
 ```python
 {
     'generated_at':   str,
     'nifty_now':      {'price': float, 'chg_from_prev_close': float} | None,
-    'opportunities':  [
-        {
-            'symbol':       str,
-            'score':        int,
-            'zone_low':     float,
-            'zone_high':    float,
-            'current_price': float,
-            'verdict':      str,    # 'IN ZONE' | 'CHASING' | 'NOT YET' | 'SKIP'
-            'pct_in_zone':  float,  # % position within zone (0=low, 100=high, neg=below, >100=above)
-            'setup_type':   str | None,
-            'rr_ratio':     float,
-        },
-        ...
-    ],
+
+    # Grouped opportunities — action-driven
+    'groups': {
+        'entry_ready': list[dict],   # IN ZONE, price <= T1 → enter now
+        'expired':     list[dict],   # IN ZONE but price > T1 → plan stale
+        'wait':        list[dict],   # CHASING — above zone (capped at ENTRY_REPORT_MAX_WAIT)
+        'watch':       list[dict],   # NOT YET — below zone (capped at ENTRY_REPORT_MAX_WATCH)
+        'skip':        list[dict],   # gap-down or data error
+    },
+
+    # Each opportunity dict contains:
+    # symbol, score, setup_type, zone_low, zone_high, current_price,
+    # verdict ('IN ZONE'|'CHASING'|'NOT YET'|'SKIP'|'DATA_ERR'),
+    # pct_deviation, rr_ratio, confidence_pct, stop, target_1, target_2,
+    # expected_holding_days, why_narrative, plan_expired (bool), action_group (str)
+
+    # Universe statistics (raw counts before display caps)
+    'stats': {
+        'universe_scanned': int,   # total stocks in UNIVERSE
+        'qualified':        int,   # passed opportunity_finder MIN_SCORE
+        'entry_ready':      int,
+        'expired':          int,
+        'wait':             int,
+        'watch':            int,
+        'skip':             int,
+    },
+
+    'new_slots':      int,          # MAX_POSITIONS − open_count
+    'today_best':     dict | None,  # highest-score entry_ready opp
+
     'open_alerts':    [
-        {
-            'symbol':   str,
-            'entry':    float,
-            'current':  float,
-            'chg_pct':  float,
-            'flag':     str,    # 'ADVERSE MOVE' | 'NEAR STOP'
-        },
+        {'symbol': str, 'entry': float, 'current': float,
+         'chg_pct': float, 'since_close': float | None, 'flag': str},
         ...
     ],
+
     'overall_signal': str,   # 'GO' | 'CAUTIOUS' | 'NO_GO'
+    'sizing_pct':     int,   # 0 | 50 | 75 | 100
+    'reasons':        list[str],
+    'best_score':     int,
+    'market':         dict,  # get_market_decision() snapshot
+    'drawdown':       dict,  # get_drawdown_stats() snapshot
+
+    # Backward compatibility — flat list of all displayed opps
+    'opportunities':  list[dict],
 }
 ```
 

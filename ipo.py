@@ -4,9 +4,13 @@
 # ─────────────────────────────────────────────────────────────
 
 import re
+import json
+import os
 import requests
 from bs4 import BeautifulSoup
 import concurrent.futures
+
+_IPO_WL_PATH = os.path.join(os.path.dirname(__file__), 'watchlist_ipo.json')
 
 _HEADERS = {
     'User-Agent': (
@@ -320,3 +324,34 @@ def get_ipo_data():
         'recent':    recent,
         'error':     None,
     }
+
+
+def sync_ipo_watchlist() -> list:
+    """
+    Pull latest recent-listings data, extract resolved NSE tickers,
+    and merge any new ones into watchlist_ipo.json.
+    Returns list of newly added symbols (empty if nothing changed).
+    """
+    try:
+        data = get_ipo_data()
+    except Exception:
+        return []
+
+    recent   = data.get('recent', []) if data and not data.get('error') else []
+    new_syms = [r['live_ticker'] for r in recent if r.get('live_ticker')]
+
+    try:
+        with open(_IPO_WL_PATH) as f:
+            existing = json.load(f)
+    except (FileNotFoundError, ValueError):
+        existing = []
+
+    existing_set = set(existing)
+    added        = [s for s in new_syms if s not in existing_set]
+
+    if added:
+        merged = existing + added
+        with open(_IPO_WL_PATH, 'w') as f:
+            json.dump(merged, f)
+
+    return added

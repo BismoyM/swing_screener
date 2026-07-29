@@ -52,7 +52,7 @@ def load_screener_data():
         from config import (CAPITAL, RISK_PER_TRADE_PCT, ATR_STOP_MULTIPLIER,
                             RR_T1, RR_T2, RR_T3, EXIT_PCT_T1, EXIT_PCT_T2, EXIT_PCT_T3,
                             WATCHLIST, BENCHMARK, RS_PERIOD, MIN_SCORE,
-                            SECTOR_MAP, MY_WATCHLIST, CRITERIA)
+                            SECTOR_MAP, CRITERIA)
         from fetch import get_ohlcv, get_fii_dii, tv_batch
         from technical import add_all, relative_strength
         from regime import detect_regime
@@ -62,7 +62,7 @@ def load_screener_data():
         from risk import atr_stop, calculate_trade, entry_zone
         from technical import add_ema
 
-        scan_list   = list(dict.fromkeys(WATCHLIST + MY_WATCHLIST))
+        scan_list   = WATCHLIST
         fii_dii     = get_fii_dii()
         all_syms    = list(dict.fromkeys(scan_list + [BENCHMARK]))
         price_data  = get_ohlcv(all_syms, days=450)

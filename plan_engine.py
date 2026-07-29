@@ -13,12 +13,12 @@ ADR-012: Python 3.9 minimum — no float|None, no match/case.
 import html as _h
 
 try:
-    from config import CAPITAL, MAX_POSITIONS
+    from config import CAPITAL, MAX_POSITIONS, RISK_PER_TRADE_PCT
+    _MAX_RISK = int(CAPITAL * RISK_PER_TRADE_PCT / 100)
 except ImportError:
-    CAPITAL = 300000
+    CAPITAL       = 300_000
     MAX_POSITIONS = 5
-
-_MAX_RISK = 3000  # ₹ per trade, system default
+    _MAX_RISK     = 3_000
 
 
 # ── helpers ────────────────────────────────────────────────────────────────
@@ -573,7 +573,7 @@ def format_opportunities_html(opportunities, n=5):
         alloc_pct     = (pos_val / CAPITAL * 100) if CAPITAL and pos_val else 0
         alloc_color   = '#e74c3c' if alloc_pct > 40 else '#27ae60'
 
-        hold_s = _SETUP_HOLDING.get(o.get('setup_type', ''), '5&#8211;15d')
+        hold_s = _SETUP_HOLDING.get(o.get('setup_type', ''), '5–15 days')
 
         base_prob = _SETUP_PROB.get(o.get('setup_type', ''), 55)
         if score >= 80:  base_prob = min(75, base_prob + 5)

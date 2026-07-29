@@ -289,6 +289,8 @@ def get_weekly_stats():
         'biggest_mistake':    biggest_mistake,
         'lessons':            lessons,
         'consecutive_losses': consec,
+        'nifty_benchmark':    _fetch_nifty_benchmark(),
+        'stcg':               _compute_stcg_tax(),
     }
 
 
@@ -529,6 +531,29 @@ def print_weekly_review(market_decision=None, drawdown_stats=None):
         print(f"  No STCG due    : Net loss — ₹{abs(tax['net_stcg']):,.0f} loss can be carried forward 8 years")
     print(f"  Note: Consult a CA for accurate filing. These are estimates only.")
 
+    # ── RECENT IPO LISTINGS ────────────────────────────────────
+    try:
+        from ipo import get_ipo_data as _get_ipo
+        _ipo = _get_ipo()
+        _recent = _ipo.get('recent', []) if _ipo and not _ipo.get('error') else []
+    except Exception:
+        _recent = []
+
+    if _recent:
+        print(f"\n  Recent IPO Listings Performance")
+        print(f"  {'─' * 40}")
+        print(f"  {'Company':<28} {'Issue':>7} {'List':>7} {'List%':>6} {'vs IPO':>7}  Verdict")
+        print(f"  {'─'*28} {'─'*7} {'─'*7} {'─'*6} {'─'*7}  {'─'*20}")
+        for ipo in _recent:
+            lg   = ipo.get('listing_gain')
+            li   = ipo.get('live_gain_from_ipo')
+            lg_s = f"{lg:+.1f}%" if lg is not None else "—"
+            li_s = f"{li:+.1f}%" if li is not None else "—"
+            li_arrow = '↑' if (li or 0) > 0 else ('↓' if (li or 0) < 0 else '→')
+            print(f"  {ipo['name']:<28} {ipo['ipo_price']:>7.0f} "
+                  f"{ipo['listing_price']:>7.0f} {lg_s:>6} {li_s:>7}  "
+                  f"{li_arrow} {ipo['verdict']}")
+
     # ── NEXT WEEK PLAN ─────────────────────────────────────────
     plan = _build_next_week_plan(stats, market_decision, drawdown_stats)
     print(f"\n  Plan For Next Week")
@@ -710,6 +735,62 @@ def format_weekly_html(market_decision=None, drawdown_stats=None) -> str:
       </p>
     </div>"""
 
+    # ── Recent IPO listings ────────────────────────────────────
+    ipo_recent_html = ''
+    try:
+        from ipo import get_ipo_data as _get_ipo
+        _ipo_data = _get_ipo()
+        _recent   = _ipo_data.get('recent', []) if _ipo_data and not _ipo_data.get('error') else []
+    except Exception:
+        _recent = []
+
+    def _gain_col(v):
+        if v is None:
+            return '#7f8c8d'
+        return '#27ae60' if v > 0 else '#e74c3c'
+
+    if _recent:
+        rec_rows = ''
+        for ipo in _recent:
+            lg        = ipo.get('listing_gain')
+            li        = ipo.get('live_gain_from_ipo')
+            lg_s      = f"{lg:+.1f}%" if lg is not None else '—'
+            li_s      = f"{li:+.1f}%" if li is not None else '—'
+            li_arrow  = '&#8593;' if (li or 0) > 0 else ('&#8595;' if (li or 0) < 0 else '&#8594;')
+            li_col    = _gain_col(li)
+            lg_col    = _gain_col(lg)
+            rec_rows += (
+                f'<tr>'
+                f'<td style="padding:7px 10px">{_h.escape(ipo["name"])}</td>'
+                f'<td style="padding:7px 10px;text-align:center">&#8377;{ipo["ipo_price"]:.0f}</td>'
+                f'<td style="padding:7px 10px;text-align:center">&#8377;{ipo["listing_price"]:.0f}</td>'
+                f'<td style="padding:7px 10px;text-align:center;font-weight:bold;color:{lg_col}">{lg_s}</td>'
+                f'<td style="padding:7px 10px;text-align:center;font-weight:bold;color:{li_col}">'
+                f'{li_arrow} {li_s}</td>'
+                f'<td style="padding:7px 10px;font-size:12px;color:#555">{_h.escape(ipo.get("verdict",""))}</td>'
+                f'</tr>'
+            )
+        ipo_recent_html = f"""
+    <div style="background:white;padding:20px;margin-top:2px">
+      <h3 style="margin:0 0 5px;color:#16a085">&#128202; Recent IPO Listings Performance</h3>
+      <p style="margin:0 0 12px;font-size:12px;color:#7f8c8d">
+        How did recent IPOs list vs issue price, and where are they now?
+      </p>
+      <table style="width:100%;border-collapse:collapse;font-size:13px">
+        <thead>
+          <tr style="background:#16a085;color:white">
+            <th style="padding:8px 10px;text-align:left">Company</th>
+            <th style="padding:8px 10px">Issue Price</th>
+            <th style="padding:8px 10px">Listing Price</th>
+            <th style="padding:8px 10px">Listing Gain</th>
+            <th style="padding:8px 10px">Since IPO</th>
+            <th style="padding:8px 10px;text-align:left">Verdict</th>
+          </tr>
+        </thead>
+        <tbody>{rec_rows}</tbody>
+      </table>
+    </div>"""
+
     # ── Next week plan ─────────────────────────────────────────
     plan_items = ''.join(
         f'<li style="margin-bottom:8px;color:#2c3e50;font-size:13px;line-height:1.5">{_h.escape(p)}</li>'
@@ -759,6 +840,7 @@ def format_weekly_html(market_decision=None, drawdown_stats=None) -> str:
     {setup_section}
     {lessons_html}
     {tax_html}
+    {ipo_recent_html}
 
     <div style="background:white;padding:20px;margin-top:2px">
       <h3 style="margin:0 0 12px;color:#2c3e50">&#128336; Plan for Next Week</h3>

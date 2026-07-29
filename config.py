@@ -123,7 +123,7 @@ SECTOR_MAP = {
     'NBFC': [
         # Non-Banking Financial Companies — lend without a bank licence
         'BAJFINANCE', 'BAJAJFINSV', 'MUTHOOTFIN',
-        'CHOLAFIN', 'SHRIRAMFIN',
+        'CHOLAFIN', 'SHRIRAMFIN', 'M&MFIN',  # M&M Financial Services — rural/semi-urban vehicle loans
         'IFCI',       # IFCI Ltd — government-owned development finance institution
         'LTF',        # L&T Finance — retail & wholesale lending
         'JIOFIN',     # Jio Financial Services — Reliance's financial arm
@@ -262,6 +262,7 @@ SECTOR_MAP = {
         'HINDUNILVR', 'ITC', 'NESTLEIND', 'BRITANNIA', 'DABUR',
         'MARICO', 'COLPAL', 'GODREJCP', 'TATACONSUM',
         'VBL',         # Varun Beverages — PepsiCo franchise bottler (was VBLLTD, corrected)
+        'MCDOWELLNO',  # United Spirits (McDowell's) — Diageo India, spirits & whisky
         'GODFRYPHLP',  # Godfrey Phillips — Philip Morris licensee
         'GILLETTE',    # Gillette India — P&G's shaving & personal care brand
         'PATANJALI',   # Patanjali Foods (was Ruchi Soya) — edible oils, FMCG products
@@ -307,8 +308,6 @@ SECTOR_MAP = {
         'SWIGGY',  # Swiggy — food delivery + Instamart quick commerce
         'TBOTEK',  # TBO Tek — B2B travel marketplace (hotels, flights)
         'TRAVELFOOD',  # TravelFood Services — railway catering, lounge management
-        'KALYANJIL',  # Kalyan Jewellers — pan-India jewellery retail chain (IPO 2021)
-    
         'ARVINDFASN', 'ETHOSLTD', 'MANYAVAR', 'MEDPLUS', 'PCJEWELLER', 'PNGJL', 'SENCO', 'SKYGOLD', 'V2RETAIL', 'VAIBHAVGBL', 'WESTLIFE',
     ],
     'Consumer-Durables': [
@@ -327,12 +326,13 @@ SECTOR_MAP = {
     ],
     'Paints': [
         'ASIANPAINT', 'BERGEPAINT', 'INDIGOPNTS', 'KANSAINER',
+        'SIRCA',  # Sirca Paints India — Italian wood coating brand
     ],
 
     # ── Automobile ───────────────────────────────────────────
     'Auto': [
         # OEMs — passenger vehicles, 2-wheelers, trucks
-        'MARUTI', 'M&M', 'BAJAJ-AUTO', 'HEROMOTOCO', 'EICHERMOT',
+        'MARUTI', 'M&M', 'TATAMOTORS', 'BAJAJ-AUTO', 'HEROMOTOCO', 'EICHERMOT',
         'ASHOKLEY',   # Ashok Leyland — #2 truck/bus maker in India (Hinduja group)
     ],
     'Auto-Ancillary': [
@@ -483,7 +483,9 @@ SECTOR_MAP = {
         'SOLARINDS',  # Solar Industries — explosives, defence ammunition
         'SUMICHEM',  # Sumitomo Chemical India — agrochemicals (JV with Sumitomo Japan)
         'UPL',  # UPL — global agrochemical & post-harvest solutions
-    
+        'MANGALAM',  # Mangalam Organic Chemicals — specialty chemicals (DMAP)
+        'SANOFI',    # Sanofi Consumer Healthcare India — OTC pharma brands
+
         'ACI', 'AETHER', 'ALKYLAMINE', 'ANURAS', 'BALAMINES', 'CLEAN', 'ELLEN', 'GHCL', 'GNFC', 'GSFC', 'IONEXCHANG', 'LXCHEM', 'NEOGEN', 'NFL', 'PRIVISCL', 'RAIN', 'RALLIS', 'RCF', 'REFEX', 'SHARDACROP', 'SPLPETRO', 'STYRENIX', 'SUDARSCHEM', 'SUDEEPPHRM', 'SWANCORP',
     ],
 
@@ -508,6 +510,7 @@ SECTOR_MAP = {
         'HINDCOPPER', # Hindustan Copper — primary copper producer (PSU)
         'SANDUMA',    # Sandur Manganese & Iron Ores — manganese + iron ore miner
         'LLOYDSME',   # Lloyds Metals & Energy — sponge iron + steel + power
+        'SCANSTL',    # Scan Steels — long products steel (TMT bars, wire rods)
         'GRAVITA',  # Gravita India — lead recycling & aluminium (circular economy)
         'GMDCLTD',  # GMDC — lignite & bauxite mining (Gujarat PSU)
         'JSL',  # Jindal Stainless — stainless steel (largest in India)
@@ -533,6 +536,7 @@ SECTOR_MAP = {
         'KPIL',  # Kalpataru Projects — power T&D and civil infra EPC
         'NBCC',  # NBCC — PSU construction, project management, redevelopment
         'NUVOCO',  # Nuvoco Vistas — cement (Nirma group)
+        'CCCL',    # Consolidated Construction Consortium — civil EPC contractor
         'RITES',  # RITES — PSU technical consultancy for railways & transport
         'SHREECEM',  # Shree Cement — 3rd largest cement in India
         'RAMCOCEM',  # Ramco Cements — cement (south India focus)
@@ -568,6 +572,7 @@ SECTOR_MAP = {
         'WAAREERTL',   # Waaree Renewables — solar EPC & O&M services
         'ADANIPOWER',  # Adani Power — thermal power generation
         'SUZLON',      # Suzlon Energy — wind turbine maker & IPP
+        'TRUALT',      # TruAlt Bioenergy — sustainable aviation fuel & bioenergy
         'JSWENERGY',   # JSW Energy — thermal + hydro + renewables (JSW group)
         'WAAREEENER',  # Waaree Energies — solar panel manufacturer (largest in India)
         'KPEL',        # KP Energy — wind energy project development (IPP + EPC)
@@ -663,6 +668,7 @@ SECTOR_MAP = {
     ],
     'Media': [
         'SAREGAMA',   # Saregama India — music catalogue monetisation + Carvaan
+        'NAVNETEDUL',  # Navneet Education — textbooks, stationery, digital learning
         'SUNTV',      # Sun TV Network — south India's largest broadcaster
         'ZEEL',       # Zee Entertainment — broadcast, OTT (ZEE5), studios
         'DBCORP',  # D.B. Corp — print media (Dainik Bhaskar, largest Hindi newspaper)
@@ -687,27 +693,40 @@ SECTOR_MAP = {
     ],
 }
 
-# Auto-generate WATCHLIST from SECTOR_MAP — no manual maintenance needed
-# Add stocks to SECTOR_MAP above; this rebuilds automatically
-WATCHLIST = list(dict.fromkeys(
-    sym for symbols in SECTOR_MAP.values() for sym in symbols
-))
+# ── WATCHLIST: dynamic universe from universe.py ──────────────────
+# Loads from universe_cache.json (built by `python3 universe.py --refresh`).
+# Falls back to SECTOR_MAP if cache is missing (e.g. first install).
+# SECTOR_MAP above is kept for sector classification in pretrade_check.
+import json as _json, os as _os
 
-# ── Personal Watchlist ────────────────────────────────────────
-# Add stocks you want to ALWAYS track regardless of sector filter.
-# These are merged into every screener run (including --sector mode).
-# Add promising post-IPO listings or any stock you're monitoring here.
-MY_WATCHLIST = [
-    # ── All current holdings (always screened regardless of --sector) ──
-    'PARAS',      # Paras Defence — optics, anti-drone
-    'AZAD',       # Azad Engineering — aerospace precision mfg
-    'BSE',        # BSE Ltd — stock exchange
-    'HFCL',       # HFCL — telecom-infra cables & fibre
-    'RADICO',     # Radico Khaitan — premium spirits
-    'RELIANCE',   # Reliance Industries
-    'ANANTRAJ',   # Anant Raj — data centres + realty
-    'COALINDIA',  # Coal India
-    # ── Watchlist (exchange-fintech peers) ──
-    'KFINTECH',
-    'CDSL',
-]
+_cache_path = _os.path.join(_os.path.dirname(__file__), 'universe_cache.json')
+try:
+    with open(_cache_path) as _f:
+        _u = _json.load(_f)
+    WATCHLIST = _u['symbols']
+except (FileNotFoundError, KeyError, ValueError):
+    # Fallback: derive from SECTOR_MAP while cache doesn't exist yet
+    WATCHLIST = list(dict.fromkeys(
+        sym for syms in SECTOR_MAP.values() for sym in syms
+    ))
+
+# Always merge IPO additions (new listings tracked by ipo.py before they
+# accumulate 12 months of history and enter the dynamic universe).
+_ipo_wl_path = _os.path.join(_os.path.dirname(__file__), 'watchlist_ipo.json')
+try:
+    with open(_ipo_wl_path) as _f:
+        _ipo_extras = _json.load(_f)
+    WATCHLIST = list(dict.fromkeys(WATCHLIST + [s for s in _ipo_extras if s]))
+except (FileNotFoundError, ValueError):
+    pass
+del _json, _os, _cache_path, _ipo_wl_path
+
+# ── Entry Report Settings ─────────────────────────────────────
+# Minimum score to be shown in ENTRY READY / WAIT / WATCH sections.
+# Setups below this score are counted in stats but shown in SKIP.
+ENTRY_REPORT_MIN_SCORE    = 70
+# Max setups to show in the WAIT and WATCH sections (avoid clutter).
+ENTRY_REPORT_MAX_WAIT     = 5
+ENTRY_REPORT_MAX_WATCH    = 5
+# "Best N" callout threshold: show a ranked shortlist if entry-ready > N.
+ENTRY_REPORT_TOP_PRIORITY = 5
