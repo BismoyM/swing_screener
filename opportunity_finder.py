@@ -184,6 +184,7 @@ def _score_stock(df, nifty_ret_1m=0.0):
         'score_adx':   round(adx_score),
         'score_rs':    round(rs_score),
         'close_30d':   [round(float(v), 2) for v in close.tail(30).values],
+        'close_30d_dates': [str(d.date()) for d in close.tail(30).index],
         'days_since_breakout': days_breakout,
     }
     return score, ind
@@ -585,6 +586,7 @@ def get_top_opportunities(n=None, exclude_symbols=None):
             'sector':                _get_sector(symbol),
             'days_since_breakout':   ind.get('days_since_breakout'),
             'close_30d':             ind.get('close_30d', []),
+            'close_30d_dates':       ind.get('close_30d_dates', []),
         })
 
     scored.sort(key=lambda x: x['score'], reverse=True)

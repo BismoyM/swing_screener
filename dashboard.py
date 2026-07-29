@@ -1324,19 +1324,24 @@ with tab_screener:
                     )
 
                 close_30d = opp.get('close_30d', [])
+                close_30d_dates = opp.get('close_30d_dates', [])
                 if len(close_30d) >= 5:
                     spark_color = '#22c55e' if close_30d[-1] >= close_30d[0] else '#ef4444'
+                    x_vals = close_30d_dates if len(close_30d_dates) == len(close_30d) else list(range(len(close_30d)))
                     fig_spark = go.Figure(go.Scatter(
+                        x=x_vals,
                         y=close_30d, mode='lines',
                         line=dict(color=spark_color, width=1.5),
                         fill='tozeroy',
                         fillcolor=f'rgba({"34,197,94" if spark_color == "#22c55e" else "239,68,68"},0.07)',
+                        hovertemplate='%{x}<br>₹%{y:,.2f}<extra></extra>',
                     ))
                     fig_spark.update_layout(
                         height=80, margin=dict(l=0, r=0, t=4, b=0),
                         paper_bgcolor='rgba(0,0,0,0)', plot_bgcolor='rgba(0,0,0,0)',
                         xaxis=dict(visible=False), yaxis=dict(visible=False),
                         showlegend=False,
+                        hoverlabel=dict(bgcolor='#1c1c1c', font_size=11, font_color='#e4e4e7'),
                     )
                     st.markdown('<p style="font-size:10px;color:#52525b;margin:8px 0 2px;">30-DAY PRICE</p>', unsafe_allow_html=True)
                     st.plotly_chart(fig_spark, use_container_width=True, config={"displayModeBar": False})
