@@ -185,6 +185,20 @@ def run_universe() -> None:
         print(f'[universe] FAILED: {e}')
 
 
+def run_health() -> None:
+    """Deliver the Sunday system health report."""
+    label   = _now_label()
+    subject = f'System Health — {label}'
+
+    text = _capture_stdout(health_report.print_health_report)
+    html_body = _to_html(text)
+
+    ok_email = send_email(subject, html_body)
+    ok_tg    = send_telegram(f'<b>System Health delivered</b> — {label}')
+
+    _log('health', ok_email, ok_tg)
+
+
 def run_mf_refresh() -> None:
     """Refresh MF NAV data and send a brief summary email (daily 9:30 PM)."""
     from mf_tracker import get_mf_portfolio
