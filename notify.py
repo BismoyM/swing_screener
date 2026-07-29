@@ -956,6 +956,8 @@ def _build_economic_calendar_html():
     """Next 7 calendar days — hardcoded 2026 confirmed event dates."""
     # ── 2026 confirmed event dates ──────────────────────────────
     # Format: (month, day): [(label, color), ...]
+    # NOTE: dates that share the same day must be combined into ONE list entry —
+    # Python dict literals silently drop duplicate keys (last wins).
     _EVENTS_2026 = {
         # FOMC rate decisions (day 2 of each 2-day meeting)
         (1, 29): [('Fed Meeting', '#c0392b')],
@@ -966,35 +968,34 @@ def _build_economic_calendar_html():
         (9, 17): [('Fed Meeting', '#c0392b')],
         (11, 5): [('Fed Meeting', '#c0392b')],
         (12,17): [('Fed Meeting', '#c0392b')],
-        # RBI MPC policy decisions
+        # RBI MPC policy decisions (3-day meetings; announcement on last day)
+        # Pattern: Feb 7=Sat, Apr 9=Thu, Jun 6=Sat, Aug 8=Sat, Oct 9=Fri, Dec 5=Sat
         (2,  7): [('RBI Policy', '#8e44ad')],
         (4,  9): [('RBI Policy', '#8e44ad')],
         (6,  6): [('RBI Policy', '#8e44ad')],
-        (8,  2): [('RBI Policy', '#8e44ad')],
+        (8,  8): [('RBI Policy', '#8e44ad')],   # corrected: Aug 2 (Sun) → Aug 8 (Sat)
         (10, 9): [('RBI Policy', '#8e44ad')],
         (12, 5): [('RBI Policy', '#8e44ad')],
-        # India CPI (actual MoSPI release dates — varies month to month)
+        # India CPI (MoSPI release dates) — combined with US CPI where dates coincide
         (1, 13): [('India CPI', '#e74c3c')],
-        (2, 12): [('India CPI', '#e74c3c')],
+        (2, 12): [('India CPI', '#e74c3c'), ('US CPI', '#e67e22')],  # same day
         (3, 13): [('India CPI', '#e74c3c')],
         (4, 15): [('India CPI', '#e74c3c')],
         (5, 13): [('India CPI', '#e74c3c')],
         (6, 12): [('India CPI', '#e74c3c')],
         (7, 31): [('India CPI', '#e74c3c')],
-        (8, 13): [('India CPI', '#e74c3c')],
+        (8, 13): [('India CPI', '#e74c3c'), ('US CPI', '#e67e22')],  # same day
         (9, 12): [('India CPI', '#e74c3c')],
-        (10,14): [('India CPI', '#e74c3c')],
+        (10,14): [('India CPI', '#e74c3c'), ('India WPI', '#16a085')],  # same day
         (11,13): [('India CPI', '#e74c3c')],
         (12,12): [('India CPI', '#e74c3c')],
-        # US CPI
+        # US CPI (remaining dates that don't coincide with India CPI)
         (1, 15): [('US CPI', '#e67e22')],
-        (2, 12): [('US CPI', '#e67e22')],
         (3, 12): [('US CPI', '#e67e22')],
         (4, 10): [('US CPI', '#e67e22')],
         (5, 14): [('US CPI', '#e67e22')],
         (6, 11): [('US CPI', '#e67e22')],
         (7, 15): [('US CPI', '#e67e22')],
-        (8, 13): [('US CPI', '#e67e22')],
         (9, 11): [('US CPI', '#e67e22')],
         (10,15): [('US CPI', '#e67e22')],
         (11,12): [('US CPI', '#e67e22')],
@@ -1004,7 +1005,7 @@ def _build_economic_calendar_html():
         (5, 29): [('India GDP', '#2980b9')],
         (8, 28): [('India GDP', '#2980b9')],
         (11,28): [('India GDP', '#2980b9')],
-        # India WPI (~14th)
+        # India WPI (~14th) — remaining dates not already merged above
         (1, 14): [('India WPI', '#16a085')],
         (2, 14): [('India WPI', '#16a085')],
         (3, 14): [('India WPI', '#16a085')],
@@ -1014,7 +1015,6 @@ def _build_economic_calendar_html():
         (7, 14): [('India WPI', '#16a085')],
         (8, 14): [('India WPI', '#16a085')],
         (9, 14): [('India WPI', '#16a085')],
-        (10,14): [('India WPI', '#16a085')],
         (11,14): [('India WPI', '#16a085')],
         (12,14): [('India WPI', '#16a085')],
     }
