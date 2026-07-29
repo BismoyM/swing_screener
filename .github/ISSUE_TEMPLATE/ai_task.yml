@@ -1,0 +1,52 @@
+name: "🤖 AI Task Assignment"
+description: Assign a task to Copilot CLI or Codex with full context
+title: "[AI] "
+labels: ["ai-task"]
+body:
+  - type: dropdown
+    id: agent
+    attributes:
+      label: Assign to
+      options:
+        - Copilot CLI (implement/fix/refactor)
+        - Codex (review/audit/critique)
+    validations:
+      required: true
+
+  - type: dropdown
+    id: priority
+    attributes:
+      label: Priority
+      options:
+        - CRITICAL
+        - HIGH
+        - MEDIUM
+        - LOW
+    validations:
+      required: true
+
+  - type: textarea
+    id: task
+    attributes:
+      label: Task description
+      description: Be specific. Include file names, function names, expected behaviour.
+    validations:
+      required: true
+
+  - type: textarea
+    id: context
+    attributes:
+      label: Relevant context
+      description: |
+        Link to BUG_REPORT.md entry, relevant code lines, or past discussion.
+        Agent will read AGENTS.md automatically — no need to repeat architecture rules here.
+
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: How will we know this is done?
+      value: |
+        - [ ] 212/212 tests pass
+        - [ ] No regressions
+        - [ ] AGENTS.md handoff log updated
