@@ -26,6 +26,15 @@ import pandas as pd
 from config import WATCHLIST
 
 
+def _get_sector(symbol):
+    """Return sector name for a symbol from SECTOR_MAP, or 'Other'."""
+    from config import SECTOR_MAP
+    for sector, symbols in SECTOR_MAP.items():
+        if symbol in symbols:
+            return sector
+    return "Other"
+
+
 # UNIVERSE is driven by WATCHLIST (auto-generated from SECTOR_MAP in config.py).
 # Add stocks to SECTOR_MAP there — no other list to maintain.
 UNIVERSE = list(dict.fromkeys(WATCHLIST))  # preserve order, deduplicate
@@ -57,7 +66,8 @@ def _score_stock(df, nifty_ret_1m=0.0):
         return 0, None
 
     price  = float(close.iloc[-1])
-    ema21  = float(close.ewm(span=21, adjust=False).mean().iloc[-1])
+    ema21_series = close.ewm(span=21, adjust=False).mean()
+    ema21  = float(ema21_series.iloc[-1])
     ema50  = float(close.ewm(span=50, adjust=False).mean().iloc[-1])
 
     # RSI(14)
@@ -101,6 +111,15 @@ def _score_stock(df, nifty_ret_1m=0.0):
     # ATR
     atr_val = float(atr14.iloc[-1])
 
+    above_ema = close > ema21_series
+    streak = 0
+    for i in range(len(above_ema) - 1, -1, -1):
+        if above_ema.iloc[i]:
+            streak += 1
+        else:
+            break
+    days_breakout = streak if 0 < streak < len(above_ema) else None
+
     # Levels
     resistance = float(high.tail(20).max())
     support    = max(ema21, float(low.tail(10).min()))
@@ -109,30 +128,39 @@ def _score_stock(df, nifty_ret_1m=0.0):
     score = 0.0
 
     # 1. EMA alignment (25 pts)
+    ema_score = 0.0
     if price > ema21 and ema21 > ema50:
-        score += 25
+        ema_score = 25.0
     elif price > ema21:
-        score += 12
+        ema_score = 12.0
+    score += ema_score
 
-    # 2. RSI zone (20 pts) — plateau 50-65, partial credit 45-50 (first pullback), decay 65-72
+    # 2. RSI zone (20 pts)
+    rsi_score = 0.0
     if 50 <= rsi <= 65:
-        score += 20
+        rsi_score = 20.0
     elif 45 <= rsi < 50:
-        score += 10 + 10 * (rsi - 45) / 5   # 10 at RSI=45, 20 at RSI=50
+        rsi_score = 10 + 10 * (rsi - 45) / 5
     elif 65 < rsi <= 72:
-        score += 20 * (72 - rsi) / 7          # 20 at RSI=65, 0 at RSI=72
+        rsi_score = 20 * (72 - rsi) / 7
+    score += rsi_score
 
-    # 3. Volume (20 pts) — logarithmic on 3-day avg ratio; log(3) ≈ saturation at 3× avg
+    # 3. Volume (20 pts)
+    vol_score = 0.0
     if vol_ratio > 1.0:
-        score += 20 * min(1.0, math.log(vol_ratio) / math.log(3.0))
+        vol_score = 20 * min(1.0, math.log(vol_ratio) / math.log(3.0))
+    score += vol_score
 
-    # 4. ADX (20 pts) — logarithmic; inflects at 25, saturates at 40
+    # 4. ADX (20 pts)
+    adx_score = 0.0
     if adx > 15:
-        score += 20 * min(1.0, math.log(adx / 15) / math.log(40 / 15))
+        adx_score = 20 * min(1.0, math.log(adx / 15) / math.log(40 / 15))
+    score += adx_score
 
-    # 5. Relative Strength (15 pts) — bounded linear: 0 at −2%, 15 at +6%
+    # 5. Relative Strength (15 pts)
     outperf = ret_1m - nifty_ret_1m
-    score += 15 * min(1.0, max(0.0, (outperf + 2) / 8))
+    rs_score = 15 * min(1.0, max(0.0, (outperf + 2) / 8))
+    score += rs_score
 
     score = round(score)
 
@@ -150,6 +178,13 @@ def _score_stock(df, nifty_ret_1m=0.0):
         'support':    support,
         'resistance_50d': float(high.tail(50).max()) if len(high) >= 50 else float(resistance * 1.08),
         'swing_low_10':   float(low.tail(10).min()),
+        'score_ema':   round(ema_score),
+        'score_rsi':   round(rsi_score),
+        'score_vol':   round(vol_score),
+        'score_adx':   round(adx_score),
+        'score_rs':    round(rs_score),
+        'close_30d':   [round(float(v), 2) for v in close.tail(30).values],
+        'days_since_breakout': days_breakout,
     }
     return score, ind
 
@@ -397,6 +432,34 @@ def _why_fail(ind, levels):
     return risks[:2]
 
 
+def _risk_level(ind, levels):
+    """Return 'Low' / 'Medium' / 'High' based on ATR%, EMA distance, stop width."""
+    price = ind['price']
+    ema21 = ind['ema21']
+    atr = ind['atr']
+    entry_lo = levels.get('entry_low', price)
+
+    atr_pct = (atr / price * 100) if price > 0 else 3.0
+    ema_dist = abs(price / ema21 - 1) * 100 if ema21 > 0 else 5.0
+    stop_pct = ((entry_lo - levels['stop']) / entry_lo * 100) if entry_lo > 0 else 3.0
+
+    risk_pts = 0
+    if atr_pct > 2.5:
+        risk_pts += 1
+    if atr_pct > 4.0:
+        risk_pts += 1
+    if ema_dist > 5.0:
+        risk_pts += 1
+    if stop_pct > 5.0:
+        risk_pts += 1
+
+    if risk_pts >= 3:
+        return "High"
+    if risk_pts >= 1:
+        return "Medium"
+    return "Low"
+
+
 # ─────────────────────────────────────────────────────────────
 # PUBLIC API
 # ─────────────────────────────────────────────────────────────
@@ -513,6 +576,15 @@ def get_top_opportunities(n=None, exclude_symbols=None):
             'adx':                   round(ind['adx'], 1),
             'vol_ratio':             round(ind['vol_ratio'], 2),
             'ret_1m':                round(ind['ret_1m'], 2),
+            'score_ema':             ind.get('score_ema', 0),
+            'score_rsi':             ind.get('score_rsi', 0),
+            'score_vol':             ind.get('score_vol', 0),
+            'score_adx':             ind.get('score_adx', 0),
+            'score_rs':              ind.get('score_rs', 0),
+            'risk_level':            _risk_level(ind, levels),
+            'sector':                _get_sector(symbol),
+            'days_since_breakout':   ind.get('days_since_breakout'),
+            'close_30d':             ind.get('close_30d', []),
         })
 
     scored.sort(key=lambda x: x['score'], reverse=True)

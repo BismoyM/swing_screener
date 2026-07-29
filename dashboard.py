@@ -1091,12 +1091,49 @@ with tab_screener:
             search = st.text_input("Search symbol", value="", key="screener_sym_search",
                                    placeholder="e.g. RELIANCE").strip().upper()
 
+        flt2_c1, flt2_c2, flt2_c3, flt2_c4 = st.columns(4)
+
+        with flt2_c1:
+            from config import SECTOR_MAP as _SM
+            all_sectors = ["All"] + sorted(_SM.keys())
+            sector_filter = st.selectbox("Sector", all_sectors, key="scr_sector")
+
+        with flt2_c2:
+            risk_filter = st.selectbox("Risk Level", ["All", "Low", "Medium", "High"], key="scr_risk")
+
+        with flt2_c3:
+            min_conf = st.slider("Min Confidence", 0, 90, 0, 5, key="scr_conf")
+
+        with flt2_c4:
+            min_vol = st.selectbox("Min Volume", ["Any", ">1.3×", ">2.0×", ">3.0×"], key="scr_vol")
+
         filtered = [
             o for o in opps
             if (o.get("score", 0) or 0) >= min_score
             and (sel_setup == "All" or o.get("setup_type") == sel_setup)
             and (not search or search in (o.get("symbol") or "").upper())
         ]
+        if sector_filter != "All":
+            filtered = [o for o in filtered if o.get("sector") == sector_filter]
+        if risk_filter != "All":
+            filtered = [o for o in filtered if o.get("risk_level") == risk_filter]
+        if min_conf > 0:
+            filtered = [o for o in filtered if (o.get("confidence_pct") or 0) >= min_conf]
+        vol_thresholds = {"Any": 0.0, ">1.3×": 1.3, ">2.0×": 2.0, ">3.0×": 3.0}
+        min_vol_val = vol_thresholds.get(min_vol, 0.0)
+        if min_vol_val > 0:
+            filtered = [o for o in filtered if (o.get("vol_ratio") or 0) >= min_vol_val]
+
+        def _score_grade_label(score_val):
+            if score_val >= 90:
+                return "A+"
+            if score_val >= 85:
+                return "A"
+            if score_val >= 75:
+                return "B+"
+            if score_val >= 70:
+                return "B"
+            return "C"
 
         sort_key = {
             "Score ↓":      lambda x: -(x.get("score", 0) or 0),
@@ -1140,8 +1177,14 @@ with tab_screener:
                 else "var(--amber)" if score >= 70
                 else "var(--red)"
             )
+            grade_label = _score_grade_label(score)
+            grade_emoji = "🟢" if score >= 85 else ("🟡" if score >= 70 else "🔴")
+            risk_lv = opp.get("risk_level", "Medium")
+            risk_emoji = "🟢" if risk_lv == "Low" else ("🟡" if risk_lv == "Medium" else "🔴")
+            sector_str = opp.get("sector") or "Other"
+            expander_title = f"{grade_emoji} {sym}  ·  {grade_label} ({score})  ·  {setup}  ·  {risk_emoji} {risk_lv} Risk  ·  {sector_str}"
 
-            with st.expander(f"{sym}   ·   {score}/100   ·   {setup}", expanded=False):
+            with st.expander(expander_title, expanded=False):
                 st.markdown(
                     f'<div style="height:3px;background:var(--border);border-radius:2px;margin-bottom:14px;">'
                     f'<div style="height:3px;width:{min(score,100)}%;background:{score_color};border-radius:2px;"></div>'
@@ -1149,9 +1192,45 @@ with tab_screener:
                     unsafe_allow_html=True,
                 )
 
+                score_ema = opp.get('score_ema', 0)
+                score_rsi = opp.get('score_rsi', 0)
+                score_vol = opp.get('score_vol', 0)
+                score_adx = opp.get('score_adx', 0)
+                score_rs = opp.get('score_rs', 0)
+
+                def _bar(label, val, max_val, color="#F59E0B"):
+                    pct = int(val / max_val * 100) if max_val > 0 else 0
+                    filled = int(pct / 5)
+                    empty = 20 - filled
+                    icon = "✅" if val >= max_val * 0.8 else ("⚠️" if val >= max_val * 0.5 else "❌")
+                    return (
+                        f'<div style="display:flex;align-items:center;gap:8px;margin:3px 0;font-family:JetBrains Mono,monospace;font-size:11px;">'
+                        f'<span style="color:#a1a1aa;width:52px;text-align:right;">{label}</span>'
+                        f'<span style="color:{color};">{"█" * filled}<span style="color:#3f3f46;">{"░" * empty}</span></span>'
+                        f'<span style="color:#71717a;">{val}/{max_val}</span>'
+                        f'<span>{icon}</span>'
+                        f'</div>'
+                    )
+
+                days_bo = opp.get('days_since_breakout')
+                days_str = f"{days_bo}d ago" if days_bo else "—"
+
+                st.markdown(
+                    f'<div style="background:#0f0f0f;border:1px solid #262626;border-radius:8px;padding:10px 14px;margin:10px 0 12px;">'
+                    f'<p style="color:#52525b;font-size:10px;margin:0 0 6px;letter-spacing:0.06em;">COMPONENT BREAKDOWN</p>'
+                    + _bar("EMA", score_ema, 25)
+                    + _bar("RSI", score_rsi, 20)
+                    + _bar("Volume", score_vol, 20)
+                    + _bar("ADX", score_adx, 20)
+                    + _bar("RS", score_rs, 15)
+                    + f'<p style="color:#52525b;font-size:10px;margin:6px 0 0;">Uptrend streak: <span style="color:#a1a1aa;">{days_str}</span></p>'
+                    f'</div>',
+                    unsafe_allow_html=True,
+                )
+
                 hdr1, hdr2, hdr3, hdr4, hdr5 = st.columns([1, 1, 1, 1, 2])
                 with hdr1:
-                    grade = "A+" if score >= 90 else ("A" if score >= 80 else ("B+" if score >= 70 else "B"))
+                    grade = grade_label
                     st.metric("Score", f"{score} ({grade})")
                 with hdr2:
                     st.metric("Confidence", f"{conf}%")
@@ -1160,17 +1239,29 @@ with tab_screener:
                 with hdr4:
                     st.metric("Hold", hold_days_short)
                 with hdr5:
-                    trend_label = (
-                        "Very Strong" if adx >= 40 else
-                        "Strong" if adx >= 30 else
-                        "Moderate" if adx >= 20 else "Weak"
-                    )
                     vol_label = f"{vol_ratio:.1f}×" if vol_ratio else "—"
+                    vol_badge = (
+                        "🔥 Exceptional" if vol_ratio >= 3.0
+                        else ("🔵 High" if vol_ratio >= 2.0
+                        else ("✅ Above Avg" if vol_ratio >= 1.3
+                        else "⚪ Normal"))
+                    )
+                    trend_badge = (
+                        "⚡ Very Strong" if adx >= 40
+                        else ("💪 Strong" if adx >= 30
+                        else ("📈 Moderate" if adx >= 20
+                        else "〰 Weak"))
+                    )
                     st.markdown(
                         f'<p class="mono" style="font-size:11px;color:#71717a;margin:16px 0 0;">'
-                        f'ADX {adx:.0f} · {trend_label} Trend &nbsp;|&nbsp; '
-                        f'Vol {vol_label} Avg &nbsp;|&nbsp; '
+                        f'ADX {adx:.0f} {trend_badge} &nbsp;|&nbsp; '
+                        f'Vol {vol_label} {vol_badge} &nbsp;|&nbsp; '
                         f'RS {ret_1m:+.1f}% vs Nifty</p>',
+                        unsafe_allow_html=True,
+                    )
+                    st.markdown(
+                        f'<p style="font-size:10px;color:#52525b;margin:2px 0 0;">'
+                        f'📂 {sector_str} &nbsp;·&nbsp; ⏱ Breakout {days_str} ago</p>',
                         unsafe_allow_html=True,
                     )
 
@@ -1231,6 +1322,24 @@ with tab_screener:
                         f'<p style="font-size:11px;color:#f87171;margin:4px 0;line-height:1.6;">⚠ {risk_bullets}</p>',
                         unsafe_allow_html=True,
                     )
+
+                close_30d = opp.get('close_30d', [])
+                if len(close_30d) >= 5:
+                    spark_color = '#22c55e' if close_30d[-1] >= close_30d[0] else '#ef4444'
+                    fig_spark = go.Figure(go.Scatter(
+                        y=close_30d, mode='lines',
+                        line=dict(color=spark_color, width=1.5),
+                        fill='tozeroy',
+                        fillcolor=f'rgba({"34,197,94" if spark_color == "#22c55e" else "239,68,68"},0.07)',
+                    ))
+                    fig_spark.update_layout(
+                        height=80, margin=dict(l=0, r=0, t=4, b=0),
+                        paper_bgcolor='rgba(0,0,0,0)', plot_bgcolor='rgba(0,0,0,0)',
+                        xaxis=dict(visible=False), yaxis=dict(visible=False),
+                        showlegend=False,
+                    )
+                    st.markdown('<p style="font-size:10px;color:#52525b;margin:8px 0 2px;">30-DAY PRICE</p>', unsafe_allow_html=True)
+                    st.plotly_chart(fig_spark, use_container_width=True)
     else:
         st.info("No opportunities loaded. Click **Run Full Scan** to fetch today's candidates.")
 
