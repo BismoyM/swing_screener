@@ -30,3 +30,4 @@ env/
 # Temporary / output files
 *.tmp
 *.bak
+universe_cache.json

@@ -1888,7 +1888,8 @@ with tab_ipo:
         return f'<span class="badge neutral">{status or "—"}</span>'
 
     def _action_badge(rec):
-        r = (rec or "").strip().upper()
+        # Normalize: strip suffix symbols like "✓"/"✗", take first word only
+        r = (rec or "").strip().upper().split()[0] if (rec or "").strip() else ""
         if r in ("APPLY", "BUY", "SUBSCRIBE"):
             return '<span class="badge ok">APPLY</span>'
         if r in ("AVOID", "SKIP", "NO"):
@@ -1926,14 +1927,15 @@ with tab_ipo:
             gmp_val = ipo.get("gmp") or 0
             gmp_pct = ipo.get("gmp_pct")
             pb      = ipo.get("price_band_str") or ipo.get("price_band")
-            pb_str  = str(pb) if pb is not None else "—"
-            reason  = ipo.get("rec_reason") or ""
-            title   = f'title="{reason}"' if reason else ""
+            pb_str    = str(pb) if pb is not None else "—"
+            reason    = (ipo.get("rec_reason") or "").replace('"', "&quot;")
+            title     = f'title="{reason}"' if reason else ""
+            name_safe = (ipo.get("name") or "—").replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
             st.markdown(
                 f'<div {title} style="display:grid;grid-template-columns:2fr 1fr 1.4fr 1fr 1fr 1fr;'
                 f'gap:0 12px;padding:10px 12px;border-bottom:1px solid var(--bord);'
                 f'align-items:center;font-size:13px;">'
-                f'<span style="font-weight:500;">{ipo.get("name","—")}</span>'
+                f'<span style="font-weight:500;">{name_safe}</span>'
                 f'<span>{_status_badge(ipo.get("status",""))}</span>'
                 f'<span class="mono" style="font-size:11px;color:var(--zinc-400);">{ipo.get("dates","—")}</span>'
                 f'<span class="mono">₹{pb_str}</span>'
@@ -1996,15 +1998,18 @@ with tab_ipo:
             else:
                 v_cls = "neutral"
             v_html = f'<span class="badge {v_cls}">{verd or "—"}</span>'
-            cur_html = (f'<span class="mono">₹{lp:,.2f}</span>'
-                        if lp is not None else '<span class="c-dim">—</span>')
+            ip_html   = (f'<span class="mono">₹{ip:,.0f}</span>'
+                         if ip is not None else '<span class="c-dim">—</span>')
+            lisp_html = (f'<span class="mono">₹{lisp:,.0f}</span>'
+                         if lisp is not None else '<span class="c-dim">—</span>')
+            name_safe = (r.get("name") or "—").replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
             st.markdown(
                 f'<div style="display:grid;grid-template-columns:2fr 1fr 1fr 1fr 1fr 1fr;'
                 f'gap:0 12px;padding:10px 12px;border-bottom:1px solid var(--bord);'
                 f'align-items:center;font-size:13px;">'
-                f'<span style="font-weight:500;">{r.get("name","—")}</span>'
-                f'<span class="mono">₹{ip:,.0f}</span>'
-                f'<span class="mono">₹{lisp:,.0f}</span>'
+                f'<span style="font-weight:500;">{name_safe}</span>'
+                f'<span>{ip_html}</span>'
+                f'<span>{lisp_html}</span>'
                 f'<span>{gain_html}</span>'
                 f'<span>{cur_html}</span>'
                 f'<span>{v_html}</span>'
