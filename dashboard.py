@@ -1279,65 +1279,25 @@ with tab_entry:
                     )
 
         if en_ready:
-            if "show_entry_ready" not in st.session_state:
-                st.session_state["show_entry_ready"] = True
-            _hdr_col, _btn_col = st.columns([7, 1])
-            with _hdr_col:
-                _section(f"Entry Ready ({len(en_ready)})")
-            with _btn_col:
-                _spacer(10)
-                _lbl = "▲ Hide" if st.session_state["show_entry_ready"] else "▼ Show"
-                if st.button(_lbl, key="btn_entry_ready", use_container_width=True):
-                    st.session_state["show_entry_ready"] = not st.session_state["show_entry_ready"]
-            if st.session_state["show_entry_ready"]:
+            with st.expander(f"✅ Entry Ready ({len(en_ready)})  — IN ZONE right now. Run pretrade check before entering.", expanded=False):
                 for o in en_ready:
                     _opp_card(o, "ENTRY_READY")
-                _spacer()
+            _spacer()
 
         if expired:
-            if "show_expired" not in st.session_state:
-                st.session_state["show_expired"] = True
-            _hdr_col, _btn_col = st.columns([7, 1])
-            with _hdr_col:
-                _section(f"Expired — Price Past T1 ({len(expired)})")
-            with _btn_col:
-                _spacer(10)
-                _lbl = "▲ Hide" if st.session_state["show_expired"] else "▼ Show"
-                if st.button(_lbl, key="btn_expired", use_container_width=True):
-                    st.session_state["show_expired"] = not st.session_state["show_expired"]
-            if st.session_state["show_expired"]:
+            with st.expander(f"⏰ Expired — Price Past T1 ({len(expired)})", expanded=False):
                 for o in expired:
                     _opp_card(o, "EXPIRED")
-                _spacer()
+            _spacer()
 
         if wait_grp:
-            if "show_wait" not in st.session_state:
-                st.session_state["show_wait"] = True
-            _hdr_col, _btn_col = st.columns([7, 1])
-            with _hdr_col:
-                _section(f"Wait — Above Zone ({len(wait_grp)})")
-            with _btn_col:
-                _spacer(10)
-                _lbl = "▲ Hide" if st.session_state["show_wait"] else "▼ Show"
-                if st.button(_lbl, key="btn_wait", use_container_width=True):
-                    st.session_state["show_wait"] = not st.session_state["show_wait"]
-            if st.session_state["show_wait"]:
+            with st.expander(f"⏳ Wait — Above Zone ({len(wait_grp)})", expanded=False):
                 for o in wait_grp:
                     _opp_card(o, "WAIT")
-                _spacer()
+            _spacer()
 
         if watch_grp:
-            if "show_watch" not in st.session_state:
-                st.session_state["show_watch"] = True
-            _hdr_col, _btn_col = st.columns([7, 1])
-            with _hdr_col:
-                _section(f"Watch — Not Yet In Zone ({len(watch_grp)})")
-            with _btn_col:
-                _spacer(10)
-                _lbl = "▲ Hide" if st.session_state["show_watch"] else "▼ Show"
-                if st.button(_lbl, key="btn_watch", use_container_width=True):
-                    st.session_state["show_watch"] = not st.session_state["show_watch"]
-            if st.session_state["show_watch"]:
+            with st.expander(f"👁 Watch — Not Yet In Zone ({len(watch_grp)})", expanded=False):
                 for o in watch_grp:
                     _opp_card(o, "WATCH")
 
@@ -1988,6 +1948,8 @@ with tab_ipo:
                 gain_html = f'<span class="{gain_cls} mono">{lg:+.1f}%</span>'
             else:
                 gain_html = '<span class="c-dim">—</span>'
+            cur_html = (f'<span class="mono">₹{lp:,.0f}</span>'
+                        if lp is not None else '<span class="c-dim">—</span>')
             verd = (r.get("verdict") or "").upper()
             if verd in ("HOLD", "BOOK PARTIAL"):
                 v_cls = "watch"
