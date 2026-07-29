@@ -33,12 +33,14 @@ AUTOMATE     = os.path.join(SCRIPT_DIR, 'automate.py')
 
 # Cron entries: (cron_expr, report_type, description)
 JOBS = [
-    ('0  9  * * 1-5', 'screener', 'NSE Screener     (9:00 AM Mon-Fri)'),
-    ('30 8  * * 1-5', 'morning',  'Morning brief    (8:30 AM Mon-Fri)'),
-    ('50 9  * * 1-5', 'entry',    'Entry confirm    (9:50 AM Mon-Fri)'),
-    ('40 15 * * 1-5', 'eod',      'EOD review       (3:40 PM Mon-Fri)'),
-    ('0  9  * * 6',   'weekly',   'Weekly review    (9:00 AM Saturday)'),
-    ('30 9  * * 0',   'health',   'System health    (9:30 AM Sunday)'),
+    ('30 8  * * 1-5', 'morning',   'Morning brief    (8:30 AM Mon-Fri)'),
+    ('0  9  * * 1-5', 'screener',  'NSE Screener     (9:00 AM Mon-Fri)'),
+    ('50 9  * * 1-5', 'entry',     'Entry confirm    (9:50 AM Mon-Fri)'),
+    ('40 15 * * 1-5', 'eod',       'EOD review       (3:40 PM Mon-Fri)'),
+    ('30 21 * * 1-5', 'mf_nav',    'MF NAV refresh   (9:30 PM Mon-Fri)'),
+    ('0  7  * * 6',   'universe',  'Universe rebuild  (7:00 AM Saturday)'),
+    ('0  9  * * 6',   'weekly',    'Weekly review    (9:00 AM Saturday)'),
+    ('30 9  * * 0',   'health',    'System health    (9:30 AM Sunday)'),
 ]
 
 

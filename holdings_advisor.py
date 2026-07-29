@@ -21,6 +21,23 @@ import pandas as pd
 from notify import HOLDINGS   # live holdings list
 
 
+def _yahoo_live_price(symbol):
+    """Fetch regularMarketPrice from Yahoo v8 chart API. Returns float or None."""
+    import urllib.request, json, ssl
+    try:
+        ctx = ssl.create_default_context()
+        ctx.check_hostname = False
+        ctx.verify_mode = ssl.CERT_NONE
+        url = f"https://query2.finance.yahoo.com/v8/finance/chart/{symbol}.NS?interval=1d&range=5d"
+        req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0", "Accept": "application/json"})
+        with urllib.request.urlopen(req, context=ctx, timeout=6) as r:
+            data = json.loads(r.read())
+        price = data["chart"]["result"][0]["meta"].get("regularMarketPrice")
+        return float(price) if price else None
+    except Exception:
+        return None
+
+
 _ACTION_SCORE = {
     'ADD':        85,
     'HOLD':       65,

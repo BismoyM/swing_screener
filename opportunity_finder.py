@@ -3,11 +3,11 @@
 opportunity_finder.py — Top 3 Swing Opportunities
 
 Scans WATCHLIST (from config.py SECTOR_MAP) and scores each stock on:
-    EMA alignment    25 pts  (price > EMA21 > EMA50)
-    RSI zone         20 pts  (45-65 ideal; partial credit 65-72)
-    Volume           20 pts  (≥1.5x 20-day avg on most recent session)
-    ADX              20 pts  (≥25 full credit; 20-25 partial)
-    RS vs Nifty      15 pts  (positive 1-month relative strength)
+    EMA alignment    25 pts  (price > EMA21 > EMA50; partial 12 pts)
+    RSI zone         20 pts  (plateau 50-65; partial 45-50 for first pullbacks)
+    Volume           20 pts  (logarithmic on 3-day avg ratio; saturates at 3×)
+    ADX              20 pts  (logarithmic; inflects at 25, saturates at 40)
+    RS vs Nifty      15 pts  (bounded linear: 0 at −2%, 15 at +6% outperformance)
     ─────────────────────────
     Max              100 pts
 
@@ -20,6 +20,7 @@ Run standalone: python3 opportunity_finder.py
 Imported by:    morning_brief.py
 """
 
+import math
 import yfinance as yf
 import pandas as pd
 from config import WATCHLIST
@@ -29,7 +30,7 @@ from config import WATCHLIST
 # Add stocks to SECTOR_MAP there — no other list to maintain.
 UNIVERSE = list(dict.fromkeys(WATCHLIST))  # preserve order, deduplicate
 
-MIN_SCORE        = 60
+MIN_SCORE        = 40
 ATR_MULTIPLIER   = 1.5   # stop = entry - 1.5×ATR
 T1_RR            = 1.5   # T1 at 1.5R
 T2_RR            = 2.5   # T2 at 2.5R
@@ -88,9 +89,10 @@ def _score_stock(df, nifty_ret_1m=0.0):
     dx        = ((plus_di - minus_di).abs() / (plus_di + minus_di + 1e-9)) * 100
     adx       = float(dx.rolling(14).mean().iloc[-1])
 
-    # Volume
+    # Volume — 3-day trailing average smooths single-session spikes (earnings, FII events)
     avg_vol   = float(vol.tail(20).mean())
-    vol_ratio = float(vol.iloc[-1]) / avg_vol if avg_vol > 0 else 0.0
+    vol_3d    = float(vol.tail(3).mean())
+    vol_ratio = vol_3d / avg_vol if avg_vol > 0 else 0.0
 
     # 1-month RS vs Nifty
     ret_1m = (price / float(close.iloc[-21]) - 1) * 100 if len(close) >= 21 else 0.0
@@ -103,8 +105,8 @@ def _score_stock(df, nifty_ret_1m=0.0):
     resistance = float(high.tail(20).max())
     support    = max(ema21, float(low.tail(10).min()))
 
-    # ── Scoring ──
-    score = 0
+    # ── Scoring (float accumulator; single round at end) ──
+    score = 0.0
 
     # 1. EMA alignment (25 pts)
     if price > ema21 and ema21 > ema50:
@@ -112,33 +114,27 @@ def _score_stock(df, nifty_ret_1m=0.0):
     elif price > ema21:
         score += 12
 
-    # 2. RSI zone (20 pts)
+    # 2. RSI zone (20 pts) — plateau 50-65, partial credit 45-50 (first pullback), decay 65-72
     if 50 <= rsi <= 65:
         score += 20
     elif 45 <= rsi < 50:
-        score += 15
+        score += 10 + 10 * (rsi - 45) / 5   # 10 at RSI=45, 20 at RSI=50
     elif 65 < rsi <= 72:
-        score += 10
-    elif rsi > 72:
-        score += 0
+        score += 20 * (72 - rsi) / 7          # 20 at RSI=65, 0 at RSI=72
 
-    # 3. Volume (20 pts)
-    if vol_ratio >= 1.5:
-        score += 20
-    elif vol_ratio >= 1.2:
-        score += 10
+    # 3. Volume (20 pts) — logarithmic on 3-day avg ratio; log(3) ≈ saturation at 3× avg
+    if vol_ratio > 1.0:
+        score += 20 * min(1.0, math.log(vol_ratio) / math.log(3.0))
 
-    # 4. ADX (20 pts)
-    if adx >= 25:
-        score += 20
-    elif adx >= 20:
-        score += 12
+    # 4. ADX (20 pts) — logarithmic; inflects at 25, saturates at 40
+    if adx > 15:
+        score += 20 * min(1.0, math.log(adx / 15) / math.log(40 / 15))
 
-    # 5. Relative Strength (15 pts)
-    if rs_pos:
-        score += 15
-    elif ret_1m > -2:
-        score += 7
+    # 5. Relative Strength (15 pts) — bounded linear: 0 at −2%, 15 at +6%
+    outperf = ret_1m - nifty_ret_1m
+    score += 15 * min(1.0, max(0.0, (outperf + 2) / 8))
+
+    score = round(score)
 
     ind = {
         'price':      price,
@@ -152,6 +148,8 @@ def _score_stock(df, nifty_ret_1m=0.0):
         'atr':        atr_val,
         'resistance': resistance,
         'support':    support,
+        'resistance_50d': float(high.tail(50).max()) if len(high) >= 50 else float(resistance * 1.08),
+        'swing_low_10':   float(low.tail(10).min()),
     }
     return score, ind
 
@@ -173,81 +171,200 @@ def _setup_type(ind):
 
 
 def _compute_levels(ind):
-    """Compute entry zone, stop, T1, T2, R:R."""
-    price  = ind['price']
-    atr    = ind['atr']
-    ema21  = ind['ema21']
-    supp   = ind['support']
+    """
+    Target engine — targets from nearest technical resistance levels.
 
-    entry_low  = round(min(price, ema21 * 1.005), 2)
-    entry_high = round(price * 1.005, 2)
+    Entry: ATR-adapted pullback zone around EMA21
+    Stop:  Technical invalidation below EMA21 / swing low (1–4×ATR band)
+    T1:    Nearest resistance above entry (20-day high) or 2×ATR
+    T2:    Measured move (4R) or 50-day high (whichever is closer & within 30%)
+    T3:    Only if Fibonacci 1.618 gives ≥ 5R — skip otherwise
+    """
+    price        = ind['price']
+    atr          = ind['atr']
+    ema21        = ind['ema21']
+    res_20d      = ind.get('resistance', price * 1.03)
+    res_50d      = ind.get('resistance_50d', res_20d * 1.08)
+    swing_low_10 = ind.get('swing_low_10', ind.get('support', ema21 - 1.5 * atr))
 
-    # Stop = support level or 1.5×ATR below entry (whichever is tighter but still meaningful)
-    stop_atr  = round(entry_low - ATR_MULTIPLIER * atr, 2)
-    stop_supp = round(supp * 0.995, 2)
-    stop      = max(stop_atr, stop_supp)
+    # ── Entry Zone ────────────────────────────────────────────────────
+    entry_low  = round(max(ema21 - 0.5 * atr, min(price, ema21) * 0.995), 2)
+    entry_high = round(min(price * 1.005, ema21 + 0.8 * atr), 2)
+    if entry_low >= entry_high:
+        entry_high = round(entry_low * 1.01, 2)
 
-    risk_per_unit = entry_low - stop
-    if risk_per_unit <= 0:
-        risk_per_unit = atr * ATR_MULTIPLIER
+    # ── Stop Loss — technical invalidation ────────────────────────────
+    stop_ema   = round(ema21 - 1.2 * atr, 2)
+    stop_swing = round(swing_low_10 * 0.995, 2)
+    stop       = max(stop_ema, stop_swing)
+    # Sanity: at least 1×ATR below entry (avoid noise stops)
+    if entry_low - stop < atr:
+        stop = round(entry_low - atr, 2)
+    # Sanity: no more than 4×ATR (excessive risk)
+    if entry_low - stop > 4 * atr:
+        stop = round(entry_low - 4 * atr, 2)
 
-    t1 = round(entry_low + T1_RR * risk_per_unit, 2)
-    t2 = round(entry_low + T2_RR * risk_per_unit, 2)
+    risk_per_unit = max(entry_low - stop, 0.01)
 
-    rr = round((t1 - entry_low) / risk_per_unit, 1) if risk_per_unit > 0 else 0.0
-
-    # Expected holding days: 3-30 range based on ADX
-    if ind['adx'] > 35:
-        exp_days = "5-10 days (strong trend)"
-    elif ind['adx'] > 25:
-        exp_days = "8-18 days (moderate trend)"
+    # ── T1: Nearest resistance above entry ───────────────────────────
+    rr_20d = (res_20d - entry_low) / risk_per_unit if risk_per_unit > 0 else 0.0
+    if res_20d > entry_high and 1.5 <= rr_20d <= 5.0:
+        t1 = round(res_20d, 2)
+    elif rr_20d < 1.5:
+        t1 = round(entry_low + 2.5 * risk_per_unit, 2)
     else:
-        exp_days = "10-25 days (early trend)"
+        t1 = round(entry_low + 2.5 * risk_per_unit, 2)
+    t1 = max(t1, round(entry_low * 1.03, 2))    # at least 3% upside
+
+    # ── T2: 4R measured move or 50-day high ──────────────────────────
+    t2_projection = round(entry_low + 4.0 * risk_per_unit, 2)
+    if res_50d > t1 * 1.03 and res_50d <= entry_low * 1.30:
+        t2 = round(res_50d, 2)
+        if t2 <= t1:
+            t2 = t2_projection
+    else:
+        t2 = t2_projection
+    t2 = max(t2, round(t1 * 1.03, 2))
+
+    # ── T3: Fibonacci 1.618 — only if ≥ 5R (meaningful level) ───────
+    swing_range = t1 - entry_low
+    t3_fib = round(entry_low + swing_range * 1.618, 2)
+    rr_t3_check = (t3_fib - entry_low) / risk_per_unit if risk_per_unit > 0 else 0
+    t3 = t3_fib if rr_t3_check >= 5.0 else None
+
+    # ── R:R Ratios ────────────────────────────────────────────────────
+    rr_t1 = round((t1 - entry_low) / risk_per_unit, 1) if risk_per_unit > 0 else 0.0
+    rr_t2 = round((t2 - entry_low) / risk_per_unit, 1) if risk_per_unit > 0 else 0.0
+    rr_t3 = round((t3 - entry_low) / risk_per_unit, 1) if (t3 and risk_per_unit > 0) else None
+
+    # ── Holding Period ────────────────────────────────────────────────
+    adx_val = ind['adx']
+    if adx_val > 45:
+        exp_days = "3-7 days (very strong trend)"
+    elif adx_val > 35:
+        exp_days = "5-12 days (strong trend)"
+    elif adx_val > 25:
+        exp_days = "10-18 days (moderate trend)"
+    else:
+        exp_days = "15-25 days (early trend)"
 
     return {
-        'entry_low':  entry_low,
-        'entry_high': entry_high,
-        'stop':       stop,
-        'target_1':   t1,
-        'target_2':   t2,
-        'rr_ratio':   rr,
+        'entry_low':        entry_low,
+        'entry_high':       entry_high,
+        'stop':             stop,
+        'risk_per_unit':    round(risk_per_unit, 2),
+        'target_1':         t1,
+        'target_2':         t2,
+        'target_3':         t3,
+        'rr_ratio':         rr_t2,
+        'rr_t1':            rr_t1,
+        'rr_t2':            rr_t2,
+        'rr_t3':            rr_t3,
         'expected_holding': exp_days,
     }
 
 
-def _confidence_pct(score):
-    """Map score to confidence %."""
-    if score >= 90:
-        return 90
-    if score >= 80:
-        return 80
-    if score >= 70:
-        return 70
-    return 60
+def _confidence_pct(ind, levels):
+    """
+    Execution-quality confidence — answers: can this setup be traded TODAY?
+
+    Five continuous factors, weighted by importance (total 100, capped at 90):
+    1. Price vs entry zone   0–30  smooth decay from zone centre outward
+    2. RR to T2              0–25  linear: 0 at RR=1.0 → 25 at RR=2.5+
+    3. EMA21 extension       0–20  linear: 20 at 0% → 0 at 7%+
+    4. Volume confirmation   0–15  continuous: saturates at 2.5×
+    5. Stop quality          0–10  inverse of stop width; 0 at 8%+
+    """
+    price    = ind['price']
+    ema21    = ind['ema21']
+    vol      = ind['vol_ratio']
+    entry_lo = levels['entry_low']
+    entry_hi = levels['entry_high']
+    stop     = levels['stop']
+    rr_t2    = levels['rr_t2']
+
+    # 1. Price vs entry zone (0–30): smooth decay from zone centre
+    zone_mid  = (entry_lo + entry_hi) / 2
+    zone_half = max((entry_hi - entry_lo) / 2, 0.01)
+    dist = abs(price - zone_mid) / zone_half   # 0=centre, 1=edge, >1=outside
+    zone_c = (15 + 15 * (1 - dist)) if dist <= 1.0 else max(0.0, 15 * (2 - dist))
+
+    # 2. RR to T2 (0–25): linear, 0 at RR=1.0 → 25 at RR=2.5+
+    rr_c = min(25.0, max(0.0, (rr_t2 - 1.0) / 1.5 * 25))
+
+    # 3. EMA21 extension (0–20): 20 at 0% → 0 at 7%+
+    ext_pct = (price / ema21 - 1) * 100 if ema21 > 0 else 0.0
+    ema_c   = max(0.0, 20 * (1 - ext_pct / 7.0))
+
+    # 4. Volume (0–15): continuous, saturates at 2.5×
+    vol_c = min(15.0, (vol / 2.5) * 15)
+
+    # 5. Stop quality (0–10): tighter is better; 0 when stop >8% below entry
+    stop_pct = (entry_lo - stop) / entry_lo * 100 if entry_lo > 0 else 8.0
+    stop_c   = max(0.0, 10 * (1 - stop_pct / 8.0))
+
+    return min(90, round(zone_c + rr_c + ema_c + vol_c + stop_c))
 
 
 def _why_narrative(symbol, score, ind, levels, setup_type):
-    """Build 2-3 sentence plain-language WHY narrative."""
-    rs_str  = "outperforming" if ind['rs_pos'] else "inline with"
-    adx_str = f"ADX {ind['adx']:.0f} confirms trend strength."
-    rsi_str = f"RSI {ind['rsi']:.0f} is in the momentum zone — not overbought."
-    vol_str = (
-        f"Volume at {ind['vol_ratio']:.1f}× the 20-day average signals institutional participation."
-        if ind['vol_ratio'] >= 1.5
-        else f"Volume at {ind['vol_ratio']:.1f}× average — adequate for this setup."
-    )
-    entry_pct = ((levels['entry_low'] / ind['ema21']) - 1) * 100
+    """Natural-language explanation mentioning specific price levels."""
+    rsi    = ind['rsi']
+    adx    = ind['adx']
+    vol    = ind['vol_ratio']
+    ema21  = ind['ema21']
+    rs_pos = ind.get('rs_pos', False)
+    ret_1m = ind['ret_1m']
+    t1     = levels['target_1']
+    t2     = levels['target_2']
+    stop   = levels['stop']
+
+    if adx > 40:
+        trend_desc = f"ADX {adx:.0f} signals a very strong, established trend"
+    elif adx > 30:
+        trend_desc = f"ADX {adx:.0f} confirms a healthy trend"
+    elif adx > 20:
+        trend_desc = f"ADX {adx:.0f} shows a developing trend"
+    else:
+        trend_desc = f"ADX {adx:.0f} indicates an early-stage move — confirmation needed"
+
+    price_vs_ema = (ind['price'] / ema21 - 1) * 100
+    if abs(price_vs_ema) <= 2:
+        entry_desc = f"Price is sitting inside the ideal EMA21 pullback zone with {trend_desc}"
+    elif price_vs_ema > 2:
+        entry_desc = f"Price is {price_vs_ema:.1f}% above EMA21 ₹{ema21:.0f} with {trend_desc}"
+    else:
+        entry_desc = f"Price is testing EMA21 ₹{ema21:.0f} — {trend_desc}"
+
+    if 50 <= rsi <= 65:
+        rsi_desc = f"RSI {rsi:.0f} leaves room for continuation"
+    elif rsi > 65:
+        rsi_desc = f"RSI {rsi:.0f} is elevated — momentum strong but watch for pullback"
+    else:
+        rsi_desc = f"RSI {rsi:.0f} is recovering — early momentum building"
+
+    if vol >= 2.0:
+        vol_desc = f"volume at {vol:.1f}× average signals institutional participation"
+    elif vol >= 1.5:
+        vol_desc = f"volume at {vol:.1f}× average confirms the move"
+    else:
+        vol_desc = f"volume at {vol:.1f}× average — watch for expansion on breakout"
+
+    target_desc = f"First resistance near ₹{t1:.0f}"
+    if t2 > t1:
+        target_desc += f", followed by ₹{t2:.0f} where previous supply exists"
+
+    if rs_pos:
+        rs_desc = f"{symbol} is outperforming Nifty by {abs(ret_1m):.1f}% this month — sector momentum is positive."
+    else:
+        rs_desc = f"{symbol} is trailing Nifty this month — sector headwinds may limit the upside."
 
     parts = [
-        f"{symbol} is {rs_str} Nifty by {abs(ind['ret_1m']):.1f}% this month.",
-        rsi_str,
-        adx_str,
-        vol_str,
+        f"{entry_desc}.",
+        f"{rsi_desc} while {vol_desc}.",
+        f"{target_desc}.",
+        f"Risk remains limited below EMA21 at ₹{stop:.0f}.",
+        rs_desc,
     ]
-
-    if entry_pct < 2:
-        parts.append(f"Entry near EMA21 provides a natural low-risk reference point for the stop.")
-
     return "  ".join(parts)
 
 
@@ -361,13 +478,11 @@ def get_top_opportunities(n=None, exclude_symbols=None):
 
         setup    = _setup_type(ind)
         levels   = _compute_levels(ind)
-        conf_pct = _confidence_pct(score)
-        why_bullets = _why_narrative(symbol, score, ind, levels, setup).split("  ")
+        conf_pct = _confidence_pct(ind, levels)
+        why_bullets  = _why_narrative(symbol, score, ind, levels, setup).split("  ")
         fail_bullets = _why_fail(ind, levels)
 
-        risk_per_unit = levels['entry_low'] - levels['stop']
-        if risk_per_unit <= 0:
-            risk_per_unit = ind['atr'] * ATR_MULTIPLIER
+        risk_per_unit = levels['risk_per_unit']
         shares = max(1, int(3000 / risk_per_unit))
         max_shares = max(1, int(120_000 / max(levels['entry_low'], 0.01)))
         shares = min(shares, max_shares)
@@ -380,9 +495,14 @@ def get_top_opportunities(n=None, exclude_symbols=None):
             'entry_zone_low':        levels['entry_low'],
             'entry_zone_high':       levels['entry_high'],
             'stop':                  levels['stop'],
+            'risk_per_unit':         risk_per_unit,
             'target_1':              levels['target_1'],
             'target_2':              levels['target_2'],
+            'target_3':              levels['target_3'],
             'rr_ratio':              levels['rr_ratio'],
+            'rr_t1':                 levels['rr_t1'],
+            'rr_t2':                 levels['rr_t2'],
+            'rr_t3':                 levels['rr_t3'],
             'expected_holding_days': levels['expected_holding'],
             'confidence_pct':        conf_pct,
             'why_narrative':         why_bullets,

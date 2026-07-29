@@ -30,13 +30,19 @@ from config import WATCHLIST, CAPITAL
 
 def _fetch_close(symbol):
     """Return (close, day_chg_pct) for a .NS ticker. Returns (None, None) on failure."""
+    import math
     try:
-        df = yf.Ticker(f"{symbol}.NS").history(period="2d")
-        if df is None or len(df) < 2:
+        df = yf.Ticker(f"{symbol}.NS").history(period="5d")
+        if df is None or df.empty:
             return None, None
-        close_today = float(df['Close'].iloc[-1])
-        close_prev  = float(df['Close'].iloc[-2])
-        day_chg     = (close_today / close_prev - 1) * 100
+        close_ser = df['Close'].dropna()
+        if len(close_ser) < 2:
+            return None, None
+        close_today = float(close_ser.iloc[-1])
+        close_prev  = float(close_ser.iloc[-2])
+        if math.isnan(close_today) or math.isnan(close_prev) or close_prev == 0:
+            return None, None
+        day_chg = (close_today / close_prev - 1) * 100
         return close_today, day_chg
     except Exception:
         return None, None
