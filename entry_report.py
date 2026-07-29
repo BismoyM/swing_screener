@@ -1105,10 +1105,10 @@ def format_entry_html(data):
             return _opp_card_html(o, '#27ae60', '#d4edda', '#155724', 'ENTRY READY',
                                   priority_label=tier_label)
 
-        elite_html  = ''.join(_er_card(o, '&#11088; Elite') for o in er_elite_h)
+        elite_html  = ''.join(_er_card(o, '⭐ Elite') for o in er_elite_h)
         show_strong_h  = er_strong_h[:10]
         extra_strong_h = er_strong_h[10:]
-        strong_html = ''.join(_er_card(o, '&#10025; Strong') for o in show_strong_h)
+        strong_html = ''.join(_er_card(o, '✦ Strong') for o in show_strong_h)
 
         collapsed_h = len(extra_strong_h) + len(er_rest_h)
         collapsed_html = ''
