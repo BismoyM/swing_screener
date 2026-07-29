@@ -21,6 +21,15 @@ import pandas as pd
 from notify import HOLDINGS   # live holdings list
 
 
+_ACTION_SCORE = {
+    'ADD':        85,
+    'HOLD':       65,
+    'WATCH':      40,
+    'REDUCE':     25,
+    'EXIT WATCH': 10,
+}
+
+
 # ─────────────────────────────────────────────────────────────
 # INDICATORS
 # ─────────────────────────────────────────────────────────────
@@ -294,6 +303,7 @@ def get_all_holdings_actions(skip_fundamentals=True):
                 'resistance':       None,
                 'confidence':       'LOW',
                 'reason':           'Could not fetch live data',
+                'score':            None,
                 'price':            None,
                 'rsi':              None,
                 'ret_1m':           None,
@@ -328,6 +338,7 @@ def get_all_holdings_actions(skip_fundamentals=True):
             'resistance':       round(ind['resistance'], 2),
             'confidence':       confidence,
             'reason':           reason,
+            'score':            _ACTION_SCORE.get(action, 50),
             'price':            round(ind['price'], 2),
             'rsi':              round(ind['rsi'], 1),
             'ret_1m':           round(ind['ret_1m'], 2),

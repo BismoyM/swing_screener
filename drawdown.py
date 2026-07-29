@@ -17,8 +17,9 @@ Run standalone: python3 drawdown.py
 import sqlite3
 import os
 
+from config import CAPITAL
+
 DB_PATH = os.path.expanduser("~/swing_screener_journal.db")
-CAPITAL = 300_000   # ₹3L — mirrors config.py
 
 
 def get_drawdown_stats() -> dict:

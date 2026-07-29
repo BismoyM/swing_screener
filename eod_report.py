@@ -55,13 +55,7 @@ def _fetch_nifty_eod():
         close = chg = None
 
     try:
-        vix_df = yf.Ticker('^NSEBANK').history(period='1d')  # VIX not on yfinance — skip
-        vix    = None
-    except Exception:
-        vix = None
-
-    try:
-        vix_df = yf.Ticker('INDIAVIX.NS').history(period='1d')
+        vix_df = yf.Ticker('^INDIAVIX').history(period='1d')
         vix    = float(vix_df['Close'].iloc[-1]) if not vix_df.empty else None
     except Exception:
         vix = None

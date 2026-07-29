@@ -1,204 +1,97 @@
-# UI/UX Review — dashboard.py
-**Reviewed:** 2026-07-29  
-**Streamlit version:** 1.50.0  
-**File:** `/Users/bismoy.maharana/Documents/Personal/swing_screener/dashboard.py` (1936 lines)
+# UI_REVIEW.md — dashboard.py Product/Design Review
+
+_Reviewed `dashboard.py` (2116 lines, Streamlit 1.50.0) as a product designer + front-end reviewer. Line numbers are anchors. No code was modified._
+
+Design system: dark theme, custom CSS. Tokens — `--amber #F59E0B` (accent), `--base #0C0C0C` (page), `--surf #141414` (card), `--bord #262626` (border), JetBrains Mono (data), DM Sans (prose). Helpers: `_section()`, `_spacer(h=24)`, `_badge(text, kind)`, `_verdict_badge()`, `_inr()`, `_pct()`, `_age()`.
+
+Navigation: 8 top-level tabs — **Home · Market · Screener · Entry · Portfolio · Journal · IPO · System** (`684-688`); sidebar collapsed (`32-37`).
 
 ---
 
-## CRITICAL
+## 1. Spacing consistency
+- `_spacer()` is used between most major blocks and is broadly consistent (dozens of call sites: 712, 749, 766, 805, 838, 858, 905, 937, 990, 1018, 1186, 1215, 1295, ...).
+- **Issue:** the **IPO** and **System** tabs use noticeably less separation than Home/Portfolio, so those pages feel denser. **Fix:** add `_spacer()` between IPO tracker / recent-listings and between System sub-panels.
+- **Issue:** a few sections call `_spacer()` before *and* after `_section()`, others only before — minor rhythm inconsistency. **Fix:** standardize on "`_spacer()` then `_section()`".
 
-### 1. PyArrow type error — Holdings `Score` column (Market tab, line 922)
-`h.get("score", "—")` returns either an integer (e.g. `72`) or the string `"—"` depending on whether a score exists. When both appear in the same DataFrame, `pd.DataFrame` creates an `object`-typed column. PyArrow rejects this with:
-> `"Could not convert '—' with type str: tried to convert to int64"`
+## 2. Section hierarchy
+- `_section()` amber headers are used consistently across all 8 tabs (`620-621` + many). Good, single-level hierarchy is clear.
+- **Issue:** there is only one heading level — long tabs (Home 693-879, Portfolio 1373-1593, Journal 1599-1859) would benefit from a lighter sub-heading style for nested groups. Currently everything is either a full `_section()` or inline bold, which flattens hierarchy.
 
-**Confirmed with `pa.Table.from_pandas()` locally.**
+## 3. Badge usage
+- Kinds used: `ok/warn/bad/watch/zone/skip/neutral` — valid and mostly consistent with the CSS classes (`333-351`, `586-599`).
+- **Issue:** `_badge(..., "buy")` is referenced but the CSS only styles a subset; verify `.badge-buy` exists or it renders unstyled. **Fix:** ensure every kind passed has a matching `.badge-*` rule.
+- **Issue:** `_verdict_badge()` is defined (`589-599`) but **never called** — dead. Either adopt it for verdict rendering (Entry/Portfolio) for consistency, or remove.
 
-**Fix:** Coerce before building the row dict:
-```python
-"Score": str(h.get("score", "—")),
-```
-This keeps the column as uniform `str` so PyArrow is happy, and the "—" still renders.
+## 4. Color palette adherence
+- Token usage is strong across CSS and inline styles (`40-71`, `301-320`, `633-635`).
+- **Issue:** raw hex values remain inline in a few Plotly/inline-style spots (`344-350`, `395-398`, `1655`, `1668`, `1812`) instead of referencing tokens. **Fix:** centralize chart colors in `_plotly_layout()` and reuse the token palette.
+- Dead CSS classes `.verdict-go/.verdict-caution/.verdict-nogo` (`395-398`) are unused — remove.
 
----
+## 5. Typography
+- JetBrains Mono for numeric/data and DM Sans for prose is applied consistently via CSS + inline styles (`40-71`, `129-151`, `301-307`, `311-320`). Good.
+- **Issue:** several dense metric rows use small font sizes (11px) that are hard to read and compound on mobile (see §13).
 
-## HIGH
+## 6. Table formatting
+- `st.dataframe(..., use_container_width=True, hide_index=True)` is used consistently (951, 986, 1423, 1492, 1667, 1690, 1712, 2080). Good baseline.
+- **Strength:** columns are string-formatted before DataFrame creation, avoiding pyarrow mixed-type crashes (also enforced by `test_dashboard.py`).
+- **Issue:** number alignment/format differs between tables (some show raw floats, some pre-formatted `_inr`/`_pct` strings). **Fix:** run all monetary/percent columns through `_inr`/`_pct` for a uniform look.
 
-### 2. `_verdict_badge()` helper is dead code (line 561)
-Defined at line 561 with full SKIP/AVOID/ZONE/WATCH/BUY logic, but never called anywhere in the file. Every verdict display uses `_badge()` directly or raw HTML. Either delete it or wire it into the Exit Signals and Entry Confirmation sections.
+## 7. Empty-state handling
+- Most tabs show `st.info()` / `st.warning()` on empty data (955-958, 1363-1367, 1668-1695, 1858-1860, 1962-1963, 2092-2097). Good.
+- **Issue:** verify **Screener** (no opportunities), **Entry** EXPIRED/SKIP groups, and **IPO** (no open IPOs) all render an explicit empty message rather than a blank gap. Some branches only render when the list is truthy, leaving silent whitespace.
 
-### 3. `st.plotly_chart(fig, width="stretch")` — parameter not in signature (lines 957, 1580, 1717)
-`st.plotly_chart` does not accept a `width` parameter. It is absorbed silently by `**kwargs` and does nothing. Charts do **not** expand to container width.
+## 8. Error-state handling
+- Loaders are wrapped in `try/except` per tab (641-646, 697-702, 738-766, 938-988, 1035-1042, 1148-1152, 1378-1382, 1446-1450, 1600-1604, 1868-1872, 2025-2029). Strong coverage — a failing loader shows a message instead of a stack trace.
+- **Issue:** `ipo.get_ipo_data()` returns an `error` key that the IPO tab should surface explicitly (REPORT_PARITY §7) rather than relying on the generic try/except.
 
-**Fix:** Replace all three with:
-```python
-st.plotly_chart(fig, use_container_width=True)
-```
+## 9. Loading states
+- `st.spinner` used for market/home/screener-run (641-646, 697-702, 1028-1033). Good for the expensive fan-out loaders.
+- **Issue:** Entry, Portfolio(EOD), Weekly, Holdings loaders also make network calls but render without a spinner — first paint can appear frozen. **Fix:** wrap each `_load_*` call in `st.spinner("Loading ...")`.
 
-### 4. "Tomorrow's Action Plan" renders stale state when EOD not loaded (Portfolio tab, lines 1471–1492)
-`_section("Tomorrow's Action Plan")` runs unconditionally. When `eod_positions = []` because EOD data has never been fetched, `any(...)` returns `False` and the section shows:
-> "No urgent actions — hold current positions."
+## 10. Chart consistency
+- A shared `_plotly_layout()` (`601-610`) is reused, but some charts add inline overrides (978-986, 1644-1667, 1809-1817). **Fix:** push all styling into `_plotly_layout()` so every chart shares axes/grid/font.
+- **Strength:** all charts use `use_container_width=True` (no deprecated `width="stretch"`).
 
-This is misleading — the message implies the system checked positions, when in fact no data was loaded.
+## 11. Navigation / sidebar
+- Single-level `st.tabs` with the sidebar collapsed. Clean for desktop.
+- **Issue:** 8 tabs in one row can overflow/scroll horizontally on narrow viewports; there is no in-page anchor nav for the very long tabs. Consider grouping (e.g. "Daily" vs "Review" vs "System") or using the sidebar for primary nav.
 
-**Fix:** Guard the section:
-```python
-if eod_positions:
-    _section("Tomorrow's Action Plan")
-    ...
-elif trades:
-    st.markdown('<p style="...">Load EOD data to see tomorrow\'s action plan.</p>', ...)
-```
+## 12. Missing pages/panels vs email reports
+From REPORT_PARITY.md, the dashboard omits content that the emails include:
+- Pre-market **checklist** (Home)
+- **Economic calendar**, **sector rotation**, **watchlist movers**, **earnings calendar**, **near-misses** (Screener)
+- **Sector leaders** (Entry)
+- **STCG tax estimate**, **next-week plan** (Weekly)
 
-### 5. System tab: `if sr:` treats 0.0% success rate as missing (line 1870)
-```python
-sr = u.get("build_summary", {}).get("success_rate")
-st.metric("Download OK", f"{sr:.1f}%" if sr else "—")
-```
-A `success_rate` of `0.0` (all data downloads failed) evaluates `if sr` as `False`, showing `"—"` instead of `0.0%`. This masks the worst possible data-failure scenario.
+Adding these closes the parity gap so the dashboard is a true superset of the emails.
 
-**Fix:**
-```python
-st.metric("Download OK", f"{sr:.1f}%" if sr is not None else "—")
-```
+## 13. Accessibility
+- **Contrast:** amber `#F59E0B` on `#0C0C0C` is strong; but 11px zinc-500 secondary text on `#141414` cards is low-contrast — verify against WCAG AA. **Fix:** raise small-text lightness or size.
+- **Semantics:** heavy use of `unsafe_allow_html` `<div>`s means no semantic headings/roles for screen readers. Consider `st.subheader`/`st.markdown('###')` for headings where possible.
+- **Color-only signaling:** verdict/heat states rely on color (red/amber/green). **Fix:** pair color with a text label or icon (some already do, e.g. exit signals).
 
-### 6. Hardcoded `300_000` portfolio size in MTM % calculation (Portfolio tab, line 1383)
-```python
-f' ({("+" if total_mtm >= 0 else "")}{total_mtm/300_000*100:.2f}%)'
-```
-If the actual portfolio size differs, the displayed MTM % is wrong. This should read from `cap_alloc.get("total_capital")` or a `config.py` constant.
-
----
-
-## MEDIUM
-
-### 7. Hardcoded hex colors in Screener `score_color` bypass design tokens (lines 1049–1052)
-```python
-score_color = (
-    "#22C55E" if score >= 85
-    else "#F59E0B" if score >= 70
-    else "#EF4444"
-)
-```
-These are inline Python strings, not CSS variables, so they won't update if the palette changes. Since they're used in a `style=` attribute inside HTML, use the token strings directly:
-```python
-score_color = (
-    "var(--green)" if score >= 85
-    else "var(--amber)" if score >= 70
-    else "var(--red)"
-)
-```
-
-### 8. Title bar inline styles use raw hex instead of CSS variables (lines 603, 605)
-```python
-'font-weight:500;color:#F59E0B;...'     # should be var(--amber)
-f'...font-size:12px;color:#52525B;...'  # should be var(--zinc-600)
-```
-Two of three places in the title bar use hardcoded hex. Any palette update will miss these.
-
-### 9. `warn-card` border override uses hardcoded RGBA (Portfolio tab, line 1484)
-```python
-f'<div class="warn-card" style="border-color:rgba(34,197,94,0.3);">'
-```
-The `rgba(34,197,94,0.3)` is a hand-coded approximation of `--green`. Use:
-```python
-style="border-color:rgba(34,197,94,0.3);"  →  style="border-color:color-mix(in srgb,var(--green) 30%,transparent);"
-```
-Or define a `.warn-card-good` variant in the design system CSS block.
-
-### 10. Global market data spinner has empty string message (line 613)
-```python
-with st.spinner(""):
-```
-The spinner gives no feedback to the user. Use a descriptive label:
-```python
-with st.spinner("Loading market data…"):
-```
-
-### 11. Most tab initial data loads have no spinner
-Only two paths have spinners: the global market load (empty string) and the manual "Run Full Scan" button. The following auto-loads run silently and can stall for seconds with no feedback:
-- Screener initial `_load_opportunities()` (line 1003)
-- Entry confirmation `_load_entry()` (line 1116)
-- EOD data `_load_eod()` (line 1369)
-- Journal `_load_stats()` (line 1513)
-- IPO `_load_ipo()` (line 1762)
-- System `_load_health()` (line 1838)
-
-Wrap each in `with st.spinner("Loading …"):`.
-
-### 12. `_section("Long-Term Holdings")` renders before data load attempt (Market tab, line 913)
-The section header is printed unconditionally, then `_load_holdings()` is called inside a `try/except`. If the call raises, the header appears with no content. Move the `_section()` call inside the `if holdings:` block and add `else: st.info(...)`.
-
-### 13. Inconsistent date fallback strings in Journal (lines 1548 vs 1600)
-- Equity curve: `t.get("exit_date", "?")` — uses `"?"`
-- Trade log: `t.get("exit_date") or t.get("entry_date", "—")` — uses `"—"`
-
-Pick one. The design system standard is `"—"`.
-
-### 14. `_pct()` helper bypassed in Journal and Portfolio win-rate displays
-- Line 1503 (Portfolio all-time): `f"{wr:.1f}%"` — no `_pct()`, no None guard
-- Line 1524 (Journal stats): `f"{wr:.1f}%"` — no `_pct()`, no None guard
-- Line 1617 (Setup breakdown): `f"{data.get('win_rate', 0):.0f}%"` — 0 decimal vs 1 elsewhere
-
-Use `_pct(wr)` for consistency and automatic None handling.
-
-### 15. `st.warning()` used for "consecutive losses" (Market tab, line 976)
-```python
-st.warning(f"⚠ {consec} consecutive losses — reduce size.")
-```
-This is a risk alert that belongs in the `warn-card` design pattern used everywhere else for risk messaging. `st.warning()` renders in a different visual style (Streamlit's default orange box with icon), breaking visual consistency.
+## 14. Mobile / responsive
+- Many rows use 4-5 `st.columns` for metrics (662-678, 893-901, 996-1001, 1209-1215, 1243-1262, 1756-1767, 2047-2070). On phones these compress into unreadable slivers.
+- **Fix:** reduce to 2-3 columns on narrow widths, or stack metric cards; test at 375px width.
+- Dense grid tables with 11px mono text will require horizontal scrolling on mobile.
 
 ---
 
-## LOW / INFO
-
-### 16. IPO Recent Listings — `"Current"` column has raw None (IPO tab, line 1823)
-```python
-"Current": r.get("live_price"),   # None or float
-```
-All other columns in the same dict are pre-formatted strings. `live_price = None` creates a mixed-type column. While PyArrow can coerce `None+float` to `float64`, the column renders as `NaN` rather than `"—"`, which looks broken in the table.
-
-**Fix:**
-```python
-"Current": f"₹{r['live_price']:,.2f}" if r.get("live_price") else "—",
-```
-
-### 17. Market tab `Regime Score` not number-formatted (line 876)
-```python
-st.metric("Regime Score", market.get("regime_score", "—"))
-```
-If `regime_score` is a float (e.g. `6.333...`), it renders unformatted. Use `f"{market.get('regime_score', 0):.0f}"` with a None guard.
-
-### 18. Entry tab `Sizing: {sizing_pct}%` has no precision or None guard (line 1135)
-```python
-f'Sizing: {sizing_pct}%'
-```
-`sizing_pct` can be any numeric type; there is no `:.0f` format, so a float like `66.666` renders verbatim. Use `f"Sizing: {sizing_pct:.0f}%"` or `_pct(sizing_pct / 100) ` with appropriate formatting.
-
-### 19. `_section("Performance Stats")` in Journal always renders even on empty stats (line 1519)
-When `stats = {}` (exception path), the section header renders with five metric cards all showing their `0` / `—` defaults. Consider guarding: `if stats: _section(...)`.
+## Prioritized UI fixes
+1. **[High] Add spinners** to Entry/Portfolio/Weekly/Holdings loaders; **surface IPO `error`** state.
+2. **[High] Explicit empty states** for Screener/Entry-groups/IPO to remove silent whitespace.
+3. **[Med] Close email→dashboard parity gaps** (checklist, sector rotation/leaders, STCG, next-week plan).
+4. **[Med] Consolidate chart + color styling** into `_plotly_layout()`/tokens; remove inline hex.
+5. **[Med] Responsive columns** (2-3 max on mobile) and larger secondary text for accessibility.
+6. **[Low] Remove dead UI** — `_verdict_badge()`, `.verdict-*` CSS; or adopt `_verdict_badge()` everywhere for verdict consistency.
+7. **[Low] Standardize spacing rhythm** (`_spacer()` then `_section()`), especially IPO/System tabs.
+8. **[Low] Route all money/percent columns** through `_inr`/`_pct` for uniform tables.
 
 ---
 
-## Summary Table
-
-| # | Severity | Tab | Line | Issue |
-|---|----------|-----|------|-------|
-| 1 | CRITICAL | Market | 922 | Mixed int/str `Score` column → pyarrow error |
-| 2 | HIGH | All | 561 | `_verdict_badge()` defined but never called |
-| 3 | HIGH | Market/Journal | 957,1580,1717 | `width="stretch"` ignored by `st.plotly_chart` |
-| 4 | HIGH | Portfolio | 1472 | "Tomorrow's Action Plan" renders with no EOD guard |
-| 5 | HIGH | System | 1870 | `if sr:` hides 0.0% success rate |
-| 6 | HIGH | Portfolio | 1383 | `300_000` hardcoded portfolio size in MTM % |
-| 7 | MEDIUM | Screener | 1049 | `score_color` hex strings bypass CSS tokens |
-| 8 | MEDIUM | Global | 603,605 | Title bar hardcodes `#F59E0B`/`#52525B` |
-| 9 | MEDIUM | Portfolio | 1484 | `warn-card` border uses raw `rgba` instead of token |
-| 10 | MEDIUM | Global | 613 | Empty spinner string — no UX feedback |
-| 11 | MEDIUM | All tabs | multiple | No spinners on initial auto data loads |
-| 12 | MEDIUM | Market | 913 | `_section("Long-Term Holdings")` renders before data guard |
-| 13 | MEDIUM | Journal | 1548,1600 | Date fallback `"?"` vs `"—"` inconsistency |
-| 14 | MEDIUM | Journal/Portfolio | 1503,1524,1617 | `_pct()` bypassed; inconsistent decimal in win-rate |
-| 15 | MEDIUM | Market | 976 | `st.warning()` used for risk alert — breaks warn-card pattern |
-| 16 | LOW | IPO | 1823 | `"Current"` raw None renders as `NaN` in table |
-| 17 | LOW | Market | 876 | Regime Score unformatted float |
-| 18 | LOW | Entry | 1135 | `sizing_pct` no precision formatting |
-| 19 | LOW | Journal | 1519 | `_section("Performance Stats")` renders on empty stats |
+## What's already good
+- Robust per-tab `try/except` error handling.
+- Arrow-safe DataFrame construction (string columns pre-formatted; test-enforced).
+- Consistent `use_container_width=True` charts (no deprecated Streamlit kwargs).
+- Coherent token-based dark theme with a clear amber accent.
+- Correct handling of the known data-key foot-guns (plan keys, lesson keys, exit-symbol nesting, risk-warning tuples, `holdings_deployed`).

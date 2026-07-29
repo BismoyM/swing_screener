@@ -20,6 +20,7 @@ from datetime import date, timedelta
 import yfinance as yf
 
 from journal import get_stats, get_open_trades
+from config import CAPITAL, MAX_POSITIONS
 
 try:
     import sqlite3, os
@@ -58,11 +59,11 @@ def _get_closed_trades(since_date=None):
         if since_date:
             since_str = since_date.isoformat()
             cursor.execute(
-                "SELECT * FROM trades WHERE status='closed' AND exit_date >= ?",
+                "SELECT * FROM trades WHERE status='CLOSED' AND exit_date >= ?",
                 (since_str,)
             )
         else:
-            cursor.execute("SELECT * FROM trades WHERE status='closed'")
+            cursor.execute("SELECT * FROM trades WHERE status='CLOSED'")
 
         rows = [dict(r) for r in cursor.fetchall()]
         conn.close()
@@ -113,7 +114,7 @@ def _get_lessons_from_journal(n=5):
         conn.row_factory = sqlite3.Row
         cursor = conn.cursor()
         cursor.execute(
-            "SELECT lesson, symbol, exit_date FROM trades WHERE status='closed' AND lesson IS NOT NULL AND lesson != '' ORDER BY exit_date DESC LIMIT ?",
+            "SELECT lesson, symbol, exit_date FROM trades WHERE status='CLOSED' AND lesson IS NOT NULL AND lesson != '' ORDER BY exit_date DESC LIMIT ?",
             (n,)
         )
         rows = [dict(r) for r in cursor.fetchall()]
@@ -367,7 +368,7 @@ def print_weekly_review(market_decision=None, drawdown_stats=None):
     print(f"  {'─' * 40}")
     print(f"  Trades closed  : {len(stats['week_trades'])}")
     sign = '+' if stats['week_pnl'] >= 0 else ''
-    week_pct = round(stats['week_pnl'] / 300_000 * 100, 2)
+    week_pct = round(stats['week_pnl'] / CAPITAL * 100, 2)
     print(f"  Net P&L        : {sign}₹{stats['week_pnl']:,.0f}  ({'+' if week_pct >= 0 else ''}{week_pct:.2f}% of ₹3L)")
     print(f"  Wins / Losses  : {stats['week_wins']} / {stats['week_losses']}")
 
@@ -392,7 +393,7 @@ def print_weekly_review(market_decision=None, drawdown_stats=None):
         # FY-to-date portfolio return vs Nifty
         fy_trades_result = _compute_stcg_tax()
         fy_pnl       = (fy_trades_result['gross_profit'] + fy_trades_result['gross_loss'])
-        fy_port_pct  = round(fy_pnl / 300_000 * 100, 2)
+        fy_port_pct  = round(fy_pnl / CAPITAL * 100, 2)
         nifty_latest = benchmark['latest_close']
 
         def _alpha_str(port, nifty):
@@ -430,7 +431,7 @@ def print_weekly_review(market_decision=None, drawdown_stats=None):
     wr = stats.get('win_rate_pct', 0)
     print(f"  Win rate       : {wr:.0f}%  (target ≥ 50%)")
     tp_sign = '+' if total_pnl >= 0 else ''
-    tp_pct  = round(total_pnl / 300_000 * 100, 2)
+    tp_pct  = round(total_pnl / CAPITAL * 100, 2)
     print(f"  Total P&L      : {tp_sign}₹{total_pnl:,.0f}  ({tp_sign}{tp_pct:.2f}% of ₹3L)")
     pf = stats.get('profit_factor', 0)
     pf_str = f"{pf:.2f}" if pf != float('inf') else "∞"
@@ -581,7 +582,7 @@ def format_weekly_html(market_decision=None, drawdown_stats=None) -> str:
 
     # ── This week ─────────────────────────────────────────────
     week_pnl  = stats.get('week_pnl', 0)
-    week_pct  = round(week_pnl / 300_000 * 100, 2)
+    week_pct  = round(week_pnl / CAPITAL * 100, 2)
     pnl_color = '#27ae60' if week_pnl >= 0 else '#e74c3c'
     pnl_s     = f"{'+'if week_pnl>=0 else ''}&#8377;{abs(week_pnl):,.0f}"
     pct_s     = f"{week_pct:+.2f}%"
@@ -613,7 +614,7 @@ def format_weekly_html(market_decision=None, drawdown_stats=None) -> str:
             return f"{'+'if a>=0 else ''}{a}%"
 
         fy_pnl      = tax['gross_profit'] + tax['gross_loss']
-        fy_port_pct = round(fy_pnl / 300_000 * 100, 2)
+        fy_port_pct = round(fy_pnl / CAPITAL * 100, 2)
 
         if benchmark.get('week_pct') is not None:
             alpha = _alpha(week_pct, benchmark['week_pct'])
@@ -728,7 +729,7 @@ def format_weekly_html(market_decision=None, drawdown_stats=None) -> str:
         {_stat_card('Gross Loss', f"&#8377;{tax['gross_loss']:,.0f}", '#e74c3c' if tax['gross_loss'] < 0 else '#7f8c8d')}
         {_stat_card('Net STCG', f"{'+'if net_stcg>=0 else ''}&#8377;{abs(net_stcg):,.0f}", net_col)}
         {_stat_card('Tax @20%', f"&#8377;{tax['estimated_tax']:,.0f}", '#e74c3c' if tax['estimated_tax'] > 0 else '#27ae60')}
-        {_stat_card('Net After Tax', f"+'&#8377;{tax['net_after_tax']:,.0f}" if tax['net_after_tax']>=0 else f"&#8377;{tax['net_after_tax']:,.0f}", net_col)}
+        {_stat_card('Net After Tax', f"{'+'if tax['net_after_tax']>=0 else ''}&#8377;{abs(tax['net_after_tax']):,.0f}" if tax['net_after_tax']>=0 else f"&#8377;{tax['net_after_tax']:,.0f}", net_col)}
       </div>
       <p style="font-size:11px;color:#95a5a6;margin:10px 0 0">
         &#9888; Estimates only. Consult a CA for accurate STCG filing. Losses can be carried forward 8 years.

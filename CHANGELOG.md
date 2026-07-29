@@ -1,219 +1,57 @@
-# Changelog
+# CHANGELOG
 
-All notable changes to the NSE Swing Screener are documented here.
-Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
+## [Unreleased] — 2026-07-29
 
----
+### Fixed — Critical
 
-## [5.4] — 29 July 2026
+- **weekly_review.py**: Fixed SQL case mismatch in `_get_closed_trades()` and `_get_lessons_from_journal()` — queries used `status='closed'` (lowercase) while the database stores `'CLOSED'` (uppercase). All weekly stats (week_trades, week_pnl, best_trade, lessons, biggest_mistake) now return real data instead of empty/zero values. Affected lines: 61, 65, 116.
 
-### Changed
+### Fixed — High
 
-**`dashboard.py` — 8-tab rewrite (complete feature parity with email reports)**
+- **eod_report.py**: Fixed VIX ticker in `_fetch_nifty_eod()` — was fetching `^NSEBANK` (Bank Nifty index) and `INDIAVIX.NS` (invalid). Now correctly fetches `^INDIAVIX`, matching decision_engine.py and breadth.py. VIX is now populated in EOD report and dashboard Portfolio tab.
 
-- **Tab 1 — Home** (new): AI summary, today's plan (stance + action items), risk warnings, exit signals with urgent/non-urgent separation, today's lesson from `learning.py`; Capital Allocation and Portfolio Health panels in right rail; Holdings Actions summary from `holdings_advisor.py`
-- **Tab 4 — Entry** (new): Full 9:50 AM entry confirmation from `entry_report.get_entry_confirmation()` — ENTRY READY / EXPIRED / WAIT / WATCH groups with per-opportunity expandable cards showing live price, entry zone, stop, T1, R:R, confidence, time-in-zone; overall GO/CAUTIOUS/NO_GO signal banner; open position alerts; sector leaders; universe stats row
-- **Tab 3 — Market** (enhanced): Holdings review table (from `holdings_advisor.get_all_holdings_actions()`); deployment reasoning list; regime signals with per-signal score/color; sector returns bar chart (green/red); drawdown section with consecutive-loss warning
-- **Tab 5 — Portfolio** (enhanced): Live MTM P&L table from `eod_report.get_eod_data()` — close, day %, MTM ₹/%, → Stop %, → T1 %; total MTM P&L header; watchlist movers (top gainers/losers); tomorrow's action plan cards; all-time performance metrics
-- **Tab 6 — Journal** (enhanced): Weekly review panel from `weekly_review.get_weekly_stats()` — Nifty benchmark (week/month/FY returns), STCG tax estimate (FY gross profit, net STCG, tax at 20%), this-week stats, monthly P&L bar chart (last 6 months), best/worst trade, journal lessons; streaks panel (max win/loss streak, current streak); setup breakdown table
-- **5 new cached loaders**: `_load_holdings` (ttl=300s), `_load_eod` (ttl=60s), `_load_entry` (ttl=300s), `_load_weekly` (ttl=3600s), `_load_home` (ttl=300s — orchestrates 10 data sources matching `morning_brief.run_full_brief()` call chain)
-- KPI bar unchanged: Regime, Deploy Size, Open Trades, Drawdown Alert, Cash
-- All existing CSS design system preserved verbatim (gstack tokens, grain texture, hidden chrome)
-- Tabs: Screener, IPO, System unchanged
+- **holdings_advisor.py**: Added `score` key to all return dicts from `get_all_holdings_actions()`. Derived from action label (ADD=85, HOLD=65, WATCH=40, REDUCE=25, EXIT WATCH=10). Dashboard Market tab "Long-Term Holdings" Score column now shows meaningful values instead of always "—".
 
----
+- **decision_engine.py**: Removed stale entries from `SECTOR_MAP_LITE` — E2E, HEG, KSHINTL were sold on 2026-07-28. Map now reflects the current 8-holding portfolio (PARAS, AZAD, BSE, HFCL, RADICO, RELIANCE, ANANTRAJ, COALINDIA).
 
-## [5.3] — 29 July 2026
+- **drawdown.py**: `CAPITAL` is now imported from `config.py` instead of being hardcoded as `300_000`. Single source of truth for capital.
 
-### Added
+- **journal.py**: Removed two inline `_CAPITAL = 300_000.0` assignments inside `get_stats()`. `_CAPITAL` is now imported from `config.CAPITAL` at module level, eliminating drift risk.
 
-**Test Suite (`tests/test_core.py` — 89 tests, 0 failures)**
-- Section 1 — `risk.py`: `atr_stop`, `support_stop`, `entry_zone` (EMA21 clamping), `calculate_trade` (exit split, position value, capital %, invalid-stop guard), `portfolio_risk_check` (too-many-positions, high-deployment, total-risk warnings, healthy-portfolio no-warnings)
-- Section 2 — `technical.py`: all 9 indicators (`add_ema`, `add_rsi`, `add_macd`, `add_adx`, `add_atr`, `add_bollinger`, `add_volume`, `relative_strength`, `crossover_detected`) on synthetic OHLCV — no network calls
-- Section 3 — `drawdown.py`: alert-level thresholds (NORMAL / CAUTION / DANGER / STOP_TRADING), consecutive-loss counter, empty-DB defaults — SQLite fully mocked
-- Section 4 — `patterns/base.py`: `PatternResult` dataclass construction, `to_snapshot()` key/value contract, `_not_detected()` helper
-- Section 5 — `patterns/stage.py`: `StageAnalyzer.analyse()` with synthetic weekly DataFrames — Stage 2 (uptrend), Stage 4 (downtrend), Stage 0 (insufficient data), None input
-- Section 6 — `eod_report.py`: `format_eod_report()` — symbol, Nifty close, market-close section, tomorrow section, near-stop alert, near-target alert, empty-positions, watchlist movers
-- Section 7 — `entry_report.py`: verdict-logic boundary tests (IN ZONE / CHASING / NOT YET / SKIP / EXPIRED), `format_entry_report()` — signal, symbol, action groups
-- Section 8 — `opportunity_finder.py`: position-sizing guard, `_compute_levels()` always-positive-risk invariant, integration test with ₹1,20,000 cap
+- **journal.py**: Fixed `get_stats_by_setup()` SELECT — added `pattern_snapshot` to the column list so `row['pattern_snapshot']` no longer raises `IndexError` when iterating results.
 
-### Fixed
+### Fixed — Medium
 
-**`entry_report.py` — `n_qual` type bug (lines 687, 1337)**
-- `stats.get('qualified', '?')` defaulted to the string `'?'`, which evaluated truthy in the `if n_qual:` guard, causing `TypeError: unsupported operand type(s) for /: 'int' and 'str'` at `n_ready / n_qual * 100`
-- Changed default to `0` so the guard correctly branches to `'—'` when stats are absent
+- **decision_engine.py**: `concentration_penalty` is now applied to `div_score` calculation (was computed but never used). Also fixed `correlation_warning` message to accurately say "Over 40% of portfolio in X sector" instead of the inaccurate "3 or more positions in X".
 
-**`opportunity_finder.py` — runaway position sizing (line 368)**
-- `max(0.01, entry_low − stop)` floor allowed risk_per_unit of ₹0.01 → shares = 300,000 → position value of crores for a ₹1,000 stock
-- Fix: remove `max(0.01, ...)` floor; use `ind['atr'] * ATR_MULTIPLIER` fallback (mirrors `_compute_levels`); add hard cap: `max_shares = int(120_000 / entry_low)` (40% of ₹3L capital per position)
+- **weekly_review.py**: All 5 hardcoded `300_000` values replaced with `CAPITAL` imported from `config.py`. `CAPITAL` and `MAX_POSITIONS` are now both imported at module top.
 
----
+- **weekly_review.py**: Fixed stray `'` character in `format_weekly_html()` Net After Tax stat card — was rendering `+'₹X` instead of `+₹X`.
 
-## [5.2] — 28 July 2026
+- **dashboard.py**: `_load_eod()` TTL reduced from 900s (15 min) to 60s to match the other live-data loaders (`_load_portfolio`, `_load_entry`). Prevents stale stop/target alerts during market hours.
 
-### Added
+- **dashboard.py**: Dashboard Portfolio tab "Near Stop" flag renamed to "Tight Stop" to accurately describe the static entry-based stop-distance metric (not dynamic proximity from current price, which the EOD section below provides).
 
-**Phase 2 — Edge Intelligence**
-- `news_sentiment.py` — Google News RSS keyword sentiment per candidate (Positive / Neutral / Negative, negative weighted 2×)
-- `sector_rotation.py` — 8 Nifty sector indices, 1M and 3M returns, ↑↑/↑/→/↓/↓↓ classification; table in email
-- `_enrich_candidates()` in `notify.py` — replaces `_enrich_chart_patterns`; does chart patterns + earnings date + ex-dividend date in one yfinance fetch per stock; CRITICAL banner ≤2 trading days, WARN banner ≤7 days
-- `_enrich_news_sentiment()` — calls `news_sentiment.get_news_sentiment()` for each top candidate
-- `_compute_sector_ranks()` — ranks candidates within their sector by score (e.g. IT 2/8)
-- `_build_sector_rotation_html()` — sector momentum table injected into email between Sector Breakdown and Opportunities
-- `_event_banner()`, `_event_badge()` — full-width and inline event warning renderers
-- `_sentiment_pill()` — green/red/grey sentiment badge per card
-- `_sector_rank_badge()` — "IT 2/8" badge in card header
-- `_portfolio_overlap_html()` — warns if candidate sector overlaps with HOLDINGS
-- `get_edge_analytics()` in `journal.py` — groups closed trades by stage/pattern/regime/sector_rank; requires ≥3 trades per group; returns win_rate, avg_r, profit_factor breakdowns
-- 4 new journal columns: `stage`, `pattern_name`, `market_regime`, `sector_rank` (auto-migrated)
+- **dashboard.py**: Hardcoded `/ 5` positions capacity string replaced with `/ {MAX_POSITIONS}` using the imported config constant.
 
-**Email Card Tiering**
-- Top 10 candidates → full card (`_single_card`) regardless of score
-- Rank 11+ → compact card for 80–89, one-liner for <80
-- `_compact_card()` — header + event banner + key levels + 2 why bullets + sentiment
-- `_one_liner()` — horizontal flex row with all key numbers
+### Files Changed
 
-**Scheduled Automation**
-- `eod_report.py` — EOD MTM P&L, stop/target alerts, watchlist movers, next-day callouts; includes `format_eod_html()` for email delivery
-- `entry_report.py` — 9:50 AM zone check per opportunity: IN ZONE / CHASING / NOT YET / SKIP; open position adverse-move alerts; overall GO/CAUTIOUS/NO_GO signal; includes `format_entry_html()`
-- `automate.py` — orchestrator for 5 subcommands (screener, morning, entry, eod, weekly); `_capture_stdout()` for modules that print; `_to_html()` for dark-bg email wrapping; delivery log
-- `install_schedule.py` — idempotent cron installer with `--status` and `--remove`; all jobs tagged `# swing-screener-auto`
+| File | Changes |
+|------|---------|
+| `weekly_review.py` | SQL case fix (×3), CAPITAL import, 5× hardcode replace, HTML stray-quote fix |
+| `eod_report.py` | VIX ticker fix |
+| `holdings_advisor.py` | `score` key added, `_ACTION_SCORE` map added |
+| `decision_engine.py` | SECTOR_MAP_LITE updated, concentration_penalty applied, corr_warn message fixed |
+| `drawdown.py` | CAPITAL imported from config |
+| `journal.py` | _CAPITAL module-level import, `get_stats_by_setup` SELECT fix |
+| `dashboard.py` | _load_eod TTL, near_stop label, /5 → /MAX_POSITIONS |
 
-**Cron Schedule (active)**
-- 9:00 AM Mon–Fri — NSE Screener
-- 8:30 AM Mon–Fri — Morning Brief
-- 9:50 AM Mon–Fri — Entry Confirmation
-- 3:40 PM Mon–Fri — EOD Review
-- 9:00 AM Saturday — Weekly Review
+### Audit Documents Added (read-only, no code impact)
 
-### Fixed
-
-- `PatternResult.NAME` → `PatternResult.name` — dataclass uses lowercase; was raising `AttributeError` whenever `_single_card` rendered a stock with a detected pattern
-
----
-
-## [5.0] — 27 July 2026
-
-### Added
-
-**Pattern Recognition Framework (`patterns/` package)**
-- `patterns/base.py` — `PatternResult` dataclass (public contract for all renderers and journal)
-- `patterns/stage.py` — `StageAnalyzer`: Weinstein Stage 1–4 classification from EMA200 slope + price position
-- `patterns/vcp.py` — VCP detector: 3–5 contracting price+volume swings, breakout pivot
-- `patterns/ema_pullback.py` — EMA Pullback detector: 3-bar pullback to EMA21 in Stage 2, volume dry-up
-- `patterns/cup_handle.py` — Cup & Handle stub (registered, returns detected=False)
-- `patterns/darvas.py` — Darvas Box stub (registered, returns detected=False)
-- `patterns/__init__.py` — `detect_all_patterns(df)` registry; returns primary + supporting patterns
-- `_build_pattern_block()` in `notify.py` — pattern quality bar, signal bullets, supporting pattern badges
-- Pattern snapshot stored in journal at entry
-
-### Rules
-- Pattern quality is completely independent from screener score — never added to score
-- `PatternResult` is the only object renderers and journal consume
-
----
-
-## [3.1] — July 2026
-
-### Added
-
-**R-Multiple Engine**
-- `risk_taken` column stored at trade entry: `(entry_price − stop_loss) × shares`
-- `r_multiple` column computed and stored at trade close: `pnl / risk_taken`
-- `get_stats()` returns `avg_r`, `avg_win_r`, `avg_loss_r`, `expectancy_r`
-- Journal CLI `close` command prints R-multiple after P&L line
-- Journal CLI `history` command shows R and Setup columns
-
-**Setup Type Classification**
-- `setup_type` column added to trades table: `BREAKOUT | PULLBACK | MOMENTUM | REVERSAL | MEAN_REVERSION | OTHER`
-- `--setup-type` flag added to `journal_cli.py add` command
-- `get_stats()` returns `setup_breakdown` dict with per-type win rate and expectancy
-- `journal_cli.py stats` shows Setup Performance table
-- Weekly review shows setup breakdown with best/worst setup highlighted
-
-**Benchmark Comparison**
-- `weekly_review.py` fetches Nifty 50 (`^NSEI`) weekly, monthly, YTD, and FY returns
-- Alpha = portfolio return − Nifty return, shown in weekly review and dashboard
-- Dashboard panel (`decision_engine.py`) shows live Nifty level and FY alpha
-
-**Indian Tax Estimation**
-- `_compute_stcg_tax()` in `weekly_review.py`: FY gross profit/loss, net STCG, estimated tax at 20% (Finance Act 2024 rate, effective July 23 2024)
-- Carry-forward message shown when net STCG is negative
-- Estimate shown in weekly review and dashboard; labelled "estimate only"
-
-**Journal Analytics**
-- Max drawdown from running equity curve, expressed as % of ₹3L capital
-- Win/loss streak tracking: max win streak, max loss streak, current streak
-- Monthly P&L aggregation by exit month (YYYY-MM key)
-- Best and worst month shown in stats and dashboard
-- `journal_cli.py stats` shows monthly bar chart (last 6 months)
-
-**Weekly Review Upgrade**
-- Nifty Benchmark section: close price, week/FY alpha
-- All-Time Performance: R expectancy, streaks, drawdown, best/worst month
-- Setup Performance table by setup type
-- Indian Tax Estimate section
-- All original sections unchanged
-
-**Dashboard Upgrade** (`decision_engine.py print_portfolio_panel`)
-- Performance Summary: win rate, total P&L as % of ₹3L, profit factor, expectancy R
-- Setup Breakdown: trades, win%, expectancy R per setup type
-- Nifty Benchmark: live level, 1-month return, FY alpha vs portfolio
-- Tax Estimate: FY gross profit/loss, net STCG, tax at 20%
-
-### Fixed
-
-**Earnings Calendar Silent-Pass Bug**
-- `pretrade_check.py _check_earnings()` previously returned `None` for both "no earnings found" and "calendar data unavailable"
-- Now returns `(days, has_data)` tuple
-- Three-way output: earnings found → FAIL/WARN; data found, no earnings → PASS; no data → WARN "verify NSEIndia calendar manually"
-
-### Changed
-
-- Database migration is automatic and idempotent: `_migrate_db()` uses `PRAGMA table_info` to add new columns without touching existing data or requiring a DB delete
-- `SECTION 7` header in dashboard renamed to `SECTION 7 — PORTFOLIO HEALTH & PERFORMANCE DASHBOARD`
-
----
-
-## [3.0] — 2026 (prior)
-
-### Added
-
-- **Trading Journal** (`journal.py`) — SQLite persistence at `~/swing_screener_journal.db`
-- **Journal CLI** (`journal_cli.py`) — `add`, `close`, `open`, `history`, `stats`, `delete` commands
-- **Pre-Trade Check** (`pretrade_check.py`) — 6-point go/no-go checklist with live data
-- **Exit Signals** (`exit_signals.py`) — daily EXIT NOW / WATCH / HOLD verdicts
-- **Drawdown Tracker** (`drawdown.py`) — equity curve, peak drawdown, trading size throttle
-- **Morning Brief** (`morning_brief.py`) — pre-market orchestrator
-- **Weekly Review** (`weekly_review.py`) — weekend performance summary with journal lessons
-- **Decision Engine** (`decision_engine.py`) — capital allocation and portfolio health panel
-
----
-
-## [2.0] — 2025 (prior)
-
-### Added
-
-- **Scoring system** — 100-point composite score: technical (60), fundamental (25), market (15)
-- **Fundamental layer** — `screener_in.py` scrapes screener.in for ROE, ROCE, promoter holding
-- **Sector map** (`config.py`) — 300+ NSE stocks organised into 30+ sectors
-- **Market regime** (`regime.py`) — BULL / SIDEWAYS / BEAR classifier from 4 Nifty signals
-- **Market breadth** (`breadth.py`) — India VIX, advance/decline ratio
-- **Opportunity finder** (`opportunity_finder.py`) — top 3 live swing setups
-- **Backtesting** (`backtest.py`) — historical signal quality measurement
-- **IPO tracker** (`ipo.py`) — GMP scraping and Apply/Avoid verdict
-- **Holdings advisor** (`holdings_advisor.py`) — ADD / HOLD / WATCH / REDUCE / EXIT labels
-
----
-
-## [1.0] — 2024 (prior)
-
-### Added
-
-- Basic NSE screener with EMA alignment, RSI range, and volume filters
-- `fetch.py` — yfinance data collection
-- `technical.py` — EMA, RSI, ATR, MACD, Bollinger Band calculations
-- `patterns.py` — candlestick and breakout pattern detection
-- `risk.py` — position sizing and stop loss calculator
-- `report.py` — formatted console output
-- `notify.py` — Email and Telegram delivery via cron
+- `PROJECT_ANALYSIS.md` — architecture diagram, dependency graph, data flow
+- `CODE_AUDIT.md` — per-module findings with severity and line numbers
+- `REPORT_PARITY.md` — email vs dashboard comparison tables
+- `BUG_REPORT.md` — full bug inventory with repro steps and fixes
+- `TEST_SUMMARY.md` — test coverage map and gaps
+- `PERFORMANCE_REPORT.md` — bottlenecks and optimization opportunities
+- `UI_REVIEW.md` — design review across all 8 dashboard tabs

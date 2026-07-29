@@ -25,13 +25,10 @@ except ImportError:
     BASE_RISK = 3_000
 
 SECTOR_MAP_LITE = {
-    "E2E":        "Technology",
     "PARAS":      "Defence",
     "AZAD":       "Manufacturing",
     "BSE":        "Financials",
-    "HEG":        "Metals",
     "HFCL":       "Telecom",
-    "KSHINTL":    "Trade",
     "RADICO":     "FMCG",
     "RELIANCE":   "Energy",
     "ANANTRAJ":   "Realty",
@@ -328,7 +325,7 @@ def get_portfolio_health(holdings_actions, open_trades, drawdown_stats, holdings
     else:
         sector_spread  = min(100, n_sectors / max(total_positions, 1) * 100)
         concentration_penalty = min(60, max(0, top_pct - 25))  # penalty if >25% in one sector
-        div_score = max(0, int(sector_spread * 0.6 + (100 - top_pct) * 0.4))
+        div_score = max(0, int(sector_spread * 0.6 + (100 - top_pct) * 0.4) - concentration_penalty)
 
     # Cash % and open risk %
     deployed = holdings_deployed + sum(
@@ -355,7 +352,7 @@ def get_portfolio_health(holdings_actions, open_trades, drawdown_stats, holdings
     # Correlation warning: 3+ positions in same sector
     corr_warn = None
     if top_pct > 40:
-        corr_warn = f"3 or more positions in {top_sector} — moves will be correlated"
+        corr_warn = f"Over 40% of portfolio in {top_sector} — correlated drawdown risk if sector sells off"
 
     return {
         'diversification_score':  div_score,

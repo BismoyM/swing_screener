@@ -13,6 +13,7 @@ import sqlite3
 import os
 from datetime import date
 
+from config import CAPITAL as _CAPITAL
 
 DB_PATH = os.path.expanduser("~/swing_screener_journal.db")
 
@@ -196,8 +197,6 @@ def get_stats() -> dict:
             "FROM trades WHERE status='CLOSED' ORDER BY exit_date ASC"
         ).fetchall()
 
-    _CAPITAL = 300_000.0
-
     if not rows:
         return {
             'total_trades': 0, 'winners': 0, 'losers': 0,
@@ -327,7 +326,7 @@ def get_stats_by_setup(pattern_name: str) -> dict:
     with _connect() as conn:
         _init_db(conn)
         rows = conn.execute(
-            "SELECT pnl, r_multiple, entry_date, exit_date "
+            "SELECT pnl, r_multiple, entry_date, exit_date, pattern_snapshot "
             "FROM trades WHERE status='CLOSED' AND pattern_snapshot IS NOT NULL"
         ).fetchall()
 
@@ -384,7 +383,6 @@ def get_stats_by_setup(pattern_name: str) -> dict:
         dd = peak - equity
         if dd > max_dd:
             max_dd = dd
-    _CAPITAL = 300_000.0
     max_dd_pct = round(max_dd / _CAPITAL * 100, 2)
 
     # Streaks

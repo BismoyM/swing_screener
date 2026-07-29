@@ -455,7 +455,7 @@ def _load_holdings():
     from holdings_advisor import get_all_holdings_actions
     return get_all_holdings_actions(skip_fundamentals=True)
 
-@st.cache_data(ttl=900, show_spinner=False)
+@st.cache_data(ttl=60, show_spinner=False)
 def _load_eod():
     from eod_report import get_eod_data
     return get_eod_data()
@@ -1279,29 +1279,67 @@ with tab_entry:
                     )
 
         if en_ready:
-            _section(f"Entry Ready ({len(en_ready)})")
-            for o in en_ready:
-                _opp_card(o, "ENTRY_READY")
-            _spacer()
+            if "show_entry_ready" not in st.session_state:
+                st.session_state["show_entry_ready"] = True
+            _hdr_col, _btn_col = st.columns([7, 1])
+            with _hdr_col:
+                _section(f"Entry Ready ({len(en_ready)})")
+            with _btn_col:
+                _spacer(10)
+                _lbl = "▲ Hide" if st.session_state["show_entry_ready"] else "▼ Show"
+                if st.button(_lbl, key="btn_entry_ready", use_container_width=True):
+                    st.session_state["show_entry_ready"] = not st.session_state["show_entry_ready"]
+            if st.session_state["show_entry_ready"]:
+                for o in en_ready:
+                    _opp_card(o, "ENTRY_READY")
+                _spacer()
 
         if expired:
-            # Outer expander avoided — _opp_card creates its own expander (nested expanders unsupported)
-            _section(f"Expired — Price Past T1 ({len(expired)})")
-            for o in expired:
-                _opp_card(o, "EXPIRED")
-            _spacer()
+            if "show_expired" not in st.session_state:
+                st.session_state["show_expired"] = True
+            _hdr_col, _btn_col = st.columns([7, 1])
+            with _hdr_col:
+                _section(f"Expired — Price Past T1 ({len(expired)})")
+            with _btn_col:
+                _spacer(10)
+                _lbl = "▲ Hide" if st.session_state["show_expired"] else "▼ Show"
+                if st.button(_lbl, key="btn_expired", use_container_width=True):
+                    st.session_state["show_expired"] = not st.session_state["show_expired"]
+            if st.session_state["show_expired"]:
+                for o in expired:
+                    _opp_card(o, "EXPIRED")
+                _spacer()
 
         if wait_grp:
-            _section(f"Wait — Above Zone ({len(wait_grp)})")
-            for o in wait_grp:
-                _opp_card(o, "WAIT")
-            _spacer()
+            if "show_wait" not in st.session_state:
+                st.session_state["show_wait"] = True
+            _hdr_col, _btn_col = st.columns([7, 1])
+            with _hdr_col:
+                _section(f"Wait — Above Zone ({len(wait_grp)})")
+            with _btn_col:
+                _spacer(10)
+                _lbl = "▲ Hide" if st.session_state["show_wait"] else "▼ Show"
+                if st.button(_lbl, key="btn_wait", use_container_width=True):
+                    st.session_state["show_wait"] = not st.session_state["show_wait"]
+            if st.session_state["show_wait"]:
+                for o in wait_grp:
+                    _opp_card(o, "WAIT")
+                _spacer()
 
         if watch_grp:
-            # Outer expander avoided — _opp_card creates its own expander (nested expanders unsupported)
-            _section(f"Watch — Not Yet In Zone ({len(watch_grp)})")
-            for o in watch_grp:
-                _opp_card(o, "WATCH")
+            if "show_watch" not in st.session_state:
+                st.session_state["show_watch"] = True
+            _hdr_col, _btn_col = st.columns([7, 1])
+            with _hdr_col:
+                _section(f"Watch — Not Yet In Zone ({len(watch_grp)})")
+            with _btn_col:
+                _spacer(10)
+                _lbl = "▲ Hide" if st.session_state["show_watch"] else "▼ Show"
+                if st.button(_lbl, key="btn_watch", use_container_width=True):
+                    st.session_state["show_watch"] = not st.session_state["show_watch"]
+            if st.session_state["show_watch"]:
+                for o in watch_grp:
+                    _opp_card(o, "WATCH")
 
         # Sector leaders
         sector_leaders = entry_data.get("sector_leaders") or []
@@ -1364,7 +1402,7 @@ with tab_portfolio:
 
                 flags = []
                 if pct_to_stop is not None and pct_to_stop < 5:
-                    flags.append("⚠ Near Stop")
+                    flags.append("⚠ Tight Stop")
                 if pct_to_t1 is not None and pct_to_t1 < 3:
                     flags.append("★ Near T1")
 
@@ -1393,7 +1431,7 @@ with tab_portfolio:
 
             st.markdown(
                 f'<p class="mono" style="font-size:12px;color:var(--zinc-500);margin-top:10px;">'
-                f'Positions: {len(trades)} / 5 &nbsp;·&nbsp; Risk deployed: {_inr(risk_total)}'
+                f'Positions: {len(trades)} / {MAX_POSITIONS} &nbsp;·&nbsp; Risk deployed: {_inr(risk_total)}'
                 f'</p>',
                 unsafe_allow_html=True,
             )
@@ -1839,6 +1877,33 @@ with tab_ipo:
                  if i.get("status", "").strip().lower() != "closed"]
     recent    = ipo_data.get("recent", [])
 
+    def _status_badge(status):
+        s = (status or "").strip().lower()
+        if "open" in s:
+            return '<span class="badge ok">OPEN</span>'
+        if "upcoming" in s or "coming" in s:
+            return '<span class="badge watch">UPCOMING</span>'
+        if "clos" in s:
+            return '<span class="badge warn">CLOSING</span>'
+        return f'<span class="badge neutral">{status or "—"}</span>'
+
+    def _action_badge(rec):
+        r = (rec or "").strip().upper()
+        if r in ("APPLY", "BUY", "SUBSCRIBE"):
+            return '<span class="badge ok">APPLY</span>'
+        if r in ("AVOID", "SKIP", "NO"):
+            return '<span class="badge bad">AVOID</span>'
+        if r in ("NEUTRAL", "HOLD", "WAIT"):
+            return '<span class="badge watch">NEUTRAL</span>'
+        return f'<span class="badge neutral">{rec or "—"}</span>'
+
+    def _gmp_html(gmp_val, gmp_pct):
+        if not gmp_val:
+            return '<span class="c-dim">—</span>'
+        cls = "c-green" if gmp_val >= 0 else "c-red"
+        pct_str = f" ({gmp_pct:+.1f}%)" if gmp_pct is not None else ""
+        return f'<span class="{cls} mono">₹{gmp_val:.0f}{pct_str}</span>'
+
     def _ipo_table(ipos, label):
         if not ipos:
             st.markdown(
@@ -1846,29 +1911,37 @@ with tab_ipo:
                 unsafe_allow_html=True,
             )
             return
-        rows = []
+        # Header row
+        st.markdown(
+            '<div style="display:grid;grid-template-columns:2fr 1fr 1.4fr 1fr 1fr 1fr;'
+            'gap:0 12px;padding:6px 12px;border-bottom:1px solid var(--bord);'
+            'font-family:var(--mono);font-size:10px;color:var(--zinc-500);'
+            'text-transform:uppercase;letter-spacing:0.06em;">'
+            '<span>Company</span><span>Status</span><span>Dates</span>'
+            '<span>Price Band</span><span>GMP</span><span>Action</span>'
+            '</div>',
+            unsafe_allow_html=True,
+        )
         for ipo in ipos:
             gmp_val = ipo.get("gmp") or 0
             gmp_pct = ipo.get("gmp_pct")
-            gmp_str = f"₹{gmp_val:.0f}" if gmp_val else "—"
-            # price_band may be a parsed float (lower bound only); prefer original string if available
-            pb = ipo.get("price_band_str") or ipo.get("price_band")
-            price_band_str = str(pb) if pb is not None else "—"
-            rows.append({
-                "Company":    ipo.get("name", "—"),
-                "Status":     ipo.get("status", "—"),
-                "Dates":      ipo.get("dates", "—"),
-                "GMP":        gmp_str,
-                "GMP %":      f"{gmp_pct:+.1f}%" if gmp_pct is not None else "—",
-                "Price Band": price_band_str,
-                "Action":     ipo.get("rec") or "—",
-                "Assessment": ipo.get("rec_reason") or "—",
-            })
-        try:
-            st.dataframe(pd.DataFrame(rows), use_container_width=True, hide_index=True)
-        except Exception as df_err:
-            st.warning(f"Table render error: {df_err}")
-            st.json(rows[:5])
+            pb      = ipo.get("price_band_str") or ipo.get("price_band")
+            pb_str  = str(pb) if pb is not None else "—"
+            reason  = ipo.get("rec_reason") or ""
+            title   = f'title="{reason}"' if reason else ""
+            st.markdown(
+                f'<div {title} style="display:grid;grid-template-columns:2fr 1fr 1.4fr 1fr 1fr 1fr;'
+                f'gap:0 12px;padding:10px 12px;border-bottom:1px solid var(--bord);'
+                f'align-items:center;font-size:13px;">'
+                f'<span style="font-weight:500;">{ipo.get("name","—")}</span>'
+                f'<span>{_status_badge(ipo.get("status",""))}</span>'
+                f'<span class="mono" style="font-size:11px;color:var(--zinc-400);">{ipo.get("dates","—")}</span>'
+                f'<span class="mono">₹{pb_str}</span>'
+                f'<span>{_gmp_html(gmp_val, gmp_pct)}</span>'
+                f'<span>{_action_badge(ipo.get("rec",""))}</span>'
+                f'</div>',
+                unsafe_allow_html=True,
+            )
 
     if mainboard or sme:
         st.markdown(
@@ -1879,6 +1952,7 @@ with tab_ipo:
         _ipo_table(mainboard, "mainboard")
 
         if sme:
+            _spacer(12)
             st.markdown(
                 '<p style="font-family:var(--mono);font-size:11px;color:var(--zinc-500);'
                 'text-transform:uppercase;letter-spacing:0.06em;margin:12px 0 6px;">SME</p>',
@@ -1891,22 +1965,52 @@ with tab_ipo:
     if recent:
         _spacer(16)
         _section("Recent Listings")
-        rec_rows = []
+        # Header
+        st.markdown(
+            '<div style="display:grid;grid-template-columns:2fr 1fr 1fr 1fr 1fr 1fr;'
+            'gap:0 12px;padding:6px 12px;border-bottom:1px solid var(--bord);'
+            'font-family:var(--mono);font-size:10px;color:var(--zinc-500);'
+            'text-transform:uppercase;letter-spacing:0.06em;">'
+            '<span>Company</span><span>IPO Price</span><span>Listing Price</span>'
+            '<span>Listing Gain</span><span>Current</span><span>Verdict</span>'
+            '</div>',
+            unsafe_allow_html=True,
+        )
         for r in recent[:10]:
-            lp = r.get("live_price")
-            rec_rows.append({
-                "Company":       r.get("name", "—"),
-                "IPO Price":     str(r.get("ipo_price") or "—"),
-                "Listing Price": str(r.get("listing_price") or "—"),
-                "Listing Gain":  f"{r.get('listing_gain', 0):+.1f}%" if r.get("listing_gain") is not None else "—",
-                "Current":       f"₹{lp:,.2f}" if lp is not None else "—",
-                "Verdict":       r.get("verdict") or "—",
-            })
-        try:
-            st.dataframe(pd.DataFrame(rec_rows), use_container_width=True, hide_index=True)
-        except Exception as df_err:
-            st.warning(f"Table render error: {df_err}")
-            st.json(rec_rows[:5])
+            lg   = r.get("listing_gain")
+            lp   = r.get("live_price")
+            ip   = r.get("ipo_price")
+            lisp = r.get("listing_price")
+            if lg is not None:
+                gain_cls = "c-green" if lg >= 0 else "c-red"
+                gain_html = f'<span class="{gain_cls} mono">{lg:+.1f}%</span>'
+            else:
+                gain_html = '<span class="c-dim">—</span>'
+            verd = (r.get("verdict") or "").upper()
+            if verd in ("HOLD", "BOOK PARTIAL"):
+                v_cls = "watch"
+            elif verd in ("EXIT", "BOOK PROFIT"):
+                v_cls = "bad"
+            elif verd in ("ADD", "BUY MORE"):
+                v_cls = "ok"
+            else:
+                v_cls = "neutral"
+            v_html = f'<span class="badge {v_cls}">{verd or "—"}</span>'
+            cur_html = (f'<span class="mono">₹{lp:,.2f}</span>'
+                        if lp is not None else '<span class="c-dim">—</span>')
+            st.markdown(
+                f'<div style="display:grid;grid-template-columns:2fr 1fr 1fr 1fr 1fr 1fr;'
+                f'gap:0 12px;padding:10px 12px;border-bottom:1px solid var(--bord);'
+                f'align-items:center;font-size:13px;">'
+                f'<span style="font-weight:500;">{r.get("name","—")}</span>'
+                f'<span class="mono">₹{ip:,.0f}</span>'
+                f'<span class="mono">₹{lisp:,.0f}</span>'
+                f'<span>{gain_html}</span>'
+                f'<span>{cur_html}</span>'
+                f'<span>{v_html}</span>'
+                f'</div>',
+                unsafe_allow_html=True,
+            )
 
     if ipo_data.get("error"):
         st.warning(f"Data note: {ipo_data['error']}")
