@@ -1,7 +1,171 @@
 # AGENTS.md — Shared Context for AI Agents
 
-This file is the handoff protocol between **GitHub Copilot CLI** and **Codex**.
+This file is the handoff protocol between **GitHub Copilot CLI** and **Claude** (Anthropic).
 Both agents read this before starting any task.
+
+> **Note:** This entire project was originally written by Claude. Claude has deep architectural
+> context and is the primary reviewer. Copilot CLI handles implementation, commits, and test runs.
+
+---
+
+## Project Snapshot
+
+| Field | Value |
+|-------|-------|
+| Repo | `github.com/BismoyM/swing_screener` (private) |
+| Stack | Python 3.9, Streamlit 1.50.0, SQLite, yfinance, pandas |
+| Capital | ₹3,00,000 · max 5 positions · 1% risk/trade |
+| Test suite | `python3 -m pytest tests/ -v` — must stay at 212/212 |
+| Branch policy | **Never commit directly to `main`** — always use feature branches |
+
+---
+
+## Architecture (4 tiers, strict downward imports only)
+
+```
+Presentation  →  dashboard.py · automate.py · morning_brief.py
+Decision      →  decision_engine.py · plan_engine.py · entry_report.py · eod_report.py · weekly_review.py
+Analysis      →  opportunity_finder.py · exit_signals.py · holdings_advisor.py · breadth.py · screener.py
+Data          →  journal.py · fetch.py · regime.py · technical.py · drawdown.py · ipo.py · learning.py
+```
+
+**Rules both agents must follow:**
+- `dashboard.py` — presentation only, no business logic
+- `morning_brief.py` — coordinator only (ADR-011)
+- New logic → new focused module, never into the coordinator
+- Python 3.9: no `X | Y` union syntax in runtime code, no `match`/`case`
+- Never hardcode `300_000`, `5`, `3_000` — always import from `config`
+- All `@st.cache_data` imports must be inside the function body (circular import guard)
+
+---
+
+## Agent Roles
+
+| Agent | Role | Best for |
+|-------|------|----------|
+| **Claude** | Original author · Architect · Lead reviewer | Architecture decisions, deep review, subtle logic bugs, API design, explaining intent |
+| **Copilot CLI** | Implementer · Committer | Writing code, fixing bugs, running tests, creating branches/PRs, file edits |
+
+**Division of labour:**
+- Claude designs the solution and reviews the diff
+- Copilot CLI writes the code and verifies it passes tests
+- Owner relays messages between the two via copy-paste
+
+---
+
+## Workflow Protocol
+
+```
+1. Owner describes task to Copilot CLI (or Claude creates a design)
+2. Copilot CLI: creates feature branch → implements → runs tests (212/212) → pushes
+3. Owner pastes the diff or branch link to Claude:
+       "Claude, please review: github.com/BismoyM/swing_screener/compare/feature/X"
+4. Claude: reviews diff against its architectural knowledge, returns findings
+5. Owner pastes Claude's feedback to Copilot CLI: "Address these comments"
+6. Copilot CLI: fixes on same branch → pushes → updates AGENTS.md handoff log
+7. Repeat steps 3–6 until Claude is satisfied
+8. Owner merges PR to main
+```
+
+**Prompt templates for the owner:**
+
+*Asking Claude to review a Copilot CLI PR:*
+```
+Please review this PR to swing_screener:
+[paste diff or URL]
+
+Context: This was implemented by Copilot CLI based on the bug list in BUG_REPORT.md.
+You built this project originally, so you have full architectural context.
+Focus on: correctness, edge cases, architecture violations, anything that looks wrong.
+Return: a numbered list of issues with severity (MUST FIX / SHOULD FIX / OK).
+```
+
+*Asking Copilot CLI to implement a Claude design:*
+```
+Claude has reviewed and designed this fix. Please implement it on a feature branch,
+run all tests, and push. Here is Claude's specification:
+[paste Claude's design]
+```
+
+---
+
+## Current State
+
+| What | Detail |
+|------|--------|
+| Open journal trades | 1 — INDOMIM (IPO, listing ~Aug 4–5, ID=7) |
+| Long-term holdings | 8 — ANANTRAJ, AZAD, PARAS, RADICO, RELIANCE, BSE, HFCL, COALINDIA |
+| Holdings deployed | ₹1,86,248 (sum of `notify.HOLDINGS_META` allocated values) |
+| Last audit | 2026-07-29 — see `BUG_REPORT.md`, `CODE_AUDIT.md` |
+| Last fix commits | `15f41fc` (11 bugs) · `86205fb` (Codex MUST FIX items) |
+
+---
+
+## Known Remaining Issues (not yet fixed)
+
+See `BUG_REPORT.md` and `REVIEW_ACTION_ITEMS.md` for full detail.
+
+**MUST FIX remaining:**
+| ID | File | Issue |
+|----|------|-------|
+| — | `universe.py`, `config.py` | Cache readers don't validate `cache_version` — accept stale data silently |
+
+**SHOULD FIX:**
+| ID | File | Issue |
+|----|------|-------|
+| DB5 | `holdings_advisor.py` | Imports from `notify.py` (analysis → delivery tier violation) |
+| DB6 | `dashboard.py` | Screener uses lightweight `opportunity_finder` vs full `screener.py` in email |
+| DB9 | `dashboard.py` | Capital allocation computed twice with different TTLs |
+| H2 | `risk.py` | Division by zero when `capital == 0` |
+| H3 | `technical.py` | `crossover_detected` crashes on empty DataFrame |
+| M3 | Multiple | Timezone naive vs UTC inconsistency |
+| — | Multiple | No regression tests for any of the verified fixes |
+
+---
+
+## Handoff Log
+
+### Entry format
+```
+### [DATE] · [FROM] → [TO] · Task: <title>
+Branch: feature/<name> | PR: #N | Status: In Progress / Review Requested / Merged
+Summary: <one paragraph>
+Open questions: <numbered list or "none">
+```
+
+---
+
+### 2026-07-29 · Copilot CLI → Claude · Task: Codex MUST FIX items addressed
+
+**Branch:** `fix/codex-review-items`  
+**Status:** Ready for Claude review
+
+**What was done:**
+- IPO `_action_badge()` now normalises "APPLY ✓"/"AVOID ✗" → first word only
+- Recent Listings crash fixed: `ip`/`lisp` guarded against `None` before format
+- Company name and `rec_reason` HTML-escaped before `unsafe_allow_html` injection
+- `CHANGELOG.md` restored (full version history 1.0→5.4 was overwritten by `git add -A` accident)
+- `universe_cache.json` removed from git + added to `.gitignore`
+
+**Open questions for Claude:**
+1. Are the Entry tab show/hide collapse controls (added by the background agent) worth keeping? They use `st.session_state` — Codex flagged these as untested stateful UI.
+2. Should `holdings_advisor` `score` be a richer formula (RSI × return × action) rather than a flat action-to-number map?
+3. Parity gap: Screener tab shows `opportunity_finder` results, email shows full `screener.py` results. What's your preferred fix — cached file from last screener run, or a shared model?
+
+---
+
+### 2026-07-29 · Claude (audit) → Copilot CLI · Task: Full audit + 11 bug fixes
+
+**Branch:** committed to `main` (one-time — future work on feature branches)  
+**Commit:** `15f41fc`  
+**Status:** Merged (improperly — use PR flow next time)
+
+**Summary:** 9-phase production audit. 7 audit docs written. 11 bugs fixed including CRITICAL weekly_review SQL case bug, HIGH VIX ticker bug, HIGH holdings score missing key, medium config hardcodes, concentration_penalty dead var.
+
+**Lessons learned:**
+- Never use `git add -A` — agent working-dir changes get swept in. Use `git add <file>` explicitly.
+- Background agents can silently modify source files even when told not to. Always `git diff --stat` before committing.
+
 
 ---
 
