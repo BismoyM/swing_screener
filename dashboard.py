@@ -1339,7 +1339,7 @@ with tab_screener:
                         showlegend=False,
                     )
                     st.markdown('<p style="font-size:10px;color:#52525b;margin:8px 0 2px;">30-DAY PRICE</p>', unsafe_allow_html=True)
-                    st.plotly_chart(fig_spark, use_container_width=True)
+                    st.plotly_chart(fig_spark, use_container_width=True, config={"displayModeBar": False})
     else:
         st.info("No opportunities loaded. Click **Run Full Scan** to fetch today's candidates.")
 
