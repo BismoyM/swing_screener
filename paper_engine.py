@@ -50,6 +50,11 @@ __all__ = [
     "reset_portfolio",
     "get_live_price",
     "mark_position_stop_updated",
+    # Approval queue (SEMI_AUTO mode)
+    "add_pending_approval",
+    "get_pending_approvals",
+    "update_approval_status",
+    "get_pending_approval",
 ]
 
 # ── Constants ──────────────────────────────────────────────────────────────────
@@ -201,6 +206,27 @@ def _init_db() -> None:
                 value   TEXT NOT NULL,
                 updated_at TEXT NOT NULL DEFAULT (datetime('now','localtime'))
             );
+
+            CREATE TABLE IF NOT EXISTS pending_approvals (
+                id              INTEGER PRIMARY KEY AUTOINCREMENT,
+                symbol          TEXT    NOT NULL,
+                action          TEXT    NOT NULL DEFAULT 'BUY',
+                shares          INTEGER NOT NULL,
+                entry_price     REAL    NOT NULL,
+                stop_loss       REAL    NOT NULL,
+                target_1        REAL    NOT NULL,
+                target_2        REAL    NOT NULL,
+                score           INTEGER,
+                confidence      INTEGER,
+                sector          TEXT,
+                setup_type      TEXT,
+                market_regime   TEXT,
+                entry_reason    TEXT,
+                signal_data     TEXT,
+                status          TEXT    NOT NULL DEFAULT 'PENDING',
+                decided_at      TEXT,
+                created_at      TEXT    NOT NULL DEFAULT (datetime('now','localtime'))
+            );
         """)
         conn.commit()
         _migrate_db(conn)
@@ -210,7 +236,6 @@ def _init_db() -> None:
 
 def _migrate_db(conn: sqlite3.Connection) -> None:
     """Idempotent schema migrations."""
-    # positions: add trailing_stop if missing
     existing = {r[1] for r in conn.execute("PRAGMA table_info(positions)")}
     if 'trailing_stop' not in existing:
         conn.execute("ALTER TABLE positions ADD COLUMN trailing_stop REAL")
@@ -803,3 +828,97 @@ def _days_between(date_str_a: str, date_str_b: str) -> int:
         return abs((b - a).days)
     except Exception:
         return 0
+
+
+# ── Approval Queue (SEMI_AUTO mode) ───────────────────────────────────────────
+
+def add_pending_approval(req: object) -> int:
+    """
+    Queue an OrderRequest for manual approval (SEMI_AUTO mode).
+    Returns the approval ID.
+    """
+    import json as _json
+
+    # Serialize the full OrderRequest as JSON for later reconstruction
+    try:
+        signal_data = _json.dumps({
+            "symbol":          req.symbol,
+            "shares":          req.shares,
+            "entry_price":     req.entry_price,
+            "stop_loss":       req.stop_loss,
+            "target_1":        req.target_1,
+            "target_2":        req.target_2,
+            "target_3":        req.target_3,
+            "sector":          req.sector,
+            "score":           req.score,
+            "confidence":      req.confidence,
+            "atr":             req.atr,
+            "market_regime":   req.market_regime,
+            "setup_type":      req.setup_type,
+            "entry_reason":    req.entry_reason,
+            "strategy_version": req.strategy_version,
+            "score_components": req.score_components,
+            "patterns":        req.patterns,
+            "candlestick_pats": req.candlestick_pats,
+        })
+    except Exception:
+        signal_data = "{}"
+
+    conn = _connect()
+    try:
+        cur = conn.execute(
+            """INSERT INTO pending_approvals
+               (symbol, action, shares, entry_price, stop_loss, target_1, target_2,
+                score, confidence, sector, setup_type, market_regime,
+                entry_reason, signal_data)
+               VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+            (
+                req.symbol, "BUY", req.shares, req.entry_price, req.stop_loss,
+                req.target_1, req.target_2, req.score, req.confidence,
+                req.sector, req.setup_type, req.market_regime,
+                req.entry_reason, signal_data,
+            ),
+        )
+        conn.commit()
+        return cur.lastrowid
+    finally:
+        conn.close()
+
+
+def get_pending_approvals(status: str = "PENDING") -> List[Dict]:
+    """Return all approvals with the given status (default: PENDING)."""
+    conn = _connect()
+    try:
+        rows = conn.execute(
+            "SELECT * FROM pending_approvals WHERE status=? ORDER BY created_at DESC",
+            (status,),
+        ).fetchall()
+        return [dict(r) for r in rows]
+    finally:
+        conn.close()
+
+
+def get_pending_approval(approval_id: int) -> Optional[Dict]:
+    """Return a single approval by ID, or None."""
+    conn = _connect()
+    try:
+        row = conn.execute(
+            "SELECT * FROM pending_approvals WHERE id=?", (approval_id,)
+        ).fetchone()
+        return dict(row) if row else None
+    finally:
+        conn.close()
+
+
+def update_approval_status(approval_id: int, status: str) -> None:
+    """Update approval status to APPROVED, REJECTED, or FAILED."""
+    conn = _connect()
+    try:
+        conn.execute(
+            "UPDATE pending_approvals SET status=?, decided_at=datetime('now','localtime') "
+            "WHERE id=?",
+            (status, approval_id),
+        )
+        conn.commit()
+    finally:
+        conn.close()

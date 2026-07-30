@@ -31,13 +31,19 @@ __all__ = [
     "OrderResult",
     "BaseBroker",
     "PaperBroker",
+    "SemiAutoBroker",
     "BrokerFactory",
 ]
 
 # ── Execution Mode ─────────────────────────────────────────────────────────────
 
-# Override via environment variable: EXECUTION_MODE=paper|zerodha|fyers
-EXECUTION_MODE: str = os.environ.get("EXECUTION_MODE", "paper").lower()
+# Always resolved from env var → credentials.py → default 'paper'
+# NEVER switch to live by changing source code — use env var at runtime:
+#   EXECUTION_MODE=paper     python3 paper_scheduler.py scan
+#   EXECUTION_MODE=semi_auto streamlit run dashboard.py
+#   EXECUTION_MODE=live      python3 paper_scheduler.py scan
+from broker_safety import get_execution_mode as _get_exec_mode  # noqa: E402
+EXECUTION_MODE: str = _get_exec_mode()
 
 # Strategy version — bump when scoring rules, confidence formula, or risk
 # rules change significantly so old trades can be evaluated fairly.
@@ -169,20 +175,26 @@ class PaperBroker(BaseBroker):
         return "paper"
 
     def submit_buy(self, req: OrderRequest) -> OrderResult:
-        """Open a new virtual long position."""
+        """Open a new virtual long position — safety checks run first."""
         from paper_engine import open_position, get_portfolio_state
+        from broker_safety import BrokerSafetyLayer
 
-        # Guard: insufficient cash
         state = get_portfolio_state()
-        required = req.entry_price * req.shares * 1.001  # +0.1% for slippage
-        if state.get("cash", 0) < required:
+
+        # Run all 13 safety checks before committing
+        passed, failures = BrokerSafetyLayer.validate_order(
+            req, state, broker_mode="paper", skip_market_hours=True  # paper = always allow off-hours
+        )
+        if not passed:
+            msg = " | ".join(failures[:2])
+            BrokerSafetyLayer.build_confirmation_log(req, msg, False, failures)
             return OrderResult(
                 success=False, order_id=None,
                 symbol=req.symbol, action="BUY",
                 filled_price=0.0, filled_shares=0,
                 position_id=None,
                 timestamp=datetime.now().isoformat(),
-                message=f"Insufficient cash ₹{state.get('cash',0):,.0f} for ₹{required:,.0f} order",
+                message=f"BLOCKED — {msg}",
             )
 
         # Build entry_reason from explainability fields
@@ -1106,27 +1118,176 @@ class UpstoxBroker(BaseBroker):
             return None
 
 
+# ── SEMI_AUTO Broker ──────────────────────────────────────────────────────────
+
+class SemiAutoBroker(BaseBroker):
+    """
+    SEMI_AUTO mode — BUY orders are queued for manual dashboard approval.
+
+    Workflow:
+      1. Signal engine generates OrderRequest
+      2. SemiAutoBroker.submit_buy() saves it to pending_approvals DB table
+      3. Dashboard shows the queue: "3 orders awaiting approval"
+      4. Trader clicks Approve → execute_approval() sends to underlying broker
+      5. Trader clicks Reject  → mark as REJECTED, skip
+
+    The underlying broker determines where approved orders go:
+      - 'paper'   → virtual execution (development / testing)
+      - 'zerodha' → live NSE order (production)
+      - etc.
+
+    Usage:
+        broker = SemiAutoBroker(underlying=PaperBroker())
+        # or via env:
+        EXECUTION_MODE=semi_auto  →  SemiAutoBroker(PaperBroker())
+    """
+
+    def __init__(self, underlying: BaseBroker = None):
+        self._underlying = underlying or PaperBroker()
+
+    @property
+    def mode(self) -> str:
+        return "semi_auto"
+
+    def submit_buy(self, req: OrderRequest) -> OrderResult:
+        """Queue order for manual approval — does NOT execute immediately."""
+        from paper_engine import add_pending_approval
+        from broker_safety import BrokerSafetyLayer
+        from paper_engine import get_portfolio_state
+
+        # Run safety checks first — don't even queue unsafe orders
+        state = get_portfolio_state()
+        passed, failures = BrokerSafetyLayer.validate_order(
+            req, state, broker_mode="semi_auto", skip_market_hours=True
+        )
+        if not passed:
+            msg = " | ".join(failures[:2])
+            return OrderResult(
+                success=False, order_id=None,
+                symbol=req.symbol, action="BUY",
+                filled_price=0.0, filled_shares=0,
+                position_id=None,
+                timestamp=datetime.now().isoformat(),
+                message=f"BLOCKED (pre-queue) — {msg}",
+            )
+
+        approval_id = add_pending_approval(req)
+        return OrderResult(
+            success=True,
+            order_id=approval_id,
+            symbol=req.symbol,
+            action="BUY_PENDING",
+            filled_price=req.entry_price,
+            filled_shares=req.shares,
+            position_id=None,
+            timestamp=datetime.now().isoformat(),
+            message=(
+                f"⏳ Queued #{approval_id} — {req.shares} {req.symbol} @ ₹{req.entry_price:.2f}"
+                f" | Score {req.score} Conf {req.confidence}%"
+            ),
+        )
+
+    def execute_approval(self, approval_id: int) -> OrderResult:
+        """
+        Called from dashboard when trader clicks 'Approve'.
+        Reconstructs OrderRequest from stored JSON and sends to underlying broker.
+        """
+        import json as _json
+        from paper_engine import get_pending_approval, update_approval_status
+
+        rec = get_pending_approval(approval_id)
+        if not rec:
+            return OrderResult(
+                success=False, order_id=None, symbol="?", action="BUY",
+                filled_price=0, filled_shares=0, position_id=None,
+                timestamp=datetime.now().isoformat(),
+                message=f"Approval #{approval_id} not found",
+            )
+        if rec["status"] != "PENDING":
+            return OrderResult(
+                success=False, order_id=None, symbol=rec["symbol"], action="BUY",
+                filled_price=0, filled_shares=0, position_id=None,
+                timestamp=datetime.now().isoformat(),
+                message=f"Approval #{approval_id} is already {rec['status']}",
+            )
+
+        # Reconstruct OrderRequest from stored data
+        try:
+            extra = _json.loads(rec.get("signal_data") or "{}")
+        except Exception:
+            extra = {}
+
+        req = OrderRequest(
+            symbol=rec["symbol"],
+            action="BUY",
+            shares=rec["shares"],
+            entry_price=rec["entry_price"],
+            stop_loss=rec["stop_loss"],
+            target_1=rec["target_1"],
+            target_2=rec["target_2"],
+            target_3=extra.get("target_3"),
+            sector=rec.get("sector"),
+            score=rec.get("score"),
+            confidence=rec.get("confidence"),
+            atr=extra.get("atr"),
+            market_regime=rec.get("market_regime"),
+            setup_type=rec.get("setup_type"),
+            entry_reason=rec.get("entry_reason"),
+            strategy_version=extra.get("strategy_version", STRATEGY_VERSION),
+            score_components=extra.get("score_components"),
+            patterns=extra.get("patterns"),
+            candlestick_pats=extra.get("candlestick_pats"),
+        )
+
+        result = self._underlying.submit_buy(req)
+        new_status = "APPROVED" if result.success else "FAILED"
+        update_approval_status(approval_id, new_status)
+        return result
+
+    def reject_approval(self, approval_id: int) -> None:
+        """Mark an approval as REJECTED (no order placed)."""
+        from paper_engine import update_approval_status
+        update_approval_status(approval_id, "REJECTED")
+
+    def submit_sell(self, position_id, price, shares, reason,
+                    market_regime=None, partial=False, new_stop=None):
+        """Sell delegates directly to underlying — no approval gate on exits."""
+        return self._underlying.submit_sell(
+            position_id, price, shares, reason, market_regime, partial, new_stop
+        )
+
+    def get_positions(self):
+        return self._underlying.get_positions()
+
+    def get_portfolio(self):
+        return self._underlying.get_portfolio()
+
+    def get_live_price(self, symbol):
+        return self._underlying.get_live_price(symbol)
+
+
 # ── Factory ────────────────────────────────────────────────────────────────────
 
 class BrokerFactory:
     """
     Creates the appropriate broker for the current execution mode.
 
+    Mode resolved from (in priority order):
+      1. EXECUTION_MODE environment variable
+      2. credentials.py EXECUTION_MODE attribute
+      3. Default: 'paper'
+
     Usage:
-        broker = BrokerFactory.create()            # uses EXECUTION_MODE from credentials.py
+        broker = BrokerFactory.create()            # auto-resolves mode
         broker = BrokerFactory.create('paper')     # force paper
+        broker = BrokerFactory.create('semi_auto') # approval queue
         broker = BrokerFactory.create('zerodha')   # Zerodha live
         broker = BrokerFactory.create('fyers')     # Fyers live
         broker = BrokerFactory.create('angel')     # Angel One live
         broker = BrokerFactory.create('upstox')    # Upstox live
-
-    Switching modes:
-        Set EXECUTION_MODE = "zerodha" in credentials.py → all trades go live.
-        Set EXECUTION_MODE = "paper"   in credentials.py → back to simulation.
     """
 
-    _registry: Dict[str, type] = {
-        "paper":   PaperBroker,
+    _live_registry: Dict[str, type] = {
         "zerodha": ZerodhaBroker,
         "fyers":   FyersBroker,
         "angel":   AngelBroker,
@@ -1135,25 +1296,41 @@ class BrokerFactory:
 
     @classmethod
     def create(cls, mode: str = None) -> BaseBroker:
+        from broker_safety import get_execution_mode
         if mode is None:
+            mode = get_execution_mode()
+        mode = mode.lower().strip()
+
+        if mode == "paper":
+            return PaperBroker()
+
+        if mode == "semi_auto":
+            # SEMI_AUTO wraps PaperBroker by default;
+            # set SEMI_AUTO_UNDERLYING=zerodha in credentials.py for live approval queue
             try:
                 import credentials as cr
-                mode = getattr(cr, "EXECUTION_MODE", "paper")
+                underlying_mode = getattr(cr, "SEMI_AUTO_UNDERLYING", "paper").lower()
             except ImportError:
-                mode = "paper"
-        mode = mode.lower()
-        broker_cls = cls._registry.get(mode)
+                underlying_mode = "paper"
+            if underlying_mode == "paper":
+                underlying = PaperBroker()
+            else:
+                broker_cls = cls._live_registry.get(underlying_mode)
+                underlying = broker_cls() if broker_cls else PaperBroker()
+            return SemiAutoBroker(underlying=underlying)
+
+        broker_cls = cls._live_registry.get(mode)
         if not broker_cls:
             raise ValueError(
                 f"Unknown execution mode: '{mode}'. "
-                f"Available: {list(cls._registry.keys())}"
+                f"Valid modes: paper, semi_auto, {', '.join(cls._live_registry)}"
             )
         return broker_cls()
 
     @classmethod
     def register(cls, mode: str, broker_cls: type) -> None:
         """Register a custom broker implementation."""
-        cls._registry[mode] = broker_cls
+        cls._live_registry[mode] = broker_cls
 
 
 # ── CLI login helper ───────────────────────────────────────────────────────────

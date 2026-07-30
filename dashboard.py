@@ -1520,8 +1520,8 @@ def _render_entry_tab():
     with e_hdr_r:
         if st.button("🔄 Refresh Entry", key="btn_refresh_entry", use_container_width=True):
             _load_entry.clear()
-            st.session_state["entry_refresh"] = True
             st.session_state["entry_last_refreshed"] = datetime.datetime.now()
+            st.rerun()  # inside @st.fragment → only reruns this fragment, no gray screen
         _last_ref = st.session_state.get("entry_last_refreshed")
         if _last_ref:
             _mins = int((datetime.datetime.now() - _last_ref).total_seconds() // 60)
@@ -1533,11 +1533,7 @@ def _render_entry_tab():
             )
 
     try:
-        if st.session_state.get("entry_refresh"):
-            st.session_state["entry_refresh"] = False
-            with st.spinner("Fetching live prices for entry zones…"):
-                entry_data = _load_entry() or {}
-        else:
+        with st.spinner("Loading entry data…"):
             entry_data = _load_entry() or {}
         if entry_data and not st.session_state.get("entry_last_refreshed"):
             st.session_state["entry_last_refreshed"] = datetime.datetime.now()
@@ -1948,13 +1944,9 @@ with tab_portfolio:
         _section("Mutual Funds")
         if st.button("Refresh NAV", key="btn_mf_refresh", use_container_width=False):
             _load_mf.clear()
-            st.session_state["mf_refresh"] = True
+            st.rerun()
         try:
-            if st.session_state.get("mf_refresh"):
-                st.session_state["mf_refresh"] = False
-                with st.spinner("Fetching latest NAVs…"):
-                    mf_data = _load_mf() or {}
-            else:
+            with st.spinner("Loading NAV data…"):
                 mf_data = _load_mf() or {}
             mf_funds = mf_data.get("funds") or []
             if mf_funds:
@@ -2629,6 +2621,188 @@ with tab_ipo:
 # TAB 8 — PAPER TRADING PLATFORM
 # ════════════════════════════════════════════════════════════════════════════════
 with tab_paper:
+    # ── Execution mode + Kill Switch bar (always visible) ─────────────────────
+    try:
+        from broker_safety import KillSwitch as _KS, DailyRiskLimits as _DRL, get_execution_mode as _gem
+        from paper_engine import PAPER_CAPITAL as _PC2
+        _ks_status  = _KS.get_status()
+        _ks_active  = _ks_status["active"]
+        _exec_mode  = _gem().upper()
+        _daily_risk = _DRL.get_summary(float(_PC2))
+    except Exception as _err:
+        _ks_active, _exec_mode, _daily_risk = False, "PAPER", {}
+
+    _mode_color = {"PAPER": "#22c55e", "SEMI_AUTO": "#f59e0b", "LIVE": "#ef4444"}.get(_exec_mode, "#71717a")
+    _mode_label = {"PAPER": "🟢 PAPER", "SEMI_AUTO": "🟡 SEMI_AUTO", "LIVE": "🔴 LIVE"}.get(_exec_mode, _exec_mode)
+
+    _ks_col, _mode_col, _risk_col, _act1, _act2, _act3, _act4 = st.columns([1.2, 1.2, 2.5, 1, 1, 1, 1])
+
+    with _ks_col:
+        if _ks_active:
+            if st.button("✅ Resume Trading", key="btn_ks_deactivate", use_container_width=True, type="secondary"):
+                try:
+                    from broker_safety import KillSwitch as _KS2
+                    _KS2.deactivate()
+                    st.success("Kill switch deactivated.")
+                    st.rerun()
+                except Exception as _ex:
+                    st.error(f"{_ex}")
+        else:
+            if st.button("🛑 Kill Switch", key="btn_ks_activate", use_container_width=True, type="primary"):
+                try:
+                    from broker_safety import KillSwitch as _KS2
+                    _KS2.activate("Manual stop via dashboard")
+                    st.warning("Kill switch ACTIVE — no new orders.")
+                    st.rerun()
+                except Exception as _ex:
+                    st.error(f"{_ex}")
+
+    with _mode_col:
+        st.markdown(
+            f'<div style="padding:6px 10px;border:1px solid {_mode_color};border-radius:6px;'
+            f'text-align:center;font-size:12px;font-family:var(--mono);color:{_mode_color};">'
+            f'{_mode_label}</div>',
+            unsafe_allow_html=True,
+        )
+        if _ks_active:
+            st.markdown(
+                f'<p style="font-size:10px;color:#ef4444;margin:3px 0 0;text-align:center;">'
+                f'⛔ {_ks_status.get("reason","")[:30]}</p>',
+                unsafe_allow_html=True,
+            )
+
+    with _risk_col:
+        _dpnl     = _daily_risk.get("daily_pnl", 0)
+        _dpnlpct  = _daily_risk.get("daily_pnl_pct", 0)
+        _consec   = _daily_risk.get("consecutive_losses", 0)
+        _dl_limit = _daily_risk.get("daily_loss_limit", 2.0)
+        _ml_limit = _daily_risk.get("max_consec_losses", 3)
+        _in_lim   = _daily_risk.get("within_limits", True)
+        _dpnl_col = "#ef4444" if _dpnl < 0 else "#22c55e"
+        _consec_col = "#ef4444" if _consec >= _ml_limit else ("#f59e0b" if _consec >= _ml_limit - 1 else "#71717a")
+        st.markdown(
+            f'<div style="font-size:11px;color:var(--zinc-400);line-height:1.9;">'
+            f'Today P&amp;L: <span style="color:{_dpnl_col};font-family:var(--mono);">'
+            f'{"+" if _dpnl >= 0 else ""}₹{_dpnl:,.0f} ({_dpnlpct:+.1f}%)</span>'
+            f' &nbsp;·&nbsp; Consec losses: '
+            f'<span style="color:{_consec_col};font-family:var(--mono);">{_consec}/{_ml_limit}</span>'
+            + (f' &nbsp;<span style="color:#ef4444;">⚠ LIMITS HIT</span>' if not _in_lim else '')
+            + f'</div>',
+            unsafe_allow_html=True,
+        )
+
+    # ── Action buttons ─────────────────────────────────────────────────────────
+    with _act1:
+        if st.button("☀️ Morning", key="btn_paper_morning", use_container_width=True,
+                     disabled=_ks_active):
+            with st.spinner("Running morning setup…"):
+                try:
+                    from paper_scheduler import run_morning_setup
+                    run_morning_setup()
+                    _load_paper_portfolio.clear()
+                    st.success("Morning setup done!")
+                    st.rerun()
+                except Exception as _ex:
+                    st.error(f"Morning: {_ex}")
+
+    with _act2:
+        if st.button("🔍 Scan", key="btn_paper_scan", use_container_width=True,
+                     disabled=_ks_active or not _daily_risk.get("within_limits", True)):
+            with st.spinner("Running signal scan…"):
+                try:
+                    from paper_scheduler import run_scan_from_opportunities
+                    _cached_opps = _load_opportunities() or []
+                    _md = _load_market()
+                    _regime = _md[0].get("regime", "SIDEWAYS") if _md else "SIDEWAYS"
+                    _scan_res = run_scan_from_opportunities(_cached_opps, _regime)
+                    _load_paper_portfolio.clear()
+                    _load_paper_signals.clear()
+                    _nb = sum(1 for r in _scan_res if r.get("action") == "BUY")
+                    st.success(f"Scan done — {_nb} signal(s) generated.")
+                    st.rerun()
+                except Exception as _ex:
+                    st.error(f"Scan: {_ex}")
+
+    with _act3:
+        if st.button("📊 Monitor", key="btn_paper_monitor", use_container_width=True):
+            with st.spinner("Monitoring positions…"):
+                try:
+                    from paper_scheduler import run_position_monitor
+                    _exits = run_position_monitor()
+                    _load_paper_portfolio.clear()
+                    st.success(f"Monitor done — {len(_exits) if _exits else 0} exit(s).")
+                    st.rerun()
+                except Exception as _ex:
+                    st.error(f"Monitor: {_ex}")
+
+    with _act4:
+        if st.button("🌙 EOD", key="btn_paper_eod", use_container_width=True):
+            with st.spinner("Taking EOD snapshot…"):
+                try:
+                    from paper_scheduler import run_eod
+                    run_eod()
+                    _load_paper_portfolio.clear()
+                    _load_paper_analytics.clear()
+                    st.success("EOD snapshot saved.")
+                    st.rerun()
+                except Exception as _ex:
+                    st.error(f"EOD: {_ex}")
+
+    _spacer(12)
+
+    # ── SEMI_AUTO approval queue ───────────────────────────────────────────────
+    if _exec_mode == "SEMI_AUTO":
+        try:
+            from paper_engine import get_pending_approvals as _gpa
+            _pending = _gpa("PENDING")
+        except Exception:
+            _pending = []
+        if _pending:
+            st.markdown(
+                f'<div style="background:#1c1410;border:1px solid #f59e0b;border-radius:8px;'
+                f'padding:12px 16px;margin-bottom:16px;">'
+                f'<span style="color:#f59e0b;font-size:13px;font-weight:600;">'
+                f'⏳ {len(_pending)} order(s) awaiting your approval</span></div>',
+                unsafe_allow_html=True,
+            )
+            for _ap in _pending:
+                _ap_c1, _ap_c2, _ap_c3, _ap_c4, _ap_c5 = st.columns([1.5, 1, 1, 1, 1.5])
+                _ap_c1.markdown(
+                    f'<span style="font-family:var(--mono);font-size:12px;">'
+                    f'<b>{_ap["symbol"]}</b> · {_ap["shares"]} shares<br>'
+                    f'<span style="color:var(--zinc-400);">@ ₹{_ap["entry_price"]:.2f} · '
+                    f'Stop ₹{_ap["stop_loss"]:.2f}</span></span>',
+                    unsafe_allow_html=True,
+                )
+                _ap_c2.metric("Score",    _ap.get("score", "—"))
+                _ap_c3.metric("Conf",     f"{_ap.get('confidence','—')}%")
+                _ap_c4.metric("Sector",   _ap.get("sector") or "—")
+                with _ap_c5:
+                    _approve_col, _reject_col = st.columns(2)
+                    if _approve_col.button("✅", key=f"approve_{_ap['id']}", help="Approve & execute"):
+                        try:
+                            from broker import SemiAutoBroker, PaperBroker
+                            _sab = SemiAutoBroker(underlying=PaperBroker())
+                            _res = _sab.execute_approval(_ap["id"])
+                            if _res.success:
+                                st.success(f"Approved: {_res.message}")
+                            else:
+                                st.error(f"Failed: {_res.message}")
+                            _load_paper_portfolio.clear()
+                            st.rerun()
+                        except Exception as _ex:
+                            st.error(f"{_ex}")
+                    if _reject_col.button("❌", key=f"reject_{_ap['id']}", help="Reject"):
+                        try:
+                            from broker import SemiAutoBroker, PaperBroker
+                            _sab = SemiAutoBroker(underlying=PaperBroker())
+                            _sab.reject_approval(_ap["id"])
+                            _load_paper_portfolio.clear()
+                            st.rerun()
+                        except Exception as _ex:
+                            st.error(f"{_ex}")
+            _spacer(8)
+
     _section("📄 Paper Trading Platform")
     st.markdown(
         '<p style="font-size:12px;color:var(--zinc-500);margin:-4px 0 16px 0;">'
@@ -3111,40 +3285,56 @@ with tab_paper:
                 _sa_cols[1].metric("Executed",     _sig_acc.get("executed", 0))
                 _sa_cols[2].metric("Accuracy",     f"{_sig_acc.get('signal_accuracy', 0):.1f}%")
 
-    # ── Runner section ─────────────────────────────────────────────────────────
+    # ── Risk rules summary ─────────────────────────────────────────────────────
     _spacer(20)
-    with st.expander("⚙️ Paper Trading Controls", expanded=False):
+    with st.expander("📋 Risk Rules & CLI Reference", expanded=False):
+        try:
+            from paper_engine import PAPER_CAPITAL as _PC
+            from paper_risk import PAPER_RULES as _PR
+            from broker_safety import DAILY_LOSS_LIMIT_PCT as _DLP, MAX_CONSECUTIVE_LOSSES as _MCL
+            _rr_c1, _rr_c2, _rr_c3 = st.columns(3)
+            with _rr_c1:
+                st.markdown(
+                    f'<div style="font-size:11px;color:var(--zinc-400);line-height:2.0;">'
+                    f'<b style="color:var(--zinc-300);">Entry Criteria</b><br>'
+                    f'Score ≥ {_PR["min_score"]}<br>'
+                    f'Confidence ≥ {_PR["min_confidence"]}%<br>'
+                    f'R:R ≥ {_PR["min_rr"]}</div>', unsafe_allow_html=True)
+            with _rr_c2:
+                st.markdown(
+                    f'<div style="font-size:11px;color:var(--zinc-400);line-height:2.0;">'
+                    f'<b style="color:var(--zinc-300);">Position Limits</b><br>'
+                    f'Max positions: {_PR["max_positions"]}<br>'
+                    f'Per position: {_PR["max_position_pct"]}%<br>'
+                    f'Risk/trade: {_PR["max_risk_pct"]}%<br>'
+                    f'Max sector: {_PR["max_sector_pct"]}%</div>', unsafe_allow_html=True)
+            with _rr_c3:
+                st.markdown(
+                    f'<div style="font-size:11px;color:var(--zinc-400);line-height:2.0;">'
+                    f'<b style="color:var(--zinc-300);">Daily Risk Limits</b><br>'
+                    f'Daily loss halt: -{_DLP}%<br>'
+                    f'Consec loss pause: {_MCL} trades<br>'
+                    f'Virtual capital: ₹{_PC:,.0f}</div>', unsafe_allow_html=True)
+        except Exception:
+            pass
+        _spacer(8)
         st.markdown(
-            '<p style="font-size:12px;color:var(--zinc-400);margin-bottom:12px;">'
-            'Run paper trading operations manually from the terminal:</p>',
+            '<p style="font-size:11px;color:var(--zinc-500);margin-bottom:6px;">Terminal commands:</p>',
             unsafe_allow_html=True,
         )
         _cmds = [
-            ("Morning Setup (9:15 AM)",  "python3 paper_scheduler.py morning"),
-            ("Signal Scan (10:00 AM)",   "python3 paper_scheduler.py scan"),
-            ("Dry Run Scan",             "python3 paper_scheduler.py scan --dry"),
-            ("Monitor Positions",        "python3 paper_scheduler.py monitor"),
-            ("EOD Snapshot (3:30 PM)",   "python3 paper_scheduler.py eod"),
-            ("Portfolio Status",         "python3 paper_scheduler.py status"),
+            ("Morning Setup",   "python3 paper_scheduler.py morning"),
+            ("Signal Scan",     "python3 paper_scheduler.py scan"),
+            ("Dry Run",         "python3 paper_scheduler.py scan --dry"),
+            ("Monitor",         "python3 paper_scheduler.py monitor"),
+            ("EOD Snapshot",    "python3 paper_scheduler.py eod"),
+            ("Status",          "python3 paper_scheduler.py status"),
         ]
         for _lbl, _cmd in _cmds:
             _ci, _cc = st.columns([1, 2])
             _ci.markdown(f'<span style="font-size:11px;color:var(--zinc-400);">{_lbl}</span>',
                          unsafe_allow_html=True)
             _cc.code(_cmd, language=None)
-
-        _spacer(8)
-        from paper_engine import PAPER_CAPITAL as _PC
-        from paper_risk import PAPER_RULES as _PR
-        st.markdown(
-            f'<div style="font-size:11px;color:var(--zinc-500);line-height:1.8;">'
-            f'📋 Rules: Score ≥ {_PR["min_score"]} · Conf ≥ {_PR["min_confidence"]}% · '
-            f'R:R ≥ {_PR["min_rr"]} · Max {_PR["max_positions"]} positions · '
-            f'{_PR["max_position_pct"]}% per position · {_PR["max_risk_pct"]}% risk/trade · '
-            f'{_PR["max_sector_pct"]}% max sector · Virtual ₹{_PC:,.0f}'
-            f'</div>',
-            unsafe_allow_html=True,
-        )
 
 
 # ════════════════════════════════════════════════════════════════════════════════
