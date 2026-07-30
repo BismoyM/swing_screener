@@ -1091,7 +1091,7 @@ with tab_screener:
             search = st.text_input("Search symbol", value="", key="screener_sym_search",
                                    placeholder="e.g. RELIANCE").strip().upper()
 
-        flt2_c1, flt2_c2, flt2_c3, flt2_c4 = st.columns(4)
+        flt2_c1, flt2_c2, flt2_c3, flt2_c4, flt2_c5 = st.columns(5)
 
         with flt2_c1:
             from config import SECTOR_MAP as _SM
@@ -1106,6 +1106,9 @@ with tab_screener:
 
         with flt2_c4:
             min_vol = st.selectbox("Min Volume", ["Any", ">1.3×", ">2.0×", ">3.0×"], key="scr_vol")
+
+        with flt2_c5:
+            pattern_filter = st.selectbox("Pattern", ["All", "🔺 Ascending Triangle", "📈 Stoch Crossover"], key="scr_pattern")
 
         filtered = [
             o for o in opps
@@ -1123,6 +1126,10 @@ with tab_screener:
         min_vol_val = vol_thresholds.get(min_vol, 0.0)
         if min_vol_val > 0:
             filtered = [o for o in filtered if (o.get("vol_ratio") or 0) >= min_vol_val]
+        _pattern_map = {"🔺 Ascending Triangle": "Ascending Triangle", "📈 Stoch Crossover": "Stoch Crossover"}
+        if pattern_filter != "All":
+            _pat = _pattern_map.get(pattern_filter, "")
+            filtered = [o for o in filtered if _pat in (o.get("patterns") or [])]
 
         def _score_grade_label(score_val):
             if score_val >= 90:
@@ -1264,6 +1271,17 @@ with tab_screener:
                         f'📂 {sector_str} &nbsp;·&nbsp; ⏱ Breakout {days_str} ago</p>',
                         unsafe_allow_html=True,
                     )
+                    # Pattern badges
+                    _opp_patterns = opp.get("patterns") or []
+                    if _opp_patterns:
+                        _pat_icons = {"Ascending Triangle": "🔺", "Stoch Crossover": "📈"}
+                        _pat_html = " &nbsp;".join(
+                            f'<span style="background:#1c1c1c;border:1px solid #F59E0B;color:#F59E0B;'
+                            f'border-radius:4px;padding:1px 7px;font-size:10px;">'
+                            f'{_pat_icons.get(p,"📊")} {p}</span>'
+                            for p in _opp_patterns
+                        )
+                        st.markdown(f'<p style="margin:4px 0 0;">{_pat_html}</p>', unsafe_allow_html=True)
 
                 st.markdown('<hr style="border:none;border-top:1px solid #262626;margin:10px 0;">', unsafe_allow_html=True)
 

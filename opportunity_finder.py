@@ -111,6 +111,32 @@ def _score_stock(df, nifty_ret_1m=0.0):
     # ATR
     atr_val = float(atr14.iloc[-1])
 
+    # Slow Stochastic %K(14,3) and %D(14,3)
+    low14   = low.rolling(14).min()
+    high14  = high.rolling(14).max()
+    fast_k  = 100 * (close - low14) / (high14 - low14 + 1e-9)
+    slow_k  = fast_k.rolling(3).mean()
+    slow_d  = slow_k.rolling(3).mean()
+    stoch_k = float(slow_k.iloc[-1])
+    stoch_d = float(slow_d.iloc[-1])
+
+    # ── Pattern detection ──────────────────────────────────────────
+    patterns = []
+
+    # Ascending Triangle: 5 consecutive rising daily lows + %K > %D
+    if len(low) >= 5:
+        recent_lows = [float(low.iloc[-(i + 1)]) for i in range(5)]  # newest first
+        rising_lows = all(recent_lows[i] > recent_lows[i + 1] for i in range(4))
+        if rising_lows and stoch_k > stoch_d:
+            patterns.append('Ascending Triangle')
+
+    # Stoch Crossover: %K crossed above %D last bar
+    stoch_k_prev = float(slow_k.iloc[-2]) if len(slow_k.dropna()) >= 2 else stoch_k
+    stoch_d_prev = float(slow_d.iloc[-2]) if len(slow_d.dropna()) >= 2 else stoch_d
+    if stoch_k > stoch_d and stoch_k_prev <= stoch_d_prev:
+        if 'Ascending Triangle' not in patterns:
+            patterns.append('Stoch Crossover')
+
     above_ema = close > ema21_series
     streak = 0
     for i in range(len(above_ema) - 1, -1, -1):
@@ -186,6 +212,9 @@ def _score_stock(df, nifty_ret_1m=0.0):
         'close_30d':   [round(float(v), 2) for v in close.tail(30).values],
         'close_30d_dates': [str(d.date()) for d in close.tail(30).index],
         'days_since_breakout': days_breakout,
+        'patterns':    patterns,
+        'stoch_k':     round(stoch_k, 1),
+        'stoch_d':     round(stoch_d, 1),
     }
     return score, ind
 
@@ -587,6 +616,9 @@ def get_top_opportunities(n=None, exclude_symbols=None):
             'days_since_breakout':   ind.get('days_since_breakout'),
             'close_30d':             ind.get('close_30d', []),
             'close_30d_dates':       ind.get('close_30d_dates', []),
+            'patterns':              ind.get('patterns', []),
+            'stoch_k':               ind.get('stoch_k'),
+            'stoch_d':               ind.get('stoch_d'),
         })
 
     scored.sort(key=lambda x: x['score'], reverse=True)
