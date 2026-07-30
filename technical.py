@@ -199,6 +199,33 @@ def add_bollinger(df: pd.DataFrame, period: int = 20, std_mult: float = 2.0) -> 
 
 
 # ─────────────────────────────────────────────────────────────
+# Stochastic Oscillator (Slow %K / %D)
+# ─────────────────────────────────────────────────────────────
+
+def add_stochastic(df: pd.DataFrame, k_period: int = 14,
+                   smooth_k: int = 3, smooth_d: int = 3) -> pd.DataFrame:
+    """
+    Slow Stochastic Oscillator — momentum vs the recent high/low range.
+
+    Fast %K = 100 × (Close - LowN) / (HighN - LowN)
+    Slow %K = SMA(Fast %K, smooth_k)     → the plotted %K line
+    Slow %D = SMA(Slow %K, smooth_d)     → the signal line
+
+    Swing signals:
+      %K crossing above %D from below 20 → bullish reversal trigger
+      %K > %D with rising lows           → ascending-triangle confirmation
+
+    Adds columns: Stoch_K, Stoch_D
+    """
+    low_n  = df['Low'].rolling(k_period).min()
+    high_n = df['High'].rolling(k_period).max()
+    fast_k = 100 * (df['Close'] - low_n) / (high_n - low_n + 1e-9)
+    df['Stoch_K'] = fast_k.rolling(smooth_k).mean()
+    df['Stoch_D'] = df['Stoch_K'].rolling(smooth_d).mean()
+    return df
+
+
+# ─────────────────────────────────────────────────────────────
 # Volume Indicators
 # ─────────────────────────────────────────────────────────────
 

@@ -199,7 +199,42 @@ def run_health() -> None:
     _log('health', ok_email, ok_tg)
 
 
-def run_mf_refresh() -> None:
+def run_paper_scan() -> None:
+    """Paper trading signal scan — Mon-Fri 10:00 AM."""
+    import paper_scheduler
+    label = _now_label()
+    results = paper_scheduler.run_signal_scan()
+    buys = [r for r in results if r.get("action") == "BUY"]
+    skips = [r for r in results if r.get("action") == "SKIP"]
+    _log('paper_scan', True, 'disabled')
+    print(f"[PAPER SCAN] {label}: {len(buys)} BUY, {len(skips)} SKIP")
+
+
+def run_paper_monitor() -> None:
+    """Paper trading position monitor — every 5 min during market hours."""
+    import paper_scheduler
+    if not paper_scheduler._market_open():
+        return
+    results = paper_scheduler.run_position_monitor()
+    exits   = [r for r in results if "EXIT" in r.get("action", "")]
+    if exits:
+        _log('paper_mon', True, 'disabled')
+
+
+def run_paper_eod() -> None:
+    """Paper trading EOD snapshot — Mon-Fri 3:30 PM."""
+    import paper_scheduler
+    data  = paper_scheduler.run_eod(send_notification=False)
+    snap  = data.get("snapshot", {})
+    label = _now_label()
+    daily_pnl = snap.get("daily_pnl", 0)
+    total_pnl = snap.get("total_pnl", 0)
+    sign  = "+" if daily_pnl >= 0 else ""
+    print(f"[PAPER EOD] {label}: Daily P&L {sign}₹{daily_pnl:,.0f} | Total ₹{total_pnl:+,.0f}")
+    _log('paper_eod', True, 'disabled')
+
+
+
     """Refresh MF NAV data and send a brief summary email (daily 9:30 PM)."""
     from mf_tracker import get_mf_portfolio
     label   = _now_label()
@@ -275,14 +310,17 @@ def _log(report_type: str, ok_email: bool, ok_tg) -> None:
 # ─────────────────────────────────────────────────────────────
 
 _COMMANDS = {
-    'screener':  run_screener,
-    'morning':   run_morning,
-    'entry':     run_entry,
-    'eod':       run_eod,
-    'weekly':    run_weekly,
-    'health':    run_health,
-    'universe':  run_universe,
-    'mf_nav':    run_mf_refresh,
+    'screener':      run_screener,
+    'morning':       run_morning,
+    'entry':         run_entry,
+    'eod':           run_eod,
+    'weekly':        run_weekly,
+    'health':        run_health,
+    'universe':      run_universe,
+    'mf_nav':        run_mf_refresh,
+    'paper_scan':    run_paper_scan,
+    'paper_monitor': run_paper_monitor,
+    'paper_eod':     run_paper_eod,
 }
 
 if __name__ == '__main__':

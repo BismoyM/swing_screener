@@ -24,6 +24,8 @@ import math
 import yfinance as yf
 import pandas as pd
 from config import WATCHLIST
+from technical import add_stochastic
+from patterns import detect_patterns
 
 
 def _get_sector(symbol):
@@ -45,17 +47,30 @@ T1_RR            = 1.5   # T1 at 1.5R
 T2_RR            = 2.5   # T2 at 2.5R
 
 
+__all__ = [
+    'get_top_opportunities',
+    'score_single',
+    'print_opportunities_panel',
+    'UNIVERSE',
+    'MIN_SCORE',
+]
+
+
 # ─────────────────────────────────────────────────────────────
 # SCORING
 # ─────────────────────────────────────────────────────────────
 
-def _score_stock(df, nifty_ret_1m=0.0):
+def _compute_indicators(df, nifty_ret_1m=0.0):
     """
-    Compute composite score and indicators for a single stock.
-    Returns (score, indicator_dict) or (0, None) on failure.
+    Compute all indicators, pattern flags and support/resistance levels for
+    a single stock. Returns an indicator dict, or None on insufficient data.
+
+    This is the pure data layer — it does NOT compute the composite score
+    (see _compute_score) and does NOT mutate the input DataFrame beyond the
+    stochastic columns added by technical.add_stochastic.
     """
     if df is None or len(df) < 50:
-        return 0, None
+        return None
 
     close = df['Close'].dropna()
     high  = df['High'].dropna()
@@ -63,7 +78,7 @@ def _score_stock(df, nifty_ret_1m=0.0):
     vol   = df['Volume'].dropna()
 
     if len(close) < 50:
-        return 0, None
+        return None
 
     price  = float(close.iloc[-1])
     ema21_series = close.ewm(span=21, adjust=False).mean()
@@ -111,12 +126,10 @@ def _score_stock(df, nifty_ret_1m=0.0):
     # ATR
     atr_val = float(atr14.iloc[-1])
 
-    # Slow Stochastic %K(14,3) and %D(14,3)
-    low14   = low.rolling(14).min()
-    high14  = high.rolling(14).max()
-    fast_k  = 100 * (close - low14) / (high14 - low14 + 1e-9)
-    slow_k  = fast_k.rolling(3).mean()
-    slow_d  = slow_k.rolling(3).mean()
+    # Slow Stochastic %K(14,3) and %D(14,3) — shared implementation in technical.py
+    stoch_df = add_stochastic(df.copy(), k_period=14, smooth_k=3, smooth_d=3)
+    slow_k  = stoch_df['Stoch_K']
+    slow_d  = stoch_df['Stoch_D']
     stoch_k = float(slow_k.iloc[-1])
     stoch_d = float(slow_d.iloc[-1])
 
@@ -149,6 +162,51 @@ def _score_stock(df, nifty_ret_1m=0.0):
     # Levels
     resistance = float(high.tail(20).max())
     support    = max(ema21, float(low.tail(10).min()))
+
+    # ── Candlestick patterns (display only — never added to score) ──
+    candlestick_patterns = detect_patterns(df)
+
+    ind = {
+        'price':      price,
+        'ema21':      ema21,
+        'ema50':      ema50,
+        'rsi':        rsi,
+        'adx':        adx,
+        'vol_ratio':  vol_ratio,
+        'ret_1m':     ret_1m,
+        'nifty_ret_1m': nifty_ret_1m,
+        'rs_pos':     rs_pos,
+        'atr':        atr_val,
+        'resistance': resistance,
+        'support':    support,
+        'resistance_50d': float(high.tail(50).max()) if len(high) >= 50 else float(resistance * 1.08),
+        'swing_low_10':   float(low.tail(10).min()),
+        'close_30d':   [round(float(v), 2) for v in close.tail(30).values],
+        'close_30d_dates': [str(d.date()) for d in close.tail(30).index],
+        'days_since_breakout': days_breakout,
+        'patterns':    patterns,
+        'candlestick_patterns': candlestick_patterns,
+        'stoch_k':     round(stoch_k, 1),
+        'stoch_d':     round(stoch_d, 1),
+    }
+    return ind
+
+
+def _compute_score(ind):
+    """
+    Compute the composite 100-point screener score from a raw indicator dict.
+
+    Returns (score:int, component_scores:dict). Pattern quality — chart or
+    candlestick — is NEVER added to the score (display only).
+    """
+    price     = ind['price']
+    ema21     = ind['ema21']
+    ema50     = ind['ema50']
+    rsi       = ind['rsi']
+    vol_ratio = ind['vol_ratio']
+    adx       = ind['adx']
+    ret_1m    = ind['ret_1m']
+    nifty_ret_1m = ind.get('nifty_ret_1m', 0.0)
 
     # ── Scoring (float accumulator; single round at end) ──
     score = 0.0
@@ -188,35 +246,28 @@ def _score_stock(df, nifty_ret_1m=0.0):
     rs_score = 15 * min(1.0, max(0.0, (outperf + 2) / 8))
     score += rs_score
 
-    score = round(score)
-
-    ind = {
-        'price':      price,
-        'ema21':      ema21,
-        'ema50':      ema50,
-        'rsi':        rsi,
-        'adx':        adx,
-        'vol_ratio':  vol_ratio,
-        'ret_1m':     ret_1m,
-        'rs_pos':     rs_pos,
-        'atr':        atr_val,
-        'resistance': resistance,
-        'support':    support,
-        'resistance_50d': float(high.tail(50).max()) if len(high) >= 50 else float(resistance * 1.08),
-        'swing_low_10':   float(low.tail(10).min()),
-        'score_ema':   round(ema_score),
-        'score_rsi':   round(rsi_score),
-        'score_vol':   round(vol_score),
-        'score_adx':   round(adx_score),
-        'score_rs':    round(rs_score),
-        'close_30d':   [round(float(v), 2) for v in close.tail(30).values],
-        'close_30d_dates': [str(d.date()) for d in close.tail(30).index],
-        'days_since_breakout': days_breakout,
-        'patterns':    patterns,
-        'stoch_k':     round(stoch_k, 1),
-        'stoch_d':     round(stoch_d, 1),
+    component_scores = {
+        'score_ema': round(ema_score),
+        'score_rsi': round(rsi_score),
+        'score_vol': round(vol_score),
+        'score_adx': round(adx_score),
+        'score_rs':  round(rs_score),
     }
+    return round(score), component_scores
+
+
+def _score_stock(df, nifty_ret_1m=0.0):
+    """
+    Thin orchestrator: compute indicators, then score them.
+    Returns (score, indicator_dict) or (0, None) on failure.
+    """
+    ind = _compute_indicators(df, nifty_ret_1m)
+    if ind is None:
+        return 0, None
+    score, component_scores = _compute_score(ind)
+    ind.update(component_scores)
     return score, ind
+
 
 
 def _setup_type(ind):
@@ -617,6 +668,7 @@ def get_top_opportunities(n=None, exclude_symbols=None):
             'close_30d':             ind.get('close_30d', []),
             'close_30d_dates':       ind.get('close_30d_dates', []),
             'patterns':              ind.get('patterns', []),
+            'candlestick_patterns':  ind.get('candlestick_patterns', []),
             'stoch_k':               ind.get('stoch_k'),
             'stoch_d':               ind.get('stoch_d'),
         })
