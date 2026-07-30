@@ -123,10 +123,10 @@ def _score_stock(df, nifty_ret_1m=0.0):
     # ── Pattern detection ──────────────────────────────────────────
     patterns = []
 
-    # Ascending Triangle: 5 consecutive rising daily lows + %K > %D
-    if len(low) >= 5:
+    # Ascending Triangle: 4 consecutive rising daily lows + %K > %D (matches Chartink)
+    if len(low) >= 4:
         recent_lows = [float(low.iloc[-(i + 1)]) for i in range(5)]  # newest first
-        rising_lows = all(recent_lows[i] > recent_lows[i + 1] for i in range(4))
+        rising_lows = all(recent_lows[i] > recent_lows[i + 1] for i in range(3))
         if rising_lows and stoch_k > stoch_d:
             patterns.append('Ascending Triangle')
 

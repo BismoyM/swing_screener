@@ -691,6 +691,29 @@ SECTOR_MAP = {
     'Smallcap': [
         'PARAS', 'AZAD',
     ],
+
+    # ── Chartink Ascending Triangle additions (2026-07-30) ───
+    'New-Age': [
+        'AMAGI', 'VENTIVE', 'CAPILLARY', 'ONMOBILE',
+    ],
+    'Auto-Ancillary': [
+        'AUTOAXLES', 'ALICON', 'AYMSYNTEX',
+    ],
+    'Chemicals': [
+        'INDORAMA', 'BHAGCHEM', 'ASHOKAMET',
+    ],
+    'Textile': [
+        'JAYSREETEA', 'SIGIND', 'TFL', 'PAVNAIND',
+    ],
+    'Miscellaneous': [
+        'SULA', 'TAALTECH', 'MATRIMONY', 'KOVAI', 'MUTHOOTCAP',
+        'DEN', 'UGROCAP', 'BOROSCI', 'NEPHROPLUS', 'NURECA',
+        'SHILCTECH', 'TEXINFRA', 'DYNPRO', 'GOPAL', 'MAHASTEEL',
+        'XCHANGING', 'ALEMBICLTD', 'KILITCH', 'PVSL', 'MEDICO',
+        'HEXATRADEX', 'NAHARCAP', 'DELTAMAGNT', 'CORALFINAC',
+        'SADBHAV', 'SICALLOG', 'NIBL', 'CPEDU', 'GVPTECH',
+        'REGAAL', 'MAHAPEXLTD', 'NDGL', 'HPIL',
+    ],
 }
 
 # ── WATCHLIST: dynamic universe from universe.py ──────────────────
