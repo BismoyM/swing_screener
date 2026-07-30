@@ -512,6 +512,8 @@ def run_position_monitor(dry_run: bool = False) -> List[dict]:
             if etype in ("STOP", "T3", "TIME", "REGIME") or shares >= pos["shares_open"]:
                 exit_rec = close_position(pos_id, price, etype, regime)
                 pnl = exit_rec.get("net_pnl", 0)
+                from paper_engine import update_trade_status
+                update_trade_status(pos_id, "CLOSED", f"Exited via {etype}")
                 log.info("EXIT %s [%s] @ ₹%.2f | P&L: ₹%+.0f", sym, etype, price, pnl)
                 actions.append({
                     "symbol": sym, "action": f"EXIT_{etype}",
@@ -523,6 +525,11 @@ def run_position_monitor(dry_run: bool = False) -> List[dict]:
                     update_stop=new_stop, market_regime=regime
                 )
                 pnl = exit_rec.get("net_pnl", 0)
+                from paper_engine import update_trade_status
+                # After T1: PARTIAL_EXIT → position has trailing stop at breakeven
+                # After T2: TRAILING → position trails freely
+                new_ts = "TRAILING" if etype == "T2" else "PARTIAL_EXIT"
+                update_trade_status(pos_id, new_ts, reason)
                 log.info("PARTIAL EXIT %s [%s] %d shares @ ₹%.2f | P&L: ₹%+.0f",
                          sym, etype, shares, price, pnl)
                 actions.append({
@@ -532,6 +539,24 @@ def run_position_monitor(dry_run: bool = False) -> List[dict]:
 
             break  # Only one exit action per position per cycle
 
+    # ── Holding Thesis Evaluation (EOD-style, no action) ──────────────────────
+    # Run for any position with no exit triggered this cycle
+    acted_symbols = {a["symbol"] for a in actions if "EXIT" in a.get("action", "")}
+    from paper_risk import evaluate_holding_thesis
+    from paper_engine import update_trade_status
+    for pos in positions:
+        sym = pos["symbol"]
+        if sym in acted_symbols:
+            continue
+        price = pos.get("last_price") or pos.get("entry_price", 0)
+        if not price:
+            continue
+        thesis = evaluate_holding_thesis(pos, price, regime)
+        # Update status to HOLDING if held > 2 days and no partial exits yet
+        if thesis.get("hold_days", 0) > 2 and pos.get("trade_status") == "ACTIVE":
+            update_trade_status(pos["id"], "HOLDING", f"Thesis: {thesis['verdict']} ({thesis['score']}/10)")
+        log.info("THESIS %s → %s | %s", sym, thesis["verdict"], thesis["action"])
+
     log.info("Monitor complete: %d positions checked, %d actions", len(positions), len(actions))
     return actions
 
@@ -540,10 +565,23 @@ def run_position_monitor(dry_run: bool = False) -> List[dict]:
 
 def run_morning_setup() -> dict:
     """
-    9:15 AM: Check market regime and print paper portfolio status.
-    Returns summary dict.
+    9:15 AM: Check market regime + weekend/holiday guard + portfolio status.
+    Returns summary dict. Exits early with SKIP if not a trading day.
     """
     log.info("=== Paper Morning Setup ===")
+
+    # ── Weekend / NSE holiday protection ──────────────────────────────────────
+    today = date.today()
+    if not _is_market_day(today):
+        day_name = today.strftime("%A")
+        reason = (
+            f"Today is {day_name} — NSE closed. No morning setup."
+            if today.weekday() >= 5
+            else f"{today.isoformat()} is an NSE holiday. No morning setup."
+        )
+        log.warning(reason)
+        return {"skipped": True, "reason": reason, "date": today.isoformat()}
+
     from paper_engine import get_portfolio_state, get_open_positions
     from paper_risk import get_portfolio_risk_summary
 

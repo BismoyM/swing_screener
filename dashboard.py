@@ -2621,187 +2621,199 @@ with tab_ipo:
 # TAB 8 — PAPER TRADING PLATFORM
 # ════════════════════════════════════════════════════════════════════════════════
 with tab_paper:
-    # ── Execution mode + Kill Switch bar (always visible) ─────────────────────
-    try:
+    # ── Control bar rendered as a fragment — fast isolated rerun ──────────────
+    @st.fragment
+    def _render_paper_controls():
         from broker_safety import KillSwitch as _KS, DailyRiskLimits as _DRL, get_execution_mode as _gem
         from paper_engine import PAPER_CAPITAL as _PC2
+
         _ks_status  = _KS.get_status()
         _ks_active  = _ks_status["active"]
         _exec_mode  = _gem().upper()
         _daily_risk = _DRL.get_summary(float(_PC2))
-    except Exception as _err:
-        _ks_active, _exec_mode, _daily_risk = False, "PAPER", {}
+        _in_lim     = _daily_risk.get("within_limits", True)
 
-    _mode_color = {"PAPER": "#22c55e", "SEMI_AUTO": "#f59e0b", "LIVE": "#ef4444"}.get(_exec_mode, "#71717a")
-    _mode_label = {"PAPER": "🟢 PAPER", "SEMI_AUTO": "🟡 SEMI_AUTO", "LIVE": "🔴 LIVE"}.get(_exec_mode, _exec_mode)
+        _mode_color = {"PAPER": "#22c55e", "SEMI_AUTO": "#f59e0b", "LIVE": "#ef4444"}.get(_exec_mode, "#71717a")
+        _mode_label = {"PAPER": "🟢 PAPER", "SEMI_AUTO": "🟡 SEMI_AUTO", "LIVE": "🔴 LIVE"}.get(_exec_mode, _exec_mode)
 
-    _ks_col, _mode_col, _risk_col, _act1, _act2, _act3, _act4 = st.columns([1.2, 1.2, 2.5, 1, 1, 1, 1])
+        _ks_col, _mode_col, _risk_col, _act1, _act2, _act3, _act4 = st.columns([1.2, 1.2, 2.5, 1, 1, 1, 1])
 
-    with _ks_col:
-        if _ks_active:
-            if st.button("✅ Resume Trading", key="btn_ks_deactivate", use_container_width=True, type="secondary"):
-                try:
-                    from broker_safety import KillSwitch as _KS2
-                    _KS2.deactivate()
-                    st.success("Kill switch deactivated.")
-                    st.rerun()
-                except Exception as _ex:
-                    st.error(f"{_ex}")
-        else:
-            if st.button("🛑 Kill Switch", key="btn_ks_activate", use_container_width=True, type="primary"):
-                try:
-                    from broker_safety import KillSwitch as _KS2
-                    _KS2.activate("Manual stop via dashboard")
-                    st.warning("Kill switch ACTIVE — no new orders.")
-                    st.rerun()
-                except Exception as _ex:
-                    st.error(f"{_ex}")
+        # ── Kill Switch ───────────────────────────────────────────────────────
+        with _ks_col:
+            if _ks_active:
+                _do_resume = st.button("✅ Resume Trading", key="btn_ks_deactivate",
+                                       use_container_width=True, type="secondary")
+            else:
+                _do_stop = st.button("🛑 Kill Switch", key="btn_ks_activate",
+                                     use_container_width=True, type="primary")
 
-    with _mode_col:
-        st.markdown(
-            f'<div style="padding:6px 10px;border:1px solid {_mode_color};border-radius:6px;'
-            f'text-align:center;font-size:12px;font-family:var(--mono);color:{_mode_color};">'
-            f'{_mode_label}</div>',
-            unsafe_allow_html=True,
-        )
-        if _ks_active:
+        # Handle OUTSIDE any try/except — st.rerun() must not be caught
+        if _ks_active and locals().get("_do_resume"):
+            _KS.deactivate()
+            st.rerun()
+        if not _ks_active and locals().get("_do_stop"):
+            _KS.activate("Manual stop via dashboard")
+            st.rerun()
+
+        # ── Execution mode badge ──────────────────────────────────────────────
+        with _mode_col:
             st.markdown(
-                f'<p style="font-size:10px;color:#ef4444;margin:3px 0 0;text-align:center;">'
-                f'⛔ {_ks_status.get("reason","")[:30]}</p>',
+                f'<div style="padding:6px 10px;border:1px solid {_mode_color};border-radius:6px;'
+                f'text-align:center;font-size:12px;font-family:var(--mono);color:{_mode_color};">'
+                f'{_mode_label}</div>',
+                unsafe_allow_html=True,
+            )
+            if _ks_active:
+                st.markdown(
+                    f'<p style="font-size:10px;color:#ef4444;margin:3px 0 0;text-align:center;">'
+                    f'⛔ {_ks_status.get("reason","")[:30]}</p>',
+                    unsafe_allow_html=True,
+                )
+
+        # ── Daily risk bar ────────────────────────────────────────────────────
+        with _risk_col:
+            _dpnl      = _daily_risk.get("daily_pnl", 0)
+            _dpnlpct   = _daily_risk.get("daily_pnl_pct", 0)
+            _consec    = _daily_risk.get("consecutive_losses", 0)
+            _ml_limit  = _daily_risk.get("max_consec_losses", 3)
+            _dpnl_col  = "#ef4444" if _dpnl < 0 else "#22c55e"
+            _cc_col    = "#ef4444" if _consec >= _ml_limit else (
+                         "#f59e0b" if _consec >= _ml_limit - 1 else "#71717a")
+            st.markdown(
+                f'<div style="font-size:11px;color:var(--zinc-400);line-height:1.9;">'
+                f'Today P&amp;L: <span style="color:{_dpnl_col};font-family:var(--mono);">'
+                f'{"+" if _dpnl >= 0 else ""}₹{_dpnl:,.0f} ({_dpnlpct:+.1f}%)</span>'
+                f' &nbsp;·&nbsp; Consec losses: '
+                f'<span style="color:{_cc_col};font-family:var(--mono);">{_consec}/{_ml_limit}</span>'
+                + (f' &nbsp;<span style="color:#ef4444;">⚠ LIMITS HIT</span>' if not _in_lim else '')
+                + '</div>',
                 unsafe_allow_html=True,
             )
 
-    with _risk_col:
-        _dpnl     = _daily_risk.get("daily_pnl", 0)
-        _dpnlpct  = _daily_risk.get("daily_pnl_pct", 0)
-        _consec   = _daily_risk.get("consecutive_losses", 0)
-        _dl_limit = _daily_risk.get("daily_loss_limit", 2.0)
-        _ml_limit = _daily_risk.get("max_consec_losses", 3)
-        _in_lim   = _daily_risk.get("within_limits", True)
-        _dpnl_col = "#ef4444" if _dpnl < 0 else "#22c55e"
-        _consec_col = "#ef4444" if _consec >= _ml_limit else ("#f59e0b" if _consec >= _ml_limit - 1 else "#71717a")
-        st.markdown(
-            f'<div style="font-size:11px;color:var(--zinc-400);line-height:1.9;">'
-            f'Today P&amp;L: <span style="color:{_dpnl_col};font-family:var(--mono);">'
-            f'{"+" if _dpnl >= 0 else ""}₹{_dpnl:,.0f} ({_dpnlpct:+.1f}%)</span>'
-            f' &nbsp;·&nbsp; Consec losses: '
-            f'<span style="color:{_consec_col};font-family:var(--mono);">{_consec}/{_ml_limit}</span>'
-            + (f' &nbsp;<span style="color:#ef4444;">⚠ LIMITS HIT</span>' if not _in_lim else '')
-            + f'</div>',
-            unsafe_allow_html=True,
-        )
+        # ── Action buttons ────────────────────────────────────────────────────
+        _do_morning = _do_scan = _do_monitor = _do_eod = False
+        with _act1:
+            _do_morning = st.button("☀️ Morning", key="btn_paper_morning",
+                                    use_container_width=True, disabled=_ks_active)
+        with _act2:
+            _do_scan = st.button("🔍 Scan", key="btn_paper_scan",
+                                 use_container_width=True,
+                                 disabled=_ks_active or not _in_lim)
+        with _act3:
+            _do_monitor = st.button("📊 Monitor", key="btn_paper_monitor",
+                                    use_container_width=True)
+        with _act4:
+            _do_eod = st.button("🌙 EOD", key="btn_paper_eod",
+                                use_container_width=True)
 
-    # ── Action buttons ─────────────────────────────────────────────────────────
-    with _act1:
-        if st.button("☀️ Morning", key="btn_paper_morning", use_container_width=True,
-                     disabled=_ks_active):
+        # Handle buttons OUTSIDE try/except so st.rerun() is never swallowed
+        _rerun_needed = False
+        if _do_morning:
             with st.spinner("Running morning setup…"):
                 try:
                     from paper_scheduler import run_morning_setup
                     run_morning_setup()
                     _load_paper_portfolio.clear()
-                    st.success("Morning setup done!")
-                    st.rerun()
+                    st.success("☀️ Morning setup done!")
                 except Exception as _ex:
                     st.error(f"Morning: {_ex}")
+            _rerun_needed = True
 
-    with _act2:
-        if st.button("🔍 Scan", key="btn_paper_scan", use_container_width=True,
-                     disabled=_ks_active or not _daily_risk.get("within_limits", True)):
-            with st.spinner("Running signal scan…"):
+        if _do_scan:
+            with st.spinner("Running signal scan (using cached opportunities)…"):
                 try:
                     from paper_scheduler import run_scan_from_opportunities
-                    _cached_opps = _load_opportunities() or []
-                    _md = _load_market()
-                    _regime = _md[0].get("regime", "SIDEWAYS") if _md else "SIDEWAYS"
-                    _scan_res = run_scan_from_opportunities(_cached_opps, _regime)
+                    _opps   = _load_opportunities() or []
+                    _md     = _load_market()
+                    _regime = (_md[0].get("regime", "SIDEWAYS") if isinstance(_md, tuple) and _md
+                               else "SIDEWAYS")
+                    _res = run_scan_from_opportunities(_opps, _regime)
                     _load_paper_portfolio.clear()
                     _load_paper_signals.clear()
-                    _nb = sum(1 for r in _scan_res if r.get("action") == "BUY")
-                    st.success(f"Scan done — {_nb} signal(s) generated.")
-                    st.rerun()
+                    _nb = sum(1 for r in (_res or []) if r.get("action") == "BUY")
+                    st.success(f"🔍 Scan done — {_nb} signal(s) generated.")
                 except Exception as _ex:
                     st.error(f"Scan: {_ex}")
+            _rerun_needed = True
 
-    with _act3:
-        if st.button("📊 Monitor", key="btn_paper_monitor", use_container_width=True):
+        if _do_monitor:
             with st.spinner("Monitoring positions…"):
                 try:
                     from paper_scheduler import run_position_monitor
                     _exits = run_position_monitor()
                     _load_paper_portfolio.clear()
-                    st.success(f"Monitor done — {len(_exits) if _exits else 0} exit(s).")
-                    st.rerun()
+                    st.success(f"📊 Monitor done — {len(_exits) if _exits else 0} exit(s).")
                 except Exception as _ex:
                     st.error(f"Monitor: {_ex}")
+            _rerun_needed = True
 
-    with _act4:
-        if st.button("🌙 EOD", key="btn_paper_eod", use_container_width=True):
+        if _do_eod:
             with st.spinner("Taking EOD snapshot…"):
                 try:
                     from paper_scheduler import run_eod
                     run_eod()
                     _load_paper_portfolio.clear()
                     _load_paper_analytics.clear()
-                    st.success("EOD snapshot saved.")
-                    st.rerun()
+                    st.success("🌙 EOD snapshot saved.")
                 except Exception as _ex:
                     st.error(f"EOD: {_ex}")
+            _rerun_needed = True
 
-    _spacer(12)
+        if _rerun_needed:
+            st.rerun()
 
-    # ── SEMI_AUTO approval queue ───────────────────────────────────────────────
-    if _exec_mode == "SEMI_AUTO":
-        try:
-            from paper_engine import get_pending_approvals as _gpa
-            _pending = _gpa("PENDING")
-        except Exception:
+        # ── SEMI_AUTO approval queue ──────────────────────────────────────────
+        if _exec_mode == "SEMI_AUTO":
             _pending = []
-        if _pending:
-            st.markdown(
-                f'<div style="background:#1c1410;border:1px solid #f59e0b;border-radius:8px;'
-                f'padding:12px 16px;margin-bottom:16px;">'
-                f'<span style="color:#f59e0b;font-size:13px;font-weight:600;">'
-                f'⏳ {len(_pending)} order(s) awaiting your approval</span></div>',
-                unsafe_allow_html=True,
-            )
-            for _ap in _pending:
-                _ap_c1, _ap_c2, _ap_c3, _ap_c4, _ap_c5 = st.columns([1.5, 1, 1, 1, 1.5])
-                _ap_c1.markdown(
-                    f'<span style="font-family:var(--mono);font-size:12px;">'
-                    f'<b>{_ap["symbol"]}</b> · {_ap["shares"]} shares<br>'
-                    f'<span style="color:var(--zinc-400);">@ ₹{_ap["entry_price"]:.2f} · '
-                    f'Stop ₹{_ap["stop_loss"]:.2f}</span></span>',
+            try:
+                from paper_engine import get_pending_approvals as _gpa
+                _pending = _gpa("PENDING")
+            except Exception:
+                pass
+            if _pending:
+                _spacer(8)
+                st.markdown(
+                    f'<div style="background:#1c1410;border:1px solid #f59e0b;border-radius:8px;'
+                    f'padding:12px 16px;margin-bottom:4px;">'
+                    f'<span style="color:#f59e0b;font-size:13px;font-weight:600;">'
+                    f'⏳ {len(_pending)} order(s) awaiting your approval</span></div>',
                     unsafe_allow_html=True,
                 )
-                _ap_c2.metric("Score",    _ap.get("score", "—"))
-                _ap_c3.metric("Conf",     f"{_ap.get('confidence','—')}%")
-                _ap_c4.metric("Sector",   _ap.get("sector") or "—")
-                with _ap_c5:
-                    _approve_col, _reject_col = st.columns(2)
-                    if _approve_col.button("✅", key=f"approve_{_ap['id']}", help="Approve & execute"):
-                        try:
-                            from broker import SemiAutoBroker, PaperBroker
-                            _sab = SemiAutoBroker(underlying=PaperBroker())
-                            _res = _sab.execute_approval(_ap["id"])
-                            if _res.success:
-                                st.success(f"Approved: {_res.message}")
-                            else:
-                                st.error(f"Failed: {_res.message}")
-                            _load_paper_portfolio.clear()
-                            st.rerun()
-                        except Exception as _ex:
-                            st.error(f"{_ex}")
-                    if _reject_col.button("❌", key=f"reject_{_ap['id']}", help="Reject"):
-                        try:
-                            from broker import SemiAutoBroker, PaperBroker
-                            _sab = SemiAutoBroker(underlying=PaperBroker())
-                            _sab.reject_approval(_ap["id"])
-                            _load_paper_portfolio.clear()
-                            st.rerun()
-                        except Exception as _ex:
-                            st.error(f"{_ex}")
-            _spacer(8)
+                _approve_id = _reject_id = None
+                for _ap in _pending:
+                    _apc1, _apc2, _apc3, _apc4, _apc5 = st.columns([1.5, 1, 1, 1, 1.5])
+                    _apc1.markdown(
+                        f'<span style="font-family:var(--mono);font-size:12px;">'
+                        f'<b>{_ap["symbol"]}</b> · {_ap["shares"]} shares<br>'
+                        f'<span style="color:var(--zinc-400);">@ ₹{_ap["entry_price"]:.2f} · '
+                        f'Stop ₹{_ap["stop_loss"]:.2f}</span></span>',
+                        unsafe_allow_html=True,
+                    )
+                    _apc2.metric("Score",  _ap.get("score", "—"))
+                    _apc3.metric("Conf",   f"{_ap.get('confidence','—')}%")
+                    _apc4.metric("Sector", _ap.get("sector") or "—")
+                    with _apc5:
+                        _ac, _rc = st.columns(2)
+                        if _ac.button("✅", key=f"approve_{_ap['id']}", help="Approve & execute"):
+                            _approve_id = _ap["id"]
+                        if _rc.button("❌", key=f"reject_{_ap['id']}", help="Reject"):
+                            _reject_id = _ap["id"]
+
+                # Handle approve/reject OUTSIDE button if-blocks
+                if _approve_id is not None:
+                    from broker import SemiAutoBroker, PaperBroker
+                    _sab = SemiAutoBroker(underlying=PaperBroker())
+                    _res2 = _sab.execute_approval(_approve_id)
+                    _load_paper_portfolio.clear()
+                    st.rerun()
+                if _reject_id is not None:
+                    from broker import SemiAutoBroker, PaperBroker
+                    _sab = SemiAutoBroker(underlying=PaperBroker())
+                    _sab.reject_approval(_reject_id)
+                    st.rerun()
+
+    _render_paper_controls()
+    _spacer(12)
 
     _section("📄 Paper Trading Platform")
     st.markdown(

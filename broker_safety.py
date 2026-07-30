@@ -447,9 +447,16 @@ class BrokerSafetyLayer:
             except Exception as exc:
                 failures.append(f"Token validation error: {exc}")
 
-        # ── 12. Symbol Tradable ───────────────────────────────────────────────
-        if not req.symbol or not req.symbol.replace("-", "").replace("&", "").isalnum():
-            failures.append(f"Symbol '{req.symbol}' appears invalid")
+        # ── 12. Symbol Tradable + Trading Mandate ────────────────────────────
+        try:
+            from trading_mandate import validate_order_mandate
+            mandate_ok, mandate_reason = validate_order_mandate(req.symbol, product="CNC")
+            if not mandate_ok:
+                failures.append(f"Mandate violation: {mandate_reason}")
+        except ImportError:
+            # Fallback: basic symbol check
+            if not req.symbol or not req.symbol.replace("-", "").replace("&", "").isalnum():
+                failures.append(f"Symbol '{req.symbol}' appears invalid")
 
         # ── 13. Freeze Quantity / Circuit Guard ───────────────────────────────
         # NSE has circuit limits — single order value guard (₹10L max per single order)

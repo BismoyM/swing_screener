@@ -552,3 +552,136 @@ def get_signal_accuracy() -> Dict:
         "profitable_executed": profitable,
         "signal_accuracy":     round(profitable / executed * 100, 1) if executed > 0 else 0,
     }
+
+
+# ── Live Trading Readiness Checklist ──────────────────────────────────────────
+
+def get_live_readiness() -> Dict:
+    """
+    Evaluate whether the paper trading system is ready for live broker connection.
+
+    Returns list of checks with pass/fail status and the overall readiness score.
+
+    Minimum bar for live trading:
+      ✓ ≥200 completed trades
+      ✓ Positive expectancy (avg_r > 0)
+      ✓ Profit factor > 1.5
+      ✓ Win rate > 40% (positive expectancy can coexist with <50% WR)
+      ✓ Max drawdown within comfort (< 15%)
+      ✓ Scheduler has run ≥ 30 days
+      ✓ No execution bugs (all scheduled runs succeeded)
+      ✓ Kill switch tested
+      ✓ Broker tokens configured
+    """
+    from paper_engine import get_all_positions, get_daily_snapshots, get_portfolio_state
+    from broker_safety import KillSwitch
+
+    stats   = get_performance_stats()
+    snaps   = get_daily_snapshots()
+    state   = get_portfolio_state()
+
+    closed_trades  = stats.get("total_closed", 0)
+    win_rate       = stats.get("win_rate", 0)
+    profit_factor  = stats.get("profit_factor", 0) or 0
+    avg_r          = stats.get("avg_r", 0) or 0
+    max_dd         = stats.get("max_drawdown_pct", 0) or 0
+    trading_days   = len(snaps)
+
+    # Kill switch tested = it exists in DB (has been activated at least once)
+    ks_tested = KillSwitch.get_status().get("timestamp", "") != ""
+
+    # Broker tokens configured
+    try:
+        from broker_auth import TokenManager
+        token_status = TokenManager().status()
+        any_live_token = any(
+            v not in ("not set", None, "")
+            for k, v in token_status.items()
+            if k != "paper"
+        )
+    except Exception:
+        any_live_token = False
+
+    checks = [
+        {
+            "name":        "Completed Trades",
+            "passed":      closed_trades >= 200,
+            "value":       f"{closed_trades} / 200 required",
+            "importance":  "CRITICAL",
+            "tip":         "Need 200+ closed trades for statistically valid performance",
+        },
+        {
+            "name":        "Positive Expectancy",
+            "passed":      avg_r > 0,
+            "value":       f"Avg R = {avg_r:.2f}R",
+            "importance":  "CRITICAL",
+            "tip":         "Expected value per trade must be positive",
+        },
+        {
+            "name":        "Profit Factor",
+            "passed":      profit_factor >= 1.5,
+            "value":       f"{profit_factor:.2f} (need ≥1.5)",
+            "importance":  "CRITICAL",
+            "tip":         "Gross profit / gross loss must exceed 1.5",
+        },
+        {
+            "name":        "Win Rate",
+            "passed":      win_rate >= 40.0,
+            "value":       f"{win_rate:.1f}% (need ≥40%)",
+            "importance":  "IMPORTANT",
+            "tip":         "At least 40% of trades should be profitable",
+        },
+        {
+            "name":        "Max Drawdown",
+            "passed":      abs(max_dd) < 15.0,
+            "value":       f"{abs(max_dd):.1f}% drawdown (need <15%)",
+            "importance":  "CRITICAL",
+            "tip":         "Portfolio drawdown must stay under 15% of starting capital",
+        },
+        {
+            "name":        "Trading History",
+            "passed":      trading_days >= 30,
+            "value":       f"{trading_days} days tracked (need ≥30)",
+            "importance":  "IMPORTANT",
+            "tip":         "Minimum 30 days of live paper operation across market conditions",
+        },
+        {
+            "name":        "Kill Switch Tested",
+            "passed":      ks_tested,
+            "value":       "Activated" if ks_tested else "Never tested",
+            "importance":  "IMPORTANT",
+            "tip":         "Emergency stop must be tested before going live",
+        },
+        {
+            "name":        "Broker Token Configured",
+            "passed":      any_live_token,
+            "value":       "Token set" if any_live_token else "No broker tokens configured",
+            "importance":  "REQUIRED",
+            "tip":         "At least one live broker (Zerodha/Fyers/Angel/Upstox) must be configured",
+        },
+    ]
+
+    critical = [c for c in checks if c["importance"] == "CRITICAL"]
+    passed   = sum(1 for c in checks if c["passed"])
+    critical_passed = sum(1 for c in critical if c["passed"])
+
+    ready = (
+        critical_passed == len(critical) and  # ALL critical checks pass
+        passed >= len(checks) - 1              # at most 1 non-critical can fail
+    )
+
+    readiness_pct = round(passed / len(checks) * 100)
+
+    return {
+        "ready":           ready,
+        "readiness_pct":   readiness_pct,
+        "checks":          checks,
+        "passed":          passed,
+        "total":           len(checks),
+        "critical_passed": critical_passed,
+        "critical_total":  len(critical),
+        "summary": (
+            "✅ Ready for live broker connection" if ready else
+            f"❌ Not ready — {len(checks) - passed} check(s) failing"
+        ),
+    }

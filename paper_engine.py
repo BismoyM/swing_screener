@@ -50,6 +50,9 @@ __all__ = [
     "reset_portfolio",
     "get_live_price",
     "mark_position_stop_updated",
+    "update_trade_status",
+    "get_bought_today",
+    "get_sector_stock_counts",
     # Approval queue (SEMI_AUTO mode)
     "add_pending_approval",
     "get_pending_approvals",
@@ -235,11 +238,30 @@ def _init_db() -> None:
 
 
 def _migrate_db(conn: sqlite3.Connection) -> None:
-    """Idempotent schema migrations."""
+    """Idempotent schema migrations — safe to run on every startup."""
     existing = {r[1] for r in conn.execute("PRAGMA table_info(positions)")}
+
     if 'trailing_stop' not in existing:
         conn.execute("ALTER TABLE positions ADD COLUMN trailing_stop REAL")
-        conn.commit()
+
+    # Trade status lifecycle: NEW → ACTIVE → HOLDING → PARTIAL_EXIT → TRAILING → CLOSED
+    if 'trade_status' not in existing:
+        conn.execute("ALTER TABLE positions ADD COLUMN trade_status TEXT DEFAULT 'NEW'")
+        # Back-fill existing open positions to ACTIVE
+        conn.execute(
+            "UPDATE positions SET trade_status='ACTIVE' WHERE status='OPEN' AND trade_status IS NULL"
+        )
+        conn.execute(
+            "UPDATE positions SET trade_status='CLOSED' WHERE status='CLOSED' AND trade_status IS NULL"
+        )
+
+    if 'strategy_version' not in existing:
+        conn.execute("ALTER TABLE positions ADD COLUMN strategy_version TEXT")
+
+    if 'holding_notes' not in existing:
+        conn.execute("ALTER TABLE positions ADD COLUMN holding_notes TEXT")
+
+    conn.commit()
 
 
 # Ensure DB exists on import
@@ -920,5 +942,62 @@ def update_approval_status(approval_id: int, status: str) -> None:
             (status, approval_id),
         )
         conn.commit()
+    finally:
+        conn.close()
+
+
+# ── Trade Status ───────────────────────────────────────────────────────────────
+
+def update_trade_status(position_id: int, new_status: str, notes: str = None) -> None:
+    """
+    Update the lifecycle status of a position.
+
+    Status flow: NEW → ACTIVE → HOLDING → PARTIAL_EXIT → TRAILING → CLOSED
+    """
+    conn = _connect()
+    try:
+        conn.execute(
+            "UPDATE positions SET trade_status=?, holding_notes=?, "
+            "updated_at=datetime('now','localtime') WHERE id=?",
+            (new_status, notes, position_id),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+
+# ── Bought Today ───────────────────────────────────────────────────────────────
+
+def get_bought_today() -> List[str]:
+    """
+    Return symbols of stocks for which a BUY order was placed today.
+    Used to prevent same-day duplicate entries.
+    """
+    today = date.today().isoformat()
+    conn = _connect()
+    try:
+        rows = conn.execute(
+            "SELECT DISTINCT symbol FROM orders "
+            "WHERE order_type='BUY' AND date(timestamp)=?",
+            (today,),
+        ).fetchall()
+        return [r[0] for r in rows]
+    finally:
+        conn.close()
+
+
+# ── Sector Stock Counts ────────────────────────────────────────────────────────
+
+def get_sector_stock_counts() -> Dict[str, int]:
+    """
+    Return {sector: num_open_positions} for all open positions.
+    Used to enforce max N stocks per sector (vs pure % cap).
+    """
+    conn = _connect()
+    try:
+        rows = conn.execute(
+            "SELECT sector, COUNT(*) FROM positions WHERE status='OPEN' GROUP BY sector"
+        ).fetchall()
+        return {(r[0] or "Unknown"): r[1] for r in rows}
     finally:
         conn.close()
