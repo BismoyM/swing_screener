@@ -23,46 +23,52 @@ logger = logging.getLogger(__name__)
 
 MF_HOLDINGS: dict = {
     "Quant Multi Asset Allocation": {
-        "scheme_code": 120821,
-        "units":       1024.173,
-        "avg_nav":     168.8788,
-        "invested":    172961,
-        "sip_amount":  10000,
+        "scheme_code":    120821,
+        "units":          1024.173,
+        "avg_nav":        168.8788,
+        "invested":       172961,
+        "sip_amount":     10000,
+        "last_known_nav": 182.6456,   # 29-Jul-2026 (HTTP fallback)
     },
     "Parag Parikh Flexi Cap": {
-        "scheme_code": 122639,
-        "units":       1939.032,
-        "avg_nav":     87.5292,
-        "invested":    169722,
-        "sip_amount":  10000,
+        "scheme_code":    122639,
+        "units":          1939.032,
+        "avg_nav":        87.5292,
+        "invested":       169722,
+        "sip_amount":     10000,
+        "last_known_nav": 91.0119,    # 29-Jul-2026
     },
     "Axis Small Cap": {
-        "scheme_code": 125354,
-        "units":       1126.606,
-        "avg_nav":     114.4979,
-        "invested":    128994,
-        "sip_amount":  7000,
+        "scheme_code":    125354,
+        "units":          1126.606,
+        "avg_nav":        114.4979,
+        "invested":       128994,
+        "sip_amount":     7000,
+        "last_known_nav": 133.12,     # 29-Jul-2026
     },
     "HDFC Mid Cap": {
-        "scheme_code": 118989,
-        "units":       224.040,
-        "avg_nav":     219.7951,
-        "invested":    49243,
-        "sip_amount":  6000,
+        "scheme_code":    118989,
+        "units":          224.040,
+        "avg_nav":        219.7951,
+        "invested":       49243,
+        "sip_amount":     6000,
+        "last_known_nav": 232.805,    # 29-Jul-2026
     },
     "Nippon India Small Cap": {
-        "scheme_code": 118777,
-        "units":       34.683,
-        "avg_nav":     186.7498,
-        "invested":    6477,
-        "sip_amount":  0,
+        "scheme_code":    118777,
+        "units":          34.683,
+        "avg_nav":        186.7498,
+        "invested":       6477,
+        "sip_amount":     0,
+        "last_known_nav": 202.895,    # 29-Jul-2026
     },
     "Quant Small Cap": {
-        "scheme_code": 120828,
-        "units":       16.961,
-        "avg_nav":     274.6360,
-        "invested":    4658,
-        "sip_amount":  0,
+        "scheme_code":    120828,
+        "units":          16.961,
+        "avg_nav":        274.6360,
+        "invested":       4658,
+        "sip_amount":     0,
+        "last_known_nav": 308.8569,   # 29-Jul-2026
     },
 }
 
@@ -70,21 +76,41 @@ MF_HOLDINGS: dict = {
 MONTHLY_SIP_TOTAL = sum(m["sip_amount"] for m in MF_HOLDINGS.values())
 
 
-def _fetch_latest_nav(scheme_code: int) -> tuple[Optional[float], Optional[str]]:
-    """Fetch latest NAV from mfapi.in. Returns (nav, date_str) or (None, None)."""
+def _fetch_latest_nav(scheme_code: int) -> tuple:
+    """
+    Fetch latest NAV from mfapi.in. Returns (nav, date_str) or (None, None).
+
+    Strategy: try HTTPS first (short timeout), fall back to HTTP.
+    Scheme 120821 (Quant Multi Asset) consistently times out on HTTPS/SSL
+    on macOS due to LibreSSL incompatibility — HTTP works fine.
+    """
     import ssl
-    url = f"https://api.mfapi.in/mf/{scheme_code}/latest"
+
+    def _parse_response(raw: bytes):
+        data = json.loads(raw)
+        entry = data["data"][0]
+        return float(entry["nav"]), entry["date"]
+
+    # ── Try HTTPS first ────────────────────────────────────────
+    https_url = f"https://api.mfapi.in/mf/{scheme_code}/latest"
     try:
         ctx = ssl.create_default_context()
         ctx.check_hostname = False
         ctx.verify_mode = ssl.CERT_NONE
-        req = urllib.request.Request(url, headers={"User-Agent": "swing-screener/1.0"})
-        with urllib.request.urlopen(req, context=ctx, timeout=10) as resp:
-            data = json.loads(resp.read())
-        nav_entry = data["data"][0]
-        return float(nav_entry["nav"]), nav_entry["date"]
+        req = urllib.request.Request(https_url, headers={"User-Agent": "swing-screener/1.0"})
+        with urllib.request.urlopen(req, context=ctx, timeout=5) as resp:
+            return _parse_response(resp.read())
+    except Exception:
+        pass  # Fall through to HTTP
+
+    # ── Fall back to HTTP ──────────────────────────────────────
+    http_url = f"http://api.mfapi.in/mf/{scheme_code}/latest"
+    try:
+        req = urllib.request.Request(http_url, headers={"User-Agent": "swing-screener/1.0"})
+        with urllib.request.urlopen(req, timeout=8) as resp:
+            return _parse_response(resp.read())
     except Exception as e:
-        logger.warning("mfapi.in fetch failed for scheme %s: %s", scheme_code, e)
+        logger.warning("mfapi.in fetch failed for scheme %s (both HTTPS and HTTP): %s", scheme_code, e)
         return None, None
 
 
@@ -106,34 +132,44 @@ def get_mf_portfolio() -> dict:
 
     Fund dict keys:
         name, scheme_code, units, avg_nav, invested,
-        nav, nav_date, current_value, pnl, pnl_pct
+        nav, nav_date, current_value, pnl, pnl_pct, nav_stale (bool)
     """
-    funds       = []
-    total_inv   = 0.0
-    total_curr  = 0.0
-    nav_date    = None
-    errors      = []
+    funds      = []
+    total_inv  = 0.0
+    total_curr = 0.0
+    nav_date   = None
+    errors     = []
 
     for name, meta in MF_HOLDINGS.items():
-        scheme_code = meta["scheme_code"]
-        units       = meta["units"]
-        avg_nav     = meta["avg_nav"]
-        invested    = meta["invested"]
+        scheme_code    = meta["scheme_code"]
+        units          = meta["units"]
+        avg_nav        = meta["avg_nav"]
+        invested       = meta["invested"]
+        fallback_nav   = meta.get("last_known_nav")
 
         nav, date = _fetch_latest_nav(scheme_code)
 
+        nav_stale = False
+        if nav is None and fallback_nav is not None:
+            # Use last known NAV as fallback so portfolio totals are always meaningful
+            nav       = fallback_nav
+            date      = "cached"
+            nav_stale = True
+            errors.append(name)
+
         if nav is not None:
-            current_value = units * nav
-            pnl           = current_value - invested
-            pnl_pct       = (pnl / invested * 100) if invested > 0 else 0.0
-            nav_date      = nav_date or date
+            current_value = round(units * nav, 2)
+            pnl           = round(current_value - invested, 2)
+            pnl_pct       = round((pnl / invested * 100), 2) if invested > 0 else 0.0
+            nav_date      = nav_date or (date if date != "cached" else nav_date)
         else:
+            # No live nav AND no fallback — exclude from totals to avoid misleading figures
             current_value = None
             pnl           = None
             pnl_pct       = None
             errors.append(name)
 
-        total_inv  += invested
+        total_inv += invested
         if current_value is not None:
             total_curr += current_value
 
@@ -146,6 +182,7 @@ def get_mf_portfolio() -> dict:
             "sip_amount":    meta.get("sip_amount", 0),
             "nav":           nav,
             "nav_date":      date,
+            "nav_stale":     nav_stale,
             "current_value": current_value,
             "pnl":           pnl,
             "pnl_pct":       pnl_pct,

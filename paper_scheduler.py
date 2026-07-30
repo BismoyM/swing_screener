@@ -25,7 +25,9 @@ import json
 import logging
 import sys
 from datetime import date, datetime
-from typing import List, Optional
+from typing import Dict, List, Optional
+
+from broker import BrokerFactory, OrderRequest, STRATEGY_VERSION
 
 # ── Logging ────────────────────────────────────────────────────────────────────
 logging.basicConfig(
@@ -224,6 +226,222 @@ def run_signal_scan(dry_run: bool = False, max_entries: int = 3) -> List[dict]:
              sum(1 for r in results if r["action"] == "SKIP"),
              sum(1 for r in results if r["action"] == "DRY_BUY"))
     return results
+
+
+def run_scan_from_opportunities(
+    opportunities: List[dict],
+    regime: str = "SIDEWAYS",
+    dry_run: bool = False,
+    max_entries: int = 3,
+) -> List[dict]:
+    """
+    Fast scan using pre-loaded opportunities (no re-scrape needed).
+    Called from the dashboard "Run Scan" button using cached opportunities.
+
+    Returns list of action dicts.
+    """
+    log.info("=== Fast Scan (%d opportunities) ===", len(opportunities))
+    from paper_engine import record_signal
+    from paper_risk import validate_entry, compute_position_size
+
+    broker = BrokerFactory.create()
+    results = []
+    entries_made = 0
+
+    for opp in opportunities:
+        if entries_made >= max_entries:
+            break
+
+        sym          = opp.get("symbol", "?")
+        score        = opp.get("score", 0)
+        confidence   = opp.get("confidence", 0)
+        entry_low    = opp.get("entry_low")  or opp.get("entry", 0)
+        entry_high   = opp.get("entry_high") or opp.get("entry", 0)
+        stop         = opp.get("stop", 0)
+        t1           = opp.get("target_1", 0)
+        t2           = opp.get("target_2", 0)
+        t3           = opp.get("target_3")
+        atr          = opp.get("atr", 0)
+        sector       = opp.get("sector") or ""
+        setup_type   = opp.get("setup_type") or ""
+        grade        = opp.get("grade") or ""
+        patterns     = opp.get("patterns") or []
+        candle_pats  = opp.get("candlestick_patterns") or []
+        sc           = {k: opp.get(k, 0) for k in ("score_ema","score_rsi","score_vol","score_adx","score_rs")}
+
+        ok, reason = validate_entry(opp, market_regime=regime)
+
+        if not ok:
+            record_signal(
+                symbol=sym, score=score, confidence=confidence, grade=grade,
+                entry_low=entry_low, entry_high=entry_high, stop_loss=stop,
+                target_1=t1, target_2=t2, atr=atr, sector=sector,
+                market_regime=regime, setup_type=setup_type,
+                patterns=patterns + candle_pats, action="SKIP", skip_reason=reason,
+            )
+            results.append({"symbol": sym, "action": "SKIP", "reason": reason,
+                             "score": score, "confidence": confidence})
+            continue
+
+        sizing = compute_position_size(opp, market_regime=regime)
+        if not sizing or sizing.get("shares", 0) < 1:
+            reason = "Position size too small"
+            record_signal(
+                symbol=sym, score=score, confidence=confidence, grade=grade,
+                entry_low=entry_low, entry_high=entry_high, stop_loss=stop,
+                target_1=t1, target_2=t2, atr=atr, sector=sector,
+                market_regime=regime, setup_type=setup_type,
+                patterns=patterns + candle_pats, action="SKIP", skip_reason=reason,
+            )
+            results.append({"symbol": sym, "action": "SKIP", "reason": reason,
+                             "score": score, "confidence": confidence})
+            continue
+
+        shares      = sizing["shares"]
+        entry_price = sizing["entry_price"]
+        rr_label    = round((t2 - entry_price) / (entry_price - stop), 1) if (entry_price - stop) > 0 else "?"
+
+        entry_reason = (
+            f"Score {score} | Conf {confidence}% | {setup_type} | R:R {rr_label}:1 | "
+            f"Regime {regime} | Strategy {STRATEGY_VERSION}"
+        )
+
+        if dry_run:
+            sig_id = record_signal(
+                symbol=sym, score=score, confidence=confidence, grade=grade,
+                entry_low=entry_low, entry_high=entry_high, stop_loss=stop,
+                target_1=t1, target_2=t2, atr=atr, sector=sector,
+                market_regime=regime, setup_type=setup_type,
+                patterns=patterns + candle_pats, action="BUY", skip_reason="DRY RUN",
+            )
+            results.append({
+                "symbol": sym, "action": "DRY_BUY", "shares": shares,
+                "entry": entry_price, "stop": stop, "target_1": t1, "target_2": t2,
+                "reason": entry_reason, "score": score, "confidence": confidence,
+            })
+            entries_made += 1
+            log.info("DRY BUY %s — %d @ ₹%.2f", sym, shares, entry_price)
+            continue
+
+        # Build OrderRequest (broker-agnostic)
+        sig_id = record_signal(
+            symbol=sym, score=score, confidence=confidence, grade=grade,
+            entry_low=entry_low, entry_high=entry_high, stop_loss=stop,
+            target_1=t1, target_2=t2, atr=atr, sector=sector,
+            market_regime=regime, setup_type=setup_type,
+            patterns=patterns + candle_pats, action="BUY",
+        )
+        req = OrderRequest(
+            symbol=sym, action="BUY",
+            shares=shares, entry_price=entry_price,
+            stop_loss=stop, target_1=t1, target_2=t2, target_3=t3,
+            sector=sector, score=score, confidence=confidence,
+            atr=atr, market_regime=regime, setup_type=setup_type,
+            entry_reason=entry_reason, signal_id=sig_id,
+            score_components=sc,
+            patterns=patterns, candlestick_pats=candle_pats,
+        )
+        result = broker.submit_buy(req)
+        if result.success:
+            log.info("BUY %s — %d @ ₹%.2f | stop ₹%.2f [%s]",
+                     sym, shares, result.filled_price, stop, broker.mode)
+            results.append({
+                "symbol": sym, "action": "BUY",
+                "shares": shares, "entry": result.filled_price,
+                "stop": stop, "target_1": t1, "target_2": t2,
+                "reason": entry_reason, "score": score, "confidence": confidence,
+                "broker": broker.mode,
+            })
+            entries_made += 1
+        else:
+            log.error("BUY failed for %s: %s", sym, result.message)
+            results.append({"symbol": sym, "action": "FAILED",
+                             "reason": result.message, "score": score})
+
+    n_buy  = sum(1 for r in results if r["action"] in ("BUY", "DRY_BUY"))
+    n_skip = sum(1 for r in results if r["action"] == "SKIP")
+    log.info("Fast scan done: %d BUY, %d SKIP", n_buy, n_skip)
+    return results
+
+
+# ── Portfolio Timeline ─────────────────────────────────────────────────────────
+
+def get_portfolio_timeline(limit: int = 50) -> List[Dict]:
+    """
+    Returns a chronological list of all portfolio events:
+    entries (BUY), partial exits (T1/T2), full exits (STOP/T3/TIME), signals.
+
+    Each event dict:
+        time, event_type, symbol, price, shares, pnl, r_multiple, reason, notes
+    """
+    import sqlite3
+    from paper_engine import DB_PATH
+
+    conn = sqlite3.connect(DB_PATH)
+    conn.row_factory = sqlite3.Row
+    events = []
+
+    try:
+        # Entry events from orders
+        buys = conn.execute(
+            """SELECT o.timestamp, o.symbol, o.price, o.shares,
+                      p.entry_reason, p.score, p.confidence, p.setup_type,
+                      p.market_regime, p.sector
+               FROM orders o
+               JOIN positions p ON o.position_id = p.id
+               WHERE o.order_type = 'BUY'
+               ORDER BY o.timestamp DESC LIMIT ?""", (limit,)
+        ).fetchall()
+        for r in buys:
+            events.append({
+                "time":       r["timestamp"],
+                "event_type": "ENTRY",
+                "symbol":     r["symbol"],
+                "price":      r["price"],
+                "shares":     r["shares"],
+                "pnl":        None,
+                "r_multiple": None,
+                "reason":     r["entry_reason"] or "",
+                "score":      r["score"],
+                "confidence": r["confidence"],
+                "setup_type": r["setup_type"],
+                "sector":     r["sector"],
+                "regime":     r["market_regime"],
+                "icon":       "🟢",
+            })
+
+        # Exit events
+        exits = conn.execute(
+            """SELECT e.created_at, e.symbol, e.exit_price, e.shares_exited,
+                      e.net_pnl, e.pnl_pct, e.r_multiple, e.exit_reason, e.hold_days
+               FROM exits e
+               ORDER BY e.created_at DESC LIMIT ?""", (limit,)
+        ).fetchall()
+        for r in exits:
+            reason = (r["exit_reason"] or "").upper()
+            icon = "🔴" if "STOP" in reason else (
+                   "🎯" if "T1" in reason or "T2" in reason or "T3" in reason else
+                   "⏱" if "TIME" in reason else "🚪")
+            events.append({
+                "time":       r["created_at"],
+                "event_type": "EXIT",
+                "symbol":     r["symbol"],
+                "price":      r["exit_price"],
+                "shares":     r["shares_exited"],
+                "pnl":        r["net_pnl"],
+                "pnl_pct":    r["pnl_pct"],
+                "r_multiple": r["r_multiple"],
+                "reason":     r["exit_reason"],
+                "hold_days":  r["hold_days"],
+                "icon":       icon,
+            })
+
+    finally:
+        conn.close()
+
+    # Sort by time descending
+    events.sort(key=lambda x: x.get("time") or "", reverse=True)
+    return events[:limit]
 
 
 # ── Position Monitor ───────────────────────────────────────────────────────────
