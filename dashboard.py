@@ -1176,7 +1176,7 @@ with tab_screener:
             search = st.text_input("Search symbol", value="", key="screener_sym_search",
                                    placeholder="e.g. RELIANCE").strip().upper()
 
-        flt2_c1, flt2_c2, flt2_c3, flt2_c4, flt2_c5 = st.columns(5)
+        flt2_c1, flt2_c2, flt2_c3, flt2_c4, flt2_c5, flt2_c6 = st.columns(6)
 
         with flt2_c1:
             from config import SECTOR_MAP as _SM
@@ -1193,6 +1193,14 @@ with tab_screener:
             min_vol = st.selectbox("Min Volume", ["Any", ">1.3×", ">2.0×", ">3.0×"], key="scr_vol")
 
         with flt2_c5:
+            ipo_age_filter = st.selectbox(
+                "IPO Age",
+                ["All", ">90d (established)", "30–90d", "<30d (new listing)"],
+                key="scr_ipo_age",
+                help="Filter by approximate listing age. Based on first available candle in 80-day window.",
+            )
+
+        with flt2_c6:
             pattern_filter = st.selectbox(
                 "Pattern",
                 [
@@ -1219,6 +1227,13 @@ with tab_screener:
         min_vol_val = vol_thresholds.get(min_vol, 0.0)
         if min_vol_val > 0:
             filtered = [o for o in filtered if (o.get("vol_ratio") or 0) >= min_vol_val]
+        if ipo_age_filter != "All":
+            if ipo_age_filter == ">90d (established)":
+                filtered = [o for o in filtered if (o.get("ipo_age_days") or 0) >= 90]
+            elif ipo_age_filter == "30–90d":
+                filtered = [o for o in filtered if 30 <= (o.get("ipo_age_days") or 0) < 90]
+            elif ipo_age_filter == "<30d (new listing)":
+                filtered = [o for o in filtered if (o.get("ipo_age_days") or 0) < 30]
         _pattern_map = {"🔺 Ascending Triangle": "Ascending Triangle", "📈 Stoch Crossover": "Stoch Crossover"}
         _candle_map  = {
             "🔨 Hammer": "hammer",
@@ -1284,6 +1299,18 @@ with tab_screener:
             rr       = opp.get("rr_ratio")
             hold_str = opp.get("expected_holding_days") or ""
             hold_days_short = hold_str.split(" ")[0] if hold_str else "—"
+            ipo_age  = opp.get("ipo_age_days")
+
+            # IPO age bucket label and warning flag
+            if ipo_age is not None and ipo_age < 30:
+                ipo_tag = "🆕 New"
+                ipo_warn = True
+            elif ipo_age is not None and ipo_age < 90:
+                ipo_tag = "📅 30–90d"
+                ipo_warn = False
+            else:
+                ipo_tag  = None
+                ipo_warn = False
 
             score_color = (
                 "var(--green)" if score >= 85
@@ -1295,9 +1322,16 @@ with tab_screener:
             risk_lv = opp.get("risk_level", "Medium")
             risk_emoji = "🟢" if risk_lv == "Low" else ("🟡" if risk_lv == "Medium" else "🔴")
             sector_str = opp.get("sector") or "Other"
-            expander_title = f"{grade_emoji} {sym}  ·  {grade_label} ({score})  ·  {setup}  ·  {risk_emoji} {risk_lv} Risk  ·  {sector_str}"
+            ipo_tag_str = f"  ·  {ipo_tag}" if ipo_tag else ""
+            expander_title = f"{grade_emoji} {sym}  ·  {grade_label} ({score})  ·  {setup}  ·  {risk_emoji} {risk_lv} Risk  ·  {sector_str}{ipo_tag_str}"
 
             with st.expander(expander_title, expanded=False):
+                if ipo_warn:
+                    st.warning(
+                        f"⚠️ **New listing** (~{ipo_age}d old) — limited price history. "
+                        "Treat indicators with caution; confirm on NSEIndia before entry.",
+                        icon=None,
+                    )
                 st.markdown(
                     f'<div style="height:3px;background:var(--border);border-radius:2px;margin-bottom:14px;">'
                     f'<div style="height:3px;width:{min(score,100)}%;background:{score_color};border-radius:2px;"></div>'

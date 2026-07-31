@@ -126,8 +126,10 @@ def init_db() -> None:
 
             -- Metadata
             sector              TEXT,
+            listing_date        TEXT,   -- first candle date (proxy for IPO date)
+            ipo_age_days        INTEGER, -- days between first and last candle in 80d window
             strategy_version    TEXT    DEFAULT 'v5.4',
-            indicator_version   TEXT    DEFAULT 'v2',
+            indicator_version   TEXT    DEFAULT 'v3',
             score_version       TEXT    DEFAULT 'v5',
             provider            TEXT    DEFAULT 'yfinance',
             provider_timestamp  TEXT,   -- timestamp of data from provider
@@ -152,6 +154,22 @@ def init_db() -> None:
             ON scan_snapshots(symbol, scan_time DESC);
     """)
     conn.commit()
+
+    # ── Schema migrations (additive only — safe on existing DBs) ────────────
+    # Each ALTER TABLE is wrapped in a try/except because SQLite raises an
+    # error if the column already exists; there is no "ADD COLUMN IF NOT EXISTS"
+    # in SQLite < 3.37.  Ignore the error — the column is already there.
+    _migrations = [
+        "ALTER TABLE scan_snapshots ADD COLUMN listing_date  TEXT",
+        "ALTER TABLE scan_snapshots ADD COLUMN ipo_age_days  INTEGER",
+    ]
+    for _sql in _migrations:
+        try:
+            conn.execute(_sql)
+            conn.commit()
+        except Exception:
+            pass  # column already exists
+
     conn.close()
 
 
@@ -289,6 +307,8 @@ def _write_one(conn: sqlite3.Connection, row: Dict[str, Any], scan_time: str) ->
         "market_regime":      row.get("market_regime"),
         "nifty_ret_1m":       row.get("nifty_ret_1m"),
         "sector":             row.get("sector"),
+        "listing_date":       row.get("listing_date"),
+        "ipo_age_days":       row.get("ipo_age_days"),
         "strategy_version":   STRATEGY_VERSION,
         "indicator_version":  INDICATOR_VERSION,
         "score_version":      SCORE_VERSION,

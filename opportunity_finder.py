@@ -198,6 +198,14 @@ def _compute_indicators(df, nifty_ret_1m=0.0):
         'volume':      int(df['Volume'].iloc[-1])   if not df['Volume'].empty else None,
         # BUG-10 fix: date of last candle
         'data_timestamp': str(close.index[-1].date()) if len(close) > 0 else None,
+
+        # IPO age metadata — derived from first available candle in the 80d window.
+        # If the stock listed within the last 80 days, first_candle_date > (today - 80d),
+        # giving a reliable lower-bound for ipo_age_days.
+        # For established stocks the first candle is simply the start of the 80d window,
+        # so ipo_age_days will be ≥80 — bucket them as ">90d (established)".
+        'listing_date':   str(close.index[0].date()) if len(close) > 0 else None,
+        'ipo_age_days':   (close.index[-1] - close.index[0]).days if len(close) > 0 else None,
     }
     return ind
 
@@ -696,6 +704,8 @@ def get_top_opportunities(n=None, exclude_symbols=None):
             'close':                 ind.get('price'),    # 'price' is last close in ind
             'volume':                ind.get('volume'),
             'data_timestamp':        ind.get('data_timestamp'),
+            'listing_date':          ind.get('listing_date'),
+            'ipo_age_days':          ind.get('ipo_age_days'),
         })
 
     scored.sort(key=lambda x: x['score'], reverse=True)
@@ -812,6 +822,8 @@ def get_top_opportunities_from_snapshot(n=None, exclude_symbols=None):
 
                 # Snapshot metadata (extra, ignored by existing callers)
                 "snapshot_scan_time":    row.get("scan_time"),
+                "listing_date":          row.get("listing_date"),
+                "ipo_age_days":          row.get("ipo_age_days"),
             }
             result.append(opp)
 
