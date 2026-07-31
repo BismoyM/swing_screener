@@ -2256,8 +2256,14 @@ with tab_journal:
         st.metric("Avg R", f"{ar:.2f}R" if ar is not None else "—")
     with s3:
         pf = stats.get("profit_factor")
-        pf_str = "∞" if pf == float("inf") else (f"{pf:.2f}" if pf is not None else "—")
-        st.metric("Profit Factor", pf_str)
+        if pf is None:
+            pf_str = "—"
+        elif pf == float("inf"):
+            pf_str = "✨ No losses"
+        else:
+            pf_str = f"{pf:.2f}"
+        st.metric("Profit Factor", pf_str,
+                  help="Gross profit ÷ gross loss. 'No losses' means every closed trade was a winner so far.")
     with s4:
         st.metric("Total Trades", stats.get("total_trades", 0))
     with s5:
@@ -2989,7 +2995,7 @@ with tab_paper:
             _ov_metrics = [
                 ("Total Trades",    _pp_stats.get("total_trades", 0), ""),
                 ("Win Rate",        f"{_pp_stats.get('win_rate', 0):.1f}%", ""),
-                ("Profit Factor",   f"{_pp_stats.get('profit_factor', 0):.2f}", ""),
+                ("Profit Factor",   "No losses yet" if _pp_stats.get("profit_factor") == float("inf") else f"{_pp_stats.get('profit_factor', 0):.2f}", ""),
                 ("Avg R-Multiple",  f"{_pp_stats.get('avg_r', 0):.2f}R", ""),
                 ("Sharpe Ratio",    f"{_pp_stats.get('sharpe', 0):.2f}", ""),
                 ("Sortino Ratio",   f"{_pp_stats.get('sortino', 0):.2f}", ""),

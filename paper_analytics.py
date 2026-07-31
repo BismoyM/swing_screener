@@ -582,7 +582,10 @@ def get_live_readiness() -> Dict:
 
     closed_trades  = stats.get("total_closed", 0)
     win_rate       = stats.get("win_rate", 0)
-    profit_factor  = stats.get("profit_factor", 0) or 0
+    profit_factor  = stats.get("profit_factor", 0)
+    if profit_factor is None or profit_factor != profit_factor:  # None or NaN
+        profit_factor = 0
+    # float("inf") is a valid result (no losing trades) — keep it, handle display below
     avg_r          = stats.get("avg_r", 0) or 0
     max_dd         = stats.get("max_drawdown_pct", 0) or 0
     trading_days   = len(snaps)
@@ -619,8 +622,8 @@ def get_live_readiness() -> Dict:
         },
         {
             "name":        "Profit Factor",
-            "passed":      profit_factor >= 1.5,
-            "value":       f"{profit_factor:.2f} (need ≥1.5)",
+            "passed":      profit_factor == float("inf") or profit_factor >= 1.5,
+            "value":       "No losses yet ✨" if profit_factor == float("inf") else f"{profit_factor:.2f} (need ≥1.5)",
             "importance":  "CRITICAL",
             "tip":         "Gross profit / gross loss must exceed 1.5",
         },
