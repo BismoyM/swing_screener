@@ -162,6 +162,7 @@ def init_db() -> None:
     _migrations = [
         "ALTER TABLE scan_snapshots ADD COLUMN listing_date  TEXT",
         "ALTER TABLE scan_snapshots ADD COLUMN ipo_age_days  INTEGER",
+        "ALTER TABLE scan_snapshots ADD COLUMN company_name  TEXT",
     ]
     for _sql in _migrations:
         try:
@@ -309,6 +310,7 @@ def _write_one(conn: sqlite3.Connection, row: Dict[str, Any], scan_time: str) ->
         "sector":             row.get("sector"),
         "listing_date":       row.get("listing_date"),
         "ipo_age_days":       row.get("ipo_age_days"),
+        "company_name":       row.get("company_name"),
         "strategy_version":   STRATEGY_VERSION,
         "indicator_version":  INDICATOR_VERSION,
         "score_version":      SCORE_VERSION,

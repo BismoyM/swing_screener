@@ -21,6 +21,8 @@ Imported by:    morning_brief.py
 """
 
 import math
+import json
+import os
 import yfinance as yf
 import pandas as pd
 from config import WATCHLIST
@@ -35,6 +37,15 @@ def _get_sector(symbol):
         if symbol in symbols:
             return sector
     return "Other"
+
+
+# ── Company name lookup (built from EQUITY_L.csv, no API calls) ───────────────
+_NAMES_PATH = os.path.join(os.path.dirname(__file__), "symbol_names.json")
+try:
+    with open(_NAMES_PATH) as _f:
+        SYMBOL_NAMES: dict = json.load(_f)
+except Exception:
+    SYMBOL_NAMES = {}
 
 
 # UNIVERSE is driven by WATCHLIST (auto-generated from SECTOR_MAP in config.py).
@@ -721,6 +732,7 @@ def get_top_opportunities(n=None, exclude_symbols=None):
             'data_timestamp':        ind.get('data_timestamp'),
             'listing_date':          ind.get('listing_date'),
             'ipo_age_days':          ind.get('ipo_age_days'),
+            'company_name':          SYMBOL_NAMES.get(symbol, ""),
             'market_regime':         market_regime,   # BULL/SIDEWAYS/BEAR — stored in snapshot
         })
 
@@ -840,6 +852,7 @@ def get_top_opportunities_from_snapshot(n=None, exclude_symbols=None):
                 "snapshot_scan_time":    row.get("scan_time"),
                 "listing_date":          row.get("listing_date"),
                 "ipo_age_days":          row.get("ipo_age_days"),
+                "company_name":          row.get("company_name") or SYMBOL_NAMES.get(sym, ""),
             }
             result.append(opp)
 

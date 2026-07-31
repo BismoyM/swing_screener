@@ -1193,8 +1193,8 @@ with tab_screener:
         with f3:
             sort_by = st.selectbox("Sort By", ["Score ↓", "R:R ↓", "Confidence ↓"], key="scr_sort_by")
         with f4:
-            search = st.text_input("Search symbol", value="", key="screener_sym_search",
-                                   placeholder="e.g. RELIANCE").strip().upper()
+            search = st.text_input("Search symbol or name", value="", key="screener_sym_search",
+                                   placeholder="e.g. RELIANCE or Amara Raja").strip().upper()
 
         flt2_c1, flt2_c2, flt2_c3, flt2_c4, flt2_c5, flt2_c6 = st.columns(6)
 
@@ -1235,7 +1235,8 @@ with tab_screener:
             o for o in opps
             if (o.get("score", 0) or 0) >= min_score
             and (sel_setup == "All" or o.get("setup_type") == sel_setup)
-            and (not search or search in (o.get("symbol") or "").upper())
+            and (not search or search in (o.get("symbol") or "").upper()
+                 or search in (o.get("company_name") or "").upper())
         ]
         if sector_filter != "All":
             filtered = [o for o in filtered if o.get("sector") == sector_filter]
@@ -1342,8 +1343,10 @@ with tab_screener:
             risk_lv = opp.get("risk_level", "Medium")
             risk_emoji = "🟢" if risk_lv == "Low" else ("🟡" if risk_lv == "Medium" else "🔴")
             sector_str = opp.get("sector") or "Other"
+            co_name    = opp.get("company_name") or ""
+            co_str     = f"  ·  {co_name}" if co_name else ""
             ipo_tag_str = f"  ·  {ipo_tag}" if ipo_tag else ""
-            expander_title = f"{grade_emoji} {sym}  ·  {grade_label} ({score})  ·  {setup}  ·  {risk_emoji} {risk_lv} Risk  ·  {sector_str}{ipo_tag_str}"
+            expander_title = f"{grade_emoji} {sym}{co_str}  ·  {grade_label} ({score})  ·  {setup}  ·  {risk_emoji} {risk_lv} Risk  ·  {sector_str}{ipo_tag_str}"
 
             with st.expander(expander_title, expanded=False):
                 if ipo_warn:
