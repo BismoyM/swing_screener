@@ -573,6 +573,26 @@ def _load_paper_signals():
     from paper_engine import get_signals_today
     return get_signals_today()
 
+@st.cache_data(ttl=120, show_spinner=False)
+def _load_rotation_advice():
+    """
+    Rotation advisor — scored recommendations for portfolio rotation (2 min TTL).
+    Returns (ranked_positions, recommendations) or ([], []) on failure.
+    """
+    try:
+        from paper_engine import get_open_positions
+        from opportunity_finder import get_top_opportunities_from_snapshot
+        from rotation_advisor import rank_portfolio, get_rotation_recommendations
+        positions     = get_open_positions()
+        opportunities = get_top_opportunities_from_snapshot()
+        if not positions:
+            return [], []
+        ranked = rank_portfolio(positions)
+        recs   = get_rotation_recommendations(positions, opportunities, top_n=5)
+        return ranked, recs
+    except Exception:
+        return [], []
+
 @st.cache_data(ttl=300, show_spinner=False)
 def _load_paper_analytics():
     """Performance analytics (5 min TTL)."""
@@ -2934,8 +2954,8 @@ with tab_paper:
     _spacer(20)
 
     # ── Sub-tabs ───────────────────────────────────────────────────────────────
-    _pt1, _pt2, _pt3, _pt4, _pt5 = st.tabs(
-        ["Overview", "Positions", "Signals", "Analytics", "Risk & Learning"]
+    _pt1, _pt2, _pt3, _pt4, _pt5, _pt6 = st.tabs(
+        ["Overview", "Positions", "Signals", "Analytics", "Risk & Learning", "🔄 Rotation"]
     )
 
     # ── Sub-tab 1: Overview ────────────────────────────────────────────────────
@@ -3421,6 +3441,121 @@ with tab_paper:
             _ci.markdown(f'<span style="font-size:11px;color:var(--zinc-400);">{_lbl}</span>',
                          unsafe_allow_html=True)
             _cc.code(_cmd, language=None)
+
+    # ── Sub-tab 6: Rotation Advisor ────────────────────────────────────────────
+    with _pt6:
+        _section("🔄 Rotation Advisor")
+        st.caption(
+            "Advisory only — no trades are placed. "
+            "Shows which existing positions could be rotated out for a significantly better incoming setup."
+        )
+
+        _rot_refresh_col, _ = st.columns([1, 3])
+        if _rot_refresh_col.button("Refresh", key="btn_rotation_refresh", use_container_width=True):
+            _load_rotation_advice.clear()
+            st.rerun()
+
+        try:
+            _ranked, _recs = _load_rotation_advice()
+        except Exception:
+            _ranked, _recs = [], []
+
+        if not _ranked:
+            st.info("No open paper positions to analyse.")
+        else:
+            # ── Portfolio ranking ─────────────────────────────────────────────
+            _section("Portfolio Health Ranking")
+            st.caption("Sorted by rotation priority — most rotatable first.")
+            for _rank_i, _r in enumerate(_ranked, 1):
+                _wk   = _r["weakness_score"]
+                _wk_c = "#EF4444" if _wk >= 25 else ("#F59E0B" if _wk >= 12 else "#22C55E")
+                _rr   = _r["remaining_rr"]
+                _rr_s = f"Rem R:R {_rr:.1f}:1 · " if _rr is not None else ""
+                _sc   = _r.get("current_score")
+                _sc_s = f"Score {_r['entry_score']}→{_sc}" if _sc else f"Score {_r['entry_score']}"
+                st.markdown(
+                    f'<div style="display:flex;justify-content:space-between;align-items:center;'
+                    f'padding:8px 0;border-bottom:1px solid var(--border);">'
+                    f'<div>'
+                    f'<span class="mono" style="font-size:13px;font-weight:600;">'
+                    f'{_rank_i}. {_r["symbol"]}</span>'
+                    f'<span style="font-size:11px;color:var(--zinc-400);margin-left:8px;">'
+                    f'{_r["days_held"]}d held · {_rr_s}{_sc_s}</span>'
+                    f'</div>'
+                    f'<div style="display:flex;align-items:center;gap:8px;">'
+                    f'<span class="mono" style="font-size:12px;'
+                    f'color:{"#22C55E" if _r["pnl_pct"] >= 0 else "#EF4444"};">'
+                    f'{"+"+str(_r["pnl_pct"])+"%" if _r["pnl_pct"] >= 0 else str(_r["pnl_pct"])+"%"}'
+                    f'</span>'
+                    f'<span class="mono" style="font-size:11px;color:{_wk_c};">'
+                    f'Weakness {_wk}/40</span>'
+                    f'{"<span style=font-size:11px;color:#22C55E;>✅T1</span>" if _r["t1_hit"] else ""}'
+                    f'</div>'
+                    f'</div>',
+                    unsafe_allow_html=True,
+                )
+
+            _spacer(16)
+
+            # ── Rotation recommendations ──────────────────────────────────────
+            _section("Rotation Recommendations")
+            if not _recs:
+                st.success(
+                    "✅ No rotation needed today — incoming opportunities are not "
+                    "significantly better than your existing positions.",
+                )
+            else:
+                for _rec in _recs:
+                    _rs    = _rec["rotation_score"]
+                    _rlbl  = _rec["label"]
+                    _col   = "#EF4444" if _rlbl == "Strong Rotate" else ("#F59E0B" if _rlbl == "Consider Rotate" else "#3B82F6")
+                    _icon  = "🔴" if _rlbl == "Strong Rotate" else ("🟡" if _rlbl == "Consider Rotate" else "🔵")
+                    _gates = _rec.get("gates", {})
+                    _gate_str = "  ".join(
+                        f'{"✅" if v else "❌"} {k.title()}'
+                        for k, v in _gates.items()
+                    )
+                    with st.expander(
+                        f"{_icon} [{_rs}/100] {_rlbl}  ·  "
+                        f"Exit {_rec['existing_symbol']} → Enter {_rec['new_symbol']}",
+                        expanded=_rs >= 75,
+                    ):
+                        st.markdown(
+                            f'<div style="height:3px;width:{_rs}%;background:{_col};'
+                            f'border-radius:2px;margin-bottom:12px;"></div>',
+                            unsafe_allow_html=True,
+                        )
+                        _ca, _cb = st.columns(2)
+                        with _ca:
+                            st.markdown("**Exit (existing)**")
+                            st.markdown(
+                                f'`{_rec["existing_symbol"]}` · Score **{_rec["pos_score"]}** · '
+                                f'Conf **{_rec["pos_conf"]}%** · '
+                                f'{_rec["days_held"]}d held · '
+                                f'Rem R:R {_rec.get("rem_rr") or "—"}'
+                            )
+                        with _cb:
+                            st.markdown("**Enter (new)**")
+                            st.markdown(
+                                f'`{_rec["new_symbol"]}` · Score **{_rec["opp_score"]}** · '
+                                f'Conf **{_rec["opp_conf"]}%** · '
+                                f'R:R {_rec["opp_rr"]:.1f}:1'
+                            )
+                        st.markdown(f"**Gates:** {_gate_str}")
+                        st.markdown(f"**Summary:** {_rec['summary']}")
+                        if _rec.get("reasons_for"):
+                            st.markdown("**Reasons to rotate:**")
+                            for _rf in _rec["reasons_for"]:
+                                st.markdown(f"- {_rf}")
+                        if _rec.get("reasons_against"):
+                            st.markdown("**Reasons to keep:**")
+                            for _ra in _rec["reasons_against"]:
+                                st.markdown(f"- {_ra}")
+                        st.warning(
+                            "⚠️ Advisory only — no trade has been placed. "
+                            "Use `paper_scheduler.py` to execute manually.",
+                            icon=None,
+                        )
 
 
 # ════════════════════════════════════════════════════════════════════════════════
