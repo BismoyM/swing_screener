@@ -587,10 +587,25 @@ def get_top_opportunities(n=None, exclude_symbols=None):
     exclude    = set(s.upper() for s in (exclude_symbols or []))
     candidates = [s for s in UNIVERSE if s.upper() not in exclude]
 
-    # Batch fetch Nifty for RS calculation
+    # Batch fetch Nifty for RS calculation + regime classification
+    market_regime = 'UNKNOWN'
     try:
-        nifty_df  = yf.Ticker('^NSEI').history(period='80d')
+        nifty_df  = yf.Ticker('^NSEI').history(period='300d')
         nifty_ret = float(nifty_df['Close'].iloc[-1] / nifty_df['Close'].iloc[-21] - 1) * 100 if len(nifty_df) >= 21 else 0.0
+
+        # Simple BULL/SIDEWAYS/BEAR from EMA200 + EMA21 + RSI
+        if len(nifty_df) >= 200:
+            nc    = nifty_df['Close']
+            ne200 = float(nc.ewm(span=200, adjust=False).mean().iloc[-1])
+            ne21  = float(nc.ewm(span=21,  adjust=False).mean().iloc[-1])
+            ne50  = float(nc.ewm(span=50,  adjust=False).mean().iloc[-1])
+            np_   = float(nc.iloc[-1])
+            nd    = nc.diff()
+            nr    = float((100 - 100 / (1 + nd.clip(lower=0).rolling(14).mean() /
+                          (-nd.clip(upper=0)).rolling(14).mean())).iloc[-1])
+            bull  = sum([np_ > ne200, np_ > ne21, ne21 > ne50, nr > 55])
+            bear  = sum([np_ < ne200, np_ < ne21, ne21 < ne50, nr < 45])
+            market_regime = 'BULL' if bull >= 3 else ('BEAR' if bear >= 3 else 'SIDEWAYS')
     except Exception:
         nifty_ret = 0.0
 
@@ -706,6 +721,7 @@ def get_top_opportunities(n=None, exclude_symbols=None):
             'data_timestamp':        ind.get('data_timestamp'),
             'listing_date':          ind.get('listing_date'),
             'ipo_age_days':          ind.get('ipo_age_days'),
+            'market_regime':         market_regime,   # BULL/SIDEWAYS/BEAR — stored in snapshot
         })
 
     scored.sort(key=lambda x: x['score'], reverse=True)

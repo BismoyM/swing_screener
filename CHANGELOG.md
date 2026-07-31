@@ -5,7 +5,68 @@ Format follows [Keep a Changelog](https://keepachangelog.com/en/1.0.0/).
 
 ---
 
-## [5.4] — 29 July 2026
+## [5.8] — 31 July 2026
+
+### Added — Snapshot Infrastructure (Phases 1–6)
+
+Single Source of Truth architecture: all indicator calculations now happen once per scan in `opportunity_finder.py` and are persisted to `scan_snapshots`. Downstream modules read from the snapshot instead of each independently re-downloading 80 days of OHLCV and recalculating EMA/RSI/ADX.
+
+**Phase 1 — Snapshot infrastructure (`snapshot.py`)** (commit: earlier session)
+- New module: `init_db()`, `write_batch()`, `_write_one()` (canonical field mapping), `get_latest()`, `get_all_latest()`, `get_latest_scan()`, `snapshot_freshness()`, `is_snapshot_stale()`, `purge_old()`
+- DB: `~/swing_screener_journal.db` — table `scan_snapshots` (60+ typed columns + `details_json` blob)
+- WAL mode enabled for safe concurrent dashboard reads during scanner writes
+- `UNIQUE(symbol, scan_time)` with `INSERT OR REPLACE` — idempotent re-runs
+
+**Phase 2 — Scanner writes snapshot** (commit: earlier session)
+- `opportunity_finder.get_top_opportunities()` calls `snapshot.write_batch(scored)` at end of every scan
+- Non-fatal: write failure never affects return value
+- Writes: EMA21/EMA50/EMA200, RSI, ADX, ATR, vol_ratio, OHLCV, entry levels, score, confidence, recommendation, risk, patterns, narrative, position sizing
+
+**Phase 3 — Dashboard reads from snapshot**
+- `dashboard._load_opportunities()` now calls `get_top_opportunities_from_snapshot()`
+- Dashboard is a **pure consumer** — never triggers a live scan
+- Freshness banner in Watchlist tab: shows "📸 fresh", "⚠️ warning", "stale" or "no snapshot" state
+- Removed self-healing fallback (was silently triggering live scans from dashboard)
+- Scheduler (9:20 AM cron) is the sole owner of snapshot freshness
+
+**Phase 4 — Opportunity Finder reads from snapshot**
+- `get_top_opportunities_from_snapshot()` added to `opportunity_finder.py`
+- Reconstructs full opportunity dict from snapshot row (unpacks `details_json`)
+- Returns `[]` on empty/error — pure read, never triggers scan
+
+**Phase 5 — Pretrade reads from snapshot** (`pretrade_check.py`)
+- `_fetch_live_price()` — minimal 5d fetch for current price only
+- `_get_indicators()` — snapshot-first: reads EMA21/RSI/ADX/ATR/vol_ratio from snapshot when fresh; falls back to `_fetch_stock_data()` (full 80d) when stale/missing
+- `run_pretrade_check()` now shows data source: `📸 snapshot YYYY-MM-DDTHH:MM  Score X  ·  REC` or `🌐 live`
+- Regime: reads `market_regime` from snapshot (stored during scan) — skips `_fetch_nifty_regime()` Nifty download when possible
+- `opportunity_finder.get_top_opportunities()` now stores `market_regime` (BULL/SIDEWAYS/BEAR) in every snapshot row
+
+**Phase 6 — Holdings Advisor reads from snapshot** (`holdings_advisor.py`)
+- `_get_indicators_with_snapshot()` — snapshot first, batch df fallback, individual download last resort
+- `get_all_holdings_actions()` uses snapshot path for holdings with fresh scan data
+- 80d batch download retained as fallback for holdings not in recent scan (e.g., COALINDIA scoring below MIN_SCORE)
+
+### Fixed
+
+- `snapshot.py` — `FRESH_HOURS` → `FRESH_THRESHOLD_HRS`, `WARNING_HOURS` → `STALE_THRESHOLD_HRS` (single documented freshness policy — all consumers must import, never hardcode hours)
+- `snapshot.py` — `INDICATOR_VERSION` bumped v2 → v3 (ADX Wilder cross-filter aligned)
+- `pretrade_check.py` — ADX formula aligned with `opportunity_finder._compute_indicators()`: rolling mean for TR14 (not sum), Wilder DM cross-filter applied. GANESHBE delta: 43.0 → 43.4 (now matches snapshot exactly)
+- `opportunity_finder.py` — removed self-healing fallback from `get_top_opportunities_from_snapshot()`
+- `holdings_advisor.py` — syntax fix (duplicate dict tail from edit)
+
+### Added — IPO Age Filter
+
+- `snapshot.py` — `listing_date` (TEXT) and `ipo_age_days` (INTEGER) columns; migration handles existing DB via `ALTER TABLE` wrapped in try/except
+- `opportunity_finder._compute_indicators()` — populates `listing_date` (first candle date) and `ipo_age_days` from 80d window; no extra API call
+- `dashboard.py` — IPO Age dropdown filter (All / >90d / 30–90d / <30d); `🆕 New` / `📅 30–90d` badge in expander title; amber warning banner inside card for stocks with `ipo_age_days < 30`
+
+### Added — Watchlist Universe
+
+- `config.py` — Paper / Sugar / Fertilizer / Mining / Gems sector gaps listed for next `universe.py --refresh`
+
+---
+
+
 
 ### Changed
 

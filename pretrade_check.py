@@ -113,7 +113,72 @@ def _fetch_stock_data(symbol: str):
         return None
 
 
-def _fetch_nifty_regime() -> str:
+def _fetch_live_price(symbol: str):
+    """
+    Minimal fetch — only the last 5 trading days of price data.
+    ~10× faster than the 80d download used by _fetch_stock_data().
+
+    Returns {'price': float} or None on failure.
+    """
+    try:
+        df = yf.Ticker(f"{symbol}.NS").history(period="5d")
+        if df.empty:
+            return None
+        return {'price': float(df['Close'].iloc[-1])}
+    except Exception:
+        return None
+
+
+def _get_indicators(symbol: str) -> dict:
+    """
+    Phase 5 — read indicators from snapshot when available.
+
+    Strategy:
+      1. snapshot.get_latest(symbol) — fresh snapshot (< 6h)?
+         → use snapshot EMA21/RSI/ADX/ATR/vol_ratio + live price (5d fetch)
+      2. No snapshot or stale?
+         → full 80d download + recalculate (existing _fetch_stock_data path)
+
+    Extra keys vs _fetch_stock_data():
+      source        : 'snapshot' | 'live'
+      snap_time     : ISO timestamp of scan (snapshot path only)
+      score         : screener score (snapshot path only)
+      recommendation: ENTRY_READY / WATCH / WAIT / SKIP (snapshot path only)
+    """
+    # ── Path 1: snapshot ─────────────────────────────────────
+    try:
+        import snapshot as _snap
+        snap = _snap.get_latest(symbol)
+        if snap and snap.get('ema21') and snap.get('rsi') and snap.get('atr'):
+            _, is_stale = _snap.snapshot_freshness(snap.get('scan_time', ''))
+            if not is_stale:
+                live = _fetch_live_price(symbol)
+                price = live['price'] if live else snap.get('close')
+                if price:
+                    return {
+                        'price':          price,
+                        'ema21':          snap['ema21'],
+                        'ema50':          snap.get('ema50'),
+                        'rsi':            snap['rsi'],
+                        'adx':            snap['adx'],
+                        'atr':            snap['atr'],
+                        'vol_ratio':      snap['volume_ratio'],
+                        'source':         'snapshot',
+                        'snap_time':      snap.get('scan_time', '')[:16],
+                        'score':          snap.get('score'),
+                        'recommendation': snap.get('recommendation'),
+                        'market_regime':  snap.get('market_regime'),
+                    }
+    except Exception:
+        pass
+
+    # ── Path 2: full download (fallback) ─────────────────────
+    data = _fetch_stock_data(symbol)
+    if data:
+        data['source'] = 'live'
+    return data
+
+
     """
     Quick Nifty regime check.
     Returns 'BULL' / 'SIDEWAYS' / 'BEAR' / 'UNKNOWN'.
@@ -195,27 +260,44 @@ def run_pretrade_check(symbol: str,
     """
     Run all 10 pre-trade checks for a given symbol.
 
+    Data source (Phase 5):
+      - Indicators (EMA21/RSI/ADX/ATR/vol_ratio) read from snapshot when fresh.
+      - Live price fetched separately (5d, fast) when using snapshot path.
+      - Falls back to full 80d download if snapshot is stale or symbol not scanned.
+
     Returns dict:
-        symbol     : str
-        checks     : [(icon, text, level)] where level = 'pass'|'warn'|'fail'
-        fails      : int
-        warns      : int
-        verdict    : 'GO' | 'CAUTION' | 'NO-GO'
-        stock_data : raw indicator dict (or None)
-        regime     : 'BULL' | 'SIDEWAYS' | 'BEAR' | 'UNKNOWN'
-        drawdown   : drawdown stats dict
+        symbol        : str
+        checks        : [(icon, text, level)] where level = 'pass'|'warn'|'fail'
+        fails         : int
+        warns         : int
+        verdict       : 'GO' | 'CAUTION' | 'NO-GO'
+        stock_data    : raw indicator dict (includes 'source': 'snapshot'|'live')
+        regime        : 'BULL' | 'SIDEWAYS' | 'BEAR' | 'UNKNOWN'
+        drawdown      : drawdown stats dict
+        data_source   : 'snapshot' | 'live'
     """
     symbol = symbol.upper()
     checks = []
 
-    # --- Fetch all data upfront ---------------------------------
+    # --- Fetch all data upfront (Phase 5: snapshot-first) --------
     print(f"  Fetching data for {symbol}...", end=' ', flush=True)
-    stock = _fetch_stock_data(symbol)
-    print("done")
+    stock = _get_indicators(symbol)
+    source = stock.get('source', 'live') if stock else 'live'
+    if source == 'snapshot':
+        snap_ts = stock.get('snap_time', '')
+        print(f"done (📸 snapshot {snap_ts})")
+    else:
+        print("done (🌐 live)")
 
-    print(f"  Checking Nifty regime...", end=' ', flush=True)
-    regime = _fetch_nifty_regime()
-    print(regime)
+    # Regime: use snapshot's stored regime when available, else live fetch
+    snap_regime = (stock or {}).get('market_regime') if source == 'snapshot' else None
+    if snap_regime and snap_regime != 'UNKNOWN':
+        regime = snap_regime
+        print(f"  Regime from snapshot: {regime}")
+    else:
+        print(f"  Checking Nifty regime...", end=' ', flush=True)
+        regime = _fetch_nifty_regime()
+        print(regime)
 
     print(f"  Checking earnings calendar...", end=' ', flush=True)
     earnings_days, earnings_has_data = _check_earnings(symbol)
@@ -421,14 +503,15 @@ def run_pretrade_check(symbol: str,
         verdict = 'NO-GO'
 
     return {
-        'symbol':     symbol,
-        'checks':     checks,
-        'fails':      fails,
-        'warns':      warns,
-        'verdict':    verdict,
-        'regime':     regime,
-        'stock_data': stock,
-        'drawdown':   drawdown,
+        'symbol':      symbol,
+        'checks':      checks,
+        'fails':       fails,
+        'warns':       warns,
+        'verdict':     verdict,
+        'regime':      regime,
+        'stock_data':  stock,
+        'drawdown':    drawdown,
+        'data_source': source,   # 'snapshot' | 'live'
     }
 
 
@@ -440,6 +523,8 @@ def print_pretrade_report(result: dict):
     W = 65
     sym     = result['symbol']
     verdict = result['verdict']
+    source  = result.get('data_source', 'live')
+    stock   = result.get('stock_data') or {}
 
     verdict_lines = {
         'GO':      '✅  GO      — All clear. Conditions favour entry.',
@@ -449,6 +534,16 @@ def print_pretrade_report(result: dict):
 
     print(f"\n{'═' * W}")
     print(f"  PRE-TRADE CHECKLIST  —  {sym}")
+    # Show data source and snapshot metadata if applicable
+    if source == 'snapshot':
+        snap_ts    = stock.get('snap_time', '')
+        score      = stock.get('score')
+        rec        = stock.get('recommendation', '')
+        score_str  = f"  Score {score}" if score else ""
+        rec_str    = f"  ·  {rec}" if rec else ""
+        print(f"  📸 Indicators from snapshot  {snap_ts}{score_str}{rec_str}")
+    else:
+        print(f"  🌐 Indicators from live download")
     print(f"{'═' * W}\n")
 
     for i, (icon, text, _) in enumerate(result['checks'], 1):

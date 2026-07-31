@@ -4,9 +4,107 @@ The journal database lives at `~/swing_screener_journal.db` (SQLite). It is crea
 
 ---
 
+## Table: scan_snapshots
+
+Added in v5.7 (Phase 1 snapshot infrastructure). The authoritative store of all scanner output — one row per symbol per scan run.
+
+**Single Source of Truth:** all modules (`pretrade_check`, `holdings_advisor`, `dashboard`, `entry_report`) read from this table instead of independently re-downloading 80 days of OHLCV and recalculating indicators.
+
+### Freshness Policy (import from `snapshot.py`, never hardcode)
+
+| Constant | Value | Meaning |
+|---|---|---|
+| `FRESH_THRESHOLD_HRS` | 2h | Use snapshot directly |
+| `STALE_THRESHOLD_HRS` | 6h | > 6h: scheduler missed a run |
+| (2–6h) | — | Warning: usable but stale-ish |
+
+### Schema
+
+| Column | Type | Description |
+|---|---|---|
+| `id` | INTEGER PK | Auto-increment |
+| `symbol` | TEXT | NSE ticker (uppercase) |
+| `scan_time` | TEXT | ISO8601 of the scan run |
+| `data_timestamp` | TEXT | Date of the last completed candle |
+| **OHLCV** | | Last completed candle |
+| `open` | REAL | |
+| `high` | REAL | |
+| `low` | REAL | |
+| `close` | REAL | |
+| `volume` | INTEGER | |
+| **Indicators** | | Calculated by `opportunity_finder._compute_indicators()` — authoritative |
+| `ema21` | REAL | EMA(21) of close |
+| `ema50` | REAL | EMA(50) of close |
+| `ema200` | REAL | EMA(200) — NULL for stocks with <200 days history |
+| `rsi` | REAL | RSI(14) |
+| `adx` | REAL | ADX(14) — Wilder formula with DM cross-filter (v3+) |
+| `atr` | REAL | ATR(14) — rolling mean of True Range |
+| `volume_ratio` | REAL | 3-day avg vol / 20-day avg vol |
+| `stoch_k` | REAL | Stochastic %K |
+| `stoch_d` | REAL | Stochastic %D |
+| `ret_1m` | REAL | 1-month return % |
+| `rs_pos` | INTEGER | 1 = outperforming Nifty 1M return, 0 = not |
+| **Entry Levels** | | Calculated by `opportunity_finder` target engine |
+| `entry_zone_low` | REAL | |
+| `entry_zone_high` | REAL | |
+| `stop` | REAL | |
+| `target_1` | REAL | T1 |
+| `target_2` | REAL | T2 |
+| `target_3` | REAL | T3 |
+| `risk_per_unit` | REAL | ₹ risk per share |
+| `rr_ratio` | REAL | Overall R:R |
+| `rr_t1` | REAL | R:R to T1 |
+| `rr_t2` | REAL | R:R to T2 |
+| `support` | REAL | Key support level |
+| `resistance` | REAL | Key resistance level |
+| **Scoring** | | |
+| `score` | INTEGER | 0–100 composite screener score |
+| `confidence` | INTEGER | 0–100 confidence % |
+| `setup_type` | TEXT | e.g. "Momentum Breakout" |
+| `recommendation` | TEXT | `ENTRY_READY` / `WATCH` / `WAIT` / `SKIP` |
+| `risk_level` | TEXT | `Low` / `Medium` / `High` |
+| `expected_holding` | TEXT | e.g. "5–10 days" |
+| `score_ema` | INTEGER | EMA component (max 25) |
+| `score_rsi` | INTEGER | RSI component (max 20) |
+| `score_vol` | INTEGER | Volume component (max 20) |
+| `score_adx` | INTEGER | ADX component (max 20) |
+| `score_rs` | INTEGER | RS component (max 15) |
+| **Market Context** | | |
+| `market_regime` | TEXT | `BULL` / `SIDEWAYS` / `BEAR` / `UNKNOWN` — stored at scan time |
+| `nifty_ret_1m` | REAL | Nifty 1M return at scan time |
+| **Metadata** | | |
+| `sector` | TEXT | From `config.SECTOR_MAP` |
+| `listing_date` | TEXT | First candle date (proxy for IPO listing date) |
+| `ipo_age_days` | INTEGER | Days between first and last candle in 80d window |
+| `strategy_version` | TEXT | e.g. `v5.4` |
+| `indicator_version` | TEXT | e.g. `v3` — bump when EMA/RSI/ADX formula changes |
+| `score_version` | TEXT | e.g. `v5` — bump when scoring weights change |
+| `provider` | TEXT | `yfinance` |
+| `snapshot_created_at` | TEXT | Wall-clock time row was written |
+| `snapshot_status` | TEXT | `ok` / `partial` / `error` |
+| `details_json` | TEXT | JSON blob: `why_narrative`, `why_fail`, `close_30d`, `patterns`, `candlestick_patterns`, `position_size`, `position_value` |
+
+**Unique constraint:** `UNIQUE(symbol, scan_time)` — `INSERT OR REPLACE` handles re-runs idempotently.
+
+**Indexes:** `idx_snap_symbol`, `idx_snap_scantime`, `idx_snap_score`, `idx_snap_sym_time`
+
+### Key Functions (`snapshot.py`)
+
+```python
+write_batch(rows)           # write list of opportunity dicts in one transaction
+write_snapshot(row)         # write single row (uses _write_one internally)
+get_latest(symbol)          # most recent row for symbol → dict or None
+get_all_latest()            # all rows from most recent scan → list[dict]
+get_latest_scan()           # scan metadata: scan_time, symbol_count, top_score, freshness
+snapshot_freshness(ts)      # (label, is_stale) — label: "fresh"|"warning"|"stale"
+is_snapshot_stale(symbol)   # bool
+purge_old(keep_days=7)      # delete rows older than keep_days
+```
+
+---
+
 ## Table: trades
 
-The only table. One row per trade.
 
 ### Schema
 

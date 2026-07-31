@@ -116,7 +116,71 @@ def _compute_indicators(df):
     }
 
 
-def _get_fundamental_note(symbol):
+def _get_indicators_with_snapshot(symbol: str, df=None, nifty_ret=0.0):
+    """
+    Phase 6 — return indicators using snapshot when available.
+
+    Strategy:
+      1. snapshot.get_latest(symbol) — fresh (<6h)?
+         → use snapshot EMA21/RSI/ATR/etc + live price (5d fetch)
+         → avoids per-holding 80d download
+      2. Stale or missing snapshot?
+         → use pre-downloaded df (passed in from batch download)
+         → compute via _compute_indicators() as before
+      3. df also None?
+         → individual 80d download as last resort
+
+    Returns indicator dict (same keys as _compute_indicators) or None.
+    Source key: 'snapshot' | 'live'
+    """
+    # ── Path 1: snapshot ────────────────────────────────────────────
+    try:
+        import snapshot as _snap
+        snap = _snap.get_latest(symbol)
+        if snap and snap.get('ema21') and snap.get('rsi') and snap.get('atr'):
+            _, is_stale = _snap.snapshot_freshness(snap.get('scan_time', ''))
+            if not is_stale:
+                # Fetch live price only (5d, minimal)
+                live_price = _yahoo_live_price(symbol)
+                price = live_price if live_price else snap.get('close')
+                if price:
+                    ret_1m = snap.get('ret_1m') or nifty_ret
+                    return {
+                        'price':      price,
+                        'ema21':      snap['ema21'],
+                        'ema50':      snap.get('ema50') or snap['ema21'],
+                        'rsi':        snap['rsi'],
+                        'macd_hist':  0.0,            # not in snapshot schema
+                        'atr':        snap['atr'],
+                        'vol_ratio':  snap.get('volume_ratio', 1.0),
+                        'resistance': snap.get('resistance'),
+                        'support':    snap.get('support'),
+                        'ret_1m':     ret_1m,
+                        '_source':    'snapshot',
+                    }
+    except Exception:
+        pass
+
+    # ── Path 2: supplied df ─────────────────────────────────────────
+    ind = _compute_indicators(df)
+    if ind:
+        ind['_source'] = 'live'
+        return ind
+
+    # ── Path 3: individual download ─────────────────────────────────
+    try:
+        df2 = yf.Ticker(f"{symbol}.NS").history(period='80d')
+        if not df2.empty:
+            ind = _compute_indicators(df2)
+            if ind:
+                ind['_source'] = 'live'
+                return ind
+    except Exception:
+        pass
+
+    return None
+
+
     """Fetch PE and promoter holding from yfinance info. Returns string note."""
     try:
         info = yf.Ticker(f"{symbol}.NS").info
@@ -253,6 +317,10 @@ def get_all_holdings_actions(skip_fundamentals=True):
     """
     Batch-fetch all HOLDINGS and return list of action dicts.
 
+    Phase 6: reads indicators from snapshot when available (fresh < 6h).
+    Falls back to 80d batch download when snapshot is stale or missing.
+    This eliminates per-holding downloads on most morning runs.
+
     skip_fundamentals=True (default) — skips the slow yfinance .info call.
     Pass False for the weekly review where you have more time.
 
@@ -269,7 +337,8 @@ def get_all_holdings_actions(skip_fundamentals=True):
     except Exception:
         nifty_ret = 0.0
 
-    # Batch download all holdings
+    # Pre-download batch for any symbols not in a fresh snapshot
+    # (avoids individual 80d calls for holdings that weren't scanned today)
     tickers = [f"{s}.NS" for s in HOLDINGS]
     try:
         raw = yf.download(
@@ -285,29 +354,18 @@ def get_all_holdings_actions(skip_fundamentals=True):
 
     for symbol in HOLDINGS:
         ticker = f"{symbol}.NS"
-        df     = None
-
+        # Extract df from batch download (used as fallback if snapshot is stale)
+        df = None
         if raw is not None:
             try:
-                if len(HOLDINGS) == 1:
-                    df = raw
-                else:
-                    df = raw[ticker] if ticker in raw else None
+                df = raw if len(HOLDINGS) == 1 else raw.get(ticker)
                 if df is not None and df.empty:
                     df = None
             except Exception:
                 df = None
 
-        # Fallback to individual fetch
-        if df is None:
-            try:
-                df = yf.Ticker(ticker).history(period='80d')
-                if df.empty:
-                    df = None
-            except Exception:
-                df = None
-
-        ind = _compute_indicators(df)
+        # Phase 6: try snapshot first, fall back to batch df or individual fetch
+        ind = _get_indicators_with_snapshot(symbol, df=df, nifty_ret=nifty_ret)
 
         if ind is None:
             results.append({

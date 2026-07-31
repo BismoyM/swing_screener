@@ -189,21 +189,36 @@ automate.py
    fetch.py / screener_in.py / ipo.py
    └── Returns raw DataFrames and dicts
 
-2. INDICATOR COMPUTATION
-   technical.py  →  adds EMA, RSI, ATR, VWAP columns to DataFrame
-   patterns.py   →  detects candlestick/breakout patterns
-   regime.py     →  classifies market as BULL / SIDEWAYS / BEAR
+2. INDICATOR COMPUTATION  (Single Source of Truth — v5.7+)
+   opportunity_finder._compute_indicators()
+   └── EMA21/50/200, RSI(14), ADX(14), ATR(14), volume_ratio
+   └── Writes ALL results to scan_snapshots via snapshot.write_batch()
+
+   snapshot.py  ← authoritative indicator store
+   └── Table: scan_snapshots (~swing_screener_journal.db)
+   └── Freshness: fresh <2h, warning 2-6h, stale >6h
+
+   technical.py  →  still used for stochastic + pattern helpers
+   patterns.py   →  candlestick / breakout patterns
+   regime.py     →  BULL/SIDEWAYS/BEAR (used by main.py standalone scan;
+                     dashboard reads market_regime from snapshot)
 
 3. SCORING & DECISIONS
-   screener.py         →  scores stocks 0–100 (tech 60 + fund 25 + market 15)
-   opportunity_finder  →  top 3 setups from 50-stock universe
-   decision_engine     →  how much capital to deploy, portfolio health
+   opportunity_finder  →  scores 1,180 stocks, writes to snapshot,
+                          returns top N (Phase 2)
+   dashboard           →  reads from snapshot (Phase 3)
+   entry_report        →  reads from opportunity_finder (snapshot-backed)
+   pretrade_check      →  reads indicators from snapshot (Phase 5),
+                          fetches only live price (5d) — skips 80d download
+   holdings_advisor    →  reads from snapshot when fresh (Phase 6),
+                          falls back to batch download for unscanned holdings
+   decision_engine     →  capital deployment, portfolio health
    exit_signals        →  EXIT / WATCH / HOLD per open position
-   pretrade_check      →  go/no-go before entering any trade
 
 4. PERSISTENCE
-   journal.py  →  SQLite at ~/swing_screener_journal.db
-               →  Trades, P&L, R-multiples, setup types
+   journal.py    →  trades table in ~/swing_screener_journal.db
+   snapshot.py   →  scan_snapshots table in ~/swing_screener_journal.db
+   paper_engine  →  ~/swing_paper_trading.db (separate — paper positions only)
 
 5. ANALYTICS
    drawdown.py      →  equity curve, peak drawdown
@@ -213,7 +228,28 @@ automate.py
    report.py        →  formatted tables and candidate cards
    morning_brief.py →  assembles all sections into the daily brief
    notify.py        →  delivers via Email + Telegram
+   dashboard.py     →  Streamlit UI — pure consumer of snapshot + analytics
 ```
+
+### Who Owns Snapshot Freshness
+
+```
+Scheduler (cron @ 9:20 AM)
+        │
+        ▼
+opportunity_finder.get_top_opportunities()
+        │
+        ▼  write_batch()
+scan_snapshots  ◄──────────────────── SINGLE WRITE PATH
+        │
+        ├── dashboard.py          (reads, never writes)
+        ├── pretrade_check.py     (reads, never writes)
+        ├── holdings_advisor.py   (reads, never writes)
+        └── entry_report.py       (reads via opportunity_finder)
+```
+
+Dashboard NEVER triggers a scan. If snapshot is stale it shows a banner:
+"⚠️ Snapshot is stale — run morning scan or wait for 9:20 AM cron."
 
 ---
 
