@@ -84,6 +84,7 @@ def _compute_indicators(df, nifty_ret_1m=0.0):
     ema21_series = close.ewm(span=21, adjust=False).mean()
     ema21  = float(ema21_series.iloc[-1])
     ema50  = float(close.ewm(span=50, adjust=False).mean().iloc[-1])
+    ema200 = float(close.ewm(span=200, adjust=False).mean().iloc[-1]) if len(close) >= 200 else None
 
     # RSI(14)
     delta = close.diff()
@@ -170,6 +171,7 @@ def _compute_indicators(df, nifty_ret_1m=0.0):
         'price':      price,
         'ema21':      ema21,
         'ema50':      ema50,
+        'ema200':     ema200,   # BUG-8 fix: computed above (None if < 200 days)
         'rsi':        rsi,
         'adx':        adx,
         'vol_ratio':  vol_ratio,
@@ -188,6 +190,14 @@ def _compute_indicators(df, nifty_ret_1m=0.0):
         'candlestick_patterns': candlestick_patterns,
         'stoch_k':     round(stoch_k, 1),
         'stoch_d':     round(stoch_d, 1),
+        # BUG-9 fix: last completed OHLCV candle
+        'open':        float(df['Open'].iloc[-1])   if not df['Open'].empty   else None,
+        'high':        float(df['High'].iloc[-1])   if not df['High'].empty   else None,
+        'low':         float(df['Low'].iloc[-1])    if not df['Low'].empty    else None,
+        'close_val':   price,   # alias — 'close' key reserved for series above
+        'volume':      int(df['Volume'].iloc[-1])   if not df['Volume'].empty else None,
+        # BUG-10 fix: date of last candle
+        'data_timestamp': str(close.index[-1].date()) if len(close) > 0 else None,
     }
     return ind
 
@@ -671,10 +681,149 @@ def get_top_opportunities(n=None, exclude_symbols=None):
             'candlestick_patterns':  ind.get('candlestick_patterns', []),
             'stoch_k':               ind.get('stoch_k'),
             'stoch_d':               ind.get('stoch_d'),
+            # ── snapshot enrichment (not used by callers, written to DB) ──
+            'ema21':                 ind.get('ema21'),
+            'ema50':                 ind.get('ema50'),
+            'ema200':                ind.get('ema200'),   # populated if ≥200 days of data
+            'atr':                   ind.get('atr'),
+            'rs_pos':                ind.get('rs_pos'),
+            'support':               ind.get('support'),
+            'resistance':            ind.get('resistance'),
+            'nifty_ret_1m':          nifty_ret,
+            'open':                  ind.get('open'),
+            'high':                  ind.get('high'),
+            'low':                   ind.get('low'),
+            'close':                 ind.get('price'),    # 'price' is last close in ind
+            'volume':                ind.get('volume'),
+            'data_timestamp':        ind.get('data_timestamp'),
         })
 
     scored.sort(key=lambda x: x['score'], reverse=True)
+
+    # ── Phase 2: write snapshot (additive, never raises) ──────────────────
+    # Persists full indicator set to scan_snapshots table.
+    # Does NOT change scoring, strategy, or what callers receive.
+    try:
+        import snapshot as _snap
+        _snap.write_batch(scored)
+    except Exception as _snap_err:
+        # Snapshot write failure is non-fatal — scan results still returned
+        import sys
+        print(f"[snapshot] write_batch warning: {_snap_err}", file=sys.stderr)
+
     return scored if n is None else scored[:n]
+
+
+def get_top_opportunities_from_snapshot(n=None, exclude_symbols=None):
+    """
+    Phase 3 — return opportunities from the snapshot DB.
+
+    The dashboard is a PURE CONSUMER.  This function never triggers a live scan.
+    The scheduler (cron @ 9:20 AM) is the sole owner of freshness — it always
+    calls get_top_opportunities() which writes to the snapshot via Phase 2.
+
+    Returns:
+        list[dict] — same structure as get_top_opportunities(), or [] if:
+          • DB is missing / unreadable
+          • No scan rows exist yet
+        dict with 'stale' key is NOT returned — callers check meta separately
+        via snapshot.get_latest_scan() if they need to show a staleness warning.
+
+    Args:
+        n:               max results (None = all qualifying)
+        exclude_symbols: symbols to exclude (e.g. already open positions)
+    """
+    import json as _json
+    try:
+        import snapshot as _snap
+
+        rows = _snap.get_all_latest()
+        if not rows:
+            return []
+
+        exclude = set(s.upper() for s in (exclude_symbols or []))
+        result  = []
+
+        for row in rows:
+            sym = (row.get("symbol") or "").upper()
+            if sym in exclude:
+                continue
+
+            # Unpack details_json for rich display fields
+            details = {}
+            if row.get("details_json"):
+                try:
+                    details = _json.loads(row["details_json"])
+                except (ValueError, TypeError):
+                    details = {}
+
+            opp = {
+                # Core identity
+                "symbol":                sym,
+                "score":                 row.get("score", 0),
+                "setup_type":            row.get("setup_type", "—"),
+                "sector":                row.get("sector"),
+
+                # Entry levels
+                "entry_zone_low":        row.get("entry_zone_low"),
+                "entry_zone_high":       row.get("entry_zone_high"),
+                "stop":                  row.get("stop"),
+                "risk_per_unit":         row.get("risk_per_unit"),
+                "target_1":              row.get("target_1"),
+                "target_2":              row.get("target_2"),
+                "target_3":              row.get("target_3"),
+                "rr_ratio":              row.get("rr_ratio"),
+                "rr_t1":                 row.get("rr_t1"),
+                "rr_t2":                 row.get("rr_t2"),
+                "rr_t3":                 details.get("rr_t3"),
+                "expected_holding_days": row.get("expected_holding"),
+
+                # Confidence & narrative (dashboard key = confidence_pct)
+                "confidence_pct":        row.get("confidence"),
+                "why_narrative":         details.get("why_narrative") or [],
+                "why_fail":              details.get("why_fail") or [],
+
+                # Position sizing
+                "position_size":         details.get("position_size"),
+                "position_value":        details.get("position_value"),
+
+                # Indicators (col name → opportunity key mapping)
+                "rsi":                   row.get("rsi"),
+                "adx":                   row.get("adx"),
+                "vol_ratio":             row.get("volume_ratio"),   # snapshot col = volume_ratio
+                "ret_1m":                row.get("ret_1m"),
+
+                # Score breakdown
+                "score_ema":             row.get("score_ema"),
+                "score_rsi":             row.get("score_rsi"),
+                "score_vol":             row.get("score_vol"),
+                "score_adx":             row.get("score_adx"),
+                "score_rs":              row.get("score_rs"),
+
+                # Display
+                "risk_level":            row.get("risk_level"),
+                "days_since_breakout":   details.get("days_since_breakout"),
+                "close_30d":             details.get("close_30d") or [],
+                "close_30d_dates":       details.get("close_30d_dates") or [],
+                "patterns":              details.get("patterns") or [],
+                "candlestick_patterns":  details.get("candlestick_patterns") or [],
+                "stoch_k":               row.get("stoch_k"),
+                "stoch_d":               row.get("stoch_d"),
+
+                # Snapshot metadata (extra, ignored by existing callers)
+                "snapshot_scan_time":    row.get("scan_time"),
+            }
+            result.append(opp)
+
+        # Already sorted by score DESC from get_all_latest()
+        return result if n is None else result[:n]
+
+    except Exception as _e:
+        # DB read failed (corrupt file, schema mismatch, etc.) — return empty.
+        # The dashboard should show a "no data" state; the scheduler owns refresh.
+        import sys
+        print(f"[snapshot] read error: {_e}", file=sys.stderr)
+        return []
 
 
 # ─────────────────────────────────────────────────────────────

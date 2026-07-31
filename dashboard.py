@@ -24,9 +24,10 @@ if _DIR not in sys.path:
 # ── Config constants ───────────────────────────────────────────────────────────
 try:
     from config import CAPITAL, MAX_POSITIONS
-except Exception:
+except Exception as _cfg_err:
     CAPITAL       = 300_000
     MAX_POSITIONS = 5
+    # Surface on dashboard after page config is set (deferred warning below)
 
 # ── Page config ────────────────────────────────────────────────────────────────
 st.set_page_config(
@@ -435,7 +436,7 @@ hr { border-color: var(--border) !important; }
 
 # ── Cached data loaders ────────────────────────────────────────────────────────
 
-@st.cache_data(ttl=600, show_spinner=False)
+@st.cache_data(ttl=300, show_spinner=False)   # 5 min — intraday market data
 def _load_market():
     from decision_engine import get_market_decision, get_capital_allocation
     from drawdown import get_drawdown_stats
@@ -443,26 +444,44 @@ def _load_market():
     dd = get_drawdown_stats()
     md = get_market_decision(drawdown_stats=dd)
     trades = get_open_trades()
+    hd = 0
     try:
         from notify import HOLDINGS_META
         hd = sum(m.get('allocated', 0) for m in HOLDINGS_META.values())
-    except Exception:
-        hd = 0
+    except Exception as _e:
+        import streamlit as _st
+        # Don't silently return zero — log so operator knows allocation is wrong
+        import logging
+        logging.getLogger(__name__).warning("HOLDINGS_META unavailable: %s", _e)
     try:
         cap = get_capital_allocation(md, dd, trades, holdings_deployed=hd)
-    except Exception:
+    except Exception as _e:
         cap = {}
+        import logging
+        logging.getLogger(__name__).warning("get_capital_allocation failed: %s", _e)
     return md, dd, cap
 
-@st.cache_data(ttl=600, show_spinner=False)
+@st.cache_data(ttl=300, show_spinner=False)   # 5 min — matches _load_market TTL
 def _load_breadth():
     from breadth import get_breadth_data
     return get_breadth_data()
 
 @st.cache_data(ttl=3600, show_spinner=False)
 def _load_opportunities():
-    from opportunity_finder import get_top_opportunities
-    return get_top_opportunities()
+    # Phase 3: pure snapshot consumer — never triggers a live scan.
+    # The 9:20 AM cron (morning scan) owns snapshot freshness.
+    # Returns [] if no snapshot exists; callers show a "run morning scan" message.
+    from opportunity_finder import get_top_opportunities_from_snapshot
+    return get_top_opportunities_from_snapshot()
+
+@st.cache_data(ttl=300, show_spinner=False)
+def _load_snapshot_meta():
+    """Return latest scan metadata (freshness, age, symbol count) for UI warnings."""
+    try:
+        import snapshot as _snap
+        return _snap.get_latest_scan()
+    except Exception:
+        return {}
 
 @st.cache_data(ttl=60, show_spinner=False)
 def _load_portfolio():
@@ -474,7 +493,7 @@ def _load_stats():
     from journal import get_stats, get_all_trades
     return get_stats(), get_all_trades(limit=100)
 
-@st.cache_data(ttl=600, show_spinner=False)
+@st.cache_data(ttl=1800, show_spinner=False)  # 30 min — IPO data is slow-moving
 def _load_ipo():
     from ipo import get_ipo_data
     return get_ipo_data()
@@ -520,7 +539,7 @@ def _load_log_tail(path, n=20):
     except Exception:
         return []
 
-@st.cache_data(ttl=300, show_spinner=False)
+@st.cache_data(ttl=120, show_spinner=False)   # 2 min — entry is time-sensitive
 def _load_entry():
     from journal import get_open_trades
     from entry_report import get_entry_confirmation
@@ -576,9 +595,9 @@ def _load_paper_analytics():
     }
 
 
-@st.cache_data(ttl=900, show_spinner=False)
+@st.cache_data(ttl=300, show_spinner=False)   # 5 min — aligned with market TTL
 def _load_home():
-    from concurrent.futures import ThreadPoolExecutor, as_completed
+    from concurrent.futures import ThreadPoolExecutor
     from decision_engine import (
         get_market_decision, get_capital_allocation,
         get_portfolio_health, build_ai_summary,
@@ -682,18 +701,6 @@ def _regime_css_class(regime):
 
 def _badge(text, kind="neutral"):
     return f'<span class="badge badge-{kind}">{text}</span>'
-
-def _verdict_badge(verdict):
-    v = (verdict or "").upper()
-    if v == "BUY":
-        return _badge("BUY", "buy")
-    if v == "WATCH":
-        return _badge("WATCH", "watch")
-    if "ZONE" in v:
-        return _badge("IN ZONE", "zone")
-    if v in ("SKIP", "AVOID"):
-        return _badge(v, "skip")
-    return _badge(v or "—", "neutral")
 
 def _plotly_layout():
     return dict(
@@ -982,12 +989,8 @@ with tab_home:
                         f'</div>',
                         unsafe_allow_html=True,
                     )
-        except Exception:
-            pass
-
-
-# ════════════════════════════════════════════════════════════════════════════════
-# TAB 2 — MARKET
+        except Exception as _he:
+            st.caption(f"Holdings summary unavailable: {_he}")
 # ════════════════════════════════════════════════════════════════════════════════
 with tab_market:
     col_main, col_side = st.columns([2, 1], gap="large")
@@ -1104,7 +1107,7 @@ with tab_market:
         with d1:
             st.metric("Current DD", _pct(ddpct))
         with d2:
-            st.metric("Max DD", _pct(max_dd) if max_dd else "—")
+            st.metric("Max DD", _pct(max_dd) if max_dd is not None else "—")
         st.metric("Size Multiplier", f"{size_mul:.2f}×")
 
         consec = dd.get("consecutive_losses", 0) or 0
@@ -1123,31 +1126,39 @@ with tab_screener:
 
     with hdr_l:
         _section("Top Opportunities")
-        if "last_scan" in st.session_state:
-            st.markdown(
-                f'<p style="font-family:var(--mono);font-size:11px;color:var(--zinc-500);margin:0;">'
-                f'Last scan: {st.session_state["last_scan"]} · {_age(st.session_state.get("last_scan_ts"))}'
-                f'</p>',
-                unsafe_allow_html=True,
-            )
 
     with hdr_r:
-        if st.button("Run Full Scan", key="btn_run_scan", use_container_width=True, type="primary"):
+        if st.button("Refresh", key="btn_run_scan", use_container_width=True, type="secondary"):
             _load_opportunities.clear()
-            st.session_state["screener_refresh"] = True
-            st.session_state["last_scan"]    = datetime.datetime.now().strftime("%d %b %Y %H:%M")
-            st.session_state["last_scan_ts"] = datetime.datetime.now().isoformat()
+            _load_snapshot_meta.clear()
+
+    # ── Snapshot age banner ──────────────────────────────────────────────────
+    _meta = _load_snapshot_meta()
+    if _meta.get("scan_time"):
+        _age_label = _meta.get("freshness", "unknown")
+        _sym_count = _meta.get("symbol_count", "—")
+        _scan_ts   = _meta["scan_time"][:16].replace("T", " ")
+        if _age_label == "stale":
+            st.warning(
+                f"⚠️ Snapshot is **stale** (last scan: {_scan_ts}, {_sym_count} symbols). "
+                "Run the morning scan or wait for the 9:20 AM cron job.",
+                icon=None,
+            )
+        elif _age_label == "warning":
+            st.info(
+                f"🕐 Snapshot is **{_age_label}** — last scan: {_scan_ts} ({_sym_count} symbols).",
+                icon=None,
+            )
+        else:
+            st.caption(f"📸 Snapshot: {_scan_ts} · {_sym_count} symbols · {_age_label}")
+    else:
+        st.warning(
+            "⚠️ No snapshot found. Run the morning scan first (or wait for the 9:20 AM cron).",
+            icon=None,
+        )
 
     try:
-        if st.session_state.get("screener_refresh"):
-            st.session_state["screener_refresh"] = False
-            with st.spinner("Running screener (30–60s)…"):
-                opps = _load_opportunities() or []
-        else:
-            opps = _load_opportunities() or []
-        if not st.session_state.get("last_scan"):
-            st.session_state["last_scan"]    = "Cached"
-            st.session_state["last_scan_ts"] = datetime.datetime.now().isoformat()
+        opps = _load_opportunities() or []
     except Exception as e:
         opps = []
         st.error(f"Screener error: {e}")
@@ -1155,12 +1166,12 @@ with tab_screener:
     if opps:
         f1, f2, f3, f4 = st.columns([1, 1, 1, 2])
         with f1:
-            min_score = st.slider("Min Score", 40, 100, 40)
+            min_score = st.slider("Min Score", 40, 100, 40, key="scr_min_score")
         with f2:
             setup_types = sorted({o.get("setup_type", "—") for o in opps if o.get("setup_type")})
-            sel_setup   = st.selectbox("Setup Type", ["All"] + setup_types)
+            sel_setup   = st.selectbox("Setup Type", ["All"] + setup_types, key="scr_setup_type")
         with f3:
-            sort_by = st.selectbox("Sort By", ["Score ↓", "R:R ↓", "Confidence ↓"])
+            sort_by = st.selectbox("Sort By", ["Score ↓", "R:R ↓", "Confidence ↓"], key="scr_sort_by")
         with f4:
             search = st.text_input("Search symbol", value="", key="screener_sym_search",
                                    placeholder="e.g. RELIANCE").strip().upper()
@@ -1997,7 +2008,7 @@ with tab_portfolio:
         # ── Live MTM (EOD data) ───────────────────────────────
         _spacer(20)
         _section("Live MTM P&L (End-of-Day)")
-        if st.button("🔄 Refresh EOD Data", use_container_width=False):
+        if st.button("🔄 Refresh EOD Data", key="btn_eod_refresh", use_container_width=False):
             _load_eod.clear()
             st.session_state["eod_loaded"] = True
 
@@ -2008,6 +2019,7 @@ with tab_portfolio:
                     eod = _load_eod() or {}
                 except Exception as e:
                     eod = {}
+                    st.session_state["eod_loaded"] = False   # reset so button works again
                     st.error(f"EOD data error: {e}")
         else:
             st.caption("Click **🔄 Refresh EOD Data** to load today's closing prices and MTM P&L.")
@@ -2187,10 +2199,10 @@ with tab_journal:
         st.metric("Win Rate", f"{wr:.1f}%")
     with s2:
         ar = stats.get("avg_r")
-        st.metric("Avg R", f"{ar:.2f}R" if ar else "—")
+        st.metric("Avg R", f"{ar:.2f}R" if ar is not None else "—")
     with s3:
         pf = stats.get("profit_factor")
-        pf_str = "∞" if pf == float("inf") else (f"{pf:.2f}" if pf else "—")
+        pf_str = "∞" if pf == float("inf") else (f"{pf:.2f}" if pf is not None else "—")
         st.metric("Profit Factor", pf_str)
     with s4:
         st.metric("Total Trades", stats.get("total_trades", 0))
@@ -2309,7 +2321,7 @@ with tab_journal:
     # ── Weekly Review ─────────────────────────────────────────
     _spacer(20)
     _section("Weekly Review")
-    if st.button("Load Weekly Stats", use_container_width=False):
+    if st.button("Load Weekly Stats", key="btn_load_weekly", use_container_width=False):
         _load_weekly.clear()
         st.session_state["weekly_loaded"] = True
 
@@ -2318,6 +2330,7 @@ with tab_journal:
             wk = _load_weekly() or {}
         except Exception as e:
             wk = {}
+            st.session_state["weekly_loaded"] = False   # reset so button works again
             st.warning(f"Weekly stats unavailable: {e}")
     else:
         wk = {}
@@ -2803,7 +2816,7 @@ with tab_paper:
                 if _approve_id is not None:
                     from broker import SemiAutoBroker, PaperBroker
                     _sab = SemiAutoBroker(underlying=PaperBroker())
-                    _res2 = _sab.execute_approval(_approve_id)
+                    _sab.execute_approval(_approve_id)   # result not needed — success/fail logged internally
                     _load_paper_portfolio.clear()
                     st.rerun()
                 if _reject_id is not None:
@@ -2821,6 +2834,31 @@ with tab_paper:
         'Virtual ₹10,00,000 portfolio · Automated signals · Full analytics · No real money</p>',
         unsafe_allow_html=True,
     )
+
+    # ── TEST MODE banner ──────────────────────────────────────────────────────
+    try:
+        from paper_risk import is_test_mode
+        if is_test_mode():
+            st.markdown(
+                """
+                <div style="background:#422006;border:2px solid #f59e0b;border-radius:10px;
+                            padding:16px 20px;margin-bottom:20px;">
+                  <div style="font-size:20px;font-weight:700;color:#fbbf24;margin-bottom:6px;">
+                    🧪 TEST MODE ENABLED
+                  </div>
+                  <div style="font-size:13px;color:#fde68a;line-height:1.6;">
+                    This session is <strong>NOT</strong> using production thresholds.<br>
+                    SIDEWAYS regime: min score <strong>84</strong> (prod: 88) &nbsp;·&nbsp;
+                    min confidence <strong>70%</strong> (prod: 75%) &nbsp;·&nbsp;
+                    max positions <strong>10</strong> (prod: 6)<br>
+                    Risk management (stop-loss, RR, sector limits, daily loss) is <strong>unchanged</strong>.
+                  </div>
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
+    except Exception:
+        pass
 
     # ── Load paper data ────────────────────────────────────────────────────────
     try:
@@ -3041,7 +3079,9 @@ with tab_paper:
 
         _col_refresh = st.columns([1, 3])[0]
         if _col_refresh.button("🔄 Refresh Signals", key="paper_refresh_signals"):
-            st.cache_data.clear()
+            _load_paper_signals.clear()
+            _load_paper_portfolio.clear()
+            _load_paper_analytics.clear()
             st.rerun()
 
         _spacer(8)

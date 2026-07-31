@@ -32,11 +32,11 @@ import yfinance as yf
 
 from journal import get_open_trades
 from drawdown import get_drawdown_stats
+from config import CAPITAL, MAX_POSITIONS
 
 # ── Config ─────────────────────────────────────────────────────
-CAPITAL    = 300_000   # ₹3L
-MAX_POS    = 5
-BASE_RISK  = int(CAPITAL * 0.01)  # ₹3,000 = 1%
+MAX_POS   = MAX_POSITIONS
+BASE_RISK = int(CAPITAL * 0.01)  # 1% risk per trade
 
 PASS_ICON = '✅'
 WARN_ICON = '⚠️ '
@@ -79,17 +79,24 @@ def _fetch_stock_data(symbol: str):
         ], axis=1).max(axis=1)
         atr = float(tr.rolling(14).mean().iloc[-1])
 
-        # ADX(14) — simplified
-        plus_dm  = high.diff().clip(lower=0)
-        minus_dm = (-low.diff()).clip(lower=0)
-        tr14     = tr.rolling(14).sum()
-        pdi      = 100 * plus_dm.rolling(14).sum()  / tr14
-        mdi      = 100 * minus_dm.rolling(14).sum() / tr14
-        dx       = 100 * (pdi - mdi).abs() / (pdi + mdi + 1e-9)
-        adx      = float(dx.rolling(14).mean().iloc[-1])
+        # ADX(14) — identical formula to opportunity_finder._compute_indicators()
+        # Two Wilder rules: (1) cross-filter DM so only the dominant direction counts,
+        # (2) normalise by ATR mean (not sum) to keep DI scale consistent.
+        hi_shift  = high.shift(1)
+        lo_shift  = low.shift(1)
+        up_move   = high - hi_shift
+        dn_move   = lo_shift - low
+        plus_dm   = up_move.clip(lower=0).where(up_move > dn_move, 0)
+        minus_dm  = dn_move.clip(lower=0).where(dn_move > up_move, 0)
+        atr14     = tr.rolling(14).mean()                              # mean, not sum
+        plus_di   = (plus_dm.rolling(14).mean() / atr14).fillna(0) * 100
+        minus_di  = (minus_dm.rolling(14).mean() / atr14).fillna(0) * 100
+        dx        = ((plus_di - minus_di).abs() / (plus_di + minus_di + 1e-9)) * 100
+        adx       = float(dx.rolling(14).mean().iloc[-1])
 
-        # Volume ratio (today vs 20-day avg)
-        vol_ratio = float(df['Volume'].iloc[-1]) / float(df['Volume'].tail(20).mean())
+        # Volume ratio — uses 3-day avg / 20-day avg to match opportunity_finder.py scoring
+        # (single-bar / 20d would give false FAIL during partial trading sessions)
+        vol_ratio = float(df['Volume'].tail(3).mean()) / float(df['Volume'].tail(20).mean())
 
         price = float(close.iloc[-1])
 
