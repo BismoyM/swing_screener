@@ -28,8 +28,9 @@ def _num(s):
     if not s:
         return None
     s = str(s).strip().replace('₹', '').replace(',', '')
-    m = re.match(r'([-\d.]+)', s)
-    return float(m.group(1)) if m else None
+    # Must contain at least one digit — prevents matching lone '-' (N/A dash)
+    m = re.search(r'-?\d[\d.]*', s)
+    return float(m.group()) if m else None
 
 
 def _gmp_pct(gmp_str, price_band_str):
