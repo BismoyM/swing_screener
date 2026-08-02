@@ -185,20 +185,6 @@ def run_universe() -> None:
         print(f'[universe] FAILED: {e}')
 
 
-def run_health() -> None:
-    """Deliver the Sunday system health report."""
-    label   = _now_label()
-    subject = f'System Health — {label}'
-
-    text = _capture_stdout(health_report.print_health_report)
-    html_body = _to_html(text)
-
-    ok_email = send_email(subject, html_body)
-    ok_tg    = send_telegram(f'<b>System Health delivered</b> — {label}')
-
-    _log('health', ok_email, ok_tg)
-
-
 def run_paper_scan() -> None:
     """Paper trading signal scan — Mon-Fri 10:00 AM."""
     import paper_scheduler
