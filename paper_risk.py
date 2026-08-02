@@ -39,6 +39,8 @@ __all__ = [
     "get_effective_rules",
     "set_rule_override",
     "PAPER_RULES",
+    "PAPER_TEST_MODE",
+    "is_test_mode",
 ]
 
 # ── Paper Trading Rules ────────────────────────────────────────────────────────
@@ -52,7 +54,7 @@ PAPER_RULES: Dict = {
     "block_sideways":      False, # allow entries in SIDEWAYS (cautious sizing)
 
     # Position limits
-    "max_positions":       12,    # maximum concurrent open positions
+    "max_positions":       12,    # maximum concurrent open positions (BULL mode)
     "max_position_pct":    10.0,  # max % of total capital per position (₹1L on ₹10L)
     "max_risk_pct":        1.0,   # max % of capital risked per trade (₹10,000 on ₹10L)
     "max_sector_pct":      25.0,  # secondary: max % of portfolio in any single sector
@@ -71,6 +73,88 @@ PAPER_RULES: Dict = {
     "max_hold_days":     30,      # force HOLDING re-evaluation after N days
     "time_exit_days":    60,      # hard forced exit if open > 60 days (mandate)
 }
+
+# ── Market Mode Rules (regime-specific overrides) ──────────────────────────────
+#
+# These override PAPER_RULES values based on the current NIFTY market regime.
+# NIFTY is NOT traded — it's used ONLY as a regime filter here.
+#
+# 🟢 BULL  : Normal buying, max 12 positions
+# 🟡 SIDEWAYS : Cautious, max 6 positions, higher confidence required
+# 🔴 BEAR  : No new long positions
+#
+REGIME_RULES: Dict[str, Dict] = {
+    "BULL": {
+        "max_positions":   12,
+        "min_confidence":  70,
+        "min_score":       85,
+        "max_entries_per_day": 4,
+        "size_mult":       1.0,   # full position size
+        "label":           "🟢 Bull Market — Normal buying",
+    },
+    "SIDEWAYS": {
+        "max_positions":   6,
+        "min_confidence":  75,    # stricter — need higher conviction
+        "min_score":       88,    # stricter — only best setups
+        "max_entries_per_day": 2,
+        "size_mult":       0.75,  # 75% position size (same as sideways_size_mult)
+        "label":           "🟡 Sideways Market — Cautious, fewer positions",
+    },
+    "BEAR": {
+        "max_positions":   0,     # no new long positions
+        "min_confidence":  90,
+        "min_score":       95,
+        "max_entries_per_day": 0,
+        "size_mult":       0.0,
+        "label":           "🔴 Bear Market — No new buys",
+    },
+}
+
+# ── TEST MODE — QA pipeline verification only ─────────────────────────────────
+#
+# When PAPER_TEST_MODE = True, SIDEWAYS thresholds are relaxed ONLY enough to
+# allow a few qualified candidates through so the full pipeline can be tested.
+#
+# ⚠️  PRODUCTION RULES ARE NOT MODIFIED.
+# ⚠️  This flag must be manually set False after QA is complete.
+# ⚠️  Risk management (stop-loss, RR, sector limits, daily loss) is NEVER relaxed.
+#
+PAPER_TEST_MODE: bool = True   # set False to return to production
+
+TEST_MODE_SIDEWAYS_OVERRIDES: Dict = {
+    "min_score":       84,    # relaxed from 88 → 84 (QA only)
+    "min_confidence":  70,    # relaxed from 75 → 70 (QA only)
+    "max_positions":   10,    # relaxed from 6  → 10 (QA only)
+    # size_mult, stop-loss, RR, sector limits — UNCHANGED
+}
+
+
+def is_test_mode() -> bool:
+    """Return True if PAPER_TEST_MODE is active."""
+    return PAPER_TEST_MODE
+
+
+def get_regime_rules(regime: str) -> Dict:
+    """
+    Return the active rule set for the given market regime.
+    Merges PAPER_RULES → DB overrides → regime overrides → test mode overrides.
+
+    When PAPER_TEST_MODE is True and regime is SIDEWAYS, relaxed QA thresholds
+    are applied on top so the full pipeline can be exercised.
+    Production rules (REGIME_RULES) are never modified.
+    """
+    base = get_effective_rules()  # includes any DB overrides
+    override = REGIME_RULES.get(regime.upper(), REGIME_RULES["BULL"])
+    merged = dict(base)
+    merged.update({k: v for k, v in override.items() if k in base or k in ("size_mult", "max_entries_per_day", "label")})
+
+    # Apply QA test mode relaxations (SIDEWAYS only — other regimes unaffected)
+    if PAPER_TEST_MODE and regime.upper() == "SIDEWAYS":
+        for k, v in TEST_MODE_SIDEWAYS_OVERRIDES.items():
+            merged[k] = v
+        merged["label"] = "🧪 [TEST] " + merged.get("label", "SIDEWAYS")
+
+    return merged
 
 
 # ── Configurable Rule Overrides ────────────────────────────────────────────────
@@ -140,21 +224,25 @@ def validate_entry(
     """
     sym = opportunity.get("symbol", "?")
     score = opportunity.get("score", 0)
-    confidence = opportunity.get("confidence", 0)
-    entry_high = opportunity.get("entry_high") or opportunity.get("entry", 0)
+    # opportunity_finder returns 'confidence_pct'; fall back to 'confidence' for compat
+    confidence = opportunity.get("confidence_pct") or opportunity.get("confidence") or 0
+    # opportunity_finder returns 'entry_zone_low/high'; fall back to legacy keys
+    entry_high = (opportunity.get("entry_high") or opportunity.get("entry_zone_high")
+                  or opportunity.get("entry") or 0)
     stop = opportunity.get("stop", 0)
     target_2 = opportunity.get("target_2", 0)
     sector = opportunity.get("sector") or opportunity.get("ind", {}).get("sector", "Unknown")
 
-    rules = get_effective_rules()  # picks up any dashboard overrides
+    # Use regime-aware rules — applies BULL/SIDEWAYS/BEAR overrides automatically
+    rules = get_regime_rules(market_regime)
 
     # ── Rule 1: Score ──────────────────────────────────────────
     if score < rules["min_score"]:
-        return False, f"Score {score} < min {rules['min_score']}"
+        return False, f"Score {score} < min {rules['min_score']} ({market_regime} mode)"
 
     # ── Rule 2: Confidence ─────────────────────────────────────
     if confidence < rules["min_confidence"]:
-        return False, f"Confidence {confidence}% < min {rules['min_confidence']}%"
+        return False, f"Confidence {confidence}% < min {rules['min_confidence']}% ({market_regime} mode)"
 
     # ── Rule 3: Risk-Reward ────────────────────────────────────
     if entry_high > 0 and stop > 0 and target_2 > 0:
@@ -167,10 +255,9 @@ def validate_entry(
         return False, "Invalid price levels (entry/stop/target)"
 
     # ── Rule 4: Market Regime ──────────────────────────────────
-    if rules["block_bear_regime"] and market_regime == "BEAR":
-        return False, "Market regime is BEAR — no new entries"
-    if rules["block_sideways"] and market_regime == "SIDEWAYS":
-        return False, "Market regime is SIDEWAYS — entries blocked"
+    # BEAR: max_positions=0 means no new entries
+    if market_regime == "BEAR" and rules.get("max_positions", 0) == 0:
+        return False, "Market regime is BEAR — no new long positions"
 
     # ── Rule 5: No duplicate position (paper + long-term holdings) ────────────
     from paper_engine import get_position_by_symbol, get_bought_today
@@ -186,14 +273,15 @@ def validate_entry(
     except ImportError:
         pass
 
-    # No double-entry on same day
+    # No double-entry on same day (idempotency — scan can run multiple times safely)
     if sym in get_bought_today():
         return False, f"{sym} already bought today — no duplicate same-day entries"
 
-    # ── Rule 6: Max positions ──────────────────────────────────────────────────
+    # ── Rule 6: Max positions (regime-aware) ──────────────────────────────────
     open_positions = get_open_positions()
-    if len(open_positions) >= rules["max_positions"]:
-        return False, f"Max positions ({rules['max_positions']}) reached"
+    regime_max = rules.get("max_positions", PAPER_RULES["max_positions"])
+    if len(open_positions) >= regime_max:
+        return False, f"Max positions ({regime_max}) reached for {market_regime} regime"
 
     # ── Rule 7: Cash available ─────────────────────────────────────────────────
     state = get_portfolio_state()
@@ -236,7 +324,8 @@ def compute_position_size(
         shares, position_value, risk_amount, risk_pct,
         entry_price, stop_loss, target_1, target_2, target_3
     """
-    entry = opportunity.get("entry_high") or opportunity.get("entry", 0)
+    entry = (opportunity.get("entry_high") or opportunity.get("entry_zone_high")
+             or opportunity.get("entry") or 0)
     stop = opportunity.get("stop", 0)
     target_1 = opportunity.get("target_1", 0)
     target_2 = opportunity.get("target_2", 0)
@@ -246,12 +335,13 @@ def compute_position_size(
     if risk_per_share <= 0 or entry <= 0:
         return {}
 
-    rules = get_effective_rules()
+    rules = get_regime_rules(market_regime)  # regime-aware: SIDEWAYS gets 0.75 mult
 
     # Risk budget = max_risk_pct % of capital (default 1%, configurable)
     risk_budget = PAPER_CAPITAL * rules["max_risk_pct"] / 100
-    if market_regime == "SIDEWAYS":
-        risk_budget *= rules["sideways_size_mult"]
+    # Apply regime size multiplier (BULL=1.0, SIDEWAYS=0.75, BEAR=0.0)
+    size_mult = rules.get("size_mult", 1.0)
+    risk_budget *= size_mult
 
     shares = max(1, int(risk_budget / risk_per_share))
 

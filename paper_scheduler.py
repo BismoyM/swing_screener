@@ -102,7 +102,7 @@ def run_signal_scan(dry_run: bool = False, max_entries: int = 3) -> List[dict]:
     # ── Opportunity Scan ───────────────────────────────────────
     try:
         from opportunity_finder import get_top_opportunities
-        opportunities = get_top_opportunities(limit=20)
+        opportunities = get_top_opportunities(n=20)
         log.info("Found %d opportunities", len(opportunities))
     except Exception as e:
         log.error("Opportunity scan failed: %s", e)
@@ -124,13 +124,13 @@ def run_signal_scan(dry_run: bool = False, max_entries: int = 3) -> List[dict]:
 
         sym = opp.get("symbol", "?")
         score = opp.get("score", 0)
-        confidence = opp.get("confidence", 0)
+        confidence = opp.get("confidence_pct") or opp.get("confidence") or 0
 
         ok, reason = validate_entry(opp, market_regime=regime)
 
         # Build opportunity fields for record_signal
-        entry_low = opp.get("entry_low") or opp.get("entry", 0)
-        entry_high = opp.get("entry_high") or opp.get("entry", 0)
+        entry_low  = opp.get("entry_low")  or opp.get("entry_zone_low")  or opp.get("entry", 0)
+        entry_high = opp.get("entry_high") or opp.get("entry_zone_high") or opp.get("entry", 0)
         stop = opp.get("stop", 0)
         t1 = opp.get("target_1", 0)
         t2 = opp.get("target_2", 0)
@@ -254,9 +254,9 @@ def run_scan_from_opportunities(
 
         sym          = opp.get("symbol", "?")
         score        = opp.get("score", 0)
-        confidence   = opp.get("confidence", 0)
-        entry_low    = opp.get("entry_low")  or opp.get("entry", 0)
-        entry_high   = opp.get("entry_high") or opp.get("entry", 0)
+        confidence   = opp.get("confidence_pct") or opp.get("confidence") or 0
+        entry_low    = opp.get("entry_low")  or opp.get("entry_zone_low")  or opp.get("entry", 0)
+        entry_high   = opp.get("entry_high") or opp.get("entry_zone_high") or opp.get("entry", 0)
         stop         = opp.get("stop", 0)
         t1           = opp.get("target_1", 0)
         t2           = opp.get("target_2", 0)

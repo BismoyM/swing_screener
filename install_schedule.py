@@ -31,16 +31,33 @@ SCRIPT_DIR   = os.path.dirname(os.path.abspath(__file__))
 PYTHON       = '/usr/bin/python3'  # fixed path — sys.executable can point to Xcode Python in cron
 AUTOMATE     = os.path.join(SCRIPT_DIR, 'automate.py')
 
-# Cron entries: (cron_expr, report_type, description)
+PAPER_SCHEDULER = os.path.join(SCRIPT_DIR, 'paper_scheduler.py')
+
+# ── Report jobs (automate.py) ──────────────────────────────────────────────────
+# Reports, emails, screener, MF NAV refresh
 JOBS = [
-    ('30 8  * * 1-5', 'morning',   'Morning brief    (8:30 AM Mon-Fri)'),
-    ('0  9  * * 1-5', 'screener',  'NSE Screener     (9:00 AM Mon-Fri)'),
-    ('50 9  * * 1-5', 'entry',     'Entry confirm    (9:50 AM Mon-Fri)'),
-    ('40 15 * * 1-5', 'eod',       'EOD review       (3:40 PM Mon-Fri)'),
-    ('30 21 * * 1-5', 'mf_nav',    'MF NAV refresh   (9:30 PM Mon-Fri)'),
-    ('0  7  * * 6',   'universe',  'Universe rebuild  (7:00 AM Saturday)'),
-    ('0  9  * * 6',   'weekly',    'Weekly review    (9:00 AM Saturday)'),
-    ('30 9  * * 0',   'health',    'System health    (9:30 AM Sunday)'),
+    ('30 8  * * 1-5', 'morning',   'Morning brief      (8:30 AM Mon-Fri, before open)'),
+    ('0  9  * * 1-5', 'screener',  'NSE Screener       (9:00 AM Mon-Fri)'),
+    ('50 9  * * 1-5', 'entry',     'Entry confirm      (9:50 AM Mon-Fri)'),
+    ('40 15 * * 1-5', 'eod',       'EOD review         (3:40 PM Mon-Fri)'),
+    ('30 21 * * 1-5', 'mf_nav',    'MF NAV refresh     (9:30 PM Mon-Fri)'),
+    ('0  7  * * 6',   'universe',  'Universe rebuild   (7:00 AM Saturday)'),
+    ('0  9  * * 6',   'weekly',    'Weekly review      (9:00 AM Saturday)'),
+    ('30 9  * * 0',   'health',    'System health      (9:30 AM Sunday)'),
+]
+
+# ── Paper trading jobs (automate.py → paper_scheduler.py) ─────────────────────
+# Separate schedule for virtual trading — never touches real money
+# NIFTY is used only as regime filter; actual trades are NSE equity stocks
+PAPER_TAG  = '# swing-screener-paper'
+PAPER_JOBS = [
+    # 9:20 AM — scan NSE stocks, score, pick top candidates, paper BUY
+    ('20 9  * * 1-5', 'paper_scan',    'Paper scan         (9:20 AM Mon-Fri, ~500 stocks)'),
+    # Every 1 minute 9-15 — check stops/targets/exits for open positions only
+    # Script exits in <1s if market is closed or no positions open (lightweight)
+    ('* 9-15 * * 1-5', 'paper_monitor', 'Paper monitor      (every 1 min, market hours)'),
+    # 3:30 PM — daily snapshot, P&L, performance stats
+    ('30 15 * * 1-5', 'paper_eod',     'Paper EOD snapshot (3:30 PM Mon-Fri)'),
 ]
 
 
@@ -64,13 +81,13 @@ def _write_crontab(lines):
         raise RuntimeError(f"crontab write failed: {proc.stderr.strip()}")
 
 
-def _build_cron_line(cron_expr, report_type):
+def _build_cron_line(cron_expr, report_type, tag=TAG):
     """Build a single cron line that runs automate.py and appends to the log."""
     cmd = (
         f'{PYTHON} {AUTOMATE} {report_type} '
         f'>> {LOG_PATH} 2>&1'
     )
-    return f'{cron_expr}   {cmd}  {TAG}'
+    return f'{cron_expr}   {cmd}  {tag}'
 
 
 # ─────────────────────────────────────────────────────────────
@@ -78,29 +95,37 @@ def _build_cron_line(cron_expr, report_type):
 # ─────────────────────────────────────────────────────────────
 
 def install():
-    """Install or update the 4 cron jobs (idempotent)."""
+    """Install or update all cron jobs (report + paper trading). Idempotent."""
     existing = _read_crontab()
-    # Remove any old swing-screener jobs
-    cleaned  = [line for line in existing if TAG not in line]
-    # Append new jobs
-    new_lines = [_build_cron_line(expr, rtype) for expr, rtype, _ in JOBS]
-    final = cleaned + new_lines
+    # Remove all old swing-screener jobs (both report and paper tags)
+    cleaned  = [l for l in existing if TAG not in l and PAPER_TAG not in l]
 
+    # Build report jobs
+    report_lines = [_build_cron_line(expr, rtype, TAG) for expr, rtype, _ in JOBS]
+    # Build paper trading jobs
+    paper_lines  = [_build_cron_line(expr, rtype, PAPER_TAG) for expr, rtype, _ in PAPER_JOBS]
+
+    final = cleaned + report_lines + paper_lines
     _write_crontab(final)
 
-    print(f'Installed {len(JOBS)} cron jobs:')
+    print(f'Installed {len(JOBS)} report job(s):')
     for expr, rtype, desc in JOBS:
-        print(f'  {expr}  {rtype:<10}  {desc}')
+        print(f'  {expr}  {rtype:<15}  {desc}')
+
+    print(f'\nInstalled {len(PAPER_JOBS)} paper trading job(s):')
+    for expr, rtype, desc in PAPER_JOBS:
+        print(f'  {expr}  {rtype:<15}  {desc}')
+
     print(f'\nOutput logged to: {LOG_PATH}')
     print(f'Python          : {PYTHON}')
-    print(f'Script          : {AUTOMATE}')
-    print(f'\nVerify with: crontab -l | grep swing-screener')
+    print(f'\nPaper trading uses virtual money only — never touches real capital.')
+    print(f'Verify with: crontab -l | grep swing-screener')
 
 
 def remove():
-    """Remove all swing-screener cron jobs."""
+    """Remove all swing-screener cron jobs (report + paper trading)."""
     existing = _read_crontab()
-    cleaned  = [line for line in existing if TAG not in line]
+    cleaned  = [l for l in existing if TAG not in l and PAPER_TAG not in l]
     removed  = len(existing) - len(cleaned)
 
     if removed == 0:
@@ -113,16 +138,24 @@ def remove():
 
 def status():
     """Show all swing-screener cron entries currently installed."""
-    existing = _read_crontab()
-    jobs     = [line for line in existing if TAG in line]
+    existing  = _read_crontab()
+    report_jobs = [l for l in existing if TAG in l]
+    paper_jobs  = [l for l in existing if PAPER_TAG in l]
 
-    if not jobs:
+    if not report_jobs and not paper_jobs:
         print('No swing-screener jobs found in crontab.')
+        print('Run: python3 install_schedule.py  to install.')
         return
 
-    print(f'{len(jobs)} swing-screener job(s) installed:')
-    for line in jobs:
-        print(f'  {line}')
+    if report_jobs:
+        print(f'{len(report_jobs)} report job(s):')
+        for line in report_jobs:
+            print(f'  {line}')
+
+    if paper_jobs:
+        print(f'\n{len(paper_jobs)} paper trading job(s):')
+        for line in paper_jobs:
+            print(f'  {line}')
 
 
 # ─────────────────────────────────────────────────────────────

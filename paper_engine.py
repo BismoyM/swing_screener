@@ -272,11 +272,18 @@ _init_db()
 
 def get_live_price(symbol: str) -> Optional[float]:
     """
-    Fetch latest price from Yahoo Finance REST API (v8 chart endpoint).
-    Returns None on error. Uses macOS SSL bypass.
+    Fetch latest price for an NSE symbol.
+
+    Uses market_data layer (Angel One real-time if configured, else yfinance ~1-min).
     """
     try:
-        url = f"https://query2.finance.yahoo.com/v8/finance/chart/{symbol}.NS?interval=1d&range=5d"
+        from market_data import get_ltp
+        return get_ltp(symbol)
+    except Exception:
+        pass
+    # Last-resort fallback: direct Yahoo Finance v8 REST
+    try:
+        url = f"https://query2.finance.yahoo.com/v8/finance/chart/{symbol}.NS?interval=1m&range=1d"
         ctx = ssl.create_default_context()
         ctx.check_hostname = False
         ctx.verify_mode = ssl.CERT_NONE

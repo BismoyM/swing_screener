@@ -231,10 +231,21 @@ def run_paper_eod() -> None:
     total_pnl = snap.get("total_pnl", 0)
     sign  = "+" if daily_pnl >= 0 else ""
     print(f"[PAPER EOD] {label}: Daily P&L {sign}₹{daily_pnl:,.0f} | Total ₹{total_pnl:+,.0f}")
+
+    # If TEST MODE is active, print a QA report to the log
+    try:
+        from paper_risk import is_test_mode
+        if is_test_mode():
+            from paper_qa_report import generate_qa_report, print_qa_report
+            report = generate_qa_report()
+            print_qa_report(report)
+    except Exception as _qa_err:
+        print(f"[PAPER EOD] QA report error: {_qa_err}")
+
     _log('paper_eod', True, 'disabled')
 
 
-
+def run_mf_refresh() -> None:
     """Refresh MF NAV data and send a brief summary email (daily 9:30 PM)."""
     from mf_tracker import get_mf_portfolio
     label   = _now_label()
@@ -263,6 +274,9 @@ def run_paper_eod() -> None:
     html_body = _to_html('\n'.join(lines))
     ok_email  = send_email(subject, html_body)
     _log('mf_nav', ok_email, 'disabled')
+
+
+def run_health() -> None:
     """Deliver the Sunday system health report."""
     label   = _now_label()
     subject = f'System Health — {label}'

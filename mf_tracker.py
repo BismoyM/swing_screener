@@ -26,7 +26,7 @@ MF_HOLDINGS: dict = {
         "scheme_code":    120821,
         "units":          1024.173,
         "avg_nav":        168.8788,
-        "invested":       172961,
+        "invested":       172961,     # Groww 30-Jul-2026
         "sip_amount":     10000,
         "last_known_nav": 182.6456,   # 29-Jul-2026 (HTTP fallback)
     },
@@ -34,7 +34,7 @@ MF_HOLDINGS: dict = {
         "scheme_code":    122639,
         "units":          1939.032,
         "avg_nav":        87.5292,
-        "invested":       169722,
+        "invested":       169722,     # Groww 30-Jul-2026
         "sip_amount":     10000,
         "last_known_nav": 91.0119,    # 29-Jul-2026
     },
@@ -42,15 +42,16 @@ MF_HOLDINGS: dict = {
         "scheme_code":    125354,
         "units":          1126.606,
         "avg_nav":        114.4979,
-        "invested":       128994,
+        "invested":       128994,     # Groww 30-Jul-2026
         "sip_amount":     7000,
         "last_known_nav": 133.12,     # 29-Jul-2026
     },
     "HDFC Mid Cap": {
+        # SIP running — additional instalments received since last update
         "scheme_code":    118989,
-        "units":          224.040,
-        "avg_nav":        219.7951,
-        "invested":       49243,
+        "units":          403.270,    # 93893 / 232.805  (30-Jul-2026)
+        "avg_nav":        226.7170,   # 91399 / 403.270
+        "invested":       91399,      # Groww 30-Jul-2026 (was 49243 — stale)
         "sip_amount":     6000,
         "last_known_nav": 232.805,    # 29-Jul-2026
     },
@@ -58,7 +59,7 @@ MF_HOLDINGS: dict = {
         "scheme_code":    118777,
         "units":          34.683,
         "avg_nav":        186.7498,
-        "invested":       6477,
+        "invested":       6477,       # Groww 30-Jul-2026
         "sip_amount":     0,
         "last_known_nav": 202.895,    # 29-Jul-2026
     },
@@ -66,7 +67,7 @@ MF_HOLDINGS: dict = {
         "scheme_code":    120828,
         "units":          16.961,
         "avg_nav":        274.6360,
-        "invested":       4658,
+        "invested":       4658,       # Groww 30-Jul-2026
         "sip_amount":     0,
         "last_known_nav": 308.8569,   # 29-Jul-2026
     },
