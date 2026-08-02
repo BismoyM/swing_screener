@@ -1,0 +1,492 @@
+# ─────────────────────────────────────────────────────────────
+# market_data.py — Unified Real-Time Market Data Layer
+#
+# Single access point for ALL live price and OHLCV data.
+#
+# Data provider priority (automatic, no code change needed):
+#   1. Angel One SmartAPI  — real-time (<1 sec), used if credentials set
+#   2. Yahoo Finance 1-min — ~1-min delayed, always available as fallback
+#
+# To upgrade to real-time, just fill in credentials.py:
+#   ANGEL_API_KEY, ANGEL_CLIENT_ID, ANGEL_PASSWORD, ANGEL_TOTP_KEY
+#
+# Nothing else changes — all calling code stays the same.
+#
+# Architecture tier: DATA (no business logic, no UI)
+#
+# Public API:
+#   get_ltp(symbol)                → float | None   live price
+#   get_ltp_bulk(symbols)          → dict            {symbol: price}
+#   get_candles(symbol, interval)  → pd.DataFrame   OHLCV
+#   get_nifty()                    → dict            {price, change, pct}
+#   get_vix()                      → float | None
+#   get_data_source()              → "angel" | "yfinance"
+#   is_market_open()               → bool
+# ─────────────────────────────────────────────────────────────
+
+from __future__ import annotations
+
+import json
+import logging
+import os
+import ssl
+import time
+import urllib.request
+from datetime import datetime, date, timedelta
+from typing import Dict, List, Optional, Tuple
+
+logger = logging.getLogger(__name__)
+
+__all__ = [
+    "get_ltp",
+    "get_ltp_bulk",
+    "get_candles",
+    "get_nifty",
+    "get_vix",
+    "get_data_source",
+    "is_market_open",
+    "MarketDataProvider",
+]
+
+# ── Market Hours ───────────────────────────────────────────────────────────────
+
+NSE_OPEN_H,  NSE_OPEN_M  = 9, 15
+NSE_CLOSE_H, NSE_CLOSE_M = 15, 30
+
+NSE_HOLIDAYS_2026 = {
+    "2026-01-26", "2026-02-19", "2026-03-01", "2026-03-25", "2026-04-02",
+    "2026-04-10", "2026-04-14", "2026-05-01", "2026-06-19", "2026-08-15",
+    "2026-09-05", "2026-10-02", "2026-10-27", "2026-10-28", "2026-11-05",
+    "2026-12-25",
+}
+
+
+def is_market_open() -> bool:
+    """Return True if NSE is currently trading (Mon–Fri 9:15–15:30, non-holiday)."""
+    now = datetime.now()
+    if now.weekday() >= 5:
+        return False
+    if date.today().isoformat() in NSE_HOLIDAYS_2026:
+        return False
+    t = (now.hour, now.minute)
+    return (NSE_OPEN_H, NSE_OPEN_M) <= t <= (NSE_CLOSE_H, NSE_CLOSE_M)
+
+
+def is_market_day(d: date = None) -> bool:
+    """Return True if the given date (default today) is a trading day."""
+    d = d or date.today()
+    if d.weekday() >= 5:
+        return False
+    return d.isoformat() not in NSE_HOLIDAYS_2026
+
+
+# ── Angel One Data Provider ────────────────────────────────────────────────────
+
+class _AngelDataProvider:
+    """
+    Real-time data via Angel One SmartAPI.
+    Automatically initialised if ANGEL credentials are present in credentials.py.
+    Falls back gracefully if not configured or if login fails.
+    """
+
+    _smart = None
+    _jwt   = None
+    _ok    = False   # True once a successful login has occurred this session
+
+    @classmethod
+    def _connect(cls) -> bool:
+        """Lazy login — called on first price request. Returns True if ready."""
+        if cls._ok and cls._smart is not None:
+            return True
+
+        try:
+            from SmartApi import SmartConnect
+            import pyotp
+            import credentials as cr
+            from broker_auth import TokenManager
+
+            api_key   = getattr(cr, "ANGEL_API_KEY",   "")
+            client_id = getattr(cr, "ANGEL_CLIENT_ID", "")
+            password  = getattr(cr, "ANGEL_PASSWORD",  "")
+            totp_key  = getattr(cr, "ANGEL_TOTP_KEY",  "")
+
+            if not all([api_key, client_id, password]):
+                return False   # credentials not configured
+
+            tm  = TokenManager()
+            jwt = tm.get("angel")
+
+            if jwt:
+                # Reuse today's token
+                smart = SmartConnect(api_key=api_key)
+                smart.setAccessToken(jwt)
+                cls._smart = smart
+                cls._jwt   = jwt
+                cls._ok    = True
+                return True
+
+            # Auto-login with TOTP
+            totp  = pyotp.TOTP(totp_key).now() if totp_key else ""
+            smart = SmartConnect(api_key=api_key)
+            session = smart.generateSession(client_id, password, totp)
+
+            if session.get("status") and session.get("data"):
+                jwt = session["data"]["jwtToken"]
+                refresh = session["data"].get("refreshToken", "")
+                tm.save("angel", access_token=jwt, refresh_token=refresh)
+                cls._smart = smart
+                cls._jwt   = jwt
+                cls._ok    = True
+                logger.info("Angel One connected for market data")
+                return True
+
+            logger.warning("Angel One login failed: %s", session.get("message"))
+            return False
+
+        except Exception as e:
+            logger.debug("Angel One not available: %s", e)
+            return False
+
+    @classmethod
+    def get_ltp(cls, symbol: str) -> Optional[float]:
+        """Fetch live price for one NSE equity symbol."""
+        if not cls._connect():
+            return None
+        try:
+            from angel_instruments import get_symbol_token
+            token = get_symbol_token(symbol)
+            if not token:
+                return None
+            resp = cls._smart.ltpData("NSE", symbol, token)
+            if resp and resp.get("status"):
+                return float(resp["data"]["ltp"])
+        except Exception as e:
+            logger.debug("Angel LTP failed for %s: %s", symbol, e)
+            cls._ok = False   # force re-connect next time
+        return None
+
+    @classmethod
+    def get_ltp_bulk(cls, symbols: List[str]) -> Dict[str, float]:
+        """Fetch live prices for multiple symbols. Returns {symbol: price}."""
+        if not cls._connect():
+            return {}
+
+        result: Dict[str, float] = {}
+        try:
+            from angel_instruments import get_symbol_token
+            for sym in symbols:
+                token = get_symbol_token(sym)
+                if not token:
+                    continue
+                try:
+                    resp = cls._smart.ltpData("NSE", sym, token)
+                    if resp and resp.get("status"):
+                        result[sym] = float(resp["data"]["ltp"])
+                    time.sleep(0.05)   # 50ms between calls — Angel rate limit
+                except Exception:
+                    pass
+        except Exception as e:
+            logger.debug("Angel bulk LTP failed: %s", e)
+
+        return result
+
+    @classmethod
+    def get_nifty(cls) -> Optional[Dict]:
+        """Get Nifty 50 index data."""
+        if not cls._connect():
+            return None
+        try:
+            # Nifty 50 token is "99926000" on NSE
+            resp = cls._smart.ltpData("NSE", "Nifty 50", "99926000")
+            if resp and resp.get("status"):
+                ltp = float(resp["data"]["ltp"])
+                return {"price": ltp, "change": None, "pct": None, "source": "angel"}
+        except Exception as e:
+            logger.debug("Angel Nifty failed: %s", e)
+        return None
+
+
+# ── Yahoo Finance Data Provider ────────────────────────────────────────────────
+
+class _YFinanceProvider:
+    """
+    Yahoo Finance fallback — ~1-minute delayed for NSE.
+    Uses the v8 REST API directly (no yfinance library required).
+    """
+
+    _SSL_CTX = None
+
+    @classmethod
+    def _ssl_ctx(cls):
+        if cls._SSL_CTX is None:
+            ctx = ssl.create_default_context()
+            ctx.check_hostname = False
+            ctx.verify_mode    = ssl.CERT_NONE
+            cls._SSL_CTX = ctx
+        return cls._SSL_CTX
+
+    @classmethod
+    def _fetch_json(cls, url: str) -> Optional[dict]:
+        try:
+            req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
+            with urllib.request.urlopen(req, context=cls._ssl_ctx(), timeout=8) as resp:
+                return json.loads(resp.read())
+        except Exception:
+            return None
+
+    @classmethod
+    def get_ltp(cls, symbol: str) -> Optional[float]:
+        """Fetch latest price using yfinance v8 chart endpoint."""
+        # 1-min interval gives most recent bar close (~1 min delay)
+        url = (
+            f"https://query2.finance.yahoo.com/v8/finance/chart/{symbol}.NS"
+            f"?interval=1m&range=1d"
+        )
+        data = cls._fetch_json(url)
+        if not data:
+            return None
+        try:
+            # regularMarketPrice is the latest traded price
+            price = data["chart"]["result"][0]["meta"]["regularMarketPrice"]
+            return float(price) if price else None
+        except Exception:
+            return None
+
+    @classmethod
+    def get_ltp_bulk(cls, symbols: List[str]) -> Dict[str, float]:
+        """Fetch prices for multiple symbols using Yahoo Finance batch endpoint."""
+        result: Dict[str, float] = {}
+        # Yahoo supports comma-separated symbols in v7/quote
+        chunk_size = 20
+        for i in range(0, len(symbols), chunk_size):
+            chunk = symbols[i:i + chunk_size]
+            tickers = ",".join(f"{s}.NS" for s in chunk)
+            url = (
+                f"https://query2.finance.yahoo.com/v7/finance/quote"
+                f"?symbols={tickers}&fields=regularMarketPrice"
+            )
+            data = cls._fetch_json(url)
+            if not data:
+                continue
+            try:
+                for item in data.get("quoteResponse", {}).get("result", []):
+                    sym_ns = item.get("symbol", "")
+                    sym    = sym_ns.replace(".NS", "")
+                    price  = item.get("regularMarketPrice")
+                    if price:
+                        result[sym] = float(price)
+            except Exception:
+                pass
+        return result
+
+    @classmethod
+    def get_nifty(cls) -> Optional[Dict]:
+        """Get Nifty 50 index price from Yahoo Finance."""
+        url = (
+            "https://query2.finance.yahoo.com/v8/finance/chart/%5ENSEI"
+            "?interval=1m&range=1d"
+        )
+        data = cls._fetch_json(url)
+        if not data:
+            return None
+        try:
+            meta   = data["chart"]["result"][0]["meta"]
+            price  = float(meta["regularMarketPrice"])
+            prev   = float(meta.get("previousClose", price))
+            change = round(price - prev, 2)
+            pct    = round(change / prev * 100, 2) if prev else 0
+            return {"price": price, "change": change, "pct": pct, "source": "yfinance"}
+        except Exception:
+            return None
+
+    @classmethod
+    def get_vix(cls) -> Optional[float]:
+        """Get India VIX from Yahoo Finance (^INDIAVIX)."""
+        url = (
+            "https://query2.finance.yahoo.com/v8/finance/chart/%5EINDIAVIX"
+            "?interval=1d&range=5d"
+        )
+        data = cls._fetch_json(url)
+        if not data:
+            return None
+        try:
+            return float(data["chart"]["result"][0]["meta"]["regularMarketPrice"])
+        except Exception:
+            return None
+
+
+# ── Public Facade ──────────────────────────────────────────────────────────────
+
+def get_data_source() -> str:
+    """
+    Return which data provider is active.
+    'angel'    → Angel One real-time (< 1 second)
+    'yfinance' → Yahoo Finance fallback (~1 min delay)
+    """
+    if _AngelDataProvider._connect():
+        return "angel"
+    return "yfinance"
+
+
+def get_ltp(symbol: str) -> Optional[float]:
+    """
+    Fetch the latest traded price for an NSE equity symbol.
+
+    Tries Angel One first (real-time), falls back to Yahoo Finance.
+
+    Args:
+        symbol: NSE symbol without suffix, e.g. "RELIANCE", "INFY"
+
+    Returns:
+        Latest price as float, or None if unavailable.
+    """
+    price = _AngelDataProvider.get_ltp(symbol)
+    if price is not None:
+        return price
+    return _YFinanceProvider.get_ltp(symbol)
+
+
+def get_ltp_bulk(symbols: List[str]) -> Dict[str, float]:
+    """
+    Fetch latest prices for a list of symbols efficiently.
+    Uses batch API where available.
+
+    Returns:
+        {symbol: price} — missing symbols are absent from the dict.
+    """
+    result = _AngelDataProvider.get_ltp_bulk(symbols)
+    if result:
+        return result
+    return _YFinanceProvider.get_ltp_bulk(symbols)
+
+
+def get_nifty() -> Dict:
+    """
+    Get Nifty 50 live data.
+
+    Returns:
+        {price: float, change: float, pct: float, source: str}
+        Falls back to zeros on complete failure.
+    """
+    data = _AngelDataProvider.get_nifty()
+    if data:
+        return data
+    data = _YFinanceProvider.get_nifty()
+    if data:
+        return data
+    return {"price": 0.0, "change": 0.0, "pct": 0.0, "source": "unavailable"}
+
+
+def get_vix() -> Optional[float]:
+    """Get India VIX. Returns None if unavailable."""
+    return _YFinanceProvider.get_vix()
+
+
+def get_candles(
+    symbol: str,
+    interval: str = "1d",
+    days: int = 200,
+) -> "Optional[pd.DataFrame]":
+    """
+    Fetch OHLCV candle data for an NSE equity symbol.
+
+    Args:
+        symbol:   NSE symbol e.g. "RELIANCE"
+        interval: "1m", "5m", "15m", "1h", "1d"
+        days:     How many calendar days of history
+
+    Returns:
+        pandas DataFrame with columns [Open, High, Low, Close, Volume]
+        Returns None on failure.
+    """
+    try:
+        import yfinance as yf
+        from datetime import timedelta
+        end   = date.today()
+        start = end - timedelta(days=days)
+        df = yf.download(
+            f"{symbol}.NS",
+            start=start.isoformat(),
+            end=(end + timedelta(days=1)).isoformat(),
+            interval=interval,
+            progress=False,
+            auto_adjust=True,
+        )
+        if df is None or df.empty:
+            return None
+        # Flatten multi-level columns if present
+        if isinstance(df.columns, __import__("pandas").MultiIndex):
+            df.columns = df.columns.get_level_values(0)
+        return df
+    except Exception as e:
+        logger.warning("get_candles failed for %s: %s", symbol, e)
+        return None
+
+
+# ── MarketDataProvider class (for backwards compat) ────────────────────────────
+
+class MarketDataProvider:
+    """
+    Stateless facade — all methods are classmethods delegating to module functions.
+    Kept for any code that imports MarketDataProvider directly.
+    """
+
+    @staticmethod
+    def get_ltp(symbol: str) -> Optional[float]:
+        return get_ltp(symbol)
+
+    @staticmethod
+    def get_ltp_bulk(symbols: List[str]) -> Dict[str, float]:
+        return get_ltp_bulk(symbols)
+
+    @staticmethod
+    def get_nifty() -> Dict:
+        return get_nifty()
+
+    @staticmethod
+    def get_vix() -> Optional[float]:
+        return get_vix()
+
+    @staticmethod
+    def source() -> str:
+        return get_data_source()
+
+
+# ── CLI diagnostic ─────────────────────────────────────────────────────────────
+
+if __name__ == "__main__":
+    import sys
+
+    cmd = sys.argv[1] if len(sys.argv) > 1 else "status"
+
+    if cmd == "status":
+        src = get_data_source()
+        print(f"Data source : {src.upper()}")
+        print(f"Market open : {'YES' if is_market_open() else 'NO'}")
+
+        nifty = get_nifty()
+        print(f"Nifty 50    : ₹{nifty['price']:,.2f}  {nifty['pct']:+.2f}%  [{nifty['source']}]")
+
+        vix = get_vix()
+        print(f"India VIX   : {vix:.2f}" if vix else "India VIX   : unavailable")
+
+    elif cmd == "price":
+        symbol = sys.argv[2] if len(sys.argv) > 2 else "RELIANCE"
+        price  = get_ltp(symbol)
+        src    = get_data_source()
+        if price:
+            print(f"{symbol}: ₹{price:,.2f}  [{src}]")
+        else:
+            print(f"{symbol}: price unavailable")
+
+    elif cmd == "bulk":
+        symbols = sys.argv[2:] if len(sys.argv) > 2 else ["RELIANCE", "INFY", "TCS"]
+        prices  = get_ltp_bulk(symbols)
+        for sym, px in prices.items():
+            print(f"  {sym:<15} ₹{px:,.2f}")
+        missing = [s for s in symbols if s not in prices]
+        if missing:
+            print(f"  Missing: {missing}")
+
+    else:
+        print("Usage: python3 market_data.py [status|price SYMBOL|bulk SYM1 SYM2...]")
