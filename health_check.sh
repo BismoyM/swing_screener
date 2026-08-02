@@ -137,7 +137,7 @@ PYEOF
     SNAP_TOTAL=$(echo "$SNAP_INFO" | grep -o 'TOTAL:[^|]*' | cut -d: -f2)
     AGE_MIN=$(echo "$SNAP_INFO"    | grep -o 'AGE_MIN:[^|]*' | cut -d: -f2)
     SYM_CNT=$(echo "$SNAP_INFO"    | grep -o 'SYM:[^|]*' | cut -d: -f2)
-    LAST_T=$(echo "$SNAP_INFO"     | grep -o 'TIME:[^|]*' | cut -d: -f2)
+    LAST_T=$(echo "$SNAP_INFO"     | grep -o 'TIME:[^|]*' | cut -d: -f2-)
     AGE_H=$(python3 -c "print(f'{$AGE_MIN/60:.1f}')" 2>/dev/null || echo "?")
 
     pass "Snapshot rows: $SNAP_TOTAL total"
