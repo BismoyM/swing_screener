@@ -119,7 +119,7 @@ REGIME_RULES: Dict[str, Dict] = {
 # ⚠️  This flag must be manually set False after QA is complete.
 # ⚠️  Risk management (stop-loss, RR, sector limits, daily loss) is NEVER relaxed.
 #
-PAPER_TEST_MODE: bool = True   # set False to return to production
+PAPER_TEST_MODE: bool = False  # set True only for QA pipeline testing
 
 TEST_MODE_SIDEWAYS_OVERRIDES: Dict = {
     "min_score":       84,    # relaxed from 88 → 84 (QA only)
