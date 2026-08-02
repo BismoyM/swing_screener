@@ -12,6 +12,7 @@ import sys
 import datetime
 
 import streamlit as st
+import streamlit.components.v1 as components
 import plotly.express as px
 import plotly.graph_objects as go
 import pandas as pd
@@ -41,396 +42,427 @@ st.set_page_config(
 st.markdown("""
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 
 <style>
-/* ── Design tokens ────────────────────────────────────────────────────── */
 :root {
-  --base:       #0C0C0C;
-  --surface:    #141414;
-  --surface-2:  #1A1A1A;
-  --border:     #262626;
-  --border-2:   #333333;
-  --amber:      #F59E0B;
-  --amber-dim:  #FBBF24;
-  --amber-muted:#78350F;
-  --green:      #22C55E;
-  --red:        #EF4444;
-  --orange:     #F97316;
-  --blue:       #3B82F6;
-  --zinc-400:   #A1A1AA;
-  --zinc-500:   #71717A;
-  --zinc-600:   #52525B;
-  --text:       #E4E4E7;
-  --text-dim:   #A1A1AA;
-  --text-muted: #52525B;
-  --radius-card: 12px;
-  --radius-btn:  8px;
+  --bg-base:        #05050A;
+  --bg-surface:     #0D0D17;
+  --bg-elevated:    #13131F;
+  --bg-glass:       rgba(255,255,255,0.03);
+  --bg-glass-hover: rgba(255,255,255,0.05);
+  --base:       #05050A;
+  --surface:    #0D0D17;
+  --surface-2:  #13131F;
+  --border:     rgba(255,255,255,0.06);
+  --border-2:   rgba(255,255,255,0.12);
+  --accent:         #7C6EFA;
+  --accent-bright:  #9D90FF;
+  --accent-dim:     rgba(124,110,250,0.15);
+  --accent-glow:    rgba(124,110,250,0.30);
+  --border-accent:  rgba(124,110,250,0.30);
+  --border-hover:   rgba(255,255,255,0.12);
+  --amber:      #7C6EFA;
+  --amber-dim:  #9D90FF;
+  --amber-muted:#2A2550;
+  --gain:       #00D4AA;
+  --gain-dim:   rgba(0,212,170,0.12);
+  --loss:       #FF4757;
+  --loss-dim:   rgba(255,71,87,0.12);
+  --warn:       #FFB547;
+  --warn-dim:   rgba(255,181,71,0.12);
+  --info:       #4FC3F7;
+  --info-dim:   rgba(79,195,247,0.12);
+  --green:      #00D4AA;
+  --red:        #FF4757;
+  --orange:     #FFB547;
+  --blue:       #4FC3F7;
+  --text-primary:   #F0F0F8;
+  --text-secondary: #8A8AA8;
+  --text-muted:     #4A4A68;
+  --text-inverse:   #05050A;
+  --text:       #F0F0F8;
+  --text-dim:   #8A8AA8;
+  --zinc-400:   #8A8AA8;
+  --zinc-500:   #6A6A88;
+  --zinc-600:   #4A4A68;
+  --radius-card: 16px;
+  --radius-btn:  10px;
   --radius-pill: 9999px;
-  --mono:       'JetBrains Mono', 'Courier New', monospace;
-  --sans:       'DM Sans', system-ui, sans-serif;
+  --font-sans: 'Inter', 'SF Pro Display', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', 'Fira Code', monospace;
+  --mono: 'JetBrains Mono', 'Fira Code', monospace;
+  --sans: 'Inter', 'SF Pro Display', -apple-system, system-ui, sans-serif;
 }
-
-/* ── Base ─────────────────────────────────────────────────────────────── */
 html, body, [data-testid="stApp"] {
-  background-color: var(--base) !important;
-  font-family: var(--sans);
-  color: var(--text);
+  background-color: var(--bg-base) !important;
+  background-image:
+    radial-gradient(1200px 600px at 15% -10%, rgba(124,110,250,0.10), transparent 60%),
+    radial-gradient(1000px 500px at 90% 0%, rgba(0,212,170,0.05), transparent 55%);
+  background-attachment: fixed;
+  font-family: var(--font-sans);
+  color: var(--text-primary);
+  -webkit-font-smoothing: antialiased;
 }
-
-/* Grain texture */
-[data-testid="stApp"]::after {
-  content: '';
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 9999;
-  opacity: 0.03;
-  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
-  background-size: 128px 128px;
-}
-
-/* ── Hide Streamlit chrome ────────────────────────────────────────────── */
 #MainMenu, footer, [data-testid="stToolbar"],
-[data-testid="stDecoration"], header { display: none !important; }
-
-/* ── Sidebar background ───────────────────────────────────────────────── */
-[data-testid="stSidebar"] { background: var(--surface) !important; }
-
-/* ── Scrollbars ───────────────────────────────────────────────────────── */
-::-webkit-scrollbar { width: 4px; height: 4px; }
+[data-testid="stDecoration"], header, .stDeployButton { display: none !important; }
+[data-testid="stSidebar"] { background: var(--bg-surface) !important; }
+::-webkit-scrollbar { width: 6px; height: 6px; }
 ::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: var(--border-2); border-radius: 2px; }
-
-/* ── Main content padding ─────────────────────────────────────────────── */
+::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.10); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: var(--accent-glow); }
 [data-testid="stAppViewContainer"] > .main > .block-container {
   padding: 1.5rem 2rem 4rem;
   max-width: 1400px;
 }
-
-/* ── Tabs ─────────────────────────────────────────────────────────────── */
 [data-testid="stTabs"] [role="tablist"] {
-  gap: 0;
-  border-bottom: 1px solid var(--border);
+  gap: 4px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 5px;
+  margin-bottom: 6px;
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  box-shadow: 0 4px 24px rgba(0,0,0,0.35);
 }
 [data-testid="stTabs"] [role="tab"] {
-  font-family: var(--sans);
-  font-size: 13px;
-  font-weight: 500;
-  color: var(--zinc-500) !important;
-  padding: 8px 16px;
-  border-radius: 0;
-  border-bottom: 2px solid transparent;
-  transition: color 150ms, border-color 150ms;
+  font-family: var(--font-sans) !important;
+  font-size: 12.5px !important;
+  font-weight: 500 !important;
+  color: var(--text-muted) !important;
+  padding: 8px 16px !important;
+  border-radius: 11px !important;
+  border-bottom: none !important;
   letter-spacing: 0.02em;
-  text-transform: uppercase;
-}
-[data-testid="stTabs"] [role="tab"][aria-selected="true"] {
-  color: var(--amber) !important;
-  border-bottom-color: var(--amber);
-  background: transparent;
+  transition: all 150ms ease;
 }
 [data-testid="stTabs"] [role="tab"]:hover {
-  color: var(--text) !important;
+  color: var(--text-primary) !important;
+  background: var(--bg-glass-hover) !important;
 }
-
-/* ── Buttons ──────────────────────────────────────────────────────────── */
+[data-testid="stTabs"] [role="tab"][aria-selected="true"] {
+  color: var(--accent-bright) !important;
+  background: var(--accent-dim) !important;
+  border: 1px solid var(--border-accent) !important;
+  box-shadow: 0 0 0 1px rgba(124,110,250,0.10), 0 2px 12px rgba(124,110,250,0.15);
+}
+[data-testid="stTabs"] [data-baseweb="tab-highlight"],
+[data-testid="stTabs"] [data-baseweb="tab-border"] { display: none !important; }
 .stButton > button {
-  font-family: var(--sans) !important;
-  font-size: 13px !important;
+  font-family: var(--font-sans) !important;
+  font-size: 12.5px !important;
   font-weight: 600 !important;
   border-radius: var(--radius-btn) !important;
   border: 1px solid var(--border) !important;
-  background: var(--surface) !important;
-  color: var(--text-dim) !important;
-  transition: all 150ms !important;
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
+  background: var(--bg-glass) !important;
+  color: var(--text-secondary) !important;
+  transition: all 150ms ease !important;
+  letter-spacing: 0.02em;
+  backdrop-filter: blur(12px);
 }
 .stButton > button:hover {
-  border-color: var(--amber) !important;
-  color: var(--amber) !important;
+  border-color: var(--border-accent) !important;
+  color: var(--accent-bright) !important;
+  background: var(--accent-dim) !important;
+  transform: translateY(-1px);
 }
 .stButton > button[kind="primary"],
 .stButton > button[data-testid*="primary"] {
-  background: var(--amber) !important;
-  color: #0C0C0C !important;
-  border-color: var(--amber) !important;
+  background: linear-gradient(135deg, var(--accent), var(--accent-bright)) !important;
+  color: #fff !important;
+  border-color: transparent !important;
   font-weight: 700 !important;
+  box-shadow: 0 4px 18px rgba(124,110,250,0.35);
 }
-.stButton > button[kind="primary"]:hover {
-  background: var(--amber-dim) !important;
-  border-color: var(--amber-dim) !important;
-  color: #0C0C0C !important;
-}
-
-/* ── Metric cards ─────────────────────────────────────────────────────── */
+.stButton > button[kind="primary"]:hover { filter: brightness(1.08); color: #fff !important; }
 [data-testid="metric-container"],
 [data-testid="stMetric"] {
-  background: var(--surface) !important;
+  background: var(--bg-surface) !important;
   border: 1px solid var(--border) !important;
   border-radius: var(--radius-card) !important;
-  padding: 14px 18px !important;
+  padding: 16px 18px !important;
+  transition: all 0.2s ease;
+}
+[data-testid="stMetric"]:hover {
+  border-color: var(--border-hover) !important;
+  background: var(--bg-elevated) !important;
+  transform: translateY(-1px);
+  box-shadow: 0 8px 32px rgba(0,0,0,0.40);
 }
 [data-testid="stMetricLabel"] > div {
-  font-family: var(--sans) !important;
+  font-family: var(--font-sans) !important;
   font-size: 11px !important;
-  font-weight: 500 !important;
+  font-weight: 600 !important;
   text-transform: uppercase !important;
   letter-spacing: 0.08em !important;
-  color: var(--zinc-500) !important;
+  color: var(--text-muted) !important;
 }
 [data-testid="stMetricValue"] > div {
-  font-family: var(--mono) !important;
-  font-size: 1.4rem !important;
-  font-weight: 500 !important;
-  color: var(--text) !important;
+  font-family: var(--font-mono) !important;
+  font-size: 1.5rem !important;
+  font-weight: 700 !important;
+  color: var(--text-primary) !important;
   font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
 }
-[data-testid="stMetricDelta"] {
-  font-family: var(--mono) !important;
-  font-size: 12px !important;
-}
-
-/* ── Expanders ────────────────────────────────────────────────────────── */
+[data-testid="stMetricDelta"] { font-family: var(--font-mono) !important; font-size: 12px !important; }
 [data-testid="stExpander"] {
   border: 1px solid var(--border) !important;
   border-radius: var(--radius-card) !important;
-  background: var(--surface) !important;
+  background: var(--bg-surface) !important;
+  margin-bottom: 10px !important;
+  overflow: hidden;
+  transition: all 0.2s ease;
+}
+[data-testid="stExpander"]:hover {
+  border-color: var(--border-hover) !important;
+  box-shadow: 0 8px 32px rgba(0,0,0,0.35);
 }
 [data-testid="stExpander"] summary {
-  font-family: var(--mono) !important;
+  font-family: var(--font-mono) !important;
   font-size: 13px !important;
   font-weight: 500 !important;
-  color: var(--text) !important;
-  padding: 12px 16px !important;
+  color: var(--text-primary) !important;
+  padding: 14px 18px !important;
 }
-[data-testid="stExpander"] summary:hover {
-  color: var(--amber) !important;
-}
+[data-testid="stExpander"] summary:hover { color: var(--accent-bright) !important; }
 [data-testid="stExpander"] .streamlit-expanderContent {
   border-top: 1px solid var(--border) !important;
-  padding: 16px !important;
+  padding: 16px 18px !important;
 }
-
-/* ── DataFrames ───────────────────────────────────────────────────────── */
 [data-testid="stDataFrame"] {
   border: 1px solid var(--border) !important;
   border-radius: var(--radius-card) !important;
   overflow: hidden;
 }
-[data-testid="stDataFrame"] * {
-  font-family: var(--mono) !important;
-  font-size: 12px !important;
-}
-
-/* ── Inputs & sliders ─────────────────────────────────────────────────── */
-[data-testid="stSlider"] [role="slider"] {
-  background: var(--amber) !important;
+[data-testid="stDataFrame"] * { font-family: var(--font-mono) !important; font-size: 12px !important; }
+[data-testid="stSlider"] [role="slider"] { background: var(--accent) !important; }
+[data-baseweb="input"], [data-baseweb="select"] > div {
+  background: var(--bg-glass) !important;
+  border-color: var(--border) !important;
+  border-radius: var(--radius-btn) !important;
 }
 [data-testid="stTextInput"] input,
 [data-testid="stSelectbox"] select {
-  background: var(--surface) !important;
+  background: var(--bg-glass) !important;
   border-color: var(--border) !important;
-  color: var(--text) !important;
-  font-family: var(--sans) !important;
+  color: var(--text-primary) !important;
+  font-family: var(--font-sans) !important;
 }
-
-/* ── Progress bar ─────────────────────────────────────────────────────── */
 [data-testid="stProgress"] > div > div {
-  background: var(--amber) !important;
+  background: linear-gradient(90deg, var(--accent), var(--accent-bright)) !important;
 }
-[data-testid="stProgress"] > div {
-  background: var(--border) !important;
-  border-radius: 4px !important;
-}
-
-/* ── Alerts ───────────────────────────────────────────────────────────── */
-[data-testid="stAlert"] {
-  border-radius: var(--radius-card) !important;
-  border: 1px solid !important;
-}
-[data-testid="stAlert"][data-baseweb="notification"][kind="info"] {
-  background: rgba(59,130,246,0.08) !important;
-  border-color: rgba(59,130,246,0.25) !important;
-}
-[data-testid="stAlert"][data-baseweb="notification"][kind="warning"] {
-  background: rgba(245,158,11,0.08) !important;
-  border-color: rgba(245,158,11,0.25) !important;
-}
-[data-testid="stAlert"][data-baseweb="notification"][kind="error"] {
-  background: rgba(239,68,68,0.08) !important;
-  border-color: rgba(239,68,68,0.25) !important;
-}
-[data-testid="stAlert"][data-baseweb="notification"][kind="success"] {
-  background: rgba(34,197,94,0.08) !important;
-  border-color: rgba(34,197,94,0.25) !important;
-}
-
-/* ── Code blocks ──────────────────────────────────────────────────────── */
-[data-testid="stCode"] pre,
-.stCode pre {
-  background: var(--surface) !important;
+[data-testid="stProgress"] > div { background: var(--border) !important; border-radius: 4px !important; }
+[data-testid="stAlert"] { border-radius: var(--radius-card) !important; border: 1px solid !important; backdrop-filter: blur(12px); }
+[data-testid="stAlert"][kind="info"]    { background: var(--info-dim) !important; border-color: rgba(79,195,247,0.25) !important; }
+[data-testid="stAlert"][kind="warning"] { background: var(--warn-dim) !important; border-color: rgba(255,181,71,0.25) !important; }
+[data-testid="stAlert"][kind="error"]   { background: var(--loss-dim) !important; border-color: rgba(255,71,87,0.25) !important; }
+[data-testid="stAlert"][kind="success"] { background: var(--gain-dim) !important; border-color: rgba(0,212,170,0.25) !important; }
+[data-testid="stCode"] pre, .stCode pre {
+  background: var(--bg-surface) !important;
   border: 1px solid var(--border) !important;
   border-radius: var(--radius-card) !important;
-  font-family: var(--mono) !important;
+  font-family: var(--font-mono) !important;
   font-size: 12px !important;
-  color: var(--text-dim) !important;
+  color: var(--text-secondary) !important;
 }
-
-/* ── Divider ──────────────────────────────────────────────────────────── */
 hr { border-color: var(--border) !important; }
-
-/* ── Custom component classes ─────────────────────────────────────────── */
-
-/* KPI bar */
+.premium-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 20px;
+  transition: all 0.2s ease;
+}
+.premium-card:hover {
+  border-color: var(--border-hover);
+  background: var(--bg-elevated);
+  transform: translateY(-1px);
+  box-shadow: 0 8px 32px rgba(0,0,0,0.40);
+}
+.glass-card {
+  background: var(--bg-glass);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+}
+.app-brand { display:flex; align-items:center; gap:12px; margin: 0 0 2px; }
+.app-logo {
+  width:34px;height:34px;border-radius:10px;
+  background: linear-gradient(135deg, var(--accent), var(--accent-bright));
+  display:flex;align-items:center;justify-content:center;
+  font-size:18px;color:#fff;font-weight:800;
+  box-shadow: 0 4px 18px rgba(124,110,250,0.40);
+}
+.app-title { font-family: var(--font-sans); font-size: 1.15rem; font-weight: 800; letter-spacing:-0.02em; color: var(--text-primary); margin:0; line-height:1.1; }
+.app-sub { font-family: var(--font-mono); font-size: 11px; color: var(--text-muted); letter-spacing: 0.04em; margin: 0; }
+.hero-section {
+  display:flex; align-items:center; justify-content:space-between; gap:24px; flex-wrap:wrap;
+  background: linear-gradient(135deg, rgba(124,110,250,0.10), rgba(0,212,170,0.03)), var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 24px 28px;
+  box-shadow: 0 12px 48px rgba(0,0,0,0.35);
+}
+.hero-label { font-family: var(--font-sans); font-size: 11px; font-weight: 600; letter-spacing: 0.10em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 6px; }
+.hero-value { font-family: var(--font-mono); font-size: 48px; font-weight: 700; letter-spacing: -0.03em; color: var(--text-primary); font-variant-numeric: tabular-nums; line-height:1; }
+.hero-change { font-family: var(--font-mono); font-size: 14px; margin-top: 8px; font-weight:500; }
+.hero-change.positive { color: var(--gain); }
+.hero-change.negative { color: var(--loss); }
+.hero-kpis { display:flex; gap:14px; flex-wrap:wrap; }
+.kpi-item {
+  font-family: var(--font-sans); font-size: 10.5px; font-weight:600; letter-spacing:0.06em;
+  text-transform:uppercase; color: var(--text-muted);
+  background: var(--bg-glass); border:1px solid var(--border);
+  border-radius: 14px; padding: 12px 16px; min-width: 92px;
+}
+.kpi-item span { display:block; margin-top:6px; font-family: var(--font-mono); font-size: 18px; font-weight:700; letter-spacing:-0.01em; color: var(--text-primary); text-transform:none; }
 .kpi-card {
-  background: var(--surface);
+  background: var(--bg-surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius-card);
-  padding: 14px 20px;
-}
-.kpi-label {
-  font-family: var(--sans);
-  font-size: 11px;
-  font-weight: 500;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--zinc-500);
-  margin-bottom: 4px;
-}
-.kpi-value {
-  font-family: var(--mono);
-  font-size: 1.5rem;
-  font-weight: 500;
-  color: var(--text);
-  font-variant-numeric: tabular-nums;
-  line-height: 1.2;
-}
-
-/* Section header */
-.section-header {
-  font-family: var(--sans);
-  font-size: 13px;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.08em;
-  color: var(--zinc-400);
-  margin: 0 0 12px 0;
-  padding-bottom: 8px;
-  border-bottom: 1px solid var(--border);
-}
-
-/* Color helpers */
-.c-amber  { color: var(--amber) !important; }
-.c-green  { color: var(--green) !important; }
-.c-red    { color: var(--red) !important; }
-.c-orange { color: var(--orange) !important; }
-.c-dim    { color: var(--zinc-500) !important; }
-.c-text   { color: var(--text) !important; }
-.c-blue   { color: var(--blue) !important; }
-
-/* Pill badges */
-.badge {
-  display: inline-flex;
-  align-items: center;
-  padding: 2px 10px;
-  border-radius: var(--radius-pill);
-  font-family: var(--mono);
-  font-size: 11px;
-  font-weight: 500;
-  letter-spacing: 0.04em;
-  line-height: 1.6;
-}
-.badge-buy    { background: rgba(34,197,94,0.12);  color: #4ade80; border: 1px solid rgba(34,197,94,0.25); }
-.badge-watch  { background: rgba(245,158,11,0.12); color: #fbbf24; border: 1px solid rgba(245,158,11,0.25); }
-.badge-skip   { background: rgba(239,68,68,0.12);  color: #f87171; border: 1px solid rgba(239,68,68,0.25); }
-.badge-zone   { background: rgba(59,130,246,0.12); color: #93c5fd; border: 1px solid rgba(59,130,246,0.25); }
-.badge-ok     { background: rgba(34,197,94,0.12);  color: #4ade80; border: 1px solid rgba(34,197,94,0.25); }
-.badge-warn   { background: rgba(245,158,11,0.12); color: #fbbf24; border: 1px solid rgba(245,158,11,0.25); }
-.badge-bad    { background: rgba(239,68,68,0.12);  color: #f87171; border: 1px solid rgba(239,68,68,0.25); }
-.badge-neutral{ background: rgba(113,113,122,0.12); color: #a1a1aa; border: 1px solid rgba(113,113,122,0.25); }
-
-/* Stat row (for signal bullets) */
-.signal-row {
-  display: flex;
-  align-items: baseline;
-  gap: 8px;
-  padding: 6px 0;
-  border-bottom: 1px solid var(--border);
-  font-family: var(--mono);
-  font-size: 12px;
-}
-.signal-row:last-child { border-bottom: none; }
-.signal-name { color: var(--text-dim); flex: 1; }
-.signal-val  { font-weight: 500; }
-
-/* Styled table header row */
-.tbl-header {
-  padding: 6px 14px;
-  border-bottom: 1px solid #303030;
-  font-family: var(--mono);
-  font-size: 10px;
-  color: #52525b;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-}
-
-/* Mono table value */
-.mono { font-family: var(--mono) !important; font-variant-numeric: tabular-nums; }
-
-/* Warning card */
-.warn-card {
-  background: rgba(245,158,11,0.06);
-  border: 1px solid rgba(245,158,11,0.2);
-  border-radius: var(--radius-card);
-  padding: 12px 16px;
-  margin-bottom: 8px;
-  font-family: var(--mono);
-  font-size: 12px;
-  color: var(--text-dim);
-}
-
-/* Plan card */
-.plan-card {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-left: 3px solid var(--amber);
-  border-radius: var(--radius-card);
-  padding: 14px 18px;
-  margin-bottom: 10px;
-  font-family: var(--sans);
-  font-size: 13px;
-  line-height: 1.7;
-}
-
-/* AI summary card — distinct accent + subtle gradient wash */
-.ai-card {
-  background: linear-gradient(90deg, rgba(245,158,11,0.06) 0%, var(--surface) 45%);
-  border: 1px solid var(--border);
-  border-left: 4px solid var(--amber);
   border-radius: var(--radius-card);
   padding: 16px 20px;
-  margin-bottom: 10px;
-  font-family: var(--sans);
-  font-size: 13px;
-  line-height: 1.75;
-  color: var(--text);
+  transition: all 0.2s ease;
+  position: relative;
+  overflow: hidden;
 }
-.ai-card .ai-card-label {
-  display: block;
-  font-family: var(--mono);
-  font-size: 10px;
-  letter-spacing: 0.08em;
-  color: var(--amber);
-  margin-bottom: 8px;
-  text-transform: uppercase;
+.kpi-card::before {
+  content:''; position:absolute; inset:0 0 auto 0; height:2px;
+  background: linear-gradient(90deg, transparent, var(--accent-glow), transparent);
+  opacity:0; transition:opacity 0.2s ease;
 }
-
-/* Verdict pill */
-.verdict-go     { color:#4ade80; background:rgba(34,197,94,0.12); border:1px solid rgba(34,197,94,0.25); }
-.verdict-caution{ color:#fbbf24; background:rgba(245,158,11,0.12); border:1px solid rgba(245,158,11,0.25); }
-.verdict-nogo   { color:#f87171; background:rgba(239,68,68,0.12); border:1px solid rgba(239,68,68,0.25); }
+.kpi-card:hover {
+  border-color: var(--border-hover);
+  background: var(--bg-elevated);
+  transform: translateY(-1px);
+  box-shadow: 0 8px 32px rgba(0,0,0,0.40);
+}
+.kpi-card:hover::before { opacity:1; }
+.kpi-label { font-family: var(--font-sans); font-size: 10.5px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.08em; color: var(--text-muted); margin-bottom: 6px; }
+.kpi-value { font-family: var(--font-mono); font-size: 1.5rem; font-weight: 700; color: var(--text-primary); font-variant-numeric: tabular-nums; line-height: 1.15; letter-spacing:-0.02em; }
+.section-header {
+  font-family: var(--font-sans);
+  font-size: 11px; font-weight: 600;
+  text-transform: uppercase; letter-spacing: 0.10em;
+  color: var(--text-muted);
+  margin: 0 0 14px 0; padding-bottom: 8px;
+  border-bottom: 1px solid var(--border);
+  display:flex; align-items:center; gap:8px;
+}
+.section-header::before {
+  content:''; width:3px; height:12px; border-radius:2px;
+  background: linear-gradient(180deg, var(--accent), var(--accent-bright));
+}
+.c-amber  { color: var(--warn) !important; }
+.c-green  { color: var(--gain) !important; }
+.c-red    { color: var(--loss) !important; }
+.c-orange { color: var(--warn) !important; }
+.c-dim    { color: var(--text-muted) !important; }
+.c-text   { color: var(--text-primary) !important; }
+.c-blue   { color: var(--info) !important; }
+.c-accent { color: var(--accent-bright) !important; }
+.value-glow-green { color: var(--gain); filter: drop-shadow(0 0 8px rgba(0,212,170,0.30)); }
+.value-glow-red   { color: var(--loss); filter: drop-shadow(0 0 8px rgba(255,71,87,0.30)); }
+.regime-bull { color: var(--gain); text-shadow: 0 0 20px rgba(0,212,170,0.40); }
+.regime-side { color: var(--warn); text-shadow: 0 0 20px rgba(255,181,71,0.40); }
+.regime-bear { color: var(--loss); text-shadow: 0 0 20px rgba(255,71,87,0.40); }
+.badge {
+  display: inline-flex; align-items: center;
+  padding: 3px 11px; border-radius: var(--radius-pill);
+  font-family: var(--font-mono);
+  font-size: 11px; font-weight: 600; letter-spacing: 0.04em; line-height: 1.5;
+}
+.badge-buy    { background: var(--gain-dim);  color: var(--gain); border: 1px solid rgba(0,212,170,0.25); }
+.badge-watch  { background: var(--warn-dim);  color: var(--warn); border: 1px solid rgba(255,181,71,0.25); }
+.badge-skip   { background: var(--loss-dim);  color: var(--loss); border: 1px solid rgba(255,71,87,0.25); }
+.badge-zone   { background: var(--info-dim);  color: var(--info); border: 1px solid rgba(79,195,247,0.25); }
+.badge-ok     { background: var(--gain-dim);  color: var(--gain); border: 1px solid rgba(0,212,170,0.25); }
+.badge-warn   { background: var(--warn-dim);  color: var(--warn); border: 1px solid rgba(255,181,71,0.25); }
+.badge-bad    { background: var(--loss-dim);  color: var(--loss); border: 1px solid rgba(255,71,87,0.25); }
+.badge-neutral{ background: rgba(138,138,168,0.12); color: var(--text-secondary); border: 1px solid rgba(138,138,168,0.20); }
+.badge-entry-ready {
+  background: var(--gain-dim); color: var(--gain);
+  border: 1px solid rgba(0,212,170,0.20);
+  padding: 3px 10px; border-radius: 20px;
+  font-size: 11px; font-weight: 600; letter-spacing: 0.05em;
+}
+.signal-row {
+  display: flex; align-items: baseline; gap: 8px;
+  padding: 7px 0; border-bottom: 1px solid var(--border);
+  font-family: var(--font-mono); font-size: 12px;
+}
+.signal-row:last-child { border-bottom: none; }
+.signal-name { color: var(--text-secondary); flex: 1; }
+.signal-val  { font-weight: 600; }
+.tbl-header { padding: 6px 14px; border-bottom: 1px solid var(--border); font-family: var(--font-mono); font-size: 10px; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.06em; }
+.mono { font-family: var(--font-mono) !important; font-variant-numeric: tabular-nums; }
+.text-muted { color: var(--text-muted); }
+.warn-card {
+  background: var(--warn-dim);
+  border: 1px solid rgba(255,181,71,0.20);
+  border-radius: 12px; padding: 11px 15px; margin-bottom: 8px;
+  font-family: var(--font-mono); font-size: 12px; color: var(--text-secondary);
+}
+.plan-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--accent);
+  border-radius: 14px; padding: 14px 18px; margin-bottom: 10px;
+  font-family: var(--font-sans); font-size: 13px; line-height: 1.7;
+}
+.ai-card {
+  position: relative;
+  background: linear-gradient(120deg, rgba(124,110,250,0.10) 0%, rgba(0,212,170,0.03) 60%, transparent 100%), var(--bg-surface);
+  border: 1px solid var(--border-accent);
+  border-radius: 16px; padding: 18px 22px; margin-bottom: 10px;
+  font-family: var(--font-sans); font-size: 13px; line-height: 1.75;
+  color: var(--text-primary);
+  box-shadow: 0 8px 32px rgba(0,0,0,0.30);
+}
+.ai-card .ai-card-label { display: block; font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.10em; color: var(--accent-bright); margin-bottom: 8px; text-transform: uppercase; }
+.verdict-go      { color: var(--gain); background: var(--gain-dim); border: 1px solid rgba(0,212,170,0.25); }
+.verdict-caution { color: var(--warn); background: var(--warn-dim); border: 1px solid rgba(255,181,71,0.25); }
+.verdict-nogo    { color: var(--loss); background: var(--loss-dim); border: 1px solid rgba(255,71,87,0.25); }
+.trade-card, .position-card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border);
+  border-radius: 16px; padding: 16px 18px; margin-bottom: 12px;
+  transition: all 0.2s ease;
+}
+.trade-card:hover, .position-card:hover {
+  border-color: var(--border-hover);
+  background: var(--bg-elevated);
+  box-shadow: 0 8px 32px rgba(0,0,0,0.40);
+}
+.tc-head { display:flex; align-items:center; justify-content:space-between; gap:12px; }
+.tc-symbol { font-family: var(--font-mono); font-size: 17px; font-weight: 700; color: var(--text-primary); letter-spacing:-0.01em; }
+.tc-company { font-family: var(--font-sans); font-size: 11px; color: var(--text-muted); margin-top:2px; }
+.ai-narrative {
+  background: var(--bg-glass);
+  border: 1px solid var(--border);
+  border-left: 2px solid var(--accent);
+  border-radius: 12px; padding: 11px 14px; margin-top: 12px;
+}
+.ai-narrative .ai-label { font-family: var(--font-mono); font-size: 9.5px; letter-spacing: 0.08em; color: var(--accent-bright); text-transform: uppercase; margin-bottom: 5px; }
+.ai-narrative .ai-text { font-family: var(--font-sans); font-size: 12px; color: var(--text-secondary); line-height: 1.6; }
+.holdings-strip { display:flex; gap:12px; overflow-x:auto; padding: 4px 2px 12px; }
+.holding-chip {
+  flex: 0 0 auto; min-width: 132px;
+  background: var(--bg-surface); border:1px solid var(--border);
+  border-radius: 14px; padding: 12px 14px; transition: all 0.2s ease;
+}
+.holding-chip:hover { border-color: var(--border-hover); transform: translateY(-1px); background: var(--bg-elevated); }
+.holding-chip .hc-sym { font-family: var(--font-mono); font-size: 13px; font-weight: 700; color: var(--text-primary); }
+.holding-chip .hc-meta { font-family: var(--font-sans); font-size: 10px; color: var(--text-muted); margin-top:3px; }
+@keyframes countUp { from { opacity:0; transform: translateY(8px); } to { opacity:1; transform: translateY(0); } }
+.animated-value { animation: countUp 0.5s ease forwards; }
+@keyframes pulse { 0%,100% { opacity:1; transform: scale(1); } 50% { opacity:0.45; transform: scale(1.25); } }
+.live-dot { width:6px; height:6px; border-radius:50%; background: var(--gain); display:inline-block; animation: pulse 2s infinite; box-shadow:0 0 8px rgba(0,212,170,0.6); }
+@keyframes shimmer { 0% { background-position:-200% 0; } 100% { background-position:200% 0; } }
+.skeleton { background: linear-gradient(90deg, var(--bg-surface) 25%, var(--bg-elevated) 50%, var(--bg-surface) 75%); background-size: 200% 100%; animation: shimmer 1.5s infinite; border-radius: 8px; }
+[data-testid="stCaptionContainer"], .stCaption, small { color: var(--text-muted) !important; }
 </style>
 """, unsafe_allow_html=True)
 
@@ -726,10 +758,10 @@ def _plotly_layout():
     return dict(
         paper_bgcolor="rgba(0,0,0,0)",
         plot_bgcolor="rgba(0,0,0,0)",
-        font=dict(family="JetBrains Mono, monospace", color="#A1A1AA", size=11),
+        font=dict(family="JetBrains Mono, monospace", color="#8A8AA8", size=11),
         margin=dict(l=0, r=0, t=20, b=0),
-        xaxis=dict(gridcolor="#262626", showgrid=True, zeroline=False),
-        yaxis=dict(gridcolor="#262626", showgrid=True, zeroline=False),
+        xaxis=dict(gridcolor="#242433", showgrid=True, zeroline=False),
+        yaxis=dict(gridcolor="#242433", showgrid=True, zeroline=False),
         showlegend=False,
     )
 
@@ -741,6 +773,132 @@ def _signal_color(sig):
         return "c-amber"
     return "c-red"
 
+def _score_ring(score, size=56):
+    """Return an SVG progress-ring HTML string for a 0-100 score."""
+    try:
+        score = int(round(float(score)))
+    except Exception:
+        score = 0
+    score = max(0, min(100, score))
+    r = size * 0.43
+    c = size / 2
+    circumference = 2 * 3.14159 * r
+    offset = circumference - (score / 100) * circumference
+    color = "#00D4AA" if score >= 80 else ("#FFB547" if score >= 60 else "#8A8AA8")
+    return (
+        f'<div style="width:{size}px;height:{size}px;position:relative;display:inline-flex;'
+        f'align-items:center;justify-content:center;flex:0 0 auto;">'
+        f'<svg width="{size}" height="{size}" style="position:absolute;top:0;left:0;transform:rotate(-90deg)">'
+        f'<circle cx="{c}" cy="{c}" r="{r:.1f}" fill="none" stroke="rgba(255,255,255,0.06)" stroke-width="3.5"/>'
+        f'<circle cx="{c}" cy="{c}" r="{r:.1f}" fill="none" stroke="{color}" stroke-width="3.5" '
+        f'stroke-dasharray="{circumference:.1f}" stroke-dashoffset="{offset:.1f}" stroke-linecap="round"/>'
+        f'</svg>'
+        f'<span style="font-size:{size//4}px;font-weight:700;color:{color};'
+        f'font-family:var(--font-mono);letter-spacing:-0.02em;">{score}</span>'
+        f'</div>'
+    )
+
+def _price_journey_bar(entry_low, entry_high, t1, t2, stop, current=None):
+    """Return an HTML gradient bar showing stop to targets, plus a live marker."""
+    try:
+        lo = float(stop)
+        hi = float(t2 if t2 else t1)
+        if hi <= lo:
+            return ""
+        span = hi - lo
+        def _p(p):
+            if p is None:
+                return None
+            return max(0.0, min(100.0, (float(p) - lo) / span * 100.0))
+        ez = None
+        if entry_low and entry_high:
+            ez = _p((float(entry_low) + float(entry_high)) / 2)
+        elif entry_low:
+            ez = _p(entry_low)
+        sp, t1p, t2p = _p(stop), _p(t1), _p(t2)
+        cp = _p(current) if current else None
+    except Exception:
+        return ""
+
+    def _mark(p, glyph, col, title):
+        if p is None:
+            return ""
+        return (f'<div style="position:absolute;left:{p:.1f}%;top:-4px;font-size:9px;color:{col};'
+                f'transform:translateX(-50%);" title="{title}">{glyph}</div>')
+
+    current_bar = ""
+    if cp is not None:
+        current_bar = (f'<div style="position:absolute;left:{cp:.1f}%;top:-5px;width:2px;'
+                       f'height:16px;background:#F0F0F8;border-radius:1px;transform:translateX(-50%);'
+                       f'box-shadow:0 0 6px rgba(240,240,248,0.6);" title="Current"></div>')
+    return (
+        '<div style="position:relative;height:6px;background:rgba(255,255,255,0.06);'
+        'border-radius:3px;margin:16px 0 6px;">'
+        '<div style="position:absolute;inset:0;border-radius:3px;background:'
+        'linear-gradient(90deg,rgba(255,71,87,0.35),rgba(124,110,250,0.45),rgba(0,212,170,0.65));"></div>'
+        + _mark(sp, "&#9660;", "#FF4757", "Stop")
+        + _mark(ez, "&#9670;", "#7C6EFA", "Entry")
+        + _mark(t1p, "&#9650;", "#00D4AA", "T1")
+        + _mark(t2p, "&#9650;", "#00D4AA", "T2")
+        + current_bar
+        + '</div>'
+    )
+
+def _animated_stat_hero(items, height=140):
+    """Render a premium animated-counter stat hero via an isolated iframe."""
+    import json
+    cells = []
+    payload = []
+    for i, it in enumerate(items):
+        eid = "stat%d" % i
+        color = it.get("color", "#F0F0F8")
+        shown = it.get("static") if it.get("static") is not None else "0"
+        cells.append(
+            '<div class="cell"><div class="lbl">%s</div>'
+            '<div class="val" id="%s" style="color:%s">%s</div></div>'
+            % (it["label"], eid, color, shown)
+        )
+        if it.get("static") is None:
+            payload.append({
+                "id": eid,
+                "target": float(it.get("value") or 0),
+                "prefix": it.get("prefix", ""),
+                "suffix": it.get("suffix", ""),
+                "decimals": int(it.get("decimals", 0)),
+            })
+    grid = ''.join(cells)
+    data_json = json.dumps(payload)
+    css = (
+        "*{box-sizing:border-box;margin:0}"
+        "body{background:transparent;font-family:'Inter',sans-serif}"
+        ".grid{display:grid;grid-template-columns:repeat(%d,1fr);gap:12px}" % len(items)
+        + ".cell{background:linear-gradient(135deg,rgba(124,110,250,0.08),rgba(255,255,255,0.02));"
+          "border:1px solid rgba(255,255,255,0.07);border-radius:16px;padding:18px 16px}"
+          ".lbl{font-size:10.5px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;"
+          "color:#4A4A68;margin-bottom:10px}"
+          ".val{font-family:'JetBrains Mono',monospace;font-size:26px;font-weight:700;"
+          "letter-spacing:-0.02em;font-variant-numeric:tabular-nums}"
+    )
+    js = (
+        "const data=%s;" % data_json
+        + "function fmt(n,d){return n.toFixed(d).replace(/\\B(?=(\\d{3})+(?!\\d))/g,',');}"
+          "function animate(o){var el=document.getElementById(o.id);if(!el)return;"
+          "var dur=900,start=performance.now();"
+          "function step(t){var p=Math.min((t-start)/dur,1);var e=1-Math.pow(1-p,3);"
+          "el.textContent=o.prefix+fmt(o.target*e,o.decimals)+o.suffix;"
+          "if(p<1)requestAnimationFrame(step);}requestAnimationFrame(step);}"
+          "data.forEach(animate);"
+    )
+    html = (
+        '<!DOCTYPE html><html><head><meta charset="utf-8">'
+        '<link href="https://fonts.googleapis.com/css2?family=Inter:wght@600;700&family=JetBrains+Mono:wght@700&display=swap" rel="stylesheet">'
+        '<style>' + css + '</style></head><body>'
+        '<div class="grid">' + grid + '</div>'
+        '<script>' + js + '</script>'
+        '</body></html>'
+    )
+    components.html(html, height=height)
+
 def _section(label):
     st.markdown(f'<div class="section-header">{label}</div>', unsafe_allow_html=True)
 
@@ -751,12 +909,19 @@ def _spacer(px=16):
 # ── Title bar ──────────────────────────────────────────────────────────────────
 
 st.markdown(
-    '<h1 style="font-family:\'JetBrains Mono\',monospace;font-size:1.1rem;'
-    'font-weight:500;color:#F59E0B;letter-spacing:0.06em;margin:0 0 4px 0;">'
-    '▲ NSE SWING SCREENER</h1>'
-    f'<p style="font-family:\'DM Sans\',sans-serif;font-size:12px;color:#52525B;'
-    f'margin:0 0 20px 0;letter-spacing:0.02em;">'
-    f'{datetime.datetime.now().strftime("%A, %d %b %Y · %H:%M")}</p>',
+    '<div style="display:flex;align-items:center;justify-content:space-between;'
+    'flex-wrap:wrap;gap:12px;margin:0 0 18px 0;">'
+    '<div class="app-brand">'
+    '<div class="app-logo">▲</div>'
+    '<div>'
+    '<p class="app-title">NSE Swing Screener</p>'
+    f'<p class="app-sub">{datetime.datetime.now().strftime("%A, %d %b %Y · %H:%M")}</p>'
+    '</div></div>'
+    '<div style="display:flex;align-items:center;gap:8px;font-family:var(--font-mono);'
+    'font-size:11px;color:var(--text-secondary);background:var(--bg-glass);'
+    'border:1px solid var(--border);border-radius:9999px;padding:6px 14px;">'
+    '<span class="live-dot"></span> LIVE · NSE</div>'
+    '</div>',
     unsafe_allow_html=True,
 )
 
@@ -815,6 +980,29 @@ _spacer(20)
 # TAB 1 — HOME (Today's plan, capital, AI summary, lesson)
 # ════════════════════════════════════════════════════════════════════════════════
 with tab_home:
+    _reg_u = (regime or "").upper()
+    _reg_glow = "regime-bull" if "BULL" in _reg_u else ("regime-bear" if "BEAR" in _reg_u else "regime-side")
+    _deployed = (CAPITAL - cash) if isinstance(cash, (int, float)) else None
+    _dep_txt = f"{_deployed/CAPITAL*100:.0f}% deployed" if _deployed is not None else "—"
+    _risk_cls = "regime-bull" if alert == "NORMAL" else ("regime-side" if alert == "CAUTION" else "regime-bear")
+    st.markdown(
+        f'<div class="hero-section">'
+        f'<div class="hero-main">'
+        f'<div class="hero-label">Total Portfolio</div>'
+        f'<div class="hero-value">{_inr(CAPITAL)}</div>'
+        f'<div class="hero-change positive">{_dep_txt} · {_inr(cash)} cash free</div>'
+        f'</div>'
+        f'<div class="hero-kpis">'
+        f'<div class="kpi-item">Cash<span>{_inr(cash)}</span></div>'
+        f'<div class="kpi-item">Positions<span>{len(open_trades)}/{MAX_POSITIONS}</span></div>'
+        f'<div class="kpi-item">Regime<span class="{_reg_glow}">{regime}</span></div>'
+        f'<div class="kpi-item">Risk<span class="{_risk_cls}">{alert}</span></div>'
+        f'</div>'
+        f'</div>',
+        unsafe_allow_html=True,
+    )
+    _spacer(20)
+
     h_l, h_r = st.columns([2, 1], gap="large")
 
     with h_l:
@@ -830,7 +1018,7 @@ with tab_home:
         if ai_txt:
             _section("AI Summary")
             st.markdown(
-                f'<div class="ai-card">{ai_txt}</div>',
+                f'<div class="ai-card"><span class="ai-card-label">◈ AI Morning Brief</span>{ai_txt}</div>',
                 unsafe_allow_html=True,
             )
             _spacer()
@@ -968,8 +1156,8 @@ with tab_home:
             if heat == "HOT":
                 _section("Portfolio Health")
                 st.markdown(
-                    '<span style="display:inline-block;background:rgba(239,68,68,0.12);'
-                    'border:1px solid rgba(239,68,68,0.4);color:#f87171;border-radius:4px;'
+                    '<span style="display:inline-block;background:rgba(255,71,87,0.12);'
+                    'border:1px solid rgba(255,71,87,0.4);color:#FF4757;border-radius:4px;'
                     'padding:1px 8px;font-family:var(--mono);font-size:10px;margin:-6px 0 8px;">'
                     '🔴 HOT</span>',
                     unsafe_allow_html=True,
@@ -1108,7 +1296,7 @@ with tab_market:
                 fig = px.bar(
                     sec_df, x="Return %", y="Sector", orientation="h",
                     color="Return %",
-                    color_continuous_scale=["#EF4444", "#262626", "#22C55E"],
+                    color_continuous_scale=["#FF4757", "#242433", "#00D4AA"],
                     height=300,
                 )
                 fig.update_layout(**_plotly_layout(), coloraxis_showscale=False)
@@ -1293,15 +1481,15 @@ with tab_screener:
             else f' &nbsp;·&nbsp; Score ≥ {min_score}'
         )
         st.markdown(
-            f'<p class="mono" style="font-size:11px;color:#52525b;margin:4px 0 4px;">'
+            f'<p class="mono" style="font-size:11px;color:#4A4A68;margin:4px 0 4px;">'
             f'Showing {len(filtered)} of {len(opps)} stocks{_count_suffix}</p>'
-            f'<p style="font-size:10px;color:#3f3f46;margin:0 0 14px;font-style:italic;line-height:1.6;">'
-            f'<span style="color:#52525b;">ps —</span> '
+            f'<p style="font-size:10px;color:#2A2A3A;margin:0 0 14px;font-style:italic;line-height:1.6;">'
+            f'<span style="color:#4A4A68;">ps —</span> '
             f'Hold days: &nbsp;'
-            f'<span style="color:#71717a;">3–7d</span> = very strong trend (ADX &gt; 45) &nbsp;·&nbsp; '
-            f'<span style="color:#71717a;">5–12d</span> = strong trend (ADX &gt; 35) &nbsp;·&nbsp; '
-            f'<span style="color:#71717a;">10–18d</span> = moderate trend (ADX &gt; 25) &nbsp;·&nbsp; '
-            f'<span style="color:#71717a;">15–25d</span> = early / developing trend (ADX ≤ 25)'
+            f'<span style="color:#6A6A88;">3–7d</span> = very strong trend (ADX &gt; 45) &nbsp;·&nbsp; '
+            f'<span style="color:#6A6A88;">5–12d</span> = strong trend (ADX &gt; 35) &nbsp;·&nbsp; '
+            f'<span style="color:#6A6A88;">10–18d</span> = moderate trend (ADX &gt; 25) &nbsp;·&nbsp; '
+            f'<span style="color:#6A6A88;">15–25d</span> = early / developing trend (ADX ≤ 25)'
             f'</p>',
             unsafe_allow_html=True,
         )
@@ -1356,9 +1544,20 @@ with tab_screener:
                         icon=None,
                     )
                 st.markdown(
-                    f'<div style="height:3px;background:var(--border);border-radius:2px;margin-bottom:14px;">'
-                    f'<div style="height:3px;width:{min(score,100)}%;background:{score_color};border-radius:2px;"></div>'
-                    f'</div>',
+                    f'<div class="tc-head" style="margin-bottom:6px;">'
+                    f'<div style="display:flex;align-items:center;gap:14px;">'
+                    f'{_score_ring(score, 56)}'
+                    f'<div><div class="tc-symbol">{sym}</div>'
+                    f'<div class="tc-company">{co_name or sector_str}</div></div>'
+                    f'</div>'
+                    f'<span class="badge badge-{"buy" if score >= 85 else ("watch" if score >= 70 else "neutral")}">'
+                    f'{grade_label} &middot; {setup}</span>'
+                    f'</div>'
+                    + _price_journey_bar(ezone_lo, ezone_hi, opp.get("target_1"), opp.get("target_2"), stop_p, opp.get("current_price") or opp.get("live_price"))
+                    + f'<div style="display:flex;justify-content:space-between;font-family:var(--font-mono);font-size:9.5px;color:var(--text-muted);margin:0 0 12px;">'
+                      f'<span>SL {_inr(stop_p)}</span>'
+                      f'<span>Entry {_inr(ezone_lo)}&ndash;{_inr(ezone_hi)}</span>'
+                      f'<span>T2 {_inr(opp.get("target_2"))}</span></div>',
                     unsafe_allow_html=True,
                 )
 
@@ -1368,16 +1567,16 @@ with tab_screener:
                 score_adx = opp.get('score_adx', 0)
                 score_rs = opp.get('score_rs', 0)
 
-                def _bar(label, val, max_val, color="#F59E0B"):
+                def _bar(label, val, max_val, color="#FFB547"):
                     pct = int(val / max_val * 100) if max_val > 0 else 0
                     filled = int(pct / 5)
                     empty = 20 - filled
                     icon = "✅" if val >= max_val * 0.8 else ("⚠️" if val >= max_val * 0.5 else "❌")
                     return (
                         f'<div style="display:flex;align-items:center;gap:8px;margin:3px 0;font-family:JetBrains Mono,monospace;font-size:11px;">'
-                        f'<span style="color:#a1a1aa;width:52px;text-align:right;">{label}</span>'
-                        f'<span style="color:{color};">{"█" * filled}<span style="color:#3f3f46;">{"░" * empty}</span></span>'
-                        f'<span style="color:#71717a;">{val}/{max_val}</span>'
+                        f'<span style="color:#8A8AA8;width:52px;text-align:right;">{label}</span>'
+                        f'<span style="color:{color};">{"█" * filled}<span style="color:#2A2A3A;">{"░" * empty}</span></span>'
+                        f'<span style="color:#6A6A88;">{val}/{max_val}</span>'
                         f'<span>{icon}</span>'
                         f'</div>'
                     )
@@ -1398,7 +1597,7 @@ with tab_screener:
                 _bd_candle_html = ""
                 if _bd_candles:
                     _bd_candle_html = (
-                        '<span style="float:right;color:#06b6d4;font-size:10px;">'
+                        '<span style="float:right;color:#4FC3F7;font-size:10px;">'
                         + ' &nbsp;'.join(
                             f'{_bd_candle_meta.get(p, ("🕯", p))[0]} {_bd_candle_meta.get(p, ("", p))[1]}'
                             for p in _bd_candles
@@ -1407,14 +1606,14 @@ with tab_screener:
                     )
 
                 st.markdown(
-                    f'<div style="background:#0f0f0f;border:1px solid #262626;border-radius:8px;padding:10px 14px;margin:10px 0 12px;">'
-                    f'<p style="color:#52525b;font-size:10px;margin:0 0 6px;letter-spacing:0.06em;">COMPONENT BREAKDOWN{_bd_candle_html}</p>'
+                    f'<div style="background:#0D0D17;border:1px solid #242433;border-radius:8px;padding:10px 14px;margin:10px 0 12px;">'
+                    f'<p style="color:#4A4A68;font-size:10px;margin:0 0 6px;letter-spacing:0.06em;">COMPONENT BREAKDOWN{_bd_candle_html}</p>'
                     + _bar("EMA", score_ema, 25)
                     + _bar("RSI", score_rsi, 20)
                     + _bar("Volume", score_vol, 20)
                     + _bar("ADX", score_adx, 20)
                     + _bar("RS", score_rs, 15)
-                    + f'<p style="color:#52525b;font-size:10px;margin:6px 0 0;">Uptrend streak: <span style="color:#a1a1aa;">{days_str}</span></p>'
+                    + f'<p style="color:#4A4A68;font-size:10px;margin:6px 0 0;">Uptrend streak: <span style="color:#8A8AA8;">{days_str}</span></p>'
                     f'</div>',
                     unsafe_allow_html=True,
                 )
@@ -1444,14 +1643,14 @@ with tab_screener:
                         else "〰 Weak"))
                     )
                     st.markdown(
-                        f'<p class="mono" style="font-size:11px;color:#71717a;margin:16px 0 0;">'
+                        f'<p class="mono" style="font-size:11px;color:#6A6A88;margin:16px 0 0;">'
                         f'ADX {adx:.0f} {trend_badge} &nbsp;|&nbsp; '
                         f'Vol {vol_label} {vol_badge} &nbsp;|&nbsp; '
                         f'RS {ret_1m:+.1f}% vs Nifty</p>',
                         unsafe_allow_html=True,
                     )
                     st.markdown(
-                        f'<p style="font-size:10px;color:#52525b;margin:2px 0 0;">'
+                        f'<p style="font-size:10px;color:#4A4A68;margin:2px 0 0;">'
                         f'📂 {sector_str} &nbsp;·&nbsp; ⏱ Breakout {days_str} ago</p>',
                         unsafe_allow_html=True,
                     )
@@ -1460,7 +1659,7 @@ with tab_screener:
                     if _opp_patterns:
                         _pat_icons = {"Ascending Triangle": "🔺", "Stoch Crossover": "📈"}
                         _pat_html = " &nbsp;".join(
-                            f'<span style="background:#1c1c1c;border:1px solid #F59E0B;color:#F59E0B;'
+                            f'<span style="background:#13131F;border:1px solid #FFB547;color:#FFB547;'
                             f'border-radius:4px;padding:1px 7px;font-size:10px;">'
                             f'{_pat_icons.get(p,"📊")} {p}</span>'
                             for p in _opp_patterns
@@ -1486,14 +1685,14 @@ with tab_screener:
                             'piercing_line':        ('🗡', 'Piercing Line'),
                         }
                         _cndl_html = " &nbsp;".join(
-                            f'<span style="background:#0c1c1f;border:1px solid #06b6d4;color:#06b6d4;'
+                            f'<span style="background:#0D1A1F;border:1px solid #4FC3F7;color:#4FC3F7;'
                             f'border-radius:4px;padding:1px 7px;font-size:10px;">'
                             f'{_candle_meta.get(p, ("🕯", p))[0]} {_candle_meta.get(p, ("", p))[1]}</span>'
                             for p in _opp_candles
                         )
                         st.markdown(f'<p style="margin:4px 0 0;">{_cndl_html}</p>', unsafe_allow_html=True)
 
-                st.markdown('<hr style="border:none;border-top:1px solid #262626;margin:10px 0;">', unsafe_allow_html=True)
+                st.markdown('<hr style="border:none;border-top:1px solid #242433;margin:10px 0;">', unsafe_allow_html=True)
 
                 r2c1, r2c2, r2c3 = st.columns(3)
                 with r2c1:
@@ -1506,7 +1705,7 @@ with tab_screener:
                     stop_pct = -((stop_p - ezone_lo) / ezone_lo * 100) if (stop_p and ezone_lo) else None
                     st.metric("Stop", f"₹{stop_p:,.0f} ({stop_pct:.1f}%)" if stop_pct is not None else (f"₹{stop_p:,.0f}" if stop_p else "—"))
 
-                st.markdown('<hr style="border:none;border-top:1px solid #262626;margin:10px 0;">', unsafe_allow_html=True)
+                st.markdown('<hr style="border:none;border-top:1px solid #242433;margin:10px 0;">', unsafe_allow_html=True)
 
                 t1_p  = opp.get("target_1")
                 t2_p  = opp.get("target_2")
@@ -1539,7 +1738,8 @@ with tab_screener:
                     bullets = why if isinstance(why, list) else [why]
                     narrative = "  ".join(str(b) for b in bullets)
                     st.markdown(
-                        f'<p style="font-size:12px;color:#a1a1aa;margin:10px 0 4px;line-height:1.7;">{narrative}</p>',
+                        f'<div class="ai-narrative"><div class="ai-label">◈ AI Analysis</div>'
+                        f'<div class="ai-text">{narrative}</div></div>',
                         unsafe_allow_html=True,
                     )
 
@@ -1547,21 +1747,21 @@ with tab_screener:
                 if fail:
                     risk_bullets = "  ·  ".join(str(b) for b in fail)
                     st.markdown(
-                        f'<p style="font-size:11px;color:#f87171;margin:4px 0;line-height:1.6;">⚠ {risk_bullets}</p>',
+                        f'<p style="font-size:11px;color:#FF4757;margin:4px 0;line-height:1.6;">⚠ {risk_bullets}</p>',
                         unsafe_allow_html=True,
                     )
 
                 close_30d = opp.get('close_30d', [])
                 close_30d_dates = opp.get('close_30d_dates', [])
                 if len(close_30d) >= 5:
-                    spark_color = '#22c55e' if close_30d[-1] >= close_30d[0] else '#ef4444'
+                    spark_color = '#00D4AA' if close_30d[-1] >= close_30d[0] else '#FF4757'
                     x_vals = close_30d_dates if len(close_30d_dates) == len(close_30d) else list(range(len(close_30d)))
                     fig_spark = go.Figure(go.Scatter(
                         x=x_vals,
                         y=close_30d, mode='lines',
                         line=dict(color=spark_color, width=1.5),
                         fill='tozeroy',
-                        fillcolor=f'rgba({"34,197,94" if spark_color == "#22c55e" else "239,68,68"},0.07)',
+                        fillcolor=f'rgba({"0,212,170" if spark_color == "#00D4AA" else "255,71,87"},0.07)',
                         hovertemplate='%{x}<br>₹%{y:,.2f}<extra></extra>',
                     ))
                     fig_spark.update_layout(
@@ -1569,9 +1769,9 @@ with tab_screener:
                         paper_bgcolor='rgba(0,0,0,0)', plot_bgcolor='rgba(0,0,0,0)',
                         xaxis=dict(visible=False), yaxis=dict(visible=False),
                         showlegend=False,
-                        hoverlabel=dict(bgcolor='#1c1c1c', font_size=11, font_color='#e4e4e7'),
+                        hoverlabel=dict(bgcolor='#13131F', font_size=11, font_color='#e4e4e7'),
                     )
-                    st.markdown('<p style="font-size:10px;color:#52525b;margin:8px 0 2px;">30-DAY PRICE</p>', unsafe_allow_html=True)
+                    st.markdown('<p style="font-size:10px;color:#4A4A68;margin:8px 0 2px;">30-DAY PRICE</p>', unsafe_allow_html=True)
                     st.plotly_chart(fig_spark, use_container_width=True, config={"displayModeBar": False})
     else:
         st.info("No opportunities loaded. Click **Run Full Scan** to fetch today's candidates.")
@@ -1595,7 +1795,7 @@ def _render_entry_tab():
             _mins = int((datetime.datetime.now() - _last_ref).total_seconds() // 60)
             _ago = "just now" if _mins <= 0 else f"{_mins} min ago"
             st.markdown(
-                f'<p class="mono" style="font-size:10px;color:#52525b;'
+                f'<p class="mono" style="font-size:10px;color:#4A4A68;'
                 f'margin:4px 0 0;text-align:center;">⏱ Last refreshed: {_ago}</p>',
                 unsafe_allow_html=True,
             )
@@ -1717,14 +1917,14 @@ def _render_entry_tab():
                     )
                     vol_label = f"{vol_ratio:.1f}×" if vol_ratio else "—"
                     st.markdown(
-                        f'<p class="mono" style="font-size:11px;color:#71717a;margin:16px 0 0;">'
+                        f'<p class="mono" style="font-size:11px;color:#6A6A88;margin:16px 0 0;">'
                         f'ADX {adx:.0f} · {trend_label} Trend &nbsp;|&nbsp; '
                         f'Vol {vol_label} Avg &nbsp;|&nbsp; '
                         f'RS {ret_1m:+.1f}% vs Nifty</p>',
                         unsafe_allow_html=True,
                     )
 
-                st.markdown('<hr style="border:none;border-top:1px solid #262626;margin:10px 0;">', unsafe_allow_html=True)
+                st.markdown('<hr style="border:none;border-top:1px solid #242433;margin:10px 0;">', unsafe_allow_html=True)
 
                 r2c1, r2c2, r2c3 = st.columns(3)
                 with r2c1:
@@ -1737,7 +1937,7 @@ def _render_entry_tab():
                     stop_pct = -((stop_p - zone_lo) / zone_lo * 100) if (stop_p and zone_lo) else None
                     st.metric("Stop", f"₹{stop_p:,.0f} ({stop_pct:.1f}%)" if stop_pct is not None else (f"₹{stop_p:,.0f}" if stop_p else "—"))
 
-                st.markdown('<hr style="border:none;border-top:1px solid #262626;margin:10px 0;">', unsafe_allow_html=True)
+                st.markdown('<hr style="border:none;border-top:1px solid #242433;margin:10px 0;">', unsafe_allow_html=True)
 
                 t1_p  = o.get("target_1")
                 t2_p  = o.get("target_2")
@@ -1769,7 +1969,7 @@ def _render_entry_tab():
                 if why:
                     bullets = why if isinstance(why, list) else [why]
                     st.markdown(
-                        f'<p style="font-size:12px;color:#a1a1aa;margin:10px 0 4px;line-height:1.7;">'
+                        f'<p style="font-size:12px;color:#8A8AA8;margin:10px 0 4px;line-height:1.7;">'
                         + "  ".join(str(b) for b in bullets) + "</p>",
                         unsafe_allow_html=True,
                     )
@@ -1778,7 +1978,7 @@ def _render_entry_tab():
                 if fail:
                     risk_bullets = "  ·  ".join(str(b) for b in fail)
                     st.markdown(
-                        f'<p style="font-size:11px;color:#f87171;margin:4px 0;line-height:1.6;">⚠ {risk_bullets}</p>',
+                        f'<p style="font-size:11px;color:#FF4757;margin:4px 0;line-height:1.6;">⚠ {risk_bullets}</p>',
                         unsafe_allow_html=True,
                     )
 
@@ -1885,18 +2085,18 @@ with tab_portfolio:
                 if flags:
                     alerts_list.append((sym, flags))
 
-                row_bg = "#141414" if idx % 2 == 0 else "#0f0f0f"
+                row_bg = "#13131F" if idx % 2 == 0 else "#0D0D17"
                 st.markdown(
                     f'<div style="display:grid;grid-template-columns:1.2fr 1fr 1fr 1fr 0.6fr 0.8fr 1.4fr 1fr;'
                     f'padding:11px 14px;border-bottom:1px solid #1a1a1a;background:{row_bg};align-items:center;">'
                     f'<span style="font-weight:600;font-size:13px;">{sym}</span>'
                     f'<span class="mono" style="font-size:12px;">₹{entry:,.2f}</span>'
-                    f'<span class="mono" style="font-size:12px;color:#f87171;">₹{stop_l:,.2f}</span>'
-                    f'<span class="mono" style="font-size:12px;color:#4ade80;">{"₹"+f"{t1:,.2f}" if t1 else "—"}</span>'
+                    f'<span class="mono" style="font-size:12px;color:#FF4757;">₹{stop_l:,.2f}</span>'
+                    f'<span class="mono" style="font-size:12px;color:#00D4AA;">{"₹"+f"{t1:,.2f}" if t1 else "—"}</span>'
                     f'<span class="mono" style="font-size:12px;">{shares}</span>'
-                    f'<span class="mono" style="font-size:12px;color:#fbbf24;">{_inr(risk)}</span>'
-                    f'<span style="font-size:11px;color:#a1a1aa;">{setup}</span>'
-                    f'<span class="mono" style="font-size:11px;color:#52525b;">{ed}</span>'
+                    f'<span class="mono" style="font-size:12px;color:#FFB547;">{_inr(risk)}</span>'
+                    f'<span style="font-size:11px;color:#8A8AA8;">{setup}</span>'
+                    f'<span class="mono" style="font-size:11px;color:#4A4A68;">{ed}</span>'
                     f'</div>',
                     unsafe_allow_html=True,
                 )
@@ -1968,25 +2168,25 @@ with tab_portfolio:
                     pnl_v    = row["_pnl_raw"]
                     pct_v    = row["_pct_raw"]
                     action_v = row["Action"]
-                    pnl_col  = "#4ade80" if (pnl_v or 0) >= 0 else "#f87171"
+                    pnl_col  = "#00D4AA" if (pnl_v or 0) >= 0 else "#FF4757"
                     pct_str  = (f'{"+" if pct_v >= 0 else ""}{pct_v:.1f}%' if pct_v is not None else "—")
-                    pct_col  = "#4ade80" if (pct_v or 0) >= 0 else "#f87171"
+                    pct_col  = "#00D4AA" if (pct_v or 0) >= 0 else "#FF4757"
                     pnl_str  = row["P&L"]
                     act_col  = (
-                        "#4ade80" if action_v in ("ADD", "BUY") else
-                        "#f87171" if "EXIT" in (action_v or "") else
-                        "#fbbf24" if action_v in ("WATCH", "REDUCE") else
-                        "#a1a1aa"
+                        "#00D4AA" if action_v in ("ADD", "BUY") else
+                        "#FF4757" if "EXIT" in (action_v or "") else
+                        "#FFB547" if action_v in ("WATCH", "REDUCE") else
+                        "#8A8AA8"
                     )
-                    row_bg = "#141414" if idx2 % 2 == 0 else "#0f0f0f"
+                    row_bg = "#13131F" if idx2 % 2 == 0 else "#0D0D17"
                     st.markdown(
                         f'<div style="display:grid;grid-template-columns:1.2fr 0.5fr 1fr 1fr 1fr 1fr 1fr 0.7fr 1fr;'
                         f'padding:11px 14px;border-bottom:1px solid #1a1a1a;background:{row_bg};align-items:center;">'
                         f'<span style="font-weight:600;font-size:13px;">{sym_r}</span>'
                         f'<span class="mono" style="font-size:12px;">{row["Qty"]}</span>'
-                        f'<span class="mono" style="font-size:12px;color:#a1a1aa;">{row["Avg Cost"]}</span>'
+                        f'<span class="mono" style="font-size:12px;color:#8A8AA8;">{row["Avg Cost"]}</span>'
                         f'<span class="mono" style="font-size:12px;">{row["CMP"]}</span>'
-                        f'<span class="mono" style="font-size:12px;color:#71717a;">{row["Invested"]}</span>'
+                        f'<span class="mono" style="font-size:12px;color:#6A6A88;">{row["Invested"]}</span>'
                         f'<span class="mono" style="font-size:12px;">{row["Curr Value"]}</span>'
                         f'<span class="mono" style="font-size:12px;color:{pnl_col};">{pnl_str}</span>'
                         f'<span class="mono" style="font-size:12px;color:{pct_col};">{pct_str}</span>'
@@ -2208,7 +2408,7 @@ with tab_portfolio:
                     )
                 elif near_t1:
                     st.markdown(
-                        f'<div class="warn-card" style="border-color:rgba(34,197,94,0.3);">'
+                        f'<div class="warn-card" style="border-color:rgba(0,212,170,0.3);">'
                         f'★ <strong>{sym}</strong>: Consider partial exit at T1</div>',
                         unsafe_allow_html=True,
                     )
@@ -2250,28 +2450,31 @@ with tab_journal:
 
     _section("Performance Stats")
 
-    s1, s2, s3, s4, s5 = st.columns(5)
-    with s1:
-        wr = stats.get("win_rate_pct", 0) or 0
-        st.metric("Win Rate", f"{wr:.1f}%")
-    with s2:
-        ar = stats.get("avg_r")
-        st.metric("Avg R", f"{ar:.2f}R" if ar is not None else "—")
-    with s3:
-        pf = stats.get("profit_factor")
-        if pf is None:
-            pf_str = "—"
-        elif pf == float("inf"):
-            pf_str = "✨ No losses"
-        else:
-            pf_str = f"{pf:.2f}"
-        st.metric("Profit Factor", pf_str,
-                  help="Gross profit ÷ gross loss. 'No losses' means every closed trade was a winner so far.")
-    with s4:
-        st.metric("Total Trades", stats.get("total_trades", 0))
-    with s5:
-        dd_pct = stats.get("max_drawdown_pct", 0) or 0
-        st.metric("Max Drawdown", _pct(-dd_pct))
+    wr = stats.get("win_rate_pct", 0) or 0
+    ar = stats.get("avg_r")
+    pf = stats.get("profit_factor")
+    total_pnl = stats.get("total_pnl")
+    tot_trades = stats.get("total_trades", 0) or 0
+    dd_pct = stats.get("max_drawdown_pct", 0) or 0
+
+    if pf is None:
+        _pf_item = {"label": "Profit Factor", "static": "—", "color": "#8A8AA8"}
+    elif pf == float("inf"):
+        _pf_item = {"label": "Profit Factor", "static": "∞", "color": "#00D4AA"}
+    else:
+        _pf_item = {"label": "Profit Factor", "value": pf, "decimals": 2,
+                    "color": "#00D4AA" if pf >= 1.5 else ("#FFB547" if pf >= 1 else "#FF4757")}
+
+    _animated_stat_hero([
+        {"label": "Win Rate", "value": wr, "decimals": 1, "suffix": "%",
+         "color": "#00D4AA" if wr >= 50 else "#FFB547"},
+        {"label": "Total P&L", "static": _inr(total_pnl) if total_pnl is not None else "—",
+         "color": "#00D4AA" if (total_pnl or 0) >= 0 else "#FF4757"},
+        {"label": "Avg R", "static": (f"{ar:.2f}R" if ar is not None else "—"), "color": "#9D90FF"},
+        _pf_item,
+        {"label": "Trades", "value": tot_trades, "decimals": 0, "color": "#F0F0F8"},
+        {"label": "Max DD", "value": -dd_pct, "decimals": 1, "suffix": "%", "color": "#FF4757"},
+    ], height=132)
 
     # ── Equity curve ─────────────────────────────────────────
     _spacer(20)
@@ -2296,24 +2499,24 @@ with tab_journal:
         fig.add_trace(go.Scatter(
             x=eq_df["Date"], y=eq_df["Cum PnL"],
             fill="tozeroy",
-            fillcolor="rgba(245,158,11,0.06)",
+            fillcolor="rgba(124,110,250,0.10)",
             mode="none",
             hoverinfo="skip",
         ))
         fig.add_trace(go.Scatter(
             x=eq_df["Date"], y=eq_df["Cum PnL"],
             mode="lines+markers",
-            line=dict(color="#F59E0B", width=2),
+            line=dict(color="#7C6EFA", width=2),
             marker=dict(
                 size=6,
-                color=["#22C55E" if p >= 0 else "#EF4444" for p in eq_df["PnL"]],
+                color=["#00D4AA" if p >= 0 else "#FF4757" for p in eq_df["PnL"]],
                 line=dict(width=1.5, color="#0C0C0C"),
             ),
             hovertemplate="%{x}<br><b>₹%{y:,.0f}</b><extra></extra>",
         ))
-        fig.add_hline(y=0, line_dash="dot", line_color="#262626", line_width=1)
+        fig.add_hline(y=0, line_dash="dot", line_color="#242433", line_width=1)
         layout = _plotly_layout()
-        layout.update(height=280, yaxis=dict(gridcolor="#262626", tickprefix="₹"))
+        layout.update(height=280, yaxis=dict(gridcolor="#242433", tickprefix="₹"))
         fig.update_layout(**layout)
         st.plotly_chart(fig, use_container_width=True)
     else:
@@ -2460,7 +2663,7 @@ with tab_journal:
             fig_m = px.bar(
                 mo_df, x="Month", y="P&L (₹)",
                 color="P&L (₹)",
-                color_continuous_scale=["#EF4444", "#262626", "#22C55E"],
+                color_continuous_scale=["#FF4757", "#242433", "#00D4AA"],
                 height=200,
             )
             fig_m.update_layout(**_plotly_layout(), coloraxis_showscale=False)
@@ -2530,10 +2733,10 @@ with tab_ipo:
 
     def _action_color(rec):
         r = (rec or "").strip().upper().split()[0] if (rec or "").strip() else ""
-        if r in ("APPLY", "BUY", "SUBSCRIBE"): return "#22c55e"
-        if r in ("WATCH",):                    return "#F59E0B"
-        if r in ("AVOID", "SKIP", "NO"):       return "#ef4444"
-        return "#52525b"
+        if r in ("APPLY", "BUY", "SUBSCRIBE"): return "#00D4AA"
+        if r in ("WATCH",):                    return "#FFB547"
+        if r in ("AVOID", "SKIP", "NO"):       return "#FF4757"
+        return "#4A4A68"
 
     def _ipo_cards(ipos, label):
         if not ipos:
@@ -2557,20 +2760,20 @@ with tab_ipo:
             acc_color = _action_color(rec)
 
             # Status pill
-            st_bg  = {"OPEN":"rgba(34,197,94,.15)","UPCOMING":"rgba(245,158,11,.12)","CLOSING":"rgba(239,68,68,.15)"}.get(status,"rgba(82,82,91,.2)")
-            st_col = {"OPEN":"#22c55e","UPCOMING":"#F59E0B","CLOSING":"#ef4444"}.get(status,"#a1a1aa")
+            st_bg  = {"OPEN":"rgba(0,212,170,.15)","UPCOMING":"rgba(255,181,71,.12)","CLOSING":"rgba(255,71,87,.15)"}.get(status,"rgba(82,82,91,.2)")
+            st_col = {"OPEN":"#00D4AA","UPCOMING":"#FFB547","CLOSING":"#FF4757"}.get(status,"#8A8AA8")
 
             # GMP chip
             if gmp_val and gmp_val != 0:
-                gmp_col  = "#22c55e" if gmp_val >= 0 else "#ef4444"
+                gmp_col  = "#00D4AA" if gmp_val >= 0 else "#FF4757"
                 pct_str  = f" ({gmp_pct:+.1f}%)" if gmp_pct is not None else ""
                 gmp_chip = (f'<span style="font-family:var(--mono);font-size:11px;'
                             f'color:{gmp_col};">₹{gmp_val:.0f}{pct_str}</span>')
             else:
-                gmp_chip = '<span style="color:#52525b;font-size:11px;">GMP —</span>'
+                gmp_chip = '<span style="color:#4A4A68;font-size:11px;">GMP —</span>'
 
             cards_html += (
-                f'<div style="background:#141414;border:1px solid #262626;'
+                f'<div style="background:#13131F;border:1px solid #242433;'
                 f'border-left:3px solid {acc_color};border-radius:8px;padding:14px 16px;">'
                 # Top row: name + action badge
                 f'<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">'
@@ -2581,11 +2784,11 @@ with tab_ipo:
                 f'</div>'
                 # Middle: dates + price band
                 f'<div style="margin-top:8px;display:flex;justify-content:space-between;align-items:center;">'
-                f'  <span style="font-size:11px;color:#a1a1aa;font-family:var(--mono);">{dates}</span>'
+                f'  <span style="font-size:11px;color:#8A8AA8;font-family:var(--mono);">{dates}</span>'
                 f'  <span style="font-size:12px;font-family:var(--mono);color:#e4e4e7;">{pb_str}</span>'
                 f'</div>'
                 # Bottom: status + GMP
-                f'<div style="margin-top:10px;padding-top:8px;border-top:1px solid #262626;'
+                f'<div style="margin-top:10px;padding-top:8px;border-top:1px solid #242433;'
                 f'display:flex;justify-content:space-between;align-items:center;">'
                 f'  <span style="background:{st_bg};color:{st_col};border-radius:4px;'
                 f'  padding:2px 7px;font-size:10px;font-family:var(--mono);">{status}</span>'
@@ -2600,9 +2803,9 @@ with tab_ipo:
         st.markdown(
             f'<div style="display:flex;align-items:center;gap:8px;margin:16px 0 10px;">'
             f'<span style="font-family:var(--mono);font-size:11px;text-transform:uppercase;'
-            f'letter-spacing:.06em;color:#a1a1aa;">{label}</span>'
-            f'<span style="background:#1f1f1f;border:1px solid #303030;border-radius:4px;'
-            f'padding:1px 7px;font-size:10px;color:#71717a;">{count}</span>'
+            f'letter-spacing:.06em;color:#8A8AA8;">{label}</span>'
+            f'<span style="background:#1f1f1f;border:1px solid #242433;border-radius:4px;'
+            f'padding:1px 7px;font-size:10px;color:#6A6A88;">{count}</span>'
             f'</div>',
             unsafe_allow_html=True,
         )
@@ -2623,8 +2826,8 @@ with tab_ipo:
         # Header
         st.markdown(
             '<div style="display:grid;grid-template-columns:2fr .8fr .9fr .8fr .8fr 1.4fr;'
-            'gap:0 10px;padding:6px 14px;border-bottom:1px solid #262626;'
-            'font-family:var(--mono);font-size:10px;color:#52525b;'
+            'gap:0 10px;padding:6px 14px;border-bottom:1px solid #242433;'
+            'font-family:var(--mono);font-size:10px;color:#4A4A68;'
             'text-transform:uppercase;letter-spacing:.06em;">'
             '<span>Company</span><span>Issue</span><span>Listed @</span>'
             '<span>Day 1</span><span>Now</span><span>Verdict</span>'
@@ -2641,36 +2844,36 @@ with tab_ipo:
 
             # Listing gain color + bar
             if lg is not None:
-                gain_col  = "#22c55e" if lg >= 0 else "#ef4444"
+                gain_col  = "#00D4AA" if lg >= 0 else "#FF4757"
                 gain_html = f'<span style="font-family:var(--mono);color:{gain_col};font-size:12px;">{lg:+.1f}%</span>'
             else:
-                gain_html = '<span style="color:#52525b;">—</span>'
+                gain_html = '<span style="color:#4A4A68;">—</span>'
 
             cur_html  = (f'<span style="font-family:var(--mono);font-size:12px;">₹{lp:,.0f}</span>'
-                         if lp is not None else '<span style="color:#52525b;">—</span>')
+                         if lp is not None else '<span style="color:#4A4A68;">—</span>')
             ip_html   = (f'<span style="font-family:var(--mono);font-size:12px;">₹{ip:,.0f}</span>'
-                         if ip is not None else '<span style="color:#52525b;">—</span>')
+                         if ip is not None else '<span style="color:#4A4A68;">—</span>')
             lisp_html = (f'<span style="font-family:var(--mono);font-size:12px;">₹{lisp:,.0f}</span>'
-                         if lisp is not None else '<span style="color:#52525b;">—</span>')
+                         if lisp is not None else '<span style="color:#4A4A68;">—</span>')
 
             # Verdict badge color
             vu = verd.upper()
             if any(k in vu for k in ("STRONG", "APPLY", "BUY")):
-                v_bg, v_col = "rgba(34,197,94,.12)", "#22c55e"
+                v_bg, v_col = "rgba(0,212,170,.12)", "#00D4AA"
                 v_icon = "↑↑"
             elif any(k in vu for k in ("DECENT", "SMALL", "GAIN")):
-                v_bg, v_col = "rgba(245,158,11,.12)", "#F59E0B"
+                v_bg, v_col = "rgba(255,181,71,.12)", "#FFB547"
                 v_icon = "↑"
             elif any(k in vu for k in ("FLAT", "ISSUE")):
-                v_bg, v_col = "rgba(113,113,122,.12)", "#a1a1aa"
+                v_bg, v_col = "rgba(113,113,122,.12)", "#8A8AA8"
                 v_icon = "→"
             elif any(k in vu for k in ("POOR", "WEAK", "LOSS")):
-                v_bg, v_col = "rgba(239,68,68,.12)", "#ef4444"
+                v_bg, v_col = "rgba(255,71,87,.12)", "#FF4757"
                 v_icon = "↓↓"
             else:
-                v_bg, v_col, v_icon = "rgba(113,113,122,.1)", "#71717a", "→"
+                v_bg, v_col, v_icon = "rgba(113,113,122,.1)", "#6A6A88", "→"
 
-            row_bg = "#141414" if idx % 2 == 0 else "#0f0f0f"
+            row_bg = "#13131F" if idx % 2 == 0 else "#0D0D17"
             v_label = verd if verd else "—"
 
             st.markdown(
@@ -2709,7 +2912,7 @@ with tab_paper:
         _daily_risk = _DRL.get_summary(float(_PC2))
         _in_lim     = _daily_risk.get("within_limits", True)
 
-        _mode_color = {"PAPER": "#22c55e", "SEMI_AUTO": "#f59e0b", "LIVE": "#ef4444"}.get(_exec_mode, "#71717a")
+        _mode_color = {"PAPER": "#00D4AA", "SEMI_AUTO": "#FFB547", "LIVE": "#FF4757"}.get(_exec_mode, "#6A6A88")
         _mode_label = {"PAPER": "🟢 PAPER", "SEMI_AUTO": "🟡 SEMI_AUTO", "LIVE": "🔴 LIVE"}.get(_exec_mode, _exec_mode)
 
         _ks_col, _mode_col, _risk_col, _act1, _act2, _act3, _act4 = st.columns([1.2, 1.2, 2.5, 1, 1, 1, 1])
@@ -2741,7 +2944,7 @@ with tab_paper:
             )
             if _ks_active:
                 st.markdown(
-                    f'<p style="font-size:10px;color:#ef4444;margin:3px 0 0;text-align:center;">'
+                    f'<p style="font-size:10px;color:#FF4757;margin:3px 0 0;text-align:center;">'
                     f'⛔ {_ks_status.get("reason","")[:30]}</p>',
                     unsafe_allow_html=True,
                 )
@@ -2752,16 +2955,16 @@ with tab_paper:
             _dpnlpct   = _daily_risk.get("daily_pnl_pct", 0)
             _consec    = _daily_risk.get("consecutive_losses", 0)
             _ml_limit  = _daily_risk.get("max_consec_losses", 3)
-            _dpnl_col  = "#ef4444" if _dpnl < 0 else "#22c55e"
-            _cc_col    = "#ef4444" if _consec >= _ml_limit else (
-                         "#f59e0b" if _consec >= _ml_limit - 1 else "#71717a")
+            _dpnl_col  = "#FF4757" if _dpnl < 0 else "#00D4AA"
+            _cc_col    = "#FF4757" if _consec >= _ml_limit else (
+                         "#FFB547" if _consec >= _ml_limit - 1 else "#6A6A88")
             st.markdown(
                 f'<div style="font-size:11px;color:var(--zinc-400);line-height:1.9;">'
                 f'Today P&amp;L: <span style="color:{_dpnl_col};font-family:var(--mono);">'
                 f'{"+" if _dpnl >= 0 else ""}₹{_dpnl:,.0f} ({_dpnlpct:+.1f}%)</span>'
                 f' &nbsp;·&nbsp; Consec losses: '
                 f'<span style="color:{_cc_col};font-family:var(--mono);">{_consec}/{_ml_limit}</span>'
-                + (f' &nbsp;<span style="color:#ef4444;">⚠ LIMITS HIT</span>' if not _in_lim else '')
+                + (f' &nbsp;<span style="color:#FF4757;">⚠ LIMITS HIT</span>' if not _in_lim else '')
                 + '</div>',
                 unsafe_allow_html=True,
             )
@@ -2849,9 +3052,9 @@ with tab_paper:
             if _pending:
                 _spacer(8)
                 st.markdown(
-                    f'<div style="background:#1c1410;border:1px solid #f59e0b;border-radius:8px;'
+                    f'<div style="background:#1c1410;border:1px solid #FFB547;border-radius:8px;'
                     f'padding:12px 16px;margin-bottom:4px;">'
-                    f'<span style="color:#f59e0b;font-size:13px;font-weight:600;">'
+                    f'<span style="color:#FFB547;font-size:13px;font-weight:600;">'
                     f'⏳ {len(_pending)} order(s) awaiting your approval</span></div>',
                     unsafe_allow_html=True,
                 )
@@ -2904,9 +3107,9 @@ with tab_paper:
         if is_test_mode():
             st.markdown(
                 """
-                <div style="background:#422006;border:2px solid #f59e0b;border-radius:10px;
+                <div style="background:#422006;border:2px solid #FFB547;border-radius:10px;
                             padding:16px 20px;margin-bottom:20px;">
-                  <div style="font-size:20px;font-weight:700;color:#fbbf24;margin-bottom:6px;">
+                  <div style="font-size:20px;font-weight:700;color:#FFB547;margin-bottom:6px;">
                     🧪 TEST MODE ENABLED
                   </div>
                   <div style="font-size:13px;color:#fde68a;line-height:1.6;">
@@ -2979,12 +3182,12 @@ with tab_paper:
                 _eq_fig = go.Figure()
                 _eq_fig.add_trace(go.Scatter(
                     x=_eq_df["date"], y=_eq_df["total_value"],
-                    mode="lines", line=dict(color="#F59E0B", width=2),
-                    fill="tozeroy", fillcolor="rgba(245,158,11,0.08)",
+                    mode="lines", line=dict(color="#7C6EFA", width=2),
+                    fill="tozeroy", fillcolor="rgba(124,110,250,0.10)",
                     hovertemplate="%{x}<br>₹%{y:,.0f}<extra></extra>",
                 ))
                 _eq_fig.add_hline(y=1_000_000, line_dash="dot",
-                                  line_color="#52525B", line_width=1)
+                                  line_color="#4A4A68", line_width=1)
                 _eq_fig.update_layout(**_plotly_layout(), height=260,
                     yaxis_tickformat=",.0f", yaxis_tickprefix="₹")
                 st.plotly_chart(_eq_fig, use_container_width=True,
@@ -3025,7 +3228,7 @@ with tab_paper:
             _mo_fig = px.bar(
                 _mo_df, x="Month", y="Return %",
                 color="Return %",
-                color_continuous_scale=["#EF4444", "#141414", "#22C55E"],
+                color_continuous_scale=["#FF4757", "#13131F", "#00D4AA"],
                 color_continuous_midpoint=0,
             )
             _mo_fig.update_layout(**_plotly_layout(), height=180,
@@ -3060,7 +3263,7 @@ with tab_paper:
                     _regime = _p.get("market_regime") or "—"
                     _t1h    = bool(_p.get("t1_hit"))
                     _t2h    = bool(_p.get("t2_hit"))
-                    _pnl_c  = "#22C55E" if _upnl >= 0 else "#EF4444"
+                    _pnl_c  = "#00D4AA" if _upnl >= 0 else "#FF4757"
 
                     # Progress bar: stop → entry → last → T1 → T2
                     _range_total = _t2 - _stop if _t2 > _stop else 1
@@ -3110,7 +3313,7 @@ with tab_paper:
                     _ex_sym  = _ex.get("symbol", "?")
                     _ex_pct  = _ex.get("pnl_pct", 0) or 0
                     _ex_r    = _ex.get("r_multiple")
-                    _ex_col  = "#22C55E" if _ex_pnl > 0 else "#EF4444"
+                    _ex_col  = "#00D4AA" if _ex_pnl > 0 else "#FF4757"
                     _r_label = f" · {_ex_r:+.1f}R" if _ex_r is not None else ""
 
                     st.markdown(
@@ -3214,7 +3417,7 @@ with tab_paper:
                     labels=["Wins", "Losses"],
                     values=[_n_wins, _n_loss],
                     hole=0.55,
-                    marker_colors=["#22C55E", "#EF4444"],
+                    marker_colors=["#00D4AA", "#FF4757"],
                     textinfo="label+percent",
                     textfont_size=11,
                 )])
@@ -3235,7 +3438,7 @@ with tab_paper:
                 _er_fig = px.bar(
                     _er_df, x="count", y="reason", orientation="h",
                     color="win_rate",
-                    color_continuous_scale=["#EF4444", "#F59E0B", "#22C55E"],
+                    color_continuous_scale=["#FF4757", "#FFB547", "#00D4AA"],
                     range_color=[0, 100],
                     labels={"count": "Trades", "reason": "Exit Reason"},
                 )
@@ -3310,7 +3513,7 @@ with tab_paper:
             ]
             for _gm_lbl, _gm_val, _gm_sub, _gm_max, _gm_sfx in _gauge_metrics:
                 _gm_pct  = min(100, _gm_val / _gm_max * 100) if _gm_max else 0
-                _gm_col  = "#22C55E" if _gm_pct < 60 else ("#F59E0B" if _gm_pct < 85 else "#EF4444")
+                _gm_col  = "#00D4AA" if _gm_pct < 60 else ("#FFB547" if _gm_pct < 85 else "#FF4757")
                 st.markdown(
                     f'<div style="margin-bottom:14px;">'
                     f'<div style="display:flex;justify-content:space-between;margin-bottom:4px;">'
@@ -3341,7 +3544,7 @@ with tab_paper:
             _sec_exp = _rk.get("sector_exposure", {})
             if _sec_exp:
                 for _sx_name, _sx_pct in sorted(_sec_exp.items(), key=lambda x: x[1], reverse=True):
-                    _sx_c = "#22C55E" if _sx_pct < 15 else ("#F59E0B" if _sx_pct < 25 else "#EF4444")
+                    _sx_c = "#00D4AA" if _sx_pct < 15 else ("#FFB547" if _sx_pct < 25 else "#FF4757")
                     st.markdown(
                         f'<div style="display:flex;justify-content:space-between;'
                         f'padding:4px 0;border-bottom:1px solid var(--border);">'
@@ -3367,7 +3570,7 @@ with tab_paper:
                     _li_n    = _li.get("trades", 0)
                     _li_lbl  = _li.get("label", "")
                     _li_pnl  = _li.get("avg_pnl", 0)
-                    _li_c    = "#22C55E" if _li_wr >= 60 else ("#F59E0B" if _li_wr >= 45 else "#EF4444")
+                    _li_c    = "#00D4AA" if _li_wr >= 60 else ("#FFB547" if _li_wr >= 45 else "#FF4757")
                     _li_bar  = int(_li_wr)
                     st.markdown(
                         f'<div style="margin-bottom:10px;">'
@@ -3477,7 +3680,7 @@ with tab_paper:
             st.caption("Sorted by rotation priority — most rotatable first.")
             for _rank_i, _r in enumerate(_ranked, 1):
                 _wk   = _r["weakness_score"]
-                _wk_c = "#EF4444" if _wk >= 25 else ("#F59E0B" if _wk >= 12 else "#22C55E")
+                _wk_c = "#FF4757" if _wk >= 25 else ("#FFB547" if _wk >= 12 else "#00D4AA")
                 _rr   = _r["remaining_rr"]
                 _rr_s = f"Rem R:R {_rr:.1f}:1 · " if _rr is not None else ""
                 _sc   = _r.get("current_score")
@@ -3493,12 +3696,12 @@ with tab_paper:
                     f'</div>'
                     f'<div style="display:flex;align-items:center;gap:8px;">'
                     f'<span class="mono" style="font-size:12px;'
-                    f'color:{"#22C55E" if _r["pnl_pct"] >= 0 else "#EF4444"};">'
+                    f'color:{"#00D4AA" if _r["pnl_pct"] >= 0 else "#FF4757"};">'
                     f'{"+"+str(_r["pnl_pct"])+"%" if _r["pnl_pct"] >= 0 else str(_r["pnl_pct"])+"%"}'
                     f'</span>'
                     f'<span class="mono" style="font-size:11px;color:{_wk_c};">'
                     f'Weakness {_wk}/40</span>'
-                    f'{"<span style=font-size:11px;color:#22C55E;>✅T1</span>" if _r["t1_hit"] else ""}'
+                    f'{"<span style=font-size:11px;color:#00D4AA;>✅T1</span>" if _r["t1_hit"] else ""}'
                     f'</div>'
                     f'</div>',
                     unsafe_allow_html=True,
@@ -3517,7 +3720,7 @@ with tab_paper:
                 for _rec in _recs:
                     _rs    = _rec["rotation_score"]
                     _rlbl  = _rec["label"]
-                    _col   = "#EF4444" if _rlbl == "Strong Rotate" else ("#F59E0B" if _rlbl == "Consider Rotate" else "#3B82F6")
+                    _col   = "#FF4757" if _rlbl == "Strong Rotate" else ("#FFB547" if _rlbl == "Consider Rotate" else "#4FC3F7")
                     _icon  = "🔴" if _rlbl == "Strong Rotate" else ("🟡" if _rlbl == "Consider Rotate" else "🔵")
                     _gates = _rec.get("gates", {})
                     _gate_str = "  ".join(
