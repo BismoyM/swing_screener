@@ -112,8 +112,8 @@ html, body, [data-testid="stApp"] {
 ::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.10); border-radius: 3px; }
 ::-webkit-scrollbar-thumb:hover { background: var(--accent-glow); }
 [data-testid="stAppViewContainer"] > .main > .block-container {
-  padding: 1.5rem 2rem 4rem;
-  max-width: 1400px;
+  padding: 0.75rem 1.5rem 2.5rem !important;
+  max-width: 1600px !important;
 }
 [data-testid="stTabs"] [role="tablist"] {
   gap: 4px;
@@ -594,6 +594,74 @@ hr { border-color: var(--border) !important; }
 
 /* Empty state */
 .empty-state { font-family: var(--font-mono); font-size: 12px; color: var(--text-muted); background: var(--bg-glass); border: 1px dashed var(--border); border-radius: 12px; padding: 20px 24px; text-align: center; }
+
+/* ── Sprint 1.5: Hero Opportunity Card ──────────────────────────────── */
+.opp-hero-card {
+  background: linear-gradient(160deg, rgba(16,185,129,.08) 0%, rgba(16,185,129,.02) 40%, var(--bg-surface) 80%);
+  border: 1px solid rgba(16,185,129,.20); border-radius: 20px; padding: 22px;
+  box-shadow: 0 8px 40px rgba(0,0,0,.30), 0 0 0 1px rgba(16,185,129,.04);
+}
+.ohc-header { display:flex; align-items:flex-start; gap:16px; margin-bottom:16px; }
+.ohc-ring-wrap { flex-shrink:0; }
+.ohc-title-group { flex:1; min-width:0; }
+.ohc-sym { font-family:var(--font-mono); font-size:20px; font-weight:800; color:var(--text-primary); letter-spacing:-0.02em; }
+.ohc-name { font-family:var(--font-sans); font-size:11.5px; color:var(--text-muted); margin:3px 0 8px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.ohc-tags { display:flex; gap:5px; flex-wrap:wrap; }
+.tag-pill { font-family:var(--font-mono); font-size:10px; font-weight:600; padding:2px 9px; border-radius:6px; letter-spacing:.04em; background:var(--bg-glass); border:1px solid var(--border); color:var(--text-secondary); }
+.tag-sector  { background:rgba(99,102,241,.12); border-color:rgba(99,102,241,.25); color:var(--accent-bright); }
+.tag-pattern { background:rgba(16,185,129,.10); border-color:rgba(16,185,129,.25); color:var(--gain); }
+.tag-risk-medium { background:rgba(251,191,36,.10); border-color:rgba(251,191,36,.25); color:var(--warn); }
+.tag-risk-low    { background:rgba(16,185,129,.10); border-color:rgba(16,185,129,.25); color:var(--gain); }
+.tag-risk-high   { background:rgba(244,63,94,.10);  border-color:rgba(244,63,94,.25);  color:var(--loss); }
+.ohc-sparkline { margin:0 0 16px; opacity:.85; overflow:hidden; border-radius:8px; }
+.ohc-journey { margin-bottom:16px; }
+.ohc-journey-track { display:flex; height:9px; border-radius:6px; overflow:hidden; gap:1px; margin-bottom:10px; }
+.ohc-j-seg   { height:100%; }
+.ohc-j-stop  { background:rgba(244,63,94,.25); flex:2; }
+.ohc-j-entry { background:rgba(99,102,241,.35); flex:2; }
+.ohc-j-t1    { background:rgba(16,185,129,.30); flex:2; }
+.ohc-j-t2    { background:rgba(16,185,129,.50); flex:2; }
+.ohc-j-t3    { background:rgba(16,185,129,.70); flex:2; }
+.ohc-journey-lbls { display:grid; grid-template-columns:repeat(5,1fr); gap:2px; }
+.ojl2 { display:flex; flex-direction:column; gap:1px; }
+.ojl2-top { font-family:var(--font-mono); font-size:9px; letter-spacing:.09em; text-transform:uppercase; color:var(--text-muted); }
+.ojl2-val { font-family:var(--font-mono); font-size:11.5px; font-weight:700; }
+.ohc-stats-row { display:grid; grid-template-columns:repeat(4,1fr); background:var(--border); border:1px solid var(--border); border-radius:12px; overflow:hidden; margin-bottom:14px; gap:1px; }
+.ohc-stat-cell { background:var(--bg-surface); padding:10px 12px; }
+.osc-l { font-family:var(--font-sans); font-size:9px; letter-spacing:.08em; text-transform:uppercase; color:var(--text-muted); display:block; margin-bottom:3px; }
+.osc-v { font-family:var(--font-mono); font-size:13px; font-weight:700; color:var(--text-primary); }
+.tech-badge-row { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:14px; }
+.tech-badge { font-family:var(--font-mono); font-size:11px; font-weight:600; padding:4px 10px; border-radius:8px; background:var(--bg-glass); border:1px solid var(--border); color:var(--text-secondary); }
+.score-breakdown { margin-bottom:14px; border:1px solid var(--border); border-radius:12px; overflow:hidden; }
+.sbd-title { font-family:var(--font-sans); font-size:9.5px; font-weight:600; letter-spacing:.10em; text-transform:uppercase; color:var(--text-muted); padding:8px 14px; border-bottom:1px solid var(--border); background:var(--bg-glass); }
+.sbd-grid  { display:grid; grid-template-columns:repeat(5,1fr); gap:1px; background:var(--border); }
+.sbd-cell  { background:var(--bg-surface); padding:10px; }
+.sbd-lbl   { font-family:var(--font-sans); font-size:9px; letter-spacing:.08em; text-transform:uppercase; color:var(--text-muted); margin-bottom:5px; }
+.sbd-bar-track { height:4px; background:rgba(255,255,255,.05); border-radius:2px; overflow:hidden; margin-bottom:4px; }
+.sbd-bar-fill  { height:100%; border-radius:2px; }
+.sbd-val   { font-family:var(--font-mono); font-size:12px; font-weight:700; }
+.ohc-why { background:var(--bg-glass); border:1px solid var(--border); border-left:2px solid var(--gain); border-radius:12px; padding:12px 14px; margin-bottom:8px; }
+.ohc-why-title { font-family:var(--font-mono); font-size:9px; letter-spacing:.10em; text-transform:uppercase; color:var(--gain); margin-bottom:8px; }
+.ohc-why-list { list-style:none; padding:0; margin:0; display:flex; flex-direction:column; gap:5px; }
+.ohc-why-list li { font-family:var(--font-sans); font-size:12px; color:var(--text-secondary); line-height:1.55; padding-left:14px; position:relative; }
+.ohc-why-list li::before { content:"→"; position:absolute; left:0; color:var(--gain); font-size:10px; top:1px; }
+.ohc-fail-list li::before { content:"!"; color:var(--warn); font-weight:700; }
+
+/* ── Sector Breadth ─────────────────────────────────────────────────── */
+.breadth-card { background:var(--bg-surface); border:1px solid var(--border); border-radius:16px; padding:20px; }
+.bc-header { display:flex; align-items:center; justify-content:space-between; margin-bottom:16px; }
+.bc-score-big { font-family:var(--font-mono); font-size:36px; font-weight:700; letter-spacing:-0.03em; }
+.bc-score-lbl { font-family:var(--font-sans); font-size:10px; letter-spacing:.10em; text-transform:uppercase; color:var(--text-muted); margin-top:2px; }
+.bc-meta { font-family:var(--font-mono); font-size:11px; color:var(--text-muted); margin-top:4px; }
+.sector-row { display:flex; align-items:center; gap:10px; margin-bottom:9px; }
+.sr-name { min-width:90px; font-family:var(--font-sans); font-size:11px; color:var(--text-secondary); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; flex-shrink:0; }
+.sr-bar-track { flex:1; height:5px; background:rgba(255,255,255,.05); border-radius:3px; overflow:hidden; }
+.sr-bar-fill { height:100%; border-radius:3px; }
+.sr-pct { min-width:48px; text-align:right; font-family:var(--font-mono); font-size:11px; font-weight:700; flex-shrink:0; }
+
+/* Animate all bar fills on page load */
+@keyframes bar-fill-in { from { width:0 !important; } }
+.sr-bar-fill, .sbd-bar-fill, .hc-stat-bar, .cc-bar-fill, .pmc-bar-fill { animation: bar-fill-in 0.8s ease forwards; }
 </style>
 """, unsafe_allow_html=True)
 
@@ -1255,17 +1323,224 @@ with tab_home:
 
     _spacer(20)
 
-    # ── ROW 2: Open Positions · Top Opportunity ───────────────────────
-    pos_col, opp_col = st.columns([7, 5], gap="large")
+    # ── ROW 2: Top Opportunity HERO · Positions / Market Breadth ────────
+    opp_col, right_col = st.columns([6, 6], gap="large")
 
-    with pos_col:
-        st.markdown('<div class="section-header">Open Positions</div>', unsafe_allow_html=True)
-        if not open_trades:
+    with opp_col:
+        st.markdown('<div class="section-header">Top Opportunity</div>', unsafe_allow_html=True)
+        try:
+            opps = _load_opportunities()
+        except Exception:
+            opps = []
+
+        if not opps:
             st.markdown(
-                '<div class="empty-state">No open positions · Cash is fully available</div>',
+                '<div class="empty-state">No opportunities · Run morning scan first</div>',
                 unsafe_allow_html=True,
             )
         else:
+            top      = opps[0]
+            sym_t    = top.get("symbol", "—")
+            sc       = int(top.get("score") or 0)
+            conf_t   = float(top.get("confidence_pct") or top.get("confidence") or 0)
+            entry_lo = float(top.get("entry_zone_low")  or top.get("entry") or 0)
+            entry_hi = float(top.get("entry_zone_high") or entry_lo)
+            stop_t   = float(top.get("stop") or 0)
+            t1_t     = float(top.get("target_1") or 0)
+            t2_t     = float(top.get("target_2") or 0)
+            t3_t     = float(top.get("target_3") or 0)
+            rr_t     = float(top.get("rr_ratio") or top.get("rr_t2") or top.get("risk_reward") or 0)
+            name_t   = top.get("company_name") or ""
+            setup_t  = top.get("setup_type") or ""
+            sector_t = top.get("sector") or ""
+            risk_lv  = top.get("risk_level") or ""
+            why_lst  = top.get("why_narrative") or []
+            fail_lst = top.get("why_fail") or []
+            holding  = top.get("expected_holding_days") or ""
+            rsi_t    = float(top.get("rsi") or 0)
+            adx_t    = float(top.get("adx") or 0)
+            vol_r    = float(top.get("vol_ratio") or 0)
+            ret_1m   = float(top.get("ret_1m") or 0)
+            patterns = top.get("patterns") or []
+            cs_pats  = top.get("candlestick_patterns") or []
+            close30  = top.get("close_30d") or []
+            s_ema    = int(top.get("score_ema") or 0)
+            s_rsi    = int(top.get("score_rsi") or 0)
+            s_vol    = int(top.get("score_vol") or 0)
+            s_adx    = int(top.get("score_adx") or 0)
+            s_rs     = int(top.get("score_rs")  or 0)
+
+            # SVG score ring
+            circ     = 175.9
+            sc_color = "#10B981" if sc >= 80 else ("#F59E0B" if sc >= 65 else "#64748B")
+            offset   = circ * (1 - sc / 100)
+            ring_svg = f'''<svg width="72" height="72" viewBox="0 0 64 64">
+  <circle cx="32" cy="32" r="28" fill="none" stroke="rgba(255,255,255,0.07)" stroke-width="5.5"/>
+  <circle cx="32" cy="32" r="28" fill="none" stroke="{sc_color}" stroke-width="5.5"
+          stroke-dasharray="{circ:.1f}" stroke-dashoffset="{offset:.1f}"
+          stroke-linecap="round" transform="rotate(-90 32 32)"/>
+  <text x="32" y="36" font-family="'JetBrains Mono',monospace" font-size="14"
+        font-weight="800" fill="#E2E8F0" text-anchor="middle">{sc}</text>
+  <text x="32" y="46" font-family="'JetBrains Mono',monospace" font-size="7"
+        fill="#64748B" text-anchor="middle">/100</text>
+</svg>'''
+
+            # 30-day sparkline SVG
+            spark_html = ""
+            if len(close30) >= 5:
+                mn = min(close30); mx = max(close30); rng = mx - mn or 1
+                w_s, h_s = 400, 50
+                pts  = [f"{i/(len(close30)-1)*w_s:.1f},{h_s-(p-mn)/rng*(h_s-4):.1f}" for i, p in enumerate(close30)]
+                path = "M" + " L".join(pts)
+                spk_c = "#10B981" if close30[-1] >= close30[0] else "#F43F5E"
+                spark_html = f'''<div class="ohc-sparkline">
+<svg width="100%" height="50" viewBox="0 0 400 50" preserveAspectRatio="none">
+  <defs>
+    <linearGradient id="sg_{sym_t}" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="{spk_c}" stop-opacity="0.25"/>
+      <stop offset="100%" stop-color="{spk_c}" stop-opacity="0.00"/>
+    </linearGradient>
+  </defs>
+  <path d="{path} L400,50 L0,50 Z" fill="url(#sg_{sym_t})"/>
+  <path d="{path}" fill="none" stroke="{spk_c}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+</svg></div>'''
+
+            # Tags
+            tags_html = ""
+            if sector_t:
+                tags_html += f'<span class="tag-pill tag-sector">{sector_t}</span>'
+            pat_label = (patterns + cs_pats)[:1]
+            if pat_label:
+                tags_html += f'<span class="tag-pill tag-pattern">{pat_label[0]}</span>'
+            if risk_lv:
+                rc_tag = "tag-risk-" + risk_lv.lower().replace(" ", "-")
+                tags_html += f'<span class="tag-pill {rc_tag}">{risk_lv} Risk</span>'
+
+            # Journey labels: SL | Entry | T1 | T2 | T3
+            def _pf(p):
+                return f"₹{p:,.0f}" if p else "—"
+            entry_lbl = _pf(entry_lo) + ("–" + _pf(entry_hi) if entry_hi and entry_hi != entry_lo else "")
+            j_data = [
+                ("SL",    _pf(stop_t),   "var(--loss)"),
+                ("ENTRY", entry_lbl,     "var(--accent-bright)"),
+                ("T1",    _pf(t1_t),     "var(--gain)"),
+                ("T2",    _pf(t2_t),     "var(--gain)" if t2_t else "var(--text-muted)"),
+                ("T3",    _pf(t3_t),     "var(--gain)" if t3_t else "var(--text-muted)"),
+            ]
+            jlabels_html = "".join(
+                f'<div class="ojl2">'
+                f'<span class="ojl2-top">{lbl}</span>'
+                f'<span class="ojl2-val" style="color:{clr}">{val}</span>'
+                f'</div>'
+                for lbl, val, clr in j_data
+            )
+
+            # Stats row
+            rr_color  = "var(--gain)"  if rr_t >= 2  else "var(--warn)"
+            r1m_color = "var(--gain)"  if ret_1m >= 0 else "var(--loss)"
+            r1m_sign  = "+"            if ret_1m >= 0 else ""
+            stats_html = f'''<div class="ohc-stats-row">
+  <div class="ohc-stat-cell"><span class="osc-l">Confidence</span><span class="osc-v">{conf_t:.0f}%</span></div>
+  <div class="ohc-stat-cell"><span class="osc-l">Best R:R</span><span class="osc-v" style="color:{rr_color}">{rr_t:.1f}×</span></div>
+  <div class="ohc-stat-cell"><span class="osc-l">Holding</span><span class="osc-v" style="font-size:10px;line-height:1.4">{holding or "—"}</span></div>
+  <div class="ohc-stat-cell"><span class="osc-l">1M Return</span><span class="osc-v" style="color:{r1m_color}">{r1m_sign}{ret_1m:.1f}%</span></div>
+</div>'''
+
+            # Technical indicator badges
+            tech_parts = []
+            if rsi_t:
+                rsi_c = "var(--loss)" if rsi_t > 70 else ("var(--warn)" if rsi_t > 60 else "var(--text-secondary)")
+                tech_parts.append(f'<span class="tech-badge" style="color:{rsi_c}">RSI {rsi_t:.0f}</span>')
+            if adx_t:
+                adx_c = "var(--gain)" if adx_t > 25 else "var(--text-muted)"
+                tech_parts.append(f'<span class="tech-badge" style="color:{adx_c}">ADX {adx_t:.0f}{"↑" if adx_t > 25 else ""}</span>')
+            if vol_r:
+                vol_c = "var(--gain)" if vol_r >= 2 else "var(--text-secondary)"
+                tech_parts.append(f'<span class="tech-badge" style="color:{vol_c}">Vol {vol_r:.1f}×</span>')
+            tech_row = (f'<div class="tech-badge-row">{"".join(tech_parts)}</div>'
+                        if tech_parts else "")
+
+            # Score breakdown (5 components)
+            sbd_items = [
+                ("EMA", s_ema, 25),
+                ("RSI", s_rsi, 20),
+                ("VOL", s_vol, 20),
+                ("ADX", s_adx, 20),
+                ("RS",  s_rs,  15),
+            ]
+            sbd_cells = "".join(
+                f'<div class="sbd-cell">'
+                f'<div class="sbd-lbl">{lbl}</div>'
+                f'<div class="sbd-bar-track">'
+                f'<div class="sbd-bar-fill" style="width:{(val/mx_v*100) if mx_v else 0:.0f}%;background:{sc_color}"></div>'
+                f'</div>'
+                f'<div class="sbd-val" style="color:{sc_color}">{val}</div>'
+                f'</div>'
+                for lbl, val, mx_v in sbd_items
+            )
+            breakdown_html = (f'<div class="score-breakdown">'
+                              f'<div class="sbd-title">Score Breakdown</div>'
+                              f'<div class="sbd-grid">{sbd_cells}</div>'
+                              f'</div>')
+
+            # Why This Trade (bullets from why_narrative)
+            why_html = ""
+            if why_lst:
+                lis = "".join(f"<li>{item}</li>" for item in why_lst[:3])
+                why_html = (f'<div class="ohc-why">'
+                            f'<div class="ohc-why-title">Why This Trade</div>'
+                            f'<ul class="ohc-why-list">{lis}</ul>'
+                            f'</div>')
+
+            # Key Risk (first item from why_fail)
+            fail_html = ""
+            if fail_lst:
+                fl = "".join(f"<li>{item}</li>" for item in fail_lst[:1])
+                fail_html = (f'<div class="ohc-why" style="border-left-color:var(--warn)">'
+                             f'<div class="ohc-why-title" style="color:var(--warn)">Key Risk</div>'
+                             f'<ul class="ohc-why-list ohc-fail-list">{fl}</ul>'
+                             f'</div>')
+
+            st.markdown(f'''<div class="opp-hero-card">
+  <div class="ohc-header">
+    <div class="ohc-ring-wrap">{ring_svg}</div>
+    <div class="ohc-title-group">
+      <div class="ohc-sym">{sym_t}</div>
+      <div class="ohc-name">{name_t}</div>
+      <div class="ohc-tags">{tags_html}</div>
+    </div>
+    <span class="badge badge-buy">BUY</span>
+  </div>
+  {spark_html}
+  <div class="ohc-journey">
+    <div class="ohc-journey-track">
+      <div class="ohc-j-seg ohc-j-stop"></div>
+      <div class="ohc-j-seg ohc-j-entry"></div>
+      <div class="ohc-j-seg ohc-j-t1"></div>
+      <div class="ohc-j-seg ohc-j-t2"></div>
+      <div class="ohc-j-seg ohc-j-t3"></div>
+    </div>
+    <div class="ohc-journey-lbls">{jlabels_html}</div>
+  </div>
+  {stats_html}
+  {tech_row}
+  {breakdown_html}
+  {why_html}
+  {fail_html}
+</div>''', unsafe_allow_html=True)
+
+            if len(opps) > 1:
+                _spacer(8)
+                st.markdown(
+                    f'<p style="font-family:var(--font-mono);font-size:11px;'
+                    f'color:var(--text-muted);text-align:center">'
+                    f'+{len(opps)-1} more in Screener tab</p>',
+                    unsafe_allow_html=True,
+                )
+
+    with right_col:
+        if open_trades:
+            st.markdown('<div class="section-header">Open Positions</div>', unsafe_allow_html=True)
             exit_map = {}
             for _e in exits:
                 _sk = ((_e.get("symbol") or (_e.get("trade") or {}).get("symbol") or "")).upper()
@@ -1283,13 +1558,13 @@ with tab_home:
                 upct   = ex.get("unrealised_pct")
                 verd   = ex.get("verdict") or "HOLD"
 
-                pnl_fmt  = _inr(upnl)  if upnl  is not None else "—"
-                pct_fmt  = _pct(upct)  if upct  is not None else "—"
-                pnl_cls  = "c-green"   if (upnl or 0) >= 0  else "c-red"
+                pnl_fmt = _inr(upnl)  if upnl  is not None else "—"
+                pct_fmt = _pct(upct)  if upct  is not None else "—"
+                pnl_cls = "c-green"   if (upnl or 0) >= 0  else "c-red"
 
                 if price and stop and float(price) > 0:
                     to_stop  = (float(price) - float(stop)) / float(price) * 100
-                    bar_fill = max(5, min(95, 100 - to_stop / 0.25))   # 25% range maps to full bar
+                    bar_fill = max(5, min(95, 100 - to_stop / 0.25))
                 else:
                     to_stop = None; bar_fill = 50
                 if price and t1 and float(price) > 0:
@@ -1297,14 +1572,13 @@ with tab_home:
                 else:
                     to_t1 = None
 
-                to_stop_txt = f"{to_stop:.1f}% to SL" if to_stop is not None else "—"
-                to_t1_txt   = f"+{to_t1:.1f}% to T1"  if to_t1  is not None else "—"
-                v_color     = ("var(--loss)"   if "EXIT"  in verd.upper()
-                               else "var(--warn)"  if "WATCH" in verd.upper()
+                to_stop_txt = f"{to_stop:.1f}% to SL"  if to_stop is not None else "—"
+                to_t1_txt   = f"+{to_t1:.1f}% to T1"   if to_t1  is not None else "—"
+                v_color     = ("var(--loss)"  if "EXIT"  in verd.upper()
+                               else "var(--warn)" if "WATCH" in verd.upper()
                                else "var(--text-muted)")
 
-                pos_cards.append(f'''
-<div class="pos-mini-card">
+                pos_cards.append(f'''<div class="pos-mini-card">
   <div class="pmc-header">
     <span class="pmc-sym">{sym}</span>
     <span class="pos-verdict" style="background:{v_color}20;color:{v_color}">{verd}</span>
@@ -1314,109 +1588,58 @@ with tab_home:
     <span style="color:var(--loss)">{to_stop_txt}</span>
     <span style="color:var(--gain)">{to_t1_txt}</span>
   </div>
-  <div class="pmc-bar-track">
-    <div class="pmc-bar-fill" style="width:{bar_fill:.0f}%"></div>
-  </div>
+  <div class="pmc-bar-track"><div class="pmc-bar-fill" style="width:{bar_fill:.0f}%"></div></div>
 </div>''')
             st.markdown(
                 '<div class="pos-strip">' + ''.join(pos_cards) + '</div>',
                 unsafe_allow_html=True,
             )
-
-    with opp_col:
-        st.markdown('<div class="section-header">Top Opportunity</div>', unsafe_allow_html=True)
-        try:
-            opps = _load_opportunities()
-        except Exception:
-            opps = []
-
-        if not opps:
-            st.markdown(
-                '<div class="empty-state">No opportunities · Run morning scan</div>',
-                unsafe_allow_html=True,
-            )
         else:
-            top     = opps[0]
-            sym_t   = top.get("symbol", "—")
-            sc      = int(top.get("score") or top.get("total_score") or 0)
-            conf_t  = top.get("confidence") or top.get("confidence_pct") or 0
-            entry_t = top.get("entry") or top.get("entry_price") or 0
-            t1_t    = top.get("target_1") or top.get("target1") or 0
-            stop_t  = top.get("stop")  or top.get("stop_loss") or 0
-            rr_t    = top.get("risk_reward") or top.get("rr") or 0
-            name_t  = top.get("company_name") or top.get("name") or ""
-            setup_t = top.get("setup_type") or top.get("setup") or ""
-            reason_t= top.get("reason") or top.get("ai_reason") or ""
+            # ── No open positions → show Market Breadth ───────────────
+            st.markdown('<div class="section-header">Market Breadth</div>', unsafe_allow_html=True)
+            try:
+                breadth  = _load_breadth()
+                b_score  = float(breadth.get("breadth_score") or 0)
+                b_label  = breadth.get("breadth_label") or "—"
+                b_pos    = int(breadth.get("positive_sectors") or 0)
+                b_total  = int(breadth.get("total_sectors") or 0)
+                sectors  = breadth.get("sector_returns") or {}
 
-            ring_c  = "#10B981" if sc >= 80 else ("#F59E0B" if sc >= 65 else "#64748B")
-            ring_deg= int(sc * 3.6)
+                b_badge  = "buy" if b_score > 60 else ("watch" if b_score > 40 else "skip")
+                b_color  = ("var(--gain)" if b_score > 60
+                            else "var(--warn)" if b_score > 40 else "var(--loss)")
 
-            if entry_t and t1_t and float(entry_t) > 0:
-                stop_dist = (float(entry_t) - float(stop_t)) / float(entry_t) * 100 if stop_t else 5.0
-                t1_dist   = (float(t1_t) - float(entry_t)) / float(entry_t) * 100
-                jw = int(min(t1_dist / max(stop_dist + t1_dist, 0.01) * 100, 80)) if t1_dist > 0 else 55
-            else:
-                jw = 55
+                sorted_s = sorted(sectors.items(), key=lambda x: x[1], reverse=True)[:10]
+                max_abs  = max((abs(v) for _, v in sorted_s), default=1)
 
-            entry_f = f"₹{float(entry_t):,.0f}" if entry_t else "—"
-            t1_f    = f"₹{float(t1_t):,.0f}"   if t1_t    else "—"
-            stop_f  = f"₹{float(stop_t):,.0f}" if stop_t  else "—"
-            rr_f    = f"{float(rr_t):.1f}x"    if rr_t    else "—"
-            conf_f  = f"{float(conf_t):.0f}%"  if conf_t  else "—"
-            rr_color= "var(--gain)" if (rr_t or 0) >= 2 else "var(--warn)"
+                rows_html = ""
+                for s_name, pct in sorted_s:
+                    bar_w  = min(abs(pct) / max(max_abs, 0.01) * 100, 100)
+                    s_col  = "var(--gain)" if pct >= 0 else "var(--loss)"
+                    sign   = "+" if pct >= 0 else ""
+                    rows_html += (
+                        f'<div class="sector-row">'
+                        f'<span class="sr-name">{s_name[:14]}</span>'
+                        f'<div class="sr-bar-track">'
+                        f'<div class="sr-bar-fill" style="width:{bar_w:.0f}%;background:{s_col}"></div>'
+                        f'</div>'
+                        f'<span class="sr-pct" style="color:{s_col}">{sign}{pct:.1f}%</span>'
+                        f'</div>'
+                    )
 
-            reason_snip = (reason_t[:180] + "…") if len(reason_t) > 180 else reason_t
-
-            st.markdown(f'''
-<div class="opp-featured-card">
-  <div class="ofc-header">
-    <div class="ofc-score-ring"
-         style="background:conic-gradient({ring_c} {ring_deg}deg, rgba(255,255,255,0.05) 0deg)">
-      <div class="ofc-score-inner">{sc}</div>
-    </div>
-    <div class="ofc-title">
-      <div class="ofc-sym">{sym_t}</div>
-      <div class="ofc-name">{name_t or setup_t}</div>
-    </div>
-    <span class="badge badge-buy">BUY</span>
-  </div>
-
-  <div class="ofc-journey">
-    <div class="ofc-journey-labels">
-      <span><span class="ojl">STOP</span>{stop_f}</span>
-      <span><span class="ojl">ENTRY</span>{entry_f}</span>
-      <span><span class="ojl">T1</span>{t1_f}</span>
-    </div>
-    <div class="ofc-journey-track">
-      <div class="ofc-journey-fill" style="width:{jw}%"></div>
-      <div class="ofc-journey-dot"  style="left:{jw}%"></div>
+                st.markdown(f'''<div class="breadth-card">
+  <div class="bc-header">
+    <div>
+      <div class="bc-score-big" style="color:{b_color}">{b_score:.0f}</div>
+      <div class="bc-score-lbl">Market Breadth &nbsp;<span class="badge badge-{b_badge}">{b_label}</span></div>
+      <div class="bc-meta">{b_pos}/{b_total} sectors positive</div>
     </div>
   </div>
-
-  <div class="ofc-stats">
-    <div class="ofc-stat">
-      <span class="ofc-stat-l">Confidence</span>
-      <strong>{conf_f}</strong>
-    </div>
-    <div class="ofc-stat">
-      <span class="ofc-stat-l">Risk/Reward</span>
-      <strong style="color:{rr_color}">{rr_f}</strong>
-    </div>
-    <div class="ofc-stat">
-      <span class="ofc-stat-l">Setup</span>
-      <strong style="font-size:11px">{setup_t or "—"}</strong>
-    </div>
-  </div>
-
-  {'<div class="ofc-reason">' + reason_snip + '</div>' if reason_snip else ''}
+  {rows_html}
 </div>''', unsafe_allow_html=True)
-
-            if len(opps) > 1:
-                _spacer(8)
+            except Exception:
                 st.markdown(
-                    f'<p style="font-family:var(--font-mono);font-size:11px;'
-                    f'color:var(--text-muted);text-align:center">'
-                    f'+{len(opps)-1} more opportunities in Screener tab</p>',
+                    '<div class="empty-state">Breadth data unavailable</div>',
                     unsafe_allow_html=True,
                 )
 
