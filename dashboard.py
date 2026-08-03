@@ -732,6 +732,46 @@ hr { border-color: var(--border) !important; }
 /* Scan age strip */
 .scan-strip { display:flex; align-items:center; gap:10px; font-family:var(--font-mono); font-size:11.5px; color:var(--text-secondary); padding:6px 0 2px; }
 .ss-sep { color:rgba(255,255,255,.12); }
+
+/* ── Sprint 3: Entry Confirmation Tab ───────────────────────────────────── */
+.ec-hero { background:rgba(16,185,129,.05); border:1px solid rgba(16,185,129,.2); border-radius:16px; padding:22px 24px; margin-bottom:4px; }
+.ec-hero-cautious { background:rgba(245,158,11,.05); border-color:rgba(245,158,11,.25); }
+.ec-hero-nogo { background:rgba(239,68,68,.05); border-color:rgba(239,68,68,.25); }
+.ec-sig-main { display:flex; align-items:flex-start; justify-content:space-between; margin-bottom:14px; }
+.ec-sig-badge { display:flex; align-items:center; gap:10px; }
+.ec-sig-icon { font-size:24px; line-height:1; }
+.ec-sig-label { font-family:var(--font-mono); font-size:20px; font-weight:800; letter-spacing:-0.02em; }
+.ec-sig-meta { font-family:var(--font-sans); font-size:11px; color:var(--text-muted); margin-top:3px; }
+.ec-sig-nifty { text-align:right; }
+.ec-sig-nifty-price { font-family:var(--font-mono); font-size:15px; font-weight:700; color:var(--text-secondary); }
+.ec-sig-nifty-chg { font-family:var(--font-mono); font-size:12px; margin-top:2px; }
+.ec-reasons { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:12px; }
+.ec-reason-pill { font-family:var(--font-sans); font-size:11px; padding:4px 11px; border-radius:20px; background:rgba(255,255,255,.05); border:1px solid var(--border); color:var(--text-secondary); }
+.ec-reason-pill.pill-ok { border-color:rgba(16,185,129,.3); color:#10B981; background:rgba(16,185,129,.07); }
+.ec-reason-pill.pill-warn { border-color:rgba(245,158,11,.3); color:#F59E0B; background:rgba(245,158,11,.07); }
+.ec-reason-pill.pill-bad { border-color:rgba(239,68,68,.3); color:#EF4444; background:rgba(239,68,68,.07); }
+.ec-sizing-bar { display:flex; align-items:center; gap:10px; }
+.ec-group-hdr { display:flex; align-items:center; gap:10px; padding:10px 0 8px; margin:8px 0; border-bottom:1px solid var(--border); }
+.ec-group-badge { font-family:var(--font-mono); font-size:10.5px; font-weight:700; padding:3px 10px; border-radius:20px; }
+.ec-group-badge-ready { background:rgba(16,185,129,.15); color:#10B981; }
+.ec-group-badge-wait  { background:rgba(245,158,11,.15); color:#F59E0B; }
+.ec-group-badge-watch { background:rgba(124,110,250,.15); color:#9D90FF; }
+.ec-group-badge-exp   { background:rgba(107,114,128,.15); color:#6B7280; }
+.ec-group-title { font-family:var(--font-sans); font-size:13px; font-weight:600; color:var(--text-primary); flex:1; }
+.ec-group-count { font-family:var(--font-mono); font-size:11px; color:var(--text-muted); }
+.ec-stock-card { background:var(--bg-surface); border:1px solid var(--border); border-radius:14px; padding:16px 18px; margin-bottom:8px; transition:all .15s; }
+.ec-stock-card:hover { border-color:var(--border-hover); transform:translateY(-1px); }
+.ec-card-head { display:flex; align-items:flex-start; gap:10px; margin-bottom:10px; }
+.ec-card-sym { font-family:var(--font-mono); font-size:15px; font-weight:800; color:var(--text-primary); }
+.ec-card-co { font-family:var(--font-sans); font-size:10.5px; color:var(--text-muted); margin-top:3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.ec-card-metrics { display:grid; grid-template-columns:repeat(4,1fr); gap:1px; background:var(--border); border:1px solid var(--border); border-radius:8px; overflow:hidden; margin-bottom:10px; }
+.ec-card-met { background:var(--bg-surface); padding:7px 10px; }
+.ec-card-met-lbl { display:block; font-family:var(--font-sans); font-size:9px; letter-spacing:.08em; text-transform:uppercase; color:var(--text-muted); margin-bottom:2px; }
+.ec-card-met strong { font-family:var(--font-mono); font-size:12px; font-weight:700; }
+.ec-zone-row { display:flex; align-items:flex-start; gap:16px; flex-wrap:wrap; padding-top:2px; }
+.ec-zone-item { display:flex; flex-direction:column; gap:1px; }
+.ec-zone-lbl { font-family:var(--font-mono); font-size:8.5px; letter-spacing:.08em; text-transform:uppercase; color:var(--text-muted); }
+.ec-zone-val { font-family:var(--font-mono); font-size:11.5px; font-weight:700; }
 </style>
 """, unsafe_allow_html=True)
 
@@ -2391,27 +2431,27 @@ with tab_screener:
 
 
 # ════════════════════════════════════════════════════════════════════════════════
-# TAB 4 — ENTRY CONFIRMATION
+# ════════════════════════════════════════════════════════════════════════════════
+# TAB 4 — ENTRY CONFIRMATION  (Sprint 3: trading console)
 # ════════════════════════════════════════════════════════════════════════════════
 @st.fragment
 def _render_entry_tab():
-    e_hdr_l, e_hdr_r = st.columns([3, 1])
-    with e_hdr_l:
-        _section("Entry Confirmation — 9:50 AM Zone Check")
-    with e_hdr_r:
-        if st.button("🔄 Refresh Entry", key="btn_refresh_entry", use_container_width=True):
-            _load_entry.clear()
-            st.session_state["entry_last_refreshed"] = datetime.datetime.now()
-            st.rerun()  # inside @st.fragment → only reruns this fragment, no gray screen
+    # ── Header strip ──────────────────────────────────────────────────────────
+    _eh_l, _eh_r = st.columns([5, 1])
+    with _eh_l:
         _last_ref = st.session_state.get("entry_last_refreshed")
         if _last_ref:
-            _mins = int((datetime.datetime.now() - _last_ref).total_seconds() // 60)
-            _ago = "just now" if _mins <= 0 else f"{_mins} min ago"
+            _emins = int((datetime.datetime.now() - _last_ref).total_seconds() // 60)
+            _eago  = "just now" if _emins <= 0 else f"{_emins}m ago"
             st.markdown(
-                f'<p class="mono" style="font-size:10px;color:#4A4A68;'
-                f'margin:4px 0 0;text-align:center;">⏱ Last refreshed: {_ago}</p>',
+                f'<span style="font-family:var(--font-mono);font-size:10px;color:var(--text-muted)">⏱ {_eago}</span>',
                 unsafe_allow_html=True,
             )
+    with _eh_r:
+        if st.button("🔄 Refresh", key="btn_refresh_entry", use_container_width=True):
+            _load_entry.clear()
+            st.session_state["entry_last_refreshed"] = datetime.datetime.now()
+            st.rerun()
 
     try:
         with st.spinner("Loading entry data…"):
@@ -2422,226 +2462,370 @@ def _render_entry_tab():
         entry_data = {}
         st.error(f"Entry confirmation error: {e}")
 
-    if entry_data:
-        # Overall signal bar
-        sig        = entry_data.get("overall_signal", "—")
-        sizing_pct = entry_data.get("sizing_pct", 0)
-        reasons    = entry_data.get("reasons") or []
-        nifty_now  = entry_data.get("nifty_now") or {}
-        gen_at     = entry_data.get("generated_at", "—")
-
-        sig_color = _signal_color(sig)
+    if not entry_data:
         st.markdown(
-            f'<p style="font-family:var(--mono);font-size:13px;margin:0 0 12px;">'
-            f'Generated: {gen_at} &nbsp;|&nbsp; '
-            f'<span class="{sig_color}">SIGNAL: {sig}</span>'
-            f' &nbsp;|&nbsp; Sizing: {sizing_pct:.0f}%</p>',
+            '<div style="text-align:center;padding:60px;color:var(--text-muted)">'
+            '⏰ Entry data not yet loaded &nbsp;·&nbsp; '
+            'Click Refresh or wait for the 9:50 AM automated report'
+            '</div>',
             unsafe_allow_html=True,
         )
+        return
 
-        if nifty_now.get("price"):
-            nchg = nifty_now.get("chg_from_prev_close", 0) or 0
+    _sig       = (entry_data.get("signal") or entry_data.get("overall_signal") or "—").upper()
+    _sizing    = float(entry_data.get("sizing_pct") or 0)
+    _reasons   = entry_data.get("reasons") or []
+    _nifty_now = entry_data.get("nifty_now") or {}
+    _gen_at    = entry_data.get("generated_at", "—")
+    _groups    = entry_data.get("groups") or {}
+    _en_ready  = _groups.get("entry_ready") or []
+    _expired   = _groups.get("expired") or []
+    _wait_grp  = _groups.get("wait") or []
+    _watch_grp = _groups.get("watch") or []
+    _open_alrt = entry_data.get("open_alerts") or []
+    _sec_ldr   = entry_data.get("sector_leaders") or []
+
+    # ── Signal Hero ───────────────────────────────────────────────────────────
+    if _sig == "GO":
+        _sicon, _slabel, _sclr, _hero_cls = "✅", "GO TO MARKET", "#10B981", "ec-hero"
+    elif _sig == "CAUTIOUS":
+        _sicon, _slabel, _sclr, _hero_cls = "⚠️", "TRADE SELECTIVELY", "#F59E0B", "ec-hero ec-hero-cautious"
+    else:
+        _sicon, _slabel, _sclr, _hero_cls = "🔴", "STAY OUT", "#EF4444", "ec-hero ec-hero-nogo"
+
+    _nifty_px  = _nifty_now.get("price")
+    _nifty_chg = float(_nifty_now.get("chg_from_prev_close") or 0)
+    _nifty_clr = "var(--gain)" if _nifty_chg >= 0 else "var(--loss)"
+    _nifty_html = (
+        f'<div class="ec-sig-nifty">'
+        f'<div class="ec-sig-nifty-price">Nifty '
+        f'<span style="color:var(--text-primary)">{_nifty_px:,.2f}</span></div>'
+        f'<div class="ec-sig-nifty-chg" style="color:{_nifty_clr}">'
+        f'{"+" if _nifty_chg >= 0 else ""}{_nifty_chg:.2f}%</div></div>'
+    ) if _nifty_px else ""
+
+    _reason_pills = ""
+    for _rr in _reasons:
+        _rs = str(_rr)
+        _kbad  = ["bear", "high vix", "danger", "stop", "no-go", "no go"]
+        _kwarn = ["cautious", "warn", "risk", "below", "weak", "elevated"]
+        if any(k in _rs.lower() for k in _kbad):
+            _pcls = "pill-bad";  _pico = "✗"
+        elif any(k in _rs.lower() for k in _kwarn):
+            _pcls = "pill-warn"; _pico = "⚠"
+        else:
+            _pcls = "pill-ok";   _pico = "✓"
+        _reason_pills += (
+            f'<span class="ec-reason-pill {_pcls}">{_pico} {_rs[:50]}</span>'
+        )
+
+    _sz_fill  = min(100, int(_sizing))
+    _sz_clr   = "#10B981" if _sizing >= 80 else ("#F59E0B" if _sizing >= 50 else "#EF4444")
+    _sz_tier  = "Full size" if _sizing >= 90 else ("Reduced" if _sizing >= 50 else "Minimal")
+    _sz_html  = (
+        f'<div class="ec-sizing-bar">'
+        f'<span style="font-family:var(--font-mono);font-size:10px;color:var(--text-muted);min-width:52px">SIZING</span>'
+        f'<div class="sbd-bar-track" style="flex:1;max-width:200px">'
+        f'<div class="sbd-bar-fill" style="width:{_sz_fill}%;background:{_sz_clr}"></div></div>'
+        f'<span style="font-family:var(--font-mono);font-size:12px;color:{_sz_clr};font-weight:700">'
+        f'{_sizing:.0f}% &nbsp;·&nbsp; {_sz_tier}</span></div>'
+    )
+    _n_ready = len(_en_ready)
+    _sub_line = (
+        f'{_n_ready} stock{"s" if _n_ready != 1 else ""} in entry zone'
+        if _n_ready else "No stocks in entry zone yet"
+    )
+
+    st.markdown(
+        f'<div class="{_hero_cls}">'
+        f'<div class="ec-sig-main">'
+        f'<div class="ec-sig-badge">'
+        f'<span class="ec-sig-icon">{_sicon}</span>'
+        f'<div><div class="ec-sig-label" style="color:{_sclr}">{_slabel}</div>'
+        f'<div class="ec-sig-meta">{_sub_line} &nbsp;·&nbsp; Generated {_gen_at}</div></div>'
+        f'</div>'
+        f'{_nifty_html}</div>'
+        f'<div class="ec-reasons">{_reason_pills}</div>'
+        f'{_sz_html}</div>',
+        unsafe_allow_html=True,
+    )
+
+    # ── Open position alerts ──────────────────────────────────────────────────
+    if _open_alrt:
+        for _a in _open_alrt:
+            _asym  = _a.get("symbol", "—")
+            _achg  = float(_a.get("chg_pct") or 0)
+            _aflag = _a.get("flag", "—")
             st.markdown(
-                f'<p style="font-family:var(--mono);font-size:12px;color:var(--zinc-500);margin:0 0 12px;">'
-                f'Nifty: {nifty_now["price"]:,.2f} '
-                f'({("+" if nchg >= 0 else "")}{nchg:.2f}%)</p>',
+                f'<div class="warn-card" style="margin:6px 0">⚠ <strong>{_asym}</strong>: {_aflag}'
+                f' &nbsp;·&nbsp; <span style="color:{"var(--gain)" if _achg >= 0 else "var(--loss)"}">'
+                f'{_achg:+.1f}% from entry</span></div>',
                 unsafe_allow_html=True,
             )
 
-        if reasons:
-            for r in reasons:
-                st.markdown(
-                    f'<div class="signal-row"><span class="signal-name">→ {r}</span></div>',
-                    unsafe_allow_html=True,
-                )
-            _spacer()
+    # ── Stats pills row ───────────────────────────────────────────────────────
+    _spacer(12)
+    _sp_items = [
+        (len(_en_ready),  "READY",   "#10B981"),
+        (len(_wait_grp),  "WAIT",    "#F59E0B"),
+        (len(_watch_grp), "WATCH",   "#9D90FF"),
+        (len(_expired),   "EXPIRED", "#4A4A68"),
+    ]
+    _sp_html = "".join(
+        f'<div style="display:flex;flex-direction:column;align-items:center;gap:3px;'
+        f'background:var(--bg-elevated);border:1px solid var(--border);border-radius:10px;'
+        f'padding:12px 24px;">'
+        f'<span style="font-family:var(--font-mono);font-size:22px;font-weight:800;color:{clr}">{cnt}</span>'
+        f'<span style="font-family:var(--font-sans);font-size:9px;letter-spacing:.10em;'
+        f'text-transform:uppercase;color:var(--text-muted)">{lbl}</span></div>'
+        for cnt, lbl, clr in _sp_items
+    )
+    st.markdown(f'<div style="display:flex;gap:10px;margin-bottom:16px">{_sp_html}</div>', unsafe_allow_html=True)
 
-        # Open position alerts
-        open_alerts = entry_data.get("open_alerts") or []
-        if open_alerts:
-            _section("Open Position Alerts")
-            for a in open_alerts:
-                sym     = a.get("symbol", "—")
-                chg_pct = a.get("chg_pct", 0) or 0
-                flag    = a.get("flag", "—")
-                st.warning(f"**{sym}**: {flag}  ({chg_pct:+.1f}% from entry)")
-            _spacer()
+    # ── Entry stock card builder ──────────────────────────────────────────────
+    def _build_entry_card(o, group):
+        _ec_sym  = o.get("symbol", "—")
+        _ec_sc   = int(o.get("score") or 0)
+        _ec_conf = float(o.get("confidence_pct") or 0)
+        _ec_px   = float(o.get("current_price") or o.get("live_price") or 0)
+        _ec_zlo  = float(o.get("zone_low") or o.get("entry_zone_low") or 0)
+        _ec_zhi  = float(o.get("zone_high") or o.get("entry_zone_high") or _ec_zlo)
+        _ec_stp  = float(o.get("stop") or 0)
+        _ec_t1   = float(o.get("target_1") or 0)
+        _ec_t2   = float(o.get("target_2") or 0)
+        _ec_t3   = float(o.get("target_3") or 0)
+        _ec_rr   = float(o.get("rr_ratio") or 0)
+        _ec_rrt1 = float(o.get("rr_t1") or _ec_rr)
+        _ec_rrt2 = float(o.get("rr_t2") or _ec_rr)
+        _ec_adx  = float(o.get("adx") or 0)
+        _ec_vol  = float(o.get("vol_ratio") or 0)
+        _ec_rsi  = float(o.get("rsi") or 0)
+        _ec_ret  = float(o.get("ret_1m") or 0)
+        _ec_hold = o.get("expected_holding_days") or ""
+        _ec_hs   = _ec_hold.split(" ")[0] if _ec_hold else "—"
+        _ec_setup = o.get("setup_type") or "—"
+        _ec_sector = o.get("sector") or "Other"
+        _ec_name   = o.get("company_name") or ""
+        _ec_risk   = o.get("risk_level") or "Medium"
 
-        # Group: Entry Ready
-        groups     = entry_data.get("groups") or {}
-        en_ready   = groups.get("entry_ready") or []
-        expired    = groups.get("expired") or []
-        wait_grp   = groups.get("wait") or []
-        watch_grp  = groups.get("watch") or []
-
-        # Stats row
-        stats_e = entry_data.get("stats") or {}
-        if stats_e:
-            sc1, sc2, sc3, sc4, sc5 = st.columns(5)
-            with sc1: st.metric("Scanned",     stats_e.get("universe_scanned", "—"))
-            with sc2: st.metric("Qualified",   stats_e.get("qualified", 0))
-            with sc3: st.metric("Entry Ready", stats_e.get("entry_ready", 0))
-            with sc4: st.metric("Wait",        stats_e.get("wait", 0))
-            with sc5: st.metric("Watch",       stats_e.get("watch", 0))
-            _spacer()
-
-        def _opp_card(o, group_label):
-            sym      = o.get("symbol", "—")
-            score    = o.get("score", 0) or 0
-            verdict  = o.get("action_group") or o.get("verdict", "—")
-            price    = o.get("current_price")
-            zone_lo  = o.get("zone_low")
-            zone_hi  = o.get("zone_high")
-            adx      = o.get("adx") or 0
-            vol_ratio = o.get("vol_ratio") or 0
-            ret_1m   = o.get("ret_1m") or 0
-            stop_p   = o.get("stop")
-            rr       = o.get("rr_ratio")
-            conf     = o.get("confidence_pct") or 0
-            setup    = o.get("setup_type", "—")
-            hold_str = o.get("expected_holding_days") or ""
-            hold_days_short = hold_str.split(" ")[0] if hold_str else "—"
-
-            badge_map = {
-                "ENTRY_READY": "zone", "EXPIRED": "bad",
-                "WAIT": "watch", "WATCH": "neutral", "SKIP": "skip",
-            }
-            badge_kind = badge_map.get(verdict, "neutral")
-
-            with st.expander(
-                f"{sym}  [{score}/100]  {setup}  — {verdict}",
-                expanded=False,
-            ):
-                hdr1, hdr2, hdr3, hdr4, hdr5 = st.columns([1, 1, 1, 1, 2])
-                with hdr1:
-                    grade = "A+" if score >= 90 else ("A" if score >= 80 else ("B+" if score >= 70 else "B"))
-                    st.metric("Score", f"{score} ({grade})")
-                with hdr2:
-                    st.metric("Confidence", f"{conf}%")
-                with hdr3:
-                    st.metric("Setup", setup)
-                with hdr4:
-                    st.metric("Hold", hold_days_short)
-                with hdr5:
-                    trend_label = (
-                        "Very Strong" if adx >= 40 else
-                        "Strong" if adx >= 30 else
-                        "Moderate" if adx >= 20 else "Weak"
-                    )
-                    vol_label = f"{vol_ratio:.1f}×" if vol_ratio else "—"
-                    st.markdown(
-                        f'<p class="mono" style="font-size:11px;color:#6A6A88;margin:16px 0 0;">'
-                        f'ADX {adx:.0f} · {trend_label} Trend &nbsp;|&nbsp; '
-                        f'Vol {vol_label} Avg &nbsp;|&nbsp; '
-                        f'RS {ret_1m:+.1f}% vs Nifty</p>',
-                        unsafe_allow_html=True,
-                    )
-
-                st.markdown('<hr style="border:none;border-top:1px solid #242433;margin:10px 0;">', unsafe_allow_html=True)
-
-                r2c1, r2c2, r2c3 = st.columns(3)
-                with r2c1:
-                    zone_str = f"₹{zone_lo:,.0f} – ₹{zone_hi:,.0f}" if zone_lo and zone_hi else "—"
-                    st.metric("Entry Zone", zone_str)
-                with r2c2:
-                    live_p = o.get("current_price") or o.get("live_price")
-                    st.metric("Live Price", f"₹{live_p:,.2f}" if live_p else "—")
-                with r2c3:
-                    stop_pct = -((stop_p - zone_lo) / zone_lo * 100) if (stop_p and zone_lo) else None
-                    st.metric("Stop", f"₹{stop_p:,.0f} ({stop_pct:.1f}%)" if stop_pct is not None else (f"₹{stop_p:,.0f}" if stop_p else "—"))
-
-                st.markdown('<hr style="border:none;border-top:1px solid #242433;margin:10px 0;">', unsafe_allow_html=True)
-
-                t1_p  = o.get("target_1")
-                t2_p  = o.get("target_2")
-                t3_p  = o.get("target_3")
-                rr_t1 = o.get("rr_t1") or rr
-                rr_t2 = o.get("rr_t2") or rr
-                rr_t3 = o.get("rr_t3")
-                risk_u = o.get("risk_per_unit")
-
-                tc1, tc2, tc3, tc4 = st.columns(4)
-                with tc1:
-                    risk_str = f"₹{risk_u:,.0f}" if risk_u else "—"
-                    st.metric("Risk / Unit", risk_str)
-                with tc2:
-                    t1_pct = ((t1_p / zone_lo) - 1) * 100 if (t1_p and zone_lo) else None
-                    t1_str = f"₹{t1_p:,.0f} (+{t1_pct:.1f}%)" if t1_pct else (f"₹{t1_p:,.0f}" if t1_p else "—")
-                    st.metric(f"Target 1  [R:R 1:{rr_t1:.1f}]", t1_str)
-                with tc3:
-                    t2_pct = ((t2_p / zone_lo) - 1) * 100 if (t2_p and zone_lo) else None
-                    t2_str = f"₹{t2_p:,.0f} (+{t2_pct:.1f}%)" if t2_pct else (f"₹{t2_p:,.0f}" if t2_p else "—")
-                    st.metric(f"Target 2  [R:R 1:{rr_t2:.1f}]", t2_str)
-                with tc4:
-                    t3_pct = ((t3_p / zone_lo) - 1) * 100 if (t3_p and zone_lo) else None
-                    t3_str = f"₹{t3_p:,.0f} (+{t3_pct:.1f}%)" if t3_pct else "—"
-                    rr_t3_label = f"[R:R 1:{rr_t3:.1f}]" if rr_t3 else ""
-                    st.metric(f"Target 3  {rr_t3_label}".strip(), t3_str)
-
-                why = o.get("why_narrative") or []
-                if why:
-                    bullets = why if isinstance(why, list) else [why]
-                    st.markdown(
-                        f'<p style="font-size:12px;color:#8A8AA8;margin:10px 0 4px;line-height:1.7;">'
-                        + "  ".join(str(b) for b in bullets) + "</p>",
-                        unsafe_allow_html=True,
-                    )
-
-                fail = o.get("why_fail") or []
-                if fail:
-                    risk_bullets = "  ·  ".join(str(b) for b in fail)
-                    st.markdown(
-                        f'<p style="font-size:11px;color:#FF4757;margin:4px 0;line-height:1.6;">⚠ {risk_bullets}</p>',
-                        unsafe_allow_html=True,
-                    )
-
-        if en_ready:
-            with st.expander(f"✅ Entry Ready ({len(en_ready)})  — IN ZONE right now. Run pretrade check before entering.", expanded=False):
-                for o in en_ready:
-                    _opp_card(o, "ENTRY_READY")
-            _spacer()
-
-        if expired:
-            with st.expander(f"⏰ Expired — Price Past T1 ({len(expired)})", expanded=False):
-                for o in expired:
-                    _opp_card(o, "EXPIRED")
-            _spacer()
-
-        if wait_grp:
-            with st.expander(f"⏳ Wait — Above Zone ({len(wait_grp)})", expanded=False):
-                for o in wait_grp:
-                    _opp_card(o, "WAIT")
-            _spacer()
-
-        if watch_grp:
-            with st.expander(f"👁 Watch — Not Yet In Zone ({len(watch_grp)})", expanded=False):
-                for o in watch_grp:
-                    _opp_card(o, "WATCH")
-
-        # Sector leaders
-        sector_leaders = entry_data.get("sector_leaders") or []
-        if sector_leaders:
-            _spacer()
-            _section("Sector Leaders")
-            for item in sector_leaders:
-                if isinstance(item, (list, tuple)) and len(item) >= 2:
-                    sector, count = item[0], item[1]
-                    syms  = item[2] if len(item) > 2 else []
-                    syms_str = ", ".join(syms[:4]) if syms else ""
-                    st.markdown(
-                        f'<div class="signal-row">'
-                        f'<span class="signal-name">{sector}</span>'
-                        f'<span class="signal-val">{count} setup{"s" if count > 1 else ""}</span>'
-                        f'<span class="signal-name c-dim">{syms_str}</span>'
-                        f'</div>',
-                        unsafe_allow_html=True,
-                    )
-
-    else:
-        st.info(
-            "Entry confirmation not yet loaded. Click **Refresh Entry** or wait for the "
-            "9:50 AM automated report."
+        _ec_sc_col = "#10B981" if _ec_sc >= 80 else ("#F59E0B" if _ec_sc >= 65 else "#64748B")
+        _ec_circ   = 125.7
+        _ec_ring = (
+            f'<svg width="44" height="44" viewBox="0 0 48 48">'
+            f'<circle cx="24" cy="24" r="20" fill="none" stroke="rgba(255,255,255,0.07)" stroke-width="4"/>'
+            f'<circle cx="24" cy="24" r="20" fill="none" stroke="{_ec_sc_col}" stroke-width="4"'
+            f' stroke-dasharray="{_ec_circ:.1f}" stroke-dashoffset="{_ec_circ*(1-_ec_sc/100):.1f}"'
+            f' stroke-linecap="round" transform="rotate(-90 24 24)"/>'
+            f'<text x="24" y="28" font-family="JetBrains Mono,monospace" font-size="11"'
+            f' font-weight="800" fill="#E2E8F0" text-anchor="middle">{_ec_sc}</text>'
+            f'</svg>'
         )
+
+        _ec_status_map = {
+            "ready": ("✅ IN ZONE",    "#10B981", "rgba(16,185,129,.15)"),
+            "wait":  ("⏳ ABOVE ZONE", "#F59E0B", "rgba(245,158,11,.15)"),
+            "watch": ("👁 NOT YET",    "#9D90FF", "rgba(124,110,250,.15)"),
+            "exp":   ("⏰ EXPIRED",    "#6B7280", "rgba(107,114,128,.15)"),
+        }
+        _ec_stxt, _ec_sclr, _ec_sbg = _ec_status_map.get(group, _ec_status_map["watch"])
+        _ec_sbadge = (
+            f'<span style="font-family:var(--font-mono);font-size:10px;font-weight:700;'
+            f'padding:2px 9px;border-radius:20px;background:{_ec_sbg};color:{_ec_sclr}">'
+            f'{_ec_stxt}</span>'
+        )
+
+        if _ec_px and _ec_zlo:
+            if _ec_zlo <= _ec_px <= _ec_zhi + 0.01:
+                _ec_px_clr, _ec_px_note = "var(--gain)", "IN ZONE"
+            elif _ec_px < _ec_zlo:
+                _pdiff = (_ec_zlo - _ec_px) / _ec_zlo * 100
+                _ec_px_clr, _ec_px_note = "var(--text-secondary)", f"{_pdiff:.1f}% below"
+            else:
+                _pdiff = (_ec_px - _ec_zhi) / _ec_zhi * 100
+                _ec_px_clr, _ec_px_note = "var(--warn)", f"{_pdiff:.1f}% above zone"
+        else:
+            _ec_px_clr, _ec_px_note = "var(--text-secondary)", ""
+
+        _ec_px_html = (
+            f'<span style="font-family:var(--font-mono);font-size:13px;font-weight:700;color:{_ec_px_clr}">'
+            f'&#8377;{_ec_px:,.2f}</span>'
+            + (f'<span style="font-size:10px;color:var(--text-muted);margin-left:6px">{_ec_px_note}</span>'
+               if _ec_px_note else "")
+        ) if _ec_px else ""
+
+        _ec_rr_clr = "var(--gain)" if _ec_rr >= 2 else "var(--warn)"
+        _ec_cf_clr = "var(--gain)" if _ec_conf >= 75 else ("var(--warn)" if _ec_conf >= 55 else "var(--loss)")
+        _ec_metrics = (
+            f'<div class="ec-card-metrics">'
+            f'<div class="ec-card-met"><span class="ec-card-met-lbl">Score</span>'
+            f'<strong style="color:{_ec_sc_col}">{_ec_sc}</strong></div>'
+            f'<div class="ec-card-met"><span class="ec-card-met-lbl">Conf</span>'
+            f'<strong style="color:{_ec_cf_clr}">{_ec_conf:.0f}%</strong></div>'
+            f'<div class="ec-card-met"><span class="ec-card-met-lbl">R:R</span>'
+            f'<strong style="color:{_ec_rr_clr}">{_ec_rr:.1f}&times;</strong></div>'
+            f'<div class="ec-card-met"><span class="ec-card-met-lbl">Hold</span>'
+            f'<strong>{_ec_hs}</strong></div>'
+            f'</div>'
+        )
+
+        def _epv(v):
+            return f"&#8377;{v:,.0f}" if v else "&mdash;"
+
+        _ec_zone_html = (
+            f'<div class="ec-zone-row">'
+            f'<div class="ec-zone-item"><span class="ec-zone-lbl">Stop</span>'
+            f'<span class="ec-zone-val" style="color:var(--loss)">{_epv(_ec_stp)}</span></div>'
+            f'<div class="ec-zone-item"><span class="ec-zone-lbl">Zone</span>'
+            f'<span class="ec-zone-val" style="color:var(--accent-bright)">'
+            f'{_epv(_ec_zlo)}&ndash;{f"{_ec_zhi:,.0f}" if _ec_zhi else "—"}</span></div>'
+            f'<div class="ec-zone-item"><span class="ec-zone-lbl">T1 · {_ec_rrt1:.1f}&#215;</span>'
+            f'<span class="ec-zone-val" style="color:var(--gain)">{_epv(_ec_t1)}</span></div>'
+            f'<div class="ec-zone-item"><span class="ec-zone-lbl">T2 · {_ec_rrt2:.1f}&#215;</span>'
+            f'<span class="ec-zone-val" style="color:var(--gain)">{_epv(_ec_t2)}</span></div>'
+            + (f'<div class="ec-zone-item"><span class="ec-zone-lbl">T3</span>'
+               f'<span class="ec-zone-val" style="color:var(--gain)">{_epv(_ec_t3)}</span></div>'
+               if _ec_t3 else "")
+            + f'</div>'
+        )
+
+        _ec_pills = []
+        if _ec_rsi:
+            _ri = "🔴" if _ec_rsi > 70 else ("🟡" if _ec_rsi > 60 else "🟢")
+            _ec_pills.append(f'<span class="tc2-pill">{_ri} RSI {_ec_rsi:.0f}</span>')
+        if _ec_adx:
+            _ai = "🔥" if _ec_adx > 35 else ("⚡" if _ec_adx > 25 else "💤")
+            _ac = "color:var(--gain)" if _ec_adx > 25 else "color:var(--text-muted)"
+            _ec_pills.append(f'<span class="tc2-pill" style="{_ac}">{_ai} ADX {_ec_adx:.0f}</span>')
+        if _ec_vol:
+            _vi = "📈" if _ec_vol >= 2 else "📊"
+            _vc = "color:var(--gain)" if _ec_vol >= 2 else "color:var(--text-secondary)"
+            _ec_pills.append(f'<span class="tc2-pill" style="{_vc}">{_vi} {_ec_vol:.1f}&times;</span>')
+        _ec_pills_html = (
+            f'<div class="tc2-pills" style="margin-top:10px">{"".join(_ec_pills)}</div>'
+            if _ec_pills else ""
+        )
+
+        _ec_border_map = {
+            "ready": "border-left:3px solid #10B981",
+            "wait":  "border-left:3px solid #F59E0B",
+            "watch": "border-left:3px solid #9D90FF",
+            "exp":   "border-left:3px solid #4A4A68",
+        }
+        return (
+            f'<div class="ec-stock-card" style="{_ec_border_map.get(group, "")}">'
+            f'<div class="ec-card-head">'
+            f'<div style="flex-shrink:0">{_ec_ring}</div>'
+            f'<div style="flex:1;min-width:0">'
+            f'<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">'
+            f'<span class="ec-card-sym">{_ec_sym}</span>'
+            f'{_ec_sbadge}'
+            f'<span style="margin-left:auto;white-space:nowrap">{_ec_px_html}</span>'
+            f'</div>'
+            f'<div class="ec-card-co">{_ec_name or _ec_sector} &nbsp;·&nbsp; {_ec_setup} &nbsp;·&nbsp; {_ec_risk} Risk</div>'
+            f'</div>'
+            f'</div>'
+            f'{_ec_metrics}'
+            f'{_ec_zone_html}'
+            f'{_ec_pills_html}'
+            f'</div>'
+        )
+
+    # ── Entry Ready group ──────────────────────────────────────────────────────
+    if _en_ready:
+        st.markdown(
+            f'<div class="ec-group-hdr">'
+            f'<span class="ec-group-badge ec-group-badge-ready">✅ ENTRY READY</span>'
+            f'<span class="ec-group-title">In Zone Right Now — Run Pre-Trade Check First</span>'
+            f'<span class="ec-group-count">{len(_en_ready)} stock{"s" if len(_en_ready) != 1 else ""}</span>'
+            f'</div>',
+            unsafe_allow_html=True,
+        )
+        for _ro in _en_ready:
+            st.markdown(_build_entry_card(_ro, "ready"), unsafe_allow_html=True)
+            _t1e   = _ro.get("target_1"); _t2e = _ro.get("target_2"); _t3e = _ro.get("target_3")
+            _zle   = _ro.get("zone_low") or _ro.get("entry_zone_low")
+            _rrt1e = _ro.get("rr_t1") or _ro.get("rr_ratio")
+            _rrt2e = _ro.get("rr_t2") or _ro.get("rr_ratio")
+            _rrt3e = _ro.get("rr_t3")
+            _risu  = _ro.get("risk_per_unit")
+            _whye  = _ro.get("why_narrative") or []
+            _faile = _ro.get("why_fail") or []
+            with st.expander("📋 Trade Plan", expanded=False):
+                _ec1, _ec2, _ec3, _ec4 = st.columns(4)
+                with _ec1:
+                    st.metric("Risk/Unit", f"₹{_risu:,.0f}" if _risu else "—")
+                with _ec2:
+                    _tp1 = ((_t1e / _zle) - 1) * 100 if (_t1e and _zle) else None
+                    st.metric(f"T1 · {_rrt1e:.1f}×" if _rrt1e else "T1",
+                              f"₹{_t1e:,.0f} (+{_tp1:.1f}%)" if _tp1 else (f"₹{_t1e:,.0f}" if _t1e else "—"))
+                with _ec3:
+                    _tp2 = ((_t2e / _zle) - 1) * 100 if (_t2e and _zle) else None
+                    st.metric(f"T2 · {_rrt2e:.1f}×" if _rrt2e else "T2",
+                              f"₹{_t2e:,.0f} (+{_tp2:.1f}%)" if _tp2 else (f"₹{_t2e:,.0f}" if _t2e else "—"))
+                with _ec4:
+                    _tp3 = ((_t3e / _zle) - 1) * 100 if (_t3e and _zle) else None
+                    st.metric(f"T3 · {_rrt3e:.1f}×" if _rrt3e else "T3",
+                              f"₹{_t3e:,.0f} (+{_tp3:.1f}%)" if _tp3 else "—")
+                if _whye:
+                    _li = "".join(f"<li>{item}</li>" for item in _whye)
+                    st.markdown(
+                        f'<div class="ohc-why"><div class="ohc-why-title">Why This Trade</div>'
+                        f'<ul class="ohc-why-list">{_li}</ul></div>',
+                        unsafe_allow_html=True,
+                    )
+                if _faile:
+                    _fl = "".join(f"<li>{item}</li>" for item in _faile)
+                    st.markdown(
+                        f'<div class="ohc-why" style="border-left-color:var(--warn)">'
+                        f'<div class="ohc-why-title" style="color:var(--warn)">Key Risks</div>'
+                        f'<ul class="ohc-why-list ohc-fail-list">{_fl}</ul></div>',
+                        unsafe_allow_html=True,
+                    )
+
+    # ── Wait group ───────────────────────────────────────────────────────────
+    if _wait_grp:
+        with st.expander(f"⏳ Wait — Above Zone ({len(_wait_grp)} stocks)", expanded=False):
+            _wcols = st.columns(2, gap="medium")
+            for _wi, _wo in enumerate(_wait_grp):
+                with _wcols[_wi % 2]:
+                    st.markdown(_build_entry_card(_wo, "wait"), unsafe_allow_html=True)
+
+    # ── Watch group ──────────────────────────────────────────────────────────
+    if _watch_grp:
+        with st.expander(f"👁 Watch — Not Yet In Zone ({len(_watch_grp)} stocks)", expanded=False):
+            _vcols = st.columns(2, gap="medium")
+            for _vi, _vo in enumerate(_watch_grp):
+                with _vcols[_vi % 2]:
+                    st.markdown(_build_entry_card(_vo, "watch"), unsafe_allow_html=True)
+
+    # ── Expired group ─────────────────────────────────────────────────────────
+    if _expired:
+        with st.expander(f"⏰ Expired — Past T1 ({len(_expired)} stocks)", expanded=False):
+            _xcols = st.columns(2, gap="medium")
+            for _xi, _xo in enumerate(_expired):
+                with _xcols[_xi % 2]:
+                    st.markdown(_build_entry_card(_xo, "exp"), unsafe_allow_html=True)
+
+    # ── Sector leaders ────────────────────────────────────────────────────────
+    if _sec_ldr:
+        _spacer(16)
+        _section("Sector Leaders")
+        _sl_out = ""
+        for _sli in _sec_ldr:
+            if isinstance(_sli, (list, tuple)) and len(_sli) >= 2:
+                _sl_sec   = _sli[0]
+                _sl_cnt   = _sli[1]
+                _sl_syms  = ", ".join((_sli[2] if len(_sli) > 2 else [])[:4])
+                _sl_out += (
+                    f'<div class="signal-row">'
+                    f'<span class="signal-name">{_sl_sec}</span>'
+                    f'<span class="signal-val">{_sl_cnt} setup{"s" if _sl_cnt != 1 else ""}</span>'
+                    f'<span class="signal-name" style="color:var(--text-muted)">{_sl_syms}</span>'
+                    f'</div>'
+                )
+        if _sl_out:
+            st.markdown(_sl_out, unsafe_allow_html=True)
+
 
 with tab_entry:
     _render_entry_tab()
