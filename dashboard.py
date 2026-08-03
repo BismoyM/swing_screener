@@ -463,6 +463,137 @@ hr { border-color: var(--border) !important; }
 @keyframes shimmer { 0% { background-position:-200% 0; } 100% { background-position:200% 0; } }
 .skeleton { background: linear-gradient(90deg, var(--bg-surface) 25%, var(--bg-elevated) 50%, var(--bg-surface) 75%); background-size: 200% 100%; animation: shimmer 1.5s infinite; border-radius: 8px; }
 [data-testid="stCaptionContainer"], .stCaption, small { color: var(--text-muted) !important; }
+
+/* ══ HOME PAGE COMPONENTS ══════════════════════════════════════════════════ */
+
+/* Command strip */
+.cmd-strip {
+  display: flex; align-items: center; gap: 16px; flex-wrap: nowrap;
+  background: var(--bg-surface); border: 1px solid var(--border);
+  border-radius: 12px; padding: 10px 18px;
+  font-family: var(--font-mono); font-size: 12.5px;
+  color: var(--text-secondary); margin-bottom: 16px;
+  overflow-x: auto; white-space: nowrap; scrollbar-width: none;
+}
+.cmd-strip::-webkit-scrollbar { display: none; }
+.cmd-regime { font-weight: 700; font-size: 13px; }
+.cmd-sep { color: rgba(255,255,255,0.10); user-select: none; padding: 0 4px; }
+.cmd-stat { display: inline-flex; align-items: center; gap: 7px; }
+.cmd-lbl { font-size: 9px; letter-spacing: 0.10em; text-transform: uppercase; color: var(--text-muted); }
+.cmd-time { margin-left: auto; color: var(--text-muted); font-size: 11px; }
+
+/* Today's Directive */
+.directive-card {
+  background: linear-gradient(135deg, rgba(99,102,241,0.08) 0%, rgba(99,102,241,0.02) 60%, transparent 100%), var(--bg-surface);
+  border: 1px solid var(--border); border-left: 3px solid var(--accent);
+  border-radius: 16px; padding: 22px; height: 100%;
+  box-shadow: 0 4px 24px rgba(0,0,0,0.25);
+}
+.dc-label { font-family: var(--font-sans); font-size: 10px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 12px; }
+.dc-action { font-family: var(--font-sans); font-size: 21px; font-weight: 700; color: var(--text-primary); line-height: 1.25; margin-bottom: 14px; letter-spacing: -0.02em; }
+.dc-meta { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 16px; font-family: var(--font-mono); font-size: 12px; }
+.dc-regime { font-weight: 700; font-size: 12px; }
+.dc-rules { margin-top: 10px; border-top: 1px solid var(--border); padding-top: 12px; }
+.dc-rules-label { font-family: var(--font-sans); font-size: 9.5px; font-weight: 600; letter-spacing: 0.12em; color: var(--text-muted); text-transform: uppercase; margin-bottom: 8px; }
+.rule-item { font-family: var(--font-mono); font-size: 12px; color: var(--text-secondary); padding: 5px 0; border-bottom: 1px solid var(--border); }
+.rule-item:last-child { border-bottom: none; }
+
+/* Capital Status */
+.capital-card {
+  background: var(--bg-surface); border: 1px solid var(--border);
+  border-radius: 16px; padding: 22px; height: 100%;
+  box-shadow: 0 4px 24px rgba(0,0,0,0.25);
+}
+.cc-label { font-family: var(--font-sans); font-size: 10px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 12px; }
+.cc-main { font-family: var(--font-mono); font-size: 32px; font-weight: 700; color: var(--text-primary); letter-spacing: -0.03em; line-height: 1; }
+.cc-sublabel { font-family: var(--font-sans); font-size: 11px; color: var(--text-muted); margin: 6px 0 16px; }
+.cc-bar-track { height: 6px; background: rgba(255,255,255,0.06); border-radius: 3px; overflow: hidden; margin-bottom: 8px; }
+.cc-bar-fill { height: 100%; border-radius: 3px; }
+.cc-meta { font-family: var(--font-mono); font-size: 11px; color: var(--text-muted); margin-bottom: 16px; }
+.cc-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+.cc-pill { font-family: var(--font-mono); font-size: 10.5px; background: var(--bg-glass); border: 1px solid var(--border); border-radius: 8px; padding: 4px 10px; color: var(--text-secondary); }
+
+/* Portfolio Health */
+.health-card {
+  background: var(--bg-surface); border: 1px solid var(--border);
+  border-radius: 16px; padding: 22px; height: 100%;
+  box-shadow: 0 4px 24px rgba(0,0,0,0.25);
+}
+.hc-label { font-family: var(--font-sans); font-size: 10px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 12px; }
+.hc-heat { display: inline-block; font-family: var(--font-mono); font-size: 13px; font-weight: 700; letter-spacing: 0.08em; padding: 4px 12px; border-radius: 8px; margin-bottom: 16px; }
+.hc-stats { display: flex; flex-direction: column; gap: 10px; }
+.hc-row { display: flex; align-items: center; gap: 8px; font-family: var(--font-mono); font-size: 12px; }
+.hc-stat-lbl { color: var(--text-muted); font-size: 10.5px; min-width: 82px; flex-shrink: 0; }
+.hc-stat-bar-wrap { flex: 1; height: 4px; background: rgba(255,255,255,0.06); border-radius: 2px; overflow: hidden; }
+.hc-stat-bar { height: 100%; border-radius: 2px; }
+.hc-stat-val { font-weight: 600; color: var(--text-primary); text-align: right; min-width: 52px; font-size: 12px; }
+.hc-corr { font-family: var(--font-sans); font-size: 11px; color: var(--warn); background: var(--warn-dim); border-radius: 8px; padding: 6px 10px; margin-top: 12px; }
+
+/* Open Positions Strip */
+.pos-strip { display: flex; gap: 12px; overflow-x: auto; padding: 4px 2px 8px; scrollbar-width: thin; }
+.pos-mini-card {
+  flex: 0 0 154px; background: var(--bg-surface); border: 1px solid var(--border);
+  border-radius: 14px; padding: 14px 16px; transition: all 0.2s ease;
+}
+.pos-mini-card:hover { border-color: var(--border-hover); background: var(--bg-elevated); transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,0,0,0.35); }
+.pmc-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.pmc-sym { font-family: var(--font-mono); font-size: 13px; font-weight: 700; color: var(--text-primary); }
+.pos-verdict { font-family: var(--font-mono); font-size: 9px; font-weight: 600; padding: 2px 7px; border-radius: 6px; letter-spacing: 0.05em; }
+.pmc-pnl { font-family: var(--font-mono); font-size: 16px; font-weight: 700; margin-bottom: 2px; line-height: 1.2; }
+.pmc-pct { font-size: 12px; font-weight: 500; }
+.pmc-meta { display: flex; flex-direction: column; gap: 2px; font-family: var(--font-mono); font-size: 10px; color: var(--text-muted); margin: 8px 0 6px; }
+.pmc-bar-track { height: 3px; background: rgba(255,255,255,0.06); border-radius: 2px; overflow: hidden; }
+.pmc-bar-fill { height: 100%; border-radius: 2px; background: linear-gradient(90deg, var(--loss) 0%, var(--warn) 50%, var(--gain) 100%); }
+
+/* Featured Opportunity */
+.opp-featured-card {
+  background: linear-gradient(135deg, rgba(16,185,129,0.06) 0%, rgba(16,185,129,0.01) 50%, var(--bg-surface) 100%);
+  border: 1px solid rgba(16,185,129,0.18);
+  border-radius: 16px; padding: 20px;
+  box-shadow: 0 4px 24px rgba(0,0,0,0.25);
+}
+.ofc-header { display: flex; align-items: center; gap: 14px; margin-bottom: 18px; }
+.ofc-score-ring {
+  width: 52px; height: 52px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0; position: relative;
+}
+.ofc-score-inner {
+  position: absolute; inset: 5px; border-radius: 50%;
+  background: var(--bg-surface);
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--font-mono); font-size: 15px; font-weight: 700; color: var(--text-primary);
+}
+.ofc-title { flex: 1; min-width: 0; }
+.ofc-sym { font-family: var(--font-mono); font-size: 18px; font-weight: 700; color: var(--text-primary); letter-spacing: -0.01em; }
+.ofc-name { font-family: var(--font-sans); font-size: 11px; color: var(--text-muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ofc-journey { margin-bottom: 16px; }
+.ofc-journey-labels { display: flex; justify-content: space-between; font-family: var(--font-mono); font-size: 11px; color: var(--text-secondary); margin-bottom: 10px; }
+.ojl { display: block; font-size: 9px; letter-spacing: 0.10em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 2px; }
+.ofc-journey-track { height: 6px; background: rgba(255,255,255,0.06); border-radius: 3px; position: relative; }
+.ofc-journey-fill { height: 100%; background: linear-gradient(90deg, var(--gain), rgba(16,185,129,0.35)); border-radius: 3px; }
+.ofc-journey-dot { position: absolute; top: 50%; transform: translate(-50%, -50%); width: 12px; height: 12px; border-radius: 50%; background: var(--gain); border: 2px solid var(--bg-surface); box-shadow: 0 0 8px rgba(16,185,129,0.7); }
+.ofc-stats { display: grid; grid-template-columns: repeat(3,1fr); gap: 0; border: 1px solid var(--border); border-radius: 10px; overflow: hidden; margin-bottom: 14px; }
+.ofc-stat { padding: 10px 12px; border-right: 1px solid var(--border); background: var(--bg-glass); }
+.ofc-stat:last-child { border-right: none; }
+.ofc-stat-l { display: block; font-family: var(--font-sans); font-size: 9px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 4px; }
+.ofc-stat strong { font-family: var(--font-mono); font-size: 13px; font-weight: 700; color: var(--text-primary); }
+.ofc-reason { font-family: var(--font-sans); font-size: 12px; color: var(--text-secondary); line-height: 1.6; background: var(--bg-glass); border: 1px solid var(--border); border-left: 2px solid var(--gain); border-radius: 10px; padding: 10px 14px; }
+
+/* Today's Lesson */
+.lesson-card {
+  background: linear-gradient(135deg, rgba(99,102,241,0.07) 0%, var(--bg-surface) 100%);
+  border: 1px solid rgba(99,102,241,0.15);
+  border-radius: 16px; padding: 22px; height: 100%;
+  box-shadow: 0 4px 24px rgba(0,0,0,0.25);
+}
+.lc-label { font-family: var(--font-sans); font-size: 10px; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent-bright); margin-bottom: 10px; }
+.lc-title { font-family: var(--font-sans); font-size: 15px; font-weight: 700; color: var(--text-primary); margin-bottom: 12px; line-height: 1.3; }
+.lc-body { font-family: var(--font-sans); font-size: 13px; color: var(--text-secondary); line-height: 1.75; margin-bottom: 14px; }
+.lc-application { font-family: var(--font-mono); font-size: 11.5px; color: var(--accent-bright); background: var(--accent-dim); border-radius: 8px; padding: 8px 12px; line-height: 1.5; }
+
+/* Empty state */
+.empty-state { font-family: var(--font-mono); font-size: 12px; color: var(--text-muted); background: var(--bg-glass); border: 1px dashed var(--border); border-radius: 12px; padding: 20px 24px; text-align: center; }
 </style>
 """, unsafe_allow_html=True)
 
@@ -948,25 +1079,31 @@ cash       = cap_alloc.get("cash_available")
 rc  = _regime_css_class(regime)
 ac  = "c-green" if alert == "NORMAL" else ("c-amber" if alert == "CAUTION" else "c-red")
 
-k1, k2, k3, k4, k5 = st.columns(5)
+# ── Slim command strip (replaces the 5-column KPI bar) ────────────────────────
+_reg_u    = (regime or "").upper()
+_rc_cls   = "regime-bull" if "BULL" in _reg_u else ("regime-bear" if "BEAR" in _reg_u else "regime-side")
+_ac_style = "color:var(--gain)" if alert == "NORMAL" else ("color:var(--warn)" if alert == "CAUTION" else "color:var(--loss)")
+_nifty_p  = market.get("nifty_price")
+_vix_v    = market.get("vix")
+_nifty_f  = f"{_nifty_p:,.0f}" if _nifty_p else "—"
+_vix_f    = f"{_vix_v:.1f}"    if _vix_v   else "—"
+_vix_style= "color:var(--loss)" if (_vix_v or 0) > 20 else ("color:var(--warn)" if (_vix_v or 0) > 15 else "color:var(--text-secondary)")
+st.markdown(f'''
+<div class="cmd-strip">
+  <span class="cmd-regime {_rc_cls}">◉ {regime}</span>
+  <span class="cmd-sep">│</span>
+  <span class="cmd-stat"><span class="cmd-lbl">NIFTY</span>{_nifty_f}</span>
+  <span class="cmd-stat"><span class="cmd-lbl">VIX</span><span style="{_vix_style}">{_vix_f}</span></span>
+  <span class="cmd-sep">│</span>
+  <span class="cmd-stat"><span class="cmd-lbl">CASH</span>{_inr(cash)}</span>
+  <span class="cmd-stat"><span class="cmd-lbl">SLOTS</span>{len(open_trades)}/{MAX_POSITIONS}</span>
+  <span class="cmd-stat"><span class="cmd-lbl">DEPLOY</span>{deploy_pct:.0f}%</span>
+  <span class="cmd-stat"><span class="cmd-lbl">RISK</span><span style="{_ac_style}">{alert}</span></span>
+  <span class="cmd-time">{datetime.datetime.now().strftime("%H:%M")}</span>
+</div>
+''', unsafe_allow_html=True)
 
-def _kpi(col, label, value, css_class="c-text"):
-    with col:
-        st.markdown(
-            f'<div class="kpi-card">'
-            f'<div class="kpi-label">{label}</div>'
-            f'<div class="kpi-value {css_class}">{value}</div>'
-            f'</div>',
-            unsafe_allow_html=True,
-        )
-
-_kpi(k1, "Market Regime",  regime,                rc)
-_kpi(k2, "Deploy Size",    f"{deploy_pct:.0f}%",   "c-text")
-_kpi(k3, "Open Trades",    f"{len(open_trades)} / {MAX_POSITIONS}", "c-text")
-_kpi(k4, "Drawdown Alert", alert,                  ac)
-_kpi(k5, "Cash",           _inr(cash),             "c-text")
-
-_spacer(20)
+_spacer(4)
 
 # ── Tabs ───────────────────────────────────────────────────────────────────────
 
@@ -977,228 +1114,363 @@ _spacer(20)
 )
 
 # ════════════════════════════════════════════════════════════════════════════════
-# TAB 1 — HOME (Today's plan, capital, AI summary, lesson)
+# TAB 1 — HOME  (Sprint 1 premium redesign)
 # ════════════════════════════════════════════════════════════════════════════════
 with tab_home:
-    _reg_u = (regime or "").upper()
-    _reg_glow = "regime-bull" if "BULL" in _reg_u else ("regime-bear" if "BEAR" in _reg_u else "regime-side")
-    _deployed = (CAPITAL - cash) if isinstance(cash, (int, float)) else None
-    _dep_txt = f"{_deployed/CAPITAL*100:.0f}% deployed" if _deployed is not None else "—"
-    _risk_cls = "regime-bull" if alert == "NORMAL" else ("regime-side" if alert == "CAUTION" else "regime-bear")
-    st.markdown(
-        f'<div class="hero-section">'
-        f'<div class="hero-main">'
-        f'<div class="hero-label">Total Portfolio</div>'
-        f'<div class="hero-value">{_inr(CAPITAL)}</div>'
-        f'<div class="hero-change positive">{_dep_txt} · {_inr(cash)} cash free</div>'
-        f'</div>'
-        f'<div class="hero-kpis">'
-        f'<div class="kpi-item">Cash<span>{_inr(cash)}</span></div>'
-        f'<div class="kpi-item">Positions<span>{len(open_trades)}/{MAX_POSITIONS}</span></div>'
-        f'<div class="kpi-item">Regime<span class="{_reg_glow}">{regime}</span></div>'
-        f'<div class="kpi-item">Risk<span class="{_risk_cls}">{alert}</span></div>'
-        f'</div>'
-        f'</div>',
-        unsafe_allow_html=True,
+    with st.spinner(""):
+        try:
+            home = _load_home()
+        except Exception as _he:
+            home = {}
+            st.error(f"Home data error: {_he}")
+
+    plan           = home.get("plan") or {}
+    overall_action = plan.get("overall_action") or ""
+    avoid_rules    = plan.get("avoid_rules") or []
+    regime_lbl     = plan.get("regime") or regime
+    top_sym        = plan.get("top_sym") or ""
+    deploy_amt     = plan.get("deploy_amt")
+    cap            = home.get("capital_alloc") or {}
+    ph             = home.get("portfolio_health") or {}
+    ai_txt         = home.get("ai_summary") or ""
+    lesson         = home.get("lesson") or {}
+    warnings       = home.get("warnings") or []
+    exits          = home.get("exit_results") or []
+
+    # derived values
+    cash_avail    = cap.get("cash_available") or 0
+    max_risk      = cap.get("max_risk_per_trade")
+    max_deploy    = cap.get("max_capital_to_deploy")
+    open_risk_pct = cap.get("open_risk_pct") or 0.0
+    deployed_pct  = round((CAPITAL - cash_avail) / CAPITAL * 100) if cash_avail and CAPITAL else 0
+    heat          = ph.get("portfolio_heat") or "COOL"
+    div_score     = ph.get("diversification_score") or 0
+    cash_pct      = ph.get("cash_pct") or 0.0
+    ph_risk_pct   = ph.get("open_risk_pct") or 0.0
+    concentration = ph.get("sector_concentration") or "—"
+    corr_warn     = ph.get("correlation_warning") or ""
+    slots_open    = MAX_POSITIONS - len(open_trades)
+
+    # ── Urgent exit alerts ────────────────────────────────────────────
+    urgent_exits = [e for e in exits if (e.get("verdict") or "").upper() in ("EXIT NOW", "EXIT")]
+    for e in urgent_exits:
+        sym_e = e.get("symbol") or (e.get("trade") or {}).get("symbol") or "?"
+        rsn_e = e.get("exit_signals") or []
+        rsn_s = " · ".join(rsn_e) if isinstance(rsn_e, list) else str(rsn_e)
+        st.error(f"🚨 EXIT NOW — **{sym_e}** · {rsn_s}")
+
+    # ── ROW 1: Directive · Capital · Portfolio Health ─────────────────
+    _reg_u2   = (regime_lbl or "").upper()
+    _rc2      = "regime-bull" if "BULL" in _reg_u2 else ("regime-bear" if "BEAR" in _reg_u2 else "regime-side")
+    # clean HTML entities from overall_action
+    action_clean = (overall_action
+                    .replace("&#9888;", "⚠").replace("&#9989;", "✅")
+                    .replace("&#128308;", "🔴").replace("&#128994;", "🟢"))
+    rules_html  = "".join(
+        f'<div class="rule-item">{r}</div>' for r in avoid_rules[:6]
     )
+    deploy_line = (f'<span class="cmd-stat"><span class="cmd-lbl">Deploy</span>{_inr(deploy_amt)}</span>'
+                   if deploy_amt else "")
+    top_watch   = (f'<span class="cmd-stat"><span class="cmd-lbl">Watch</span>'
+                   f'<span style="color:var(--text-primary)">{top_sym}</span></span>'
+                   if top_sym else "")
+
+    d_col, c_col, h_col = st.columns([5, 3, 4], gap="large")
+
+    with d_col:
+        st.markdown(f'''
+<div class="directive-card">
+  <div class="dc-label">Today's Directive</div>
+  <div class="dc-action">{action_clean}</div>
+  <div class="dc-meta">
+    <span class="dc-regime {_rc2}">◉ {regime_lbl}</span>
+    {deploy_line}
+    {top_watch}
+  </div>
+  {'<div class="dc-rules"><div class="dc-rules-label">Avoid Rules</div>' + rules_html + '</div>' if avoid_rules else ''}
+</div>''', unsafe_allow_html=True)
+
+        for w in (warnings or [])[:2]:
+            if isinstance(w, tuple):   txt = w[1] if len(w) > 1 else str(w[0])
+            elif isinstance(w, str):   txt = w
+            else:                      txt = w.get("message", str(w))
+            st.markdown(f'<div class="warn-card">⚠ {txt}</div>', unsafe_allow_html=True)
+
+    with c_col:
+        bar_pct   = min(deployed_pct, 100)
+        bar_color = ("var(--gain)" if bar_pct < 60
+                     else "var(--warn)" if bar_pct < 85 else "var(--loss)")
+        st.markdown(f'''
+<div class="capital-card">
+  <div class="cc-label">Capital Status</div>
+  <div class="cc-main">{_inr(cash_avail)}</div>
+  <div class="cc-sublabel">Cash Available</div>
+  <div class="cc-bar-track">
+    <div class="cc-bar-fill" style="width:{bar_pct}%;background:{bar_color}"></div>
+  </div>
+  <div class="cc-meta">{bar_pct}% deployed &nbsp;·&nbsp; {slots_open} slot{"s" if slots_open != 1 else ""} open</div>
+  <div class="cc-pills">
+    <span class="cc-pill">Risk {_inr(max_risk)}/trade</span>
+    <span class="cc-pill">Deploy {_inr(max_deploy)} max</span>
+  </div>
+</div>''', unsafe_allow_html=True)
+
+    with h_col:
+        heat_color = ("var(--loss)"   if heat == "HOT"
+                      else "var(--warn)"  if heat == "WARM" else "var(--gain)")
+        heat_bg    = ("var(--loss-dim)"  if heat == "HOT"
+                      else "var(--warn-dim)" if heat == "WARM" else "var(--gain-dim)")
+        div_bar_w  = min(int(div_score), 100)
+        div_color  = ("var(--gain)" if div_score >= 60
+                      else "var(--warn)" if div_score >= 40 else "var(--loss)")
+        risk_color = ("var(--loss)" if ph_risk_pct > 4
+                      else "var(--warn)" if ph_risk_pct > 2 else "var(--gain)")
+        st.markdown(f'''
+<div class="health-card">
+  <div class="hc-label">Portfolio Pulse</div>
+  <div class="hc-heat" style="color:{heat_color};background:{heat_bg}">{heat}</div>
+  <div class="hc-stats">
+    <div class="hc-row">
+      <span class="hc-stat-lbl">Div Score</span>
+      <div class="hc-stat-bar-wrap">
+        <div class="hc-stat-bar" style="width:{div_bar_w}%;background:{div_color}"></div>
+      </div>
+      <span class="hc-stat-val" style="color:{div_color}">{div_score}/100</span>
+    </div>
+    <div class="hc-row">
+      <span class="hc-stat-lbl">Open Risk</span>
+      <span class="hc-stat-val" style="color:{risk_color}">{ph_risk_pct:.2f}%</span>
+    </div>
+    <div class="hc-row">
+      <span class="hc-stat-lbl">Cash</span>
+      <span class="hc-stat-val">{cash_pct:.1f}%</span>
+    </div>
+    <div class="hc-row">
+      <span class="hc-stat-lbl">Concentration</span>
+      <span class="hc-stat-val" style="color:var(--text-secondary);font-size:11px">{concentration}</span>
+    </div>
+  </div>
+  {'<div class="hc-corr">⚠ ' + corr_warn + '</div>' if corr_warn else ''}
+</div>''', unsafe_allow_html=True)
+
     _spacer(20)
 
-    h_l, h_r = st.columns([2, 1], gap="large")
+    # ── ROW 2: Open Positions · Top Opportunity ───────────────────────
+    pos_col, opp_col = st.columns([7, 5], gap="large")
 
-    with h_l:
-        with st.spinner("Loading today's brief…"):
-            try:
-                home = _load_home()
-            except Exception as e:
-                home = {}
-                st.error(f"Home data error: {e}")
-
-        # ── AI Summary ───────────────────────────────────────
-        ai_txt = home.get("ai_summary", "")
-        if ai_txt:
-            _section("AI Summary")
+    with pos_col:
+        st.markdown('<div class="section-header">Open Positions</div>', unsafe_allow_html=True)
+        if not open_trades:
             st.markdown(
-                f'<div class="ai-card"><span class="ai-card-label">◈ AI Morning Brief</span>{ai_txt}</div>',
+                '<div class="empty-state">No open positions · Cash is fully available</div>',
                 unsafe_allow_html=True,
             )
-            _spacer()
+        else:
+            exit_map = {}
+            for _e in exits:
+                _sk = ((_e.get("symbol") or (_e.get("trade") or {}).get("symbol") or "")).upper()
+                exit_map[_sk] = _e
 
-        # ── Today's Plan ─────────────────────────────────────
-        plan = home.get("plan") or {}
-        overall_action = plan.get("overall_action") or ""
-        avoid_rules    = plan.get("avoid_rules") or []
-        regime_lbl     = plan.get("regime") or ""
-        top_sym        = plan.get("top_sym") or ""
-        deploy_amt     = plan.get("deploy_amt")
-        if overall_action or avoid_rules or regime_lbl:
-            _section("Today's Plan")
-            if overall_action:
-                st.markdown(
-                    f'<p style="font-family:var(--mono);font-size:13px;'
-                    f'color:var(--amber);margin:0 0 10px;">{overall_action}</p>',
-                    unsafe_allow_html=True,
-                )
-            if regime_lbl:
-                deploy_txt = f" · Deploy up to ₹{deploy_amt:,.0f}" if deploy_amt is not None else ""
-                st.markdown(
-                    f'<div class="plan-card">Regime: <strong>{regime_lbl}</strong>{deploy_txt}'
-                    + (f'<br>Watch: <strong>{top_sym}</strong>' if top_sym else '') + '</div>',
-                    unsafe_allow_html=True,
-                )
-            if avoid_rules:
-                st.markdown(
-                    '<p style="font-family:var(--mono);font-size:11px;color:var(--zinc-500);'
-                    'margin:8px 0 4px;">Avoid:</p>',
-                    unsafe_allow_html=True,
-                )
-            for item in avoid_rules:
-                st.markdown(
-                    f'<div class="signal-row">'
-                    f'<span class="signal-name">✗ {item}</span>'
-                    f'</div>',
-                    unsafe_allow_html=True,
-                )
-            _spacer()
+            pos_cards = []
+            for t in open_trades:
+                sym    = t.get("symbol", "?")
+                entry  = t.get("entry_price") or t.get("entry") or 0
+                stop   = t.get("stop_loss")   or t.get("stop")  or 0
+                t1     = t.get("target_1")    or t.get("target1") or 0
+                ex     = exit_map.get(sym.upper(), {})
+                price  = ex.get("price") or entry
+                upnl   = ex.get("unrealised_pnl")
+                upct   = ex.get("unrealised_pct")
+                verd   = ex.get("verdict") or "HOLD"
 
-        # ── Risk Warnings ─────────────────────────────────────
-        warnings = home.get("warnings") or []
-        if warnings:
-            _section("Risk Warnings")
-            for w in warnings:
-                if isinstance(w, str):
-                    txt = w
-                elif isinstance(w, tuple):
-                    txt = w[1] if len(w) > 1 else str(w[0])
+                pnl_fmt  = _inr(upnl)  if upnl  is not None else "—"
+                pct_fmt  = _pct(upct)  if upct  is not None else "—"
+                pnl_cls  = "c-green"   if (upnl or 0) >= 0  else "c-red"
+
+                if price and stop and float(price) > 0:
+                    to_stop  = (float(price) - float(stop)) / float(price) * 100
+                    bar_fill = max(5, min(95, 100 - to_stop / 0.25))   # 25% range maps to full bar
                 else:
-                    txt = w.get("message", str(w))
+                    to_stop = None; bar_fill = 50
+                if price and t1 and float(price) > 0:
+                    to_t1 = (float(t1) - float(price)) / float(price) * 100
+                else:
+                    to_t1 = None
+
+                to_stop_txt = f"{to_stop:.1f}% to SL" if to_stop is not None else "—"
+                to_t1_txt   = f"+{to_t1:.1f}% to T1"  if to_t1  is not None else "—"
+                v_color     = ("var(--loss)"   if "EXIT"  in verd.upper()
+                               else "var(--warn)"  if "WATCH" in verd.upper()
+                               else "var(--text-muted)")
+
+                pos_cards.append(f'''
+<div class="pos-mini-card">
+  <div class="pmc-header">
+    <span class="pmc-sym">{sym}</span>
+    <span class="pos-verdict" style="background:{v_color}20;color:{v_color}">{verd}</span>
+  </div>
+  <div class="pmc-pnl {pnl_cls}">{pnl_fmt}<span class="pmc-pct"> {pct_fmt}</span></div>
+  <div class="pmc-meta">
+    <span style="color:var(--loss)">{to_stop_txt}</span>
+    <span style="color:var(--gain)">{to_t1_txt}</span>
+  </div>
+  <div class="pmc-bar-track">
+    <div class="pmc-bar-fill" style="width:{bar_fill:.0f}%"></div>
+  </div>
+</div>''')
+            st.markdown(
+                '<div class="pos-strip">' + ''.join(pos_cards) + '</div>',
+                unsafe_allow_html=True,
+            )
+
+    with opp_col:
+        st.markdown('<div class="section-header">Top Opportunity</div>', unsafe_allow_html=True)
+        try:
+            opps = _load_opportunities()
+        except Exception:
+            opps = []
+
+        if not opps:
+            st.markdown(
+                '<div class="empty-state">No opportunities · Run morning scan</div>',
+                unsafe_allow_html=True,
+            )
+        else:
+            top     = opps[0]
+            sym_t   = top.get("symbol", "—")
+            sc      = int(top.get("score") or top.get("total_score") or 0)
+            conf_t  = top.get("confidence") or top.get("confidence_pct") or 0
+            entry_t = top.get("entry") or top.get("entry_price") or 0
+            t1_t    = top.get("target_1") or top.get("target1") or 0
+            stop_t  = top.get("stop")  or top.get("stop_loss") or 0
+            rr_t    = top.get("risk_reward") or top.get("rr") or 0
+            name_t  = top.get("company_name") or top.get("name") or ""
+            setup_t = top.get("setup_type") or top.get("setup") or ""
+            reason_t= top.get("reason") or top.get("ai_reason") or ""
+
+            ring_c  = "#10B981" if sc >= 80 else ("#F59E0B" if sc >= 65 else "#64748B")
+            ring_deg= int(sc * 3.6)
+
+            if entry_t and t1_t and float(entry_t) > 0:
+                stop_dist = (float(entry_t) - float(stop_t)) / float(entry_t) * 100 if stop_t else 5.0
+                t1_dist   = (float(t1_t) - float(entry_t)) / float(entry_t) * 100
+                jw = int(min(t1_dist / max(stop_dist + t1_dist, 0.01) * 100, 80)) if t1_dist > 0 else 55
+            else:
+                jw = 55
+
+            entry_f = f"₹{float(entry_t):,.0f}" if entry_t else "—"
+            t1_f    = f"₹{float(t1_t):,.0f}"   if t1_t    else "—"
+            stop_f  = f"₹{float(stop_t):,.0f}" if stop_t  else "—"
+            rr_f    = f"{float(rr_t):.1f}x"    if rr_t    else "—"
+            conf_f  = f"{float(conf_t):.0f}%"  if conf_t  else "—"
+            rr_color= "var(--gain)" if (rr_t or 0) >= 2 else "var(--warn)"
+
+            reason_snip = (reason_t[:180] + "…") if len(reason_t) > 180 else reason_t
+
+            st.markdown(f'''
+<div class="opp-featured-card">
+  <div class="ofc-header">
+    <div class="ofc-score-ring"
+         style="background:conic-gradient({ring_c} {ring_deg}deg, rgba(255,255,255,0.05) 0deg)">
+      <div class="ofc-score-inner">{sc}</div>
+    </div>
+    <div class="ofc-title">
+      <div class="ofc-sym">{sym_t}</div>
+      <div class="ofc-name">{name_t or setup_t}</div>
+    </div>
+    <span class="badge badge-buy">BUY</span>
+  </div>
+
+  <div class="ofc-journey">
+    <div class="ofc-journey-labels">
+      <span><span class="ojl">STOP</span>{stop_f}</span>
+      <span><span class="ojl">ENTRY</span>{entry_f}</span>
+      <span><span class="ojl">T1</span>{t1_f}</span>
+    </div>
+    <div class="ofc-journey-track">
+      <div class="ofc-journey-fill" style="width:{jw}%"></div>
+      <div class="ofc-journey-dot"  style="left:{jw}%"></div>
+    </div>
+  </div>
+
+  <div class="ofc-stats">
+    <div class="ofc-stat">
+      <span class="ofc-stat-l">Confidence</span>
+      <strong>{conf_f}</strong>
+    </div>
+    <div class="ofc-stat">
+      <span class="ofc-stat-l">Risk/Reward</span>
+      <strong style="color:{rr_color}">{rr_f}</strong>
+    </div>
+    <div class="ofc-stat">
+      <span class="ofc-stat-l">Setup</span>
+      <strong style="font-size:11px">{setup_t or "—"}</strong>
+    </div>
+  </div>
+
+  {'<div class="ofc-reason">' + reason_snip + '</div>' if reason_snip else ''}
+</div>''', unsafe_allow_html=True)
+
+            if len(opps) > 1:
+                _spacer(8)
                 st.markdown(
-                    f'<div class="warn-card">⚠ {txt}</div>',
+                    f'<p style="font-family:var(--font-mono);font-size:11px;'
+                    f'color:var(--text-muted);text-align:center">'
+                    f'+{len(opps)-1} more opportunities in Screener tab</p>',
                     unsafe_allow_html=True,
                 )
-            _spacer()
 
-        # ── Exit Signals ──────────────────────────────────────
-        exits = home.get("exit_results") or []
-        def _exit_sym(e):
-            return (e.get("symbol") or
-                    (e.get("trade") or {}).get("symbol") or "—")
+    _spacer(20)
 
-        def _exit_rsn(e):
-            rsn = e.get("exit_signals") or e.get("watch_signals") or e.get("reason") or e.get("reasons") or []
-            return " | ".join(rsn) if isinstance(rsn, list) else str(rsn)
+    # ── ROW 3: AI Brief · Today's Lesson ─────────────────────────────
+    brief_col, lesson_col = st.columns([3, 2], gap="large")
 
-        urgent_exits = [
-            e for e in exits
-            if (e.get("verdict") or "").upper() in ("EXIT NOW", "EXIT")
-        ]
-        if urgent_exits:
-            _section("Exit Signals — Action Required")
-            for e in urgent_exits:
-                st.error(f"**{_exit_sym(e)}** → {e.get('verdict','—')}  ·  {_exit_rsn(e)}")
-            _spacer()
-        elif exits:
-            with st.expander(f"Exit Signals ({len(exits)} open trades)", expanded=False):
-                for e in exits:
-                    verd  = e.get("verdict", "—")
-                    color = "c-red" if "EXIT" in (verd or "").upper() else "c-amber" if "WATCH" in (verd or "").upper() else "c-green"
-                    st.markdown(
-                        f'<div class="signal-row">'
-                        f'<span class="signal-name">{_exit_sym(e)}</span>'
-                        f'<span class="signal-val {color}">{verd}</span>'
-                        f'<span class="signal-name">{_exit_rsn(e)}</span>'
-                        f'</div>',
-                        unsafe_allow_html=True,
-                    )
-
-        # ── Today's Lesson ────────────────────────────────────
-        lesson = home.get("lesson") or {}
-        lesson_txt = lesson.get("body") or lesson.get("lesson") or lesson.get("text") or ""
-        lesson_src = lesson.get("title") or lesson.get("source") or lesson.get("category") or ""
-        if lesson_txt:
-            _spacer()
-            _section("Today's Lesson")
+    with brief_col:
+        if ai_txt:
             st.markdown(
-                f'<div class="plan-card" style="border-left-color:var(--blue);">'
-                f'<span style="color:var(--zinc-500);font-size:11px;text-transform:uppercase;'
-                f'letter-spacing:0.06em;">{lesson_src}</span><br>'
-                f'{lesson_txt}'
+                f'<div class="ai-card">'
+                f'<span class="ai-card-label">◈ AI Morning Brief</span>'
+                f'{ai_txt}'
                 f'</div>',
                 unsafe_allow_html=True,
             )
 
-    with h_r:
-        # ── Capital Allocation ────────────────────────────────
-        cap = home.get("capital_alloc") or {}
-        if cap:
-            _section("Capital Allocation")
-            st.metric("Max Risk / Trade",   _inr(cap.get("max_risk_per_trade")))
-            st.metric("New Trade Slots",    cap.get("slots_available", "—"))
-            st.metric("Max Capital Deploy", _inr(cap.get("max_capital_to_deploy")))
-            st.metric("Cash Available",     _inr(cap.get("cash_available")))
-            open_risk_pct = cap.get("open_risk_pct", 0) or 0
-            rcolor = "c-red" if open_risk_pct > 4 else ("c-amber" if open_risk_pct > 2 else "c-green")
-            st.markdown(
-                f'<p class="mono" style="font-size:12px;margin-top:8px;">Open Risk: '
-                f'<span class="{rcolor}">{open_risk_pct:.1f}%</span></p>',
-                unsafe_allow_html=True,
-            )
-            for note in (cap.get("notes") or []):
+    with lesson_col:
+        lesson_title = (lesson.get("title") or lesson.get("source")
+                        or lesson.get("category") or "Trading Insight")
+        lesson_body  = (lesson.get("body") or lesson.get("lesson")
+                        or lesson.get("text") or "")
+        lesson_app   = lesson.get("application") or ""
+        if lesson_body:
+            st.markdown(f'''
+<div class="lesson-card">
+  <div class="lc-label">Today's Lesson</div>
+  <div class="lc-title">{lesson_title}</div>
+  <div class="lc-body">{lesson_body}</div>
+  {'<div class="lc-application">↳ ' + lesson_app + '</div>' if lesson_app else ''}
+</div>''', unsafe_allow_html=True)
+
+    # ── Watch/Hold exit signals (collapsed) ──────────────────────────
+    non_urgent = [e for e in exits
+                  if (e.get("verdict") or "").upper() not in ("EXIT NOW", "EXIT")]
+    if non_urgent:
+        _spacer(8)
+        with st.expander(f"Exit Signal Monitor — {len(non_urgent)} position{'s' if len(non_urgent) != 1 else ''}", expanded=False):
+            for e in non_urgent:
+                sym_e  = e.get("symbol") or (e.get("trade") or {}).get("symbol") or "—"
+                verd_e = e.get("verdict") or "HOLD"
+                rsn_e  = e.get("exit_signals") or e.get("watch_signals") or []
+                rsn_s  = " · ".join(rsn_e) if isinstance(rsn_e, list) else str(rsn_e)
+                v_cls  = ("c-red"   if "EXIT"  in verd_e.upper()
+                          else "c-amber" if "WATCH" in verd_e.upper() else "c-green")
                 st.markdown(
-                    f'<div class="warn-card">{note}</div>',
+                    f'<div class="signal-row">'
+                    f'<span class="signal-name">{sym_e}</span>'
+                    f'<span class="signal-val {v_cls}">{verd_e}</span>'
+                    f'<span class="signal-name" style="font-size:11px;color:var(--text-muted)">{rsn_s}</span>'
+                    f'</div>',
                     unsafe_allow_html=True,
                 )
-            _spacer()
-
-        # ── Portfolio Health ──────────────────────────────────
-        ph = home.get("portfolio_health") or {}
-        if ph:
-            heat = ph.get("portfolio_heat", "COOL")
-            if heat == "HOT":
-                _section("Portfolio Health")
-                st.markdown(
-                    '<span style="display:inline-block;background:rgba(255,71,87,0.12);'
-                    'border:1px solid rgba(255,71,87,0.4);color:#FF4757;border-radius:4px;'
-                    'padding:1px 8px;font-family:var(--mono);font-size:10px;margin:-6px 0 8px;">'
-                    '🔴 HOT</span>',
-                    unsafe_allow_html=True,
-                )
-            else:
-                _section("Portfolio Health")
-            heat_color = "c-red" if heat == "HOT" else ("c-amber" if heat == "WARM" else "c-green")
-            st.markdown(
-                f'<p class="mono" style="font-size:12px;margin:0 0 10px;">'
-                f'Heat: <span class="{heat_color}">{heat}</span> &nbsp;·&nbsp; '
-                f'Div Score: {ph.get("diversification_score", "—")}/100</p>',
-                unsafe_allow_html=True,
-            )
-            st.metric("Cash %",         f'{ph.get("cash_pct", 0):.1f}%')
-            st.metric("Open Risk %",    f'{ph.get("open_risk_pct", 0):.2f}%')
-            st.metric("Concentration",  ph.get("sector_concentration", "—"))
-            corr_warn = ph.get("correlation_warning")
-            if corr_warn:
-                st.warning(corr_warn)
-            _spacer()
-
-        # ── Holdings Review (summary) ─────────────────────────
-        try:
-            holdings = home.get("holdings") or _load_holdings() or []
-            if holdings:
-                _section("Holdings Actions")
-                action_counts = {}
-                for h in holdings:
-                    a = h.get("action", "HOLD")
-                    action_counts[a] = action_counts.get(a, 0) + 1
-                for action, cnt in sorted(action_counts.items()):
-                    color = "c-red" if action in ("EXIT", "REDUCE") else ("c-amber" if action in ("WATCH", "ADD") else "c-green")
-                    st.markdown(
-                        f'<div class="signal-row">'
-                        f'<span class="signal-name">{action}</span>'
-                        f'<span class="signal-val {color}">{cnt} stock{"s" if cnt > 1 else ""}</span>'
-                        f'</div>',
-                        unsafe_allow_html=True,
-                    )
-        except Exception as _he:
-            st.caption(f"Holdings summary unavailable: {_he}")
 # ════════════════════════════════════════════════════════════════════════════════
 with tab_market:
     col_main, col_side = st.columns([2, 1], gap="large")
