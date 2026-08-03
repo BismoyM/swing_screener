@@ -659,9 +659,32 @@ hr { border-color: var(--border) !important; }
 .sr-bar-fill { height:100%; border-radius:3px; }
 .sr-pct { min-width:48px; text-align:right; font-family:var(--font-mono); font-size:11px; font-weight:700; flex-shrink:0; }
 
-/* Animate all bar fills on page load */
-@keyframes bar-fill-in { from { width:0 !important; } }
-.sr-bar-fill, .sbd-bar-fill, .hc-stat-bar, .cc-bar-fill, .pmc-bar-fill { animation: bar-fill-in 0.8s ease forwards; }
+/* BUY CTA */
+.buy-cta { display:flex; flex-direction:column; align-items:flex-end; gap:4px; flex-shrink:0; }
+.buy-cta-label { font-family:var(--font-sans); font-size:16px; font-weight:800; color:var(--gain); letter-spacing:.02em; }
+.buy-cta-entry { font-family:var(--font-mono); font-size:11px; color:var(--text-muted); }
+/* Icon pills */
+.icon-pill-row { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:14px; }
+.icon-pill { font-family:var(--font-mono); font-size:11.5px; font-weight:600; padding:5px 12px; border-radius:20px; background:var(--bg-glass); border:1px solid var(--border); color:var(--text-secondary); }
+/* Confidence bar */
+.conf-bar-section { margin-bottom:14px; }
+.conf-bar-header { display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; }
+.conf-bar-label { font-family:var(--font-sans); font-size:10px; font-weight:600; letter-spacing:.08em; text-transform:uppercase; color:var(--text-muted); }
+.conf-bar-pct { font-family:var(--font-mono); font-size:12px; font-weight:700; }
+.conf-bar-track { height:8px; background:rgba(255,255,255,.06); border-radius:4px; overflow:hidden; }
+.conf-bar-fill { height:100%; border-radius:4px; }
+/* Scan bullets */
+.scan-list { display:flex; flex-direction:column; gap:0; }
+.scan-item { display:flex; align-items:flex-start; gap:8px; padding:6px 0; border-bottom:1px solid var(--border); }
+.scan-item:last-child { border-bottom:none; }
+.scan-icon { font-size:12px; font-weight:700; flex-shrink:0; margin-top:1px; line-height:1.4; }
+.scan-good .scan-icon { color:var(--gain); }
+.scan-warn .scan-icon { color:var(--warn); }
+.scan-text { font-family:var(--font-sans); font-size:12px; color:var(--text-secondary); line-height:1.5; }
+/* Advance/Decline */
+.adv-dec-row { display:flex; align-items:center; gap:10px; margin-bottom:9px; }
+.adv-dec-lbl { font-family:var(--font-sans); font-size:10px; font-weight:600; letter-spacing:.06em; text-transform:uppercase; min-width:58px; }
+.adv-dec-ct { font-family:var(--font-mono); font-size:12px; font-weight:700; min-width:22px; text-align:right; }
 </style>
 """, unsafe_allow_html=True)
 
@@ -1323,8 +1346,8 @@ with tab_home:
 
     _spacer(20)
 
-    # ── ROW 2: Top Opportunity HERO · Positions / Market Breadth ────────
-    opp_col, right_col = st.columns([6, 6], gap="large")
+    # ── ROW 2: Top Opportunity HERO (7/12) · Positions / Breadth (5/12) ──
+    opp_col, right_col = st.columns([7, 5], gap="large")
 
     with opp_col:
         st.markdown('<div class="section-header">Top Opportunity</div>', unsafe_allow_html=True)
@@ -1349,7 +1372,7 @@ with tab_home:
             t1_t     = float(top.get("target_1") or 0)
             t2_t     = float(top.get("target_2") or 0)
             t3_t     = float(top.get("target_3") or 0)
-            rr_t     = float(top.get("rr_ratio") or top.get("rr_t2") or top.get("risk_reward") or 0)
+            rr_t     = float(top.get("rr_ratio") or top.get("rr_t2") or 0)
             name_t   = top.get("company_name") or ""
             setup_t  = top.get("setup_type") or ""
             sector_t = top.get("sector") or ""
@@ -1369,41 +1392,42 @@ with tab_home:
             s_vol    = int(top.get("score_vol") or 0)
             s_adx    = int(top.get("score_adx") or 0)
             s_rs     = int(top.get("score_rs")  or 0)
+            pos_val  = float(top.get("position_value") or 0)
 
-            # SVG score ring
-            circ     = 175.9
+            # Large SVG score ring (96px)
             sc_color = "#10B981" if sc >= 80 else ("#F59E0B" if sc >= 65 else "#64748B")
-            offset   = circ * (1 - sc / 100)
-            ring_svg = f'''<svg width="72" height="72" viewBox="0 0 64 64">
-  <circle cx="32" cy="32" r="28" fill="none" stroke="rgba(255,255,255,0.07)" stroke-width="5.5"/>
-  <circle cx="32" cy="32" r="28" fill="none" stroke="{sc_color}" stroke-width="5.5"
-          stroke-dasharray="{circ:.1f}" stroke-dashoffset="{offset:.1f}"
-          stroke-linecap="round" transform="rotate(-90 32 32)"/>
-  <text x="32" y="36" font-family="'JetBrains Mono',monospace" font-size="14"
-        font-weight="800" fill="#E2E8F0" text-anchor="middle">{sc}</text>
-  <text x="32" y="46" font-family="'JetBrains Mono',monospace" font-size="7"
-        fill="#64748B" text-anchor="middle">/100</text>
-</svg>'''
+            ring_svg = (
+                f'<svg width="96" height="96" viewBox="0 0 80 80">'
+                f'<circle cx="40" cy="40" r="34" fill="none" stroke="rgba(255,255,255,0.07)" stroke-width="6"/>'
+                f'<circle cx="40" cy="40" r="34" fill="none" stroke="{sc_color}" stroke-width="6"'
+                f' stroke-dasharray="213.6" stroke-dashoffset="{213.6*(1-sc/100):.1f}"'
+                f' stroke-linecap="round" transform="rotate(-90 40 40)"/>'
+                f'<text x="40" y="46" font-family="\'JetBrains Mono\',monospace" font-size="20"'
+                f' font-weight="800" fill="#E2E8F0" text-anchor="middle">{sc}</text>'
+                f'<text x="40" y="57" font-family="\'JetBrains Mono\',monospace" font-size="8"'
+                f' fill="#64748B" text-anchor="middle">/100</text>'
+                f'</svg>'
+            )
 
-            # 30-day sparkline SVG
+            # 30-day inline sparkline
             spark_html = ""
             if len(close30) >= 5:
                 mn = min(close30); mx = max(close30); rng = mx - mn or 1
-                w_s, h_s = 400, 50
-                pts  = [f"{i/(len(close30)-1)*w_s:.1f},{h_s-(p-mn)/rng*(h_s-4):.1f}" for i, p in enumerate(close30)]
+                pts  = [f"{i/(len(close30)-1)*400:.1f},{50-(p-mn)/rng*46:.1f}" for i, p in enumerate(close30)]
                 path = "M" + " L".join(pts)
                 spk_c = "#10B981" if close30[-1] >= close30[0] else "#F43F5E"
-                spark_html = f'''<div class="ohc-sparkline">
-<svg width="100%" height="50" viewBox="0 0 400 50" preserveAspectRatio="none">
-  <defs>
-    <linearGradient id="sg_{sym_t}" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="{spk_c}" stop-opacity="0.25"/>
-      <stop offset="100%" stop-color="{spk_c}" stop-opacity="0.00"/>
-    </linearGradient>
-  </defs>
-  <path d="{path} L400,50 L0,50 Z" fill="url(#sg_{sym_t})"/>
-  <path d="{path}" fill="none" stroke="{spk_c}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-</svg></div>'''
+                spark_html = (
+                    f'<div class="ohc-sparkline">'
+                    f'<svg width="100%" height="50" viewBox="0 0 400 50" preserveAspectRatio="none">'
+                    f'<defs><linearGradient id="sg_{sym_t}" x1="0" y1="0" x2="0" y2="1">'
+                    f'<stop offset="0%" stop-color="{spk_c}" stop-opacity="0.25"/>'
+                    f'<stop offset="100%" stop-color="{spk_c}" stop-opacity="0.00"/>'
+                    f'</linearGradient></defs>'
+                    f'<path d="{path} L400,50 L0,50 Z" fill="url(#sg_{sym_t})"/>'
+                    f'<path d="{path}" fill="none" stroke="{spk_c}" stroke-width="1.8"'
+                    f' stroke-linecap="round" stroke-linejoin="round"/>'
+                    f'</svg></div>'
+                )
 
             # Tags
             tags_html = ""
@@ -1416,90 +1440,116 @@ with tab_home:
                 rc_tag = "tag-risk-" + risk_lv.lower().replace(" ", "-")
                 tags_html += f'<span class="tag-pill {rc_tag}">{risk_lv} Risk</span>'
 
-            # Journey labels: SL | Entry | T1 | T2 | T3
+            # BUY CTA (replaces small badge)
+            entry_range = _pf(entry_lo) + (f"–{entry_hi:,.0f}" if entry_hi and entry_hi != entry_lo else "")
+            buy_cta = (f'<div class="buy-cta">'
+                       f'<span class="buy-cta-label">🟢 BUY</span>'
+                       f'<span class="buy-cta-entry">{entry_range}</span>'
+                       f'</div>')
+
+            # Journey labels
             def _pf(p):
                 return f"₹{p:,.0f}" if p else "—"
             entry_lbl = _pf(entry_lo) + ("–" + _pf(entry_hi) if entry_hi and entry_hi != entry_lo else "")
             j_data = [
-                ("SL",    _pf(stop_t),   "var(--loss)"),
-                ("ENTRY", entry_lbl,     "var(--accent-bright)"),
-                ("T1",    _pf(t1_t),     "var(--gain)"),
-                ("T2",    _pf(t2_t),     "var(--gain)" if t2_t else "var(--text-muted)"),
-                ("T3",    _pf(t3_t),     "var(--gain)" if t3_t else "var(--text-muted)"),
+                ("SL",    _pf(stop_t),  "var(--loss)"),
+                ("ENTRY", entry_lbl,    "var(--accent-bright)"),
+                ("T1",    _pf(t1_t),    "var(--gain)"),
+                ("T2",    _pf(t2_t),    "var(--gain)" if t2_t else "var(--text-muted)"),
+                ("T3",    _pf(t3_t),    "var(--gain)" if t3_t else "var(--text-muted)"),
             ]
             jlabels_html = "".join(
-                f'<div class="ojl2">'
-                f'<span class="ojl2-top">{lbl}</span>'
-                f'<span class="ojl2-val" style="color:{clr}">{val}</span>'
-                f'</div>'
+                f'<div class="ojl2"><span class="ojl2-top">{lbl}</span>'
+                f'<span class="ojl2-val" style="color:{clr}">{val}</span></div>'
                 for lbl, val, clr in j_data
+            )
+
+            # Confidence bar with tier label
+            conf_tier  = "High Conviction" if conf_t >= 75 else ("Medium Conviction" if conf_t >= 55 else "Low Conviction")
+            conf_color = "var(--gain)" if conf_t >= 75 else ("var(--warn)" if conf_t >= 55 else "var(--loss)")
+            conf_html  = (
+                f'<div class="conf-bar-section">'
+                f'<div class="conf-bar-header">'
+                f'<span class="conf-bar-label">Conviction</span>'
+                f'<span class="conf-bar-pct" style="color:{conf_color}">{conf_t:.0f}% · {conf_tier}</span>'
+                f'</div>'
+                f'<div class="conf-bar-track">'
+                f'<div class="conf-bar-fill" style="width:{conf_t}%;background:{conf_color}"></div>'
+                f'</div></div>'
             )
 
             # Stats row
             rr_color  = "var(--gain)"  if rr_t >= 2  else "var(--warn)"
             r1m_color = "var(--gain)"  if ret_1m >= 0 else "var(--loss)"
             r1m_sign  = "+"            if ret_1m >= 0 else ""
-            stats_html = f'''<div class="ohc-stats-row">
-  <div class="ohc-stat-cell"><span class="osc-l">Confidence</span><span class="osc-v">{conf_t:.0f}%</span></div>
-  <div class="ohc-stat-cell"><span class="osc-l">Best R:R</span><span class="osc-v" style="color:{rr_color}">{rr_t:.1f}×</span></div>
-  <div class="ohc-stat-cell"><span class="osc-l">Holding</span><span class="osc-v" style="font-size:10px;line-height:1.4">{holding or "—"}</span></div>
-  <div class="ohc-stat-cell"><span class="osc-l">1M Return</span><span class="osc-v" style="color:{r1m_color}">{r1m_sign}{ret_1m:.1f}%</span></div>
-</div>'''
+            stats_html = (
+                f'<div class="ohc-stats-row">'
+                f'<div class="ohc-stat-cell"><span class="osc-l">Best R:R</span>'
+                f'<span class="osc-v" style="color:{rr_color}">{rr_t:.1f}×</span></div>'
+                f'<div class="ohc-stat-cell"><span class="osc-l">Position</span>'
+                f'<span class="osc-v" style="font-size:11px">{_inr(pos_val)}</span></div>'
+                f'<div class="ohc-stat-cell"><span class="osc-l">Holding</span>'
+                f'<span class="osc-v" style="font-size:10px;line-height:1.4">{holding or "—"}</span></div>'
+                f'<div class="ohc-stat-cell"><span class="osc-l">1M Return</span>'
+                f'<span class="osc-v" style="color:{r1m_color}">{r1m_sign}{ret_1m:.1f}%</span></div>'
+                f'</div>'
+            )
 
-            # Technical indicator badges
-            tech_parts = []
+            # Icon pills (parse faster than text)
+            icon_parts = []
             if rsi_t:
-                rsi_c = "var(--loss)" if rsi_t > 70 else ("var(--warn)" if rsi_t > 60 else "var(--text-secondary)")
-                tech_parts.append(f'<span class="tech-badge" style="color:{rsi_c}">RSI {rsi_t:.0f}</span>')
+                ri = "🔴" if rsi_t > 70 else ("🟡" if rsi_t > 60 else "🟢")
+                rc2 = "var(--loss)" if rsi_t > 70 else ("var(--warn)" if rsi_t > 60 else "var(--text-secondary)")
+                icon_parts.append(f'<span class="icon-pill" style="color:{rc2}">{ri} RSI {rsi_t:.0f}</span>')
             if adx_t:
-                adx_c = "var(--gain)" if adx_t > 25 else "var(--text-muted)"
-                tech_parts.append(f'<span class="tech-badge" style="color:{adx_c}">ADX {adx_t:.0f}{"↑" if adx_t > 25 else ""}</span>')
+                ai2 = "🔥" if adx_t > 35 else ("⚡" if adx_t > 25 else "💤")
+                ac2 = "var(--gain)" if adx_t > 25 else "var(--text-muted)"
+                icon_parts.append(f'<span class="icon-pill" style="color:{ac2}">{ai2} ADX {adx_t:.0f}</span>')
             if vol_r:
-                vol_c = "var(--gain)" if vol_r >= 2 else "var(--text-secondary)"
-                tech_parts.append(f'<span class="tech-badge" style="color:{vol_c}">Vol {vol_r:.1f}×</span>')
-            tech_row = (f'<div class="tech-badge-row">{"".join(tech_parts)}</div>'
-                        if tech_parts else "")
+                vi2 = "📈" if vol_r >= 2 else "📊"
+                vc2 = "var(--gain)" if vol_r >= 2 else "var(--text-secondary)"
+                icon_parts.append(f'<span class="icon-pill" style="color:{vc2}">{vi2} {vol_r:.1f}× Vol</span>')
+            icon_row = (f'<div class="icon-pill-row">{"".join(icon_parts)}</div>'
+                        if icon_parts else "")
 
-            # Score breakdown (5 components)
-            sbd_items = [
-                ("EMA", s_ema, 25),
-                ("RSI", s_rsi, 20),
-                ("VOL", s_vol, 20),
-                ("ADX", s_adx, 20),
-                ("RS",  s_rs,  15),
-            ]
+            # Score breakdown bars
+            sbd_items = [("EMA", s_ema, 25), ("RSI", s_rsi, 20), ("VOL", s_vol, 20), ("ADX", s_adx, 20), ("RS", s_rs, 15)]
             sbd_cells = "".join(
-                f'<div class="sbd-cell">'
-                f'<div class="sbd-lbl">{lbl}</div>'
-                f'<div class="sbd-bar-track">'
-                f'<div class="sbd-bar-fill" style="width:{(val/mx_v*100) if mx_v else 0:.0f}%;background:{sc_color}"></div>'
-                f'</div>'
-                f'<div class="sbd-val" style="color:{sc_color}">{val}</div>'
-                f'</div>'
+                f'<div class="sbd-cell"><div class="sbd-lbl">{lbl}</div>'
+                f'<div class="sbd-bar-track"><div class="sbd-bar-fill"'
+                f' style="width:{(val/mx_v*100) if mx_v else 0:.0f}%;background:{sc_color}"></div></div>'
+                f'<div class="sbd-val" style="color:{sc_color}">{val}</div></div>'
                 for lbl, val, mx_v in sbd_items
             )
-            breakdown_html = (f'<div class="score-breakdown">'
-                              f'<div class="sbd-title">Score Breakdown</div>'
-                              f'<div class="sbd-grid">{sbd_cells}</div>'
-                              f'</div>')
+            breakdown_html = (f'<div class="score-breakdown"><div class="sbd-title">Score Breakdown</div>'
+                              f'<div class="sbd-grid">{sbd_cells}</div></div>')
 
-            # Why This Trade (bullets from why_narrative)
-            why_html = ""
-            if why_lst:
-                lis = "".join(f"<li>{item}</li>" for item in why_lst[:3])
-                why_html = (f'<div class="ohc-why">'
-                            f'<div class="ohc-why-title">Why This Trade</div>'
-                            f'<ul class="ohc-why-list">{lis}</ul>'
-                            f'</div>')
+            # Scannable bullets (icons parsed faster than paragraphs)
+            scan_items = []
+            if adx_t and adx_t > 25:
+                scan_items.append(("good", f"Strong trend — ADX {adx_t:.0f}"))
+            if rsi_t:
+                if rsi_t < 65:
+                    scan_items.append(("good", f"RSI {rsi_t:.0f} — room for continuation"))
+                else:
+                    scan_items.append(("warn", f"RSI {rsi_t:.0f} — elevated, watch for fade"))
+            if vol_r and vol_r >= 1.5:
+                scan_items.append(("good", f"Volume {vol_r:.1f}× average — institutional signal"))
+            if ret_1m and ret_1m > 1:
+                scan_items.append(("good", f"Sector outperforming Nifty by {ret_1m:.1f}% this month"))
+            for item in (why_lst or [])[:2]:
+                kind = "warn" if any(kw in item.lower() for kw in ["risk", "resist", "weak", "sell", "pull"]) else "good"
+                scan_items.append((kind, item[:90] + ("…" if len(item) > 90 else "")))
+            for item in (fail_lst or [])[:1]:
+                scan_items.append(("warn", item[:90] + ("…" if len(item) > 90 else "")))
 
-            # Key Risk (first item from why_fail)
-            fail_html = ""
-            if fail_lst:
-                fl = "".join(f"<li>{item}</li>" for item in fail_lst[:1])
-                fail_html = (f'<div class="ohc-why" style="border-left-color:var(--warn)">'
-                             f'<div class="ohc-why-title" style="color:var(--warn)">Key Risk</div>'
-                             f'<ul class="ohc-why-list ohc-fail-list">{fl}</ul>'
-                             f'</div>')
+            scan_rows = "".join(
+                f'<div class="scan-item scan-{k}">'
+                f'<span class="scan-icon">{"✓" if k=="good" else "⚠"}</span>'
+                f'<span class="scan-text">{txt}</span></div>'
+                for k, txt in scan_items[:7]
+            )
+            scan_html = f'<div class="scan-list">{scan_rows}</div>' if scan_rows else ""
 
             st.markdown(f'''<div class="opp-hero-card">
   <div class="ohc-header">
@@ -1509,7 +1559,7 @@ with tab_home:
       <div class="ohc-name">{name_t}</div>
       <div class="ohc-tags">{tags_html}</div>
     </div>
-    <span class="badge badge-buy">BUY</span>
+    {buy_cta}
   </div>
   {spark_html}
   <div class="ohc-journey">
@@ -1522,11 +1572,11 @@ with tab_home:
     </div>
     <div class="ohc-journey-lbls">{jlabels_html}</div>
   </div>
+  {conf_html}
   {stats_html}
-  {tech_row}
+  {icon_row}
   {breakdown_html}
-  {why_html}
-  {fail_html}
+  {scan_html}
 </div>''', unsafe_allow_html=True)
 
             if len(opps) > 1:
@@ -1558,9 +1608,9 @@ with tab_home:
                 upct   = ex.get("unrealised_pct")
                 verd   = ex.get("verdict") or "HOLD"
 
-                pnl_fmt = _inr(upnl)  if upnl  is not None else "—"
-                pct_fmt = _pct(upct)  if upct  is not None else "—"
-                pnl_cls = "c-green"   if (upnl or 0) >= 0  else "c-red"
+                pnl_fmt = _inr(upnl) if upnl is not None else "—"
+                pct_fmt = _pct(upct) if upct is not None else "—"
+                pnl_cls = "c-green"  if (upnl or 0) >= 0 else "c-red"
 
                 if price and stop and float(price) > 0:
                     to_stop  = (float(price) - float(stop)) / float(price) * 100
@@ -1572,30 +1622,26 @@ with tab_home:
                 else:
                     to_t1 = None
 
-                to_stop_txt = f"{to_stop:.1f}% to SL"  if to_stop is not None else "—"
-                to_t1_txt   = f"+{to_t1:.1f}% to T1"   if to_t1  is not None else "—"
+                to_stop_txt = f"{to_stop:.1f}% to SL" if to_stop is not None else "—"
+                to_t1_txt   = f"+{to_t1:.1f}% to T1"  if to_t1  is not None else "—"
                 v_color     = ("var(--loss)"  if "EXIT"  in verd.upper()
                                else "var(--warn)" if "WATCH" in verd.upper()
                                else "var(--text-muted)")
 
-                pos_cards.append(f'''<div class="pos-mini-card">
-  <div class="pmc-header">
-    <span class="pmc-sym">{sym}</span>
-    <span class="pos-verdict" style="background:{v_color}20;color:{v_color}">{verd}</span>
-  </div>
-  <div class="pmc-pnl {pnl_cls}">{pnl_fmt}<span class="pmc-pct"> {pct_fmt}</span></div>
-  <div class="pmc-meta">
-    <span style="color:var(--loss)">{to_stop_txt}</span>
-    <span style="color:var(--gain)">{to_t1_txt}</span>
-  </div>
-  <div class="pmc-bar-track"><div class="pmc-bar-fill" style="width:{bar_fill:.0f}%"></div></div>
-</div>''')
-            st.markdown(
-                '<div class="pos-strip">' + ''.join(pos_cards) + '</div>',
-                unsafe_allow_html=True,
-            )
+                pos_cards.append(
+                    f'<div class="pos-mini-card">'
+                    f'<div class="pmc-header"><span class="pmc-sym">{sym}</span>'
+                    f'<span class="pos-verdict" style="background:{v_color}20;color:{v_color}">{verd}</span></div>'
+                    f'<div class="pmc-pnl {pnl_cls}">{pnl_fmt}<span class="pmc-pct"> {pct_fmt}</span></div>'
+                    f'<div class="pmc-meta"><span style="color:var(--loss)">{to_stop_txt}</span>'
+                    f'<span style="color:var(--gain)">{to_t1_txt}</span></div>'
+                    f'<div class="pmc-bar-track"><div class="pmc-bar-fill" style="width:{bar_fill:.0f}%"></div></div>'
+                    f'</div>'
+                )
+            st.markdown('<div class="pos-strip">' + ''.join(pos_cards) + '</div>', unsafe_allow_html=True)
+
         else:
-            # ── No open positions → show Market Breadth ───────────────
+            # ── No positions → Advance / Decline breadth widget ──────────
             st.markdown('<div class="section-header">Market Breadth</div>', unsafe_allow_html=True)
             try:
                 breadth  = _load_breadth()
@@ -1603,36 +1649,48 @@ with tab_home:
                 b_label  = breadth.get("breadth_label") or "—"
                 b_pos    = int(breadth.get("positive_sectors") or 0)
                 b_total  = int(breadth.get("total_sectors") or 0)
+                b_neg    = b_total - b_pos
                 sectors  = breadth.get("sector_returns") or {}
-
+                b_color  = "var(--gain)" if b_score > 60 else ("var(--warn)" if b_score > 40 else "var(--loss)")
                 b_badge  = "buy" if b_score > 60 else ("watch" if b_score > 40 else "skip")
-                b_color  = ("var(--gain)" if b_score > 60
-                            else "var(--warn)" if b_score > 40 else "var(--loss)")
+                sentiment = ("🟢 Bullish" if b_score > 60
+                             else "🔴 Bearish" if b_score < 40 else "⚪ Neutral")
+                adv_pct  = (b_pos / b_total * 100) if b_total else 50.0
 
-                sorted_s = sorted(sectors.items(), key=lambda x: x[1], reverse=True)[:10]
+                sorted_s = sorted(sectors.items(), key=lambda x: x[1], reverse=True)[:8]
                 max_abs  = max((abs(v) for _, v in sorted_s), default=1)
-
-                rows_html = ""
-                for s_name, pct in sorted_s:
-                    bar_w  = min(abs(pct) / max(max_abs, 0.01) * 100, 100)
-                    s_col  = "var(--gain)" if pct >= 0 else "var(--loss)"
-                    sign   = "+" if pct >= 0 else ""
-                    rows_html += (
-                        f'<div class="sector-row">'
-                        f'<span class="sr-name">{s_name[:14]}</span>'
-                        f'<div class="sr-bar-track">'
-                        f'<div class="sr-bar-fill" style="width:{bar_w:.0f}%;background:{s_col}"></div>'
-                        f'</div>'
-                        f'<span class="sr-pct" style="color:{s_col}">{sign}{pct:.1f}%</span>'
-                        f'</div>'
-                    )
+                rows_html = "".join(
+                    f'<div class="sector-row">'
+                    f'<span class="sr-name">{s_name[:12]}</span>'
+                    f'<div class="sr-bar-track"><div class="sr-bar-fill"'
+                    f' style="width:{min(abs(pct)/max(max_abs,.01)*100,100):.0f}%;'
+                    f'background:{"var(--gain)" if pct >= 0 else "var(--loss)"}"></div></div>'
+                    f'<span class="sr-pct" style="color:{"var(--gain)" if pct >= 0 else "var(--loss)"}">'
+                    f'{"+" if pct >= 0 else ""}{pct:.1f}%</span></div>'
+                    for s_name, pct in sorted_s
+                )
 
                 st.markdown(f'''<div class="breadth-card">
-  <div class="bc-header">
+  <div style="display:flex;align-items:flex-start;justify-content:space-between;margin-bottom:16px">
     <div>
       <div class="bc-score-big" style="color:{b_color}">{b_score:.0f}</div>
-      <div class="bc-score-lbl">Market Breadth &nbsp;<span class="badge badge-{b_badge}">{b_label}</span></div>
-      <div class="bc-meta">{b_pos}/{b_total} sectors positive</div>
+      <div class="bc-score-lbl">Breadth Score</div>
+    </div>
+    <div style="text-align:right">
+      <div style="font-family:var(--font-sans);font-size:18px;font-weight:700;color:var(--text-primary)">{sentiment}</div>
+      <div class="bc-meta" style="margin-top:4px">{b_pos} advance · {b_neg} decline</div>
+    </div>
+  </div>
+  <div style="margin-bottom:16px">
+    <div class="adv-dec-row">
+      <span class="adv-dec-lbl" style="color:var(--gain)">Advance</span>
+      <div class="sr-bar-track"><div class="sr-bar-fill" style="width:{adv_pct:.0f}%;background:var(--gain)"></div></div>
+      <span class="adv-dec-ct" style="color:var(--gain)">{b_pos}</span>
+    </div>
+    <div class="adv-dec-row">
+      <span class="adv-dec-lbl" style="color:var(--loss)">Decline</span>
+      <div class="sr-bar-track"><div class="sr-bar-fill" style="width:{100-adv_pct:.0f}%;background:var(--loss)"></div></div>
+      <span class="adv-dec-ct" style="color:var(--loss)">{b_neg}</span>
     </div>
   </div>
   {rows_html}
