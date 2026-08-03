@@ -16,6 +16,13 @@ import streamlit.components.v1 as components
 import plotly.express as px
 import plotly.graph_objects as go
 import pandas as pd
+from ui_components import (
+    inr, pct, age, score_grade,
+    regime_css, signal_css, action_color,
+    badge, bar,
+    section, spacer, kpi, section_pill, signal_row, warn_card, hr_divider,
+    plotly_layout,
+)
 
 # ── Path setup ─────────────────────────────────────────────────────────────────
 _DIR = os.path.dirname(os.path.abspath(__file__))
@@ -772,6 +779,43 @@ hr { border-color: var(--border) !important; }
 .ec-zone-item { display:flex; flex-direction:column; gap:1px; }
 .ec-zone-lbl { font-family:var(--font-mono); font-size:8.5px; letter-spacing:.08em; text-transform:uppercase; color:var(--text-muted); }
 .ec-zone-val { font-family:var(--font-mono); font-size:11.5px; font-weight:700; }
+
+/* ── Sprint 4: Portfolio Tab ─────────────────────────────────────────────── */
+.pf-hero { background:var(--bg-surface); border:1px solid var(--border); border-radius:16px; padding:20px 24px; margin-bottom:14px; }
+.pf-hero-grid { display:grid; grid-template-columns:2fr repeat(4,1fr); gap:1px; background:var(--border); border:1px solid var(--border); border-radius:12px; overflow:hidden; margin-top:12px; }
+.pf-hero-cell { background:var(--bg-surface); padding:12px 16px; }
+.pf-hero-lbl { display:block; font-family:var(--font-sans); font-size:9px; letter-spacing:.10em; text-transform:uppercase; color:var(--text-muted); margin-bottom:3px; }
+.pf-hero-val { font-family:var(--font-mono); font-size:18px; font-weight:800; }
+.pf-hero-sub { font-family:var(--font-sans); font-size:10px; color:var(--text-muted); margin-top:2px; }
+.pf-section { display:flex; align-items:center; gap:10px; padding:12px 0 8px; margin:12px 0; border-bottom:1px solid var(--border); }
+.pf-section-title { font-family:var(--font-sans); font-size:12px; font-weight:700; letter-spacing:.06em; text-transform:uppercase; color:var(--text-muted); flex:1; }
+.pf-section-count { font-family:var(--font-mono); font-size:11px; color:var(--text-muted); }
+.pf-pos-card { background:var(--bg-surface); border:1px solid var(--border); border-radius:14px; padding:18px 18px 14px; margin-bottom:10px; transition:all .15s; }
+.pf-pos-card:hover { border-color:var(--border-hover); transform:translateY(-1px); }
+.pf-pos-head { display:flex; align-items:flex-start; gap:12px; margin-bottom:12px; }
+.pf-pos-sym { font-family:var(--font-mono); font-size:16px; font-weight:800; color:var(--text-primary); }
+.pf-pos-meta { font-family:var(--font-sans); font-size:10.5px; color:var(--text-muted); margin-top:3px; }
+.pf-pos-metrics { display:grid; grid-template-columns:repeat(4,1fr); gap:1px; background:var(--border); border:1px solid var(--border); border-radius:8px; overflow:hidden; margin:10px 0; }
+.pf-pos-met { background:var(--bg-surface); padding:7px 10px; }
+.pf-pos-met-lbl { display:block; font-family:var(--font-sans); font-size:9px; letter-spacing:.08em; text-transform:uppercase; color:var(--text-muted); margin-bottom:2px; }
+.pf-pos-met strong { font-family:var(--font-mono); font-size:12.5px; font-weight:700; }
+.pf-journey-wrap { margin:10px 0; }
+.pf-journey-track { height:6px; background:rgba(255,255,255,.05); border-radius:6px; position:relative; overflow:visible; display:flex; margin-bottom:6px; }
+.pf-j-danger { height:100%; background:rgba(239,68,68,.3); border-radius:6px 0 0 6px; }
+.pf-j-safe   { height:100%; background:rgba(16,185,129,.2); border-radius:0 6px 6px 0; }
+.pf-journey-labels { display:flex; justify-content:space-between; }
+.pf-jl-item { font-family:var(--font-mono); font-size:9px; color:var(--text-muted); }
+.pf-jl-item strong { display:block; font-size:10.5px; font-weight:700; }
+.pf-cap-row { display:flex; align-items:center; gap:10px; padding:8px 0; border-bottom:1px solid rgba(255,255,255,.04); }
+.pf-cap-row:last-child { border-bottom:none; }
+.pf-cap-sym { font-family:var(--font-mono); font-size:12px; font-weight:700; min-width:80px; color:var(--text-primary); }
+.pf-cap-bar { flex:1; }
+.pf-cap-val { font-family:var(--font-mono); font-size:11px; color:var(--text-secondary); min-width:52px; text-align:right; }
+.pf-hold-card { background:var(--bg-surface); border:1px solid var(--border); border-radius:12px; padding:14px 16px; margin-bottom:8px; }
+.pf-hold-head { display:flex; align-items:center; gap:8px; margin-bottom:8px; }
+.pf-hold-sym { font-family:var(--font-mono); font-size:14px; font-weight:800; color:var(--text-primary); flex:1; }
+.pf-hold-pnl { font-family:var(--font-mono); font-size:13px; font-weight:700; }
+.pf-hold-meta { font-family:var(--font-sans); font-size:10px; color:var(--text-muted); }
 </style>
 """, unsafe_allow_html=True)
 
@@ -1024,64 +1068,6 @@ def _load_home():
 
 # ── Helpers ────────────────────────────────────────────────────────────────────
 
-def _inr(val):
-    if val is None:
-        return "—"
-    if abs(val) >= 100_000:
-        return f"₹{val/100_000:.2f}L"
-    return f"₹{val:,.0f}"
-
-def _pct(val, decimals=1):
-    if val is None:
-        return "—"
-    sign = "+" if val > 0 else ""
-    return f"{sign}{val:.{decimals}f}%"
-
-def _age(ts_str):
-    if not ts_str:
-        return "—"
-    try:
-        dt   = datetime.datetime.fromisoformat(ts_str)
-        diff = datetime.datetime.now() - dt
-        mins = int(diff.total_seconds() / 60)
-        if mins < 60:
-            return f"{mins}m ago"
-        return f"{mins//60}h {mins%60}m ago"
-    except Exception:
-        return "—"
-
-def _regime_css_class(regime):
-    r = (regime or "").upper()
-    if "BULL" in r:
-        return "c-green"
-    if "BEAR" in r:
-        return "c-red"
-    if "SIDE" in r:
-        return "c-amber"
-    return "c-dim"
-
-def _badge(text, kind="neutral"):
-    return f'<span class="badge badge-{kind}">{text}</span>'
-
-def _plotly_layout():
-    return dict(
-        paper_bgcolor="rgba(0,0,0,0)",
-        plot_bgcolor="rgba(0,0,0,0)",
-        font=dict(family="JetBrains Mono, monospace", color="#8A8AA8", size=11),
-        margin=dict(l=0, r=0, t=20, b=0),
-        xaxis=dict(gridcolor="#242433", showgrid=True, zeroline=False),
-        yaxis=dict(gridcolor="#242433", showgrid=True, zeroline=False),
-        showlegend=False,
-    )
-
-def _signal_color(sig):
-    s = (sig or "").upper()
-    if s == "GO":
-        return "c-green"
-    if s == "CAUTIOUS":
-        return "c-amber"
-    return "c-red"
-
 def _score_ring(score, size=56):
     """Return an SVG progress-ring HTML string for a 0-100 score."""
     try:
@@ -1208,11 +1194,6 @@ def _animated_stat_hero(items, height=140):
     )
     components.html(html, height=height)
 
-def _section(label):
-    st.markdown(f'<div class="section-header">{label}</div>', unsafe_allow_html=True)
-
-def _spacer(px=16):
-    st.markdown(f'<div style="height:{px}px"></div>', unsafe_allow_html=True)
 
 
 # ── Title bar ──────────────────────────────────────────────────────────────────
@@ -1254,7 +1235,7 @@ alert      = dd.get("alert_level", "NORMAL") or "NORMAL"
 # Use capital allocation's authoritative cash figure (accounts for holdings + journal trades)
 cash       = cap_alloc.get("cash_available")
 
-rc  = _regime_css_class(regime)
+rc  = regime_css(regime)
 ac  = "c-green" if alert == "NORMAL" else ("c-amber" if alert == "CAUTION" else "c-red")
 
 # ── Slim command strip (replaces the 5-column KPI bar) ────────────────────────
@@ -1273,7 +1254,7 @@ st.markdown(f'''
   <span class="cmd-stat"><span class="cmd-lbl">NIFTY</span>{_nifty_f}</span>
   <span class="cmd-stat"><span class="cmd-lbl">VIX</span><span style="{_vix_style}">{_vix_f}</span></span>
   <span class="cmd-sep">│</span>
-  <span class="cmd-stat"><span class="cmd-lbl">CASH</span>{_inr(cash)}</span>
+  <span class="cmd-stat"><span class="cmd-lbl">CASH</span>{inr(cash)}</span>
   <span class="cmd-stat"><span class="cmd-lbl">SLOTS</span>{len(open_trades)}/{MAX_POSITIONS}</span>
   <span class="cmd-stat"><span class="cmd-lbl">DEPLOY</span>{deploy_pct:.0f}%</span>
   <span class="cmd-stat"><span class="cmd-lbl">RISK</span><span style="{_ac_style}">{alert}</span></span>
@@ -1281,7 +1262,7 @@ st.markdown(f'''
 </div>
 ''', unsafe_allow_html=True)
 
-_spacer(4)
+spacer(4)
 
 # ── Tabs ───────────────────────────────────────────────────────────────────────
 
@@ -1347,7 +1328,7 @@ with tab_home:
     rules_html  = "".join(
         f'<div class="rule-item">{r}</div>' for r in avoid_rules[:6]
     )
-    deploy_line = (f'<span class="cmd-stat"><span class="cmd-lbl">Deploy</span>{_inr(deploy_amt)}</span>'
+    deploy_line = (f'<span class="cmd-stat"><span class="cmd-lbl">Deploy</span>{inr(deploy_amt)}</span>'
                    if deploy_amt else "")
     top_watch   = (f'<span class="cmd-stat"><span class="cmd-lbl">Watch</span>'
                    f'<span style="color:var(--text-primary)">{top_sym}</span></span>'
@@ -1381,15 +1362,15 @@ with tab_home:
         st.markdown(f'''
 <div class="capital-card">
   <div class="cc-label">Capital Status</div>
-  <div class="cc-main">{_inr(cash_avail)}</div>
+  <div class="cc-main">{inr(cash_avail)}</div>
   <div class="cc-sublabel">Cash Available</div>
   <div class="cc-bar-track">
     <div class="cc-bar-fill" style="width:{bar_pct}%;background:{bar_color}"></div>
   </div>
   <div class="cc-meta">{bar_pct}% deployed &nbsp;·&nbsp; {slots_open} slot{"s" if slots_open != 1 else ""} open</div>
   <div class="cc-pills">
-    <span class="cc-pill">Risk {_inr(max_risk)}/trade</span>
-    <span class="cc-pill">Deploy {_inr(max_deploy)} max</span>
+    <span class="cc-pill">Risk {inr(max_risk)}/trade</span>
+    <span class="cc-pill">Deploy {inr(max_deploy)} max</span>
   </div>
 </div>''', unsafe_allow_html=True)
 
@@ -1431,7 +1412,7 @@ with tab_home:
   {'<div class="hc-corr">⚠ ' + corr_warn + '</div>' if corr_warn else ''}
 </div>''', unsafe_allow_html=True)
 
-    _spacer(20)
+    spacer(20)
 
     # ── ROW 2: Top Opportunity HERO (7/12) · Positions / Breadth (5/12) ──
     opp_col, right_col = st.columns([7, 5], gap="large")
@@ -1527,6 +1508,9 @@ with tab_home:
                 rc_tag = "tag-risk-" + risk_lv.lower().replace(" ", "-")
                 tags_html += f'<span class="tag-pill {rc_tag}">{risk_lv} Risk</span>'
 
+            def _pf(p):
+                return f"₹{p:,.0f}" if p else "—"
+
             # BUY CTA (replaces small badge)
             entry_range = _pf(entry_lo) + (f"–{entry_hi:,.0f}" if entry_hi and entry_hi != entry_lo else "")
             buy_cta = (f'<div class="buy-cta">'
@@ -1535,8 +1519,6 @@ with tab_home:
                        f'</div>')
 
             # Journey labels
-            def _pf(p):
-                return f"₹{p:,.0f}" if p else "—"
             entry_lbl = _pf(entry_lo) + ("–" + _pf(entry_hi) if entry_hi and entry_hi != entry_lo else "")
             j_data = [
                 ("SL",    _pf(stop_t),  "var(--loss)"),
@@ -1574,7 +1556,7 @@ with tab_home:
                 f'<div class="ohc-stat-cell"><span class="osc-l">Best R:R</span>'
                 f'<span class="osc-v" style="color:{rr_color}">{rr_t:.1f}×</span></div>'
                 f'<div class="ohc-stat-cell"><span class="osc-l">Position</span>'
-                f'<span class="osc-v" style="font-size:11px">{_inr(pos_val)}</span></div>'
+                f'<span class="osc-v" style="font-size:11px">{inr(pos_val)}</span></div>'
                 f'<div class="ohc-stat-cell"><span class="osc-l">Holding</span>'
                 f'<span class="osc-v" style="font-size:10px;line-height:1.4">{holding or "—"}</span></div>'
                 f'<div class="ohc-stat-cell"><span class="osc-l">1M Return</span>'
@@ -1667,7 +1649,7 @@ with tab_home:
 </div>''', unsafe_allow_html=True)
 
             if len(opps) > 1:
-                _spacer(8)
+                spacer(8)
                 st.markdown(
                     f'<p style="font-family:var(--font-mono);font-size:11px;'
                     f'color:var(--text-muted);text-align:center">'
@@ -1695,8 +1677,8 @@ with tab_home:
                 upct   = ex.get("unrealised_pct")
                 verd   = ex.get("verdict") or "HOLD"
 
-                pnl_fmt = _inr(upnl) if upnl is not None else "—"
-                pct_fmt = _pct(upct) if upct is not None else "—"
+                pnl_fmt = inr(upnl) if upnl is not None else "—"
+                pct_fmt = pct(upct) if upct is not None else "—"
                 pnl_cls = "c-green"  if (upnl or 0) >= 0 else "c-red"
 
                 if price and stop and float(price) > 0:
@@ -1788,7 +1770,7 @@ with tab_home:
                     unsafe_allow_html=True,
                 )
 
-    _spacer(20)
+    spacer(20)
 
     # ── ROW 3: AI Brief · Today's Lesson ─────────────────────────────
     brief_col, lesson_col = st.columns([3, 2], gap="large")
@@ -1822,7 +1804,7 @@ with tab_home:
     non_urgent = [e for e in exits
                   if (e.get("verdict") or "").upper() not in ("EXIT NOW", "EXIT")]
     if non_urgent:
-        _spacer(8)
+        spacer(8)
         with st.expander(f"Exit Signal Monitor — {len(non_urgent)} position{'s' if len(non_urgent) != 1 else ''}", expanded=False):
             for e in non_urgent:
                 sym_e  = e.get("symbol") or (e.get("trade") or {}).get("symbol") or "—"
@@ -1844,7 +1826,7 @@ with tab_market:
     col_main, col_side = st.columns([2, 1], gap="large")
 
     with col_main:
-        _section("Market Regime")
+        section("Market Regime")
         nifty_price  = market.get("nifty_price")
         vix          = market.get("vix")
 
@@ -1860,8 +1842,8 @@ with tab_market:
 
         deploy_reasons = market.get("deploy_reasons") or []
         if deploy_reasons:
-            _spacer()
-            _section("Deployment Reasoning")
+            spacer()
+            section("Deployment Reasoning")
             for reason in deploy_reasons:
                 st.markdown(
                     f'<div class="signal-row"><span class="signal-name">→ {reason}</span></div>',
@@ -1870,8 +1852,8 @@ with tab_market:
 
         signals = market.get("regime_signals") or market.get("signals") or []
         if signals:
-            _spacer()
-            _section("Regime Signals")
+            spacer()
+            section("Regime Signals")
             for s in signals:
                 if isinstance(s, dict):
                     label = s.get("label") or s.get("name", "Signal")
@@ -1892,11 +1874,11 @@ with tab_market:
                     )
 
         # ── Holdings Review ───────────────────────────────────
-        _spacer()
+        spacer()
         try:
             holdings = _load_holdings() or []
             if holdings:
-                _section("Long-Term Holdings")
+                section("Long-Term Holdings")
                 h_rows = []
                 for h in holdings:
                     h_rows.append({
@@ -1916,7 +1898,7 @@ with tab_market:
             st.warning(f"Holdings unavailable: {e}")
 
     with col_side:
-        _section("Market Breadth")
+        section("Market Breadth")
         try:
             breadth = _load_breadth()
             bscore  = breadth.get("breadth_score", 0)
@@ -1939,23 +1921,23 @@ with tab_market:
                     color_continuous_scale=["#FF4757", "#242433", "#00D4AA"],
                     height=300,
                 )
-                fig.update_layout(**_plotly_layout(), coloraxis_showscale=False)
+                fig.update_layout(**plotly_layout(), coloraxis_showscale=False)
                 fig.update_traces(marker_line_width=0)
                 st.plotly_chart(fig, use_container_width=True)
         except Exception as e:
             st.warning(f"Breadth data unavailable: {e}")
 
-        _spacer()
-        _section("Drawdown")
+        spacer()
+        section("Drawdown")
         ddpct    = dd.get("drawdown_pct", 0) or 0
         max_dd   = dd.get("max_drawdown_pct")
         size_mul = dd.get("size_multiplier", 1.0) or 1.0
 
         d1, d2 = st.columns(2)
         with d1:
-            st.metric("Current DD", _pct(ddpct))
+            st.metric("Current DD", pct(ddpct))
         with d2:
-            st.metric("Max DD", _pct(max_dd) if max_dd is not None else "—")
+            st.metric("Max DD", pct(max_dd) if max_dd is not None else "—")
         st.metric("Size Multiplier", f"{size_mul:.2f}×")
 
         consec = dd.get("consecutive_losses", 0) or 0
@@ -2564,7 +2546,7 @@ def _render_entry_tab():
             )
 
     # ── Stats pills row ───────────────────────────────────────────────────────
-    _spacer(12)
+    spacer(12)
     _sp_items = [
         (len(_en_ready),  "READY",   "#10B981"),
         (len(_wait_grp),  "WAIT",    "#F59E0B"),
@@ -2808,8 +2790,8 @@ def _render_entry_tab():
 
     # ── Sector leaders ────────────────────────────────────────────────────────
     if _sec_ldr:
-        _spacer(16)
-        _section("Sector Leaders")
+        spacer(16)
+        section("Sector Leaders")
         _sl_out = ""
         for _sli in _sec_ldr:
             if isinstance(_sli, (list, tuple)) and len(_sli) >= 2:
@@ -2832,410 +2814,520 @@ with tab_entry:
 
 
 # ════════════════════════════════════════════════════════════════════════════════
-# TAB 5 — PORTFOLIO (Open positions + EOD live MTM)
+# ════════════════════════════════════════════════════════════════════════════════
+# TAB 5 — PORTFOLIO  (Sprint 4: trading command center)
 # ════════════════════════════════════════════════════════════════════════════════
 with tab_portfolio:
-    p_l, p_r = st.columns([2, 1], gap="large")
+    try:
+        _pf_trades = _load_portfolio() or []
+    except Exception as _pe:
+        _pf_trades = []
+        st.error(f"Portfolio load error: {_pe}")
 
-    with p_l:
-        _section("Open Positions")
-        try:
-            trades = _load_portfolio()
-        except Exception as e:
-            trades = []
-            st.error(f"Portfolio load error: {e}")
+    try:
+        _pf_holdings_adv = _load_holdings() or []
+    except Exception:
+        _pf_holdings_adv = []
 
-        if not trades:
-            st.info("No open trades. Use `python3 journal_cli.py add` to log a trade.")
-        else:
-            risk_total = 0.0
-            alerts_list = []
-
-            # Header
+    # EOD refresh control
+    _pf_rl, _pf_rr = st.columns([7, 1])
+    with _pf_rl:
+        _pf_eod_stamp = st.session_state.get("eod_last_loaded")
+        if _pf_eod_stamp:
+            _pf_eod_ago = int((datetime.datetime.now() - _pf_eod_stamp).total_seconds() // 60)
             st.markdown(
-                '<div style="display:grid;grid-template-columns:1.2fr 1fr 1fr 1fr 0.6fr 0.8fr 1.4fr 1fr;"'
-                ' class="tbl-header">'
-                '<span>Symbol</span><span>Entry</span><span>Stop</span><span>T1</span>'
-                '<span>Qty</span><span>Risk</span><span>Setup</span><span>Date</span>'
-                '</div>',
+                f'<span style="font-family:var(--font-mono);font-size:10px;color:var(--text-muted)">'
+                f'EOD data: {"just now" if _pf_eod_ago <= 0 else f"{_pf_eod_ago}m ago"}</span>',
                 unsafe_allow_html=True,
             )
-            for idx, t in enumerate(trades):
-                entry  = t.get("entry_price") or 0
-                stop_l = t.get("stop_loss") or 0
-                shares = t.get("shares") or 0
-                t1     = t.get("target_1")
-                sym    = t.get("symbol", "—")
-                risk   = t.get("risk_taken") or 0
-                setup  = t.get("setup_type") or t.get("pattern_name") or "—"
-                ed     = t.get("entry_date", "—")
-                risk_total += risk
-
-                pct_to_stop = ((entry - stop_l) / entry * 100) if entry and stop_l else None
-                pct_to_t1   = ((t1 - entry)    / entry * 100) if t1 and entry else None
-
-                flags = []
-                if pct_to_stop is not None and pct_to_stop < 5:
-                    flags.append("⚠ Tight Stop")
-                if pct_to_t1 is not None and pct_to_t1 < 3:
-                    flags.append("★ Near T1")
-                if flags:
-                    alerts_list.append((sym, flags))
-
-                row_bg = "#13131F" if idx % 2 == 0 else "#0D0D17"
-                st.markdown(
-                    f'<div style="display:grid;grid-template-columns:1.2fr 1fr 1fr 1fr 0.6fr 0.8fr 1.4fr 1fr;'
-                    f'padding:11px 14px;border-bottom:1px solid #1a1a1a;background:{row_bg};align-items:center;">'
-                    f'<span style="font-weight:600;font-size:13px;">{sym}</span>'
-                    f'<span class="mono" style="font-size:12px;">₹{entry:,.2f}</span>'
-                    f'<span class="mono" style="font-size:12px;color:#FF4757;">₹{stop_l:,.2f}</span>'
-                    f'<span class="mono" style="font-size:12px;color:#00D4AA;">{"₹"+f"{t1:,.2f}" if t1 else "—"}</span>'
-                    f'<span class="mono" style="font-size:12px;">{shares}</span>'
-                    f'<span class="mono" style="font-size:12px;color:#FFB547;">{_inr(risk)}</span>'
-                    f'<span style="font-size:11px;color:#8A8AA8;">{setup}</span>'
-                    f'<span class="mono" style="font-size:11px;color:#4A4A68;">{ed}</span>'
-                    f'</div>',
-                    unsafe_allow_html=True,
-                )
-
-            for sym, flags in alerts_list:
-                st.warning(f"**{sym}**: {' | '.join(flags)}")
-
-            st.markdown(
-                f'<p class="mono" style="font-size:12px;color:var(--zinc-500);margin-top:8px;">'
-                f'Positions: {len(trades)} / {MAX_POSITIONS} &nbsp;·&nbsp; Risk deployed: {_inr(risk_total)}'
-                f'</p>',
-                unsafe_allow_html=True,
-            )
-
-        # ── Long-term Holdings ───────────────────────────────
-        _spacer(20)
-        _section("Long-term Holdings")
-        try:
-            from notify import HOLDINGS_META
-            holdings_data = _load_holdings()
-            # Build lookup: symbol → holdings_advisor result (price, unrealised_pct, action)
-            ha_lookup = {h.get("symbol", ""): h for h in (holdings_data or [])}
-
-            h_rows = []
-            h_total_invested   = 0.0
-            h_total_curr_val   = 0.0
-            h_total_unrealised = 0.0
-            for sym, meta in HOLDINGS_META.items():
-                allocated   = meta.get("allocated", 0)
-                shares      = meta.get("shares", 0)
-                entry_price = meta.get("entry_price", 0)
-                ha          = ha_lookup.get(sym, {})
-                live_price  = ha.get("price")
-                unr_pct     = ha.get("unrealised_pct")
-                action      = ha.get("action", "—")
-                invested    = entry_price * shares
-                curr_val    = live_price * shares if live_price else None
-                pnl         = (live_price - entry_price) * shares if live_price else None
-                h_total_invested += invested
-                if curr_val is not None:
-                    h_total_curr_val   += curr_val
-                    h_total_unrealised += (pnl or 0)
-                h_rows.append({
-                    "Symbol":     sym,
-                    "Qty":        shares,
-                    "Avg Cost":   f"₹{entry_price:,.2f}",
-                    "CMP":        f"₹{live_price:,.2f}" if live_price else "—",
-                    "Invested":   _inr(invested),
-                    "Curr Value": _inr(curr_val) if curr_val is not None else "—",
-                    "P&L":        (f"{'+'if pnl>=0 else ''}₹{pnl:,.0f}" if pnl is not None else "—"),
-                    "Action":     action,
-                    # raw values for color logic
-                    "_pnl_raw":   pnl,
-                    "_pct_raw":   ((live_price - entry_price) / entry_price * 100)
-                                  if (live_price and entry_price) else None,
-                })
-            if h_rows:
-                # Custom styled table (no st.dataframe)
-                st.markdown(
-                    '<div style="display:grid;grid-template-columns:1.2fr 0.5fr 1fr 1fr 1fr 1fr 1fr 0.7fr 1fr;"'
-                    ' class="tbl-header">'
-                    '<span>Symbol</span><span>Qty</span><span>Avg Cost</span><span>CMP</span>'
-                    '<span>Invested</span><span>Curr Value</span><span>P&L</span><span>%</span><span>Action</span>'
-                    '</div>',
-                    unsafe_allow_html=True,
-                )
-                for idx2, row in enumerate(h_rows):
-                    sym_r    = row["Symbol"]
-                    pnl_v    = row["_pnl_raw"]
-                    pct_v    = row["_pct_raw"]
-                    action_v = row["Action"]
-                    pnl_col  = "#00D4AA" if (pnl_v or 0) >= 0 else "#FF4757"
-                    pct_str  = (f'{"+" if pct_v >= 0 else ""}{pct_v:.1f}%' if pct_v is not None else "—")
-                    pct_col  = "#00D4AA" if (pct_v or 0) >= 0 else "#FF4757"
-                    pnl_str  = row["P&L"]
-                    act_col  = (
-                        "#00D4AA" if action_v in ("ADD", "BUY") else
-                        "#FF4757" if "EXIT" in (action_v or "") else
-                        "#FFB547" if action_v in ("WATCH", "REDUCE") else
-                        "#8A8AA8"
-                    )
-                    row_bg = "#13131F" if idx2 % 2 == 0 else "#0D0D17"
-                    st.markdown(
-                        f'<div style="display:grid;grid-template-columns:1.2fr 0.5fr 1fr 1fr 1fr 1fr 1fr 0.7fr 1fr;'
-                        f'padding:11px 14px;border-bottom:1px solid #1a1a1a;background:{row_bg};align-items:center;">'
-                        f'<span style="font-weight:600;font-size:13px;">{sym_r}</span>'
-                        f'<span class="mono" style="font-size:12px;">{row["Qty"]}</span>'
-                        f'<span class="mono" style="font-size:12px;color:#8A8AA8;">{row["Avg Cost"]}</span>'
-                        f'<span class="mono" style="font-size:12px;">{row["CMP"]}</span>'
-                        f'<span class="mono" style="font-size:12px;color:#6A6A88;">{row["Invested"]}</span>'
-                        f'<span class="mono" style="font-size:12px;">{row["Curr Value"]}</span>'
-                        f'<span class="mono" style="font-size:12px;color:{pnl_col};">{pnl_str}</span>'
-                        f'<span class="mono" style="font-size:12px;color:{pct_col};">{pct_str}</span>'
-                        f'<span style="font-size:11px;font-weight:500;color:{act_col};">{action_v}</span>'
-                        f'</div>',
-                        unsafe_allow_html=True,
-                    )
-                unr_color = "c-green" if h_total_unrealised >= 0 else "c-red"
-                st.markdown(
-                    f'<p class="mono" style="font-size:12px;color:var(--zinc-500);margin-top:6px;">'
-                    f'Holdings: {len(h_rows)} stocks &nbsp;·&nbsp; Invested: {_inr(h_total_invested)}'
-                    f' &nbsp;·&nbsp; Curr Value: {_inr(h_total_curr_val)}'
-                    f' &nbsp;·&nbsp; P&L: <span class="{unr_color}">'
-                    f'{"+" if h_total_unrealised >= 0 else ""}₹{h_total_unrealised:,.0f}</span>'
-                    f'</p>',
-                    unsafe_allow_html=True,
-                )
-        except Exception as he:
-            st.warning(f"Holdings load error: {he}")
-
-        # ── Mutual Funds ──────────────────────────────────────
-        _spacer(20)
-        _section("Mutual Funds")
-        if st.button("Refresh NAV", key="btn_mf_refresh", use_container_width=False):
-            _load_mf.clear()
-            st.rerun()
-        try:
-            with st.spinner("Loading NAV data…"):
-                mf_data = _load_mf() or {}
-            mf_funds = mf_data.get("funds") or []
-            if mf_funds:
-                mf_rows = []
-                for f in mf_funds:
-                    pnl     = f.get("pnl")
-                    pnl_pct = f.get("pnl_pct")
-                    curr    = f.get("current_value")
-                    nav     = f.get("nav")
-                    mf_rows.append({
-                        "Fund":        f["name"],
-                        "Avg NAV":     f"₹{f['avg_nav']:,.2f}",
-                        "Latest NAV":  f"₹{nav:,.2f}" if nav else "—",
-                        "Units":       f"{f['units']:,.3f}",
-                        "Invested":    _inr(f["invested"]),
-                        "Curr Value":  _inr(curr) if curr is not None else "—",
-                        "P&L":         (f"{'+'if pnl>=0 else ''}₹{pnl:,.0f}" if pnl is not None else "—"),
-                        "%":           _pct(pnl_pct) if pnl_pct is not None else "—",
-                        "SIP/mo":      _inr(f["sip_amount"]) if f.get("sip_amount") else "—",
-                    })
-                st.dataframe(pd.DataFrame(mf_rows), use_container_width=True, hide_index=True)
-
-                t_inv  = mf_data.get("total_invested", 0)
-                t_curr = mf_data.get("total_current",  0)
-                t_pnl  = mf_data.get("total_pnl",      0)
-                t_pct  = mf_data.get("total_pnl_pct",  0)
-                sip    = mf_data.get("monthly_sip",     0)
-                nd     = mf_data.get("nav_date", "")
-                pnl_color = "c-green" if t_pnl >= 0 else "c-red"
-                st.markdown(
-                    f'<p class="mono" style="font-size:12px;color:var(--zinc-500);margin-top:6px;">'
-                    f'{len(mf_funds)} funds &nbsp;·&nbsp; Invested: {_inr(t_inv)}'
-                    f' &nbsp;·&nbsp; Curr Value: {_inr(t_curr)}'
-                    f' &nbsp;·&nbsp; P&L: <span class="{pnl_color}">{"+" if t_pnl>=0 else ""}₹{t_pnl:,.0f}'
-                    f' ({t_pct:+.2f}%)</span>'
-                    f' &nbsp;·&nbsp; SIP/mo: {_inr(sip)}'
-                    f'{"  &nbsp;·&nbsp; NAV date: " + nd if nd else ""}'
-                    f'</p>',
-                    unsafe_allow_html=True,
-                )
-                if mf_data.get("error"):
-                    st.caption(f"⚠ NAV unavailable for: {mf_data['error']}")
-            else:
-                st.info("No MF data loaded. Click **Refresh NAV** to fetch.")
-        except Exception as mfe:
-            st.warning(f"MF load error: {mfe}")
-
-        # ── Live MTM (EOD data) ───────────────────────────────
-        _spacer(20)
-        _section("Live MTM P&L (End-of-Day)")
-        if st.button("🔄 Refresh EOD Data", key="btn_eod_refresh", use_container_width=False):
+    with _pf_rr:
+        if st.button("🔄 EOD", key="btn_eod_refresh", use_container_width=True, help="Reload closing prices"):
             _load_eod.clear()
             st.session_state["eod_loaded"] = True
+            st.session_state["eod_last_loaded"] = datetime.datetime.now()
 
-        eod: dict = {}
-        if st.session_state.get("eod_loaded"):
-            with st.spinner("Fetching closing prices…"):
-                try:
-                    eod = _load_eod() or {}
-                except Exception as e:
-                    eod = {}
-                    st.session_state["eod_loaded"] = False   # reset so button works again
-                    st.error(f"EOD data error: {e}")
-        else:
-            st.caption("Click **🔄 Refresh EOD Data** to load today's closing prices and MTM P&L.")
+    _pf_eod = {}
+    if st.session_state.get("eod_loaded"):
+        try:
+            _pf_eod = _load_eod() or {}
+        except Exception as _ee:
+            st.error(f"EOD error: {_ee}")
 
-        eod_positions = eod.get("positions") or []
-        if eod_positions:
-            total_mtm = eod.get("total_mtm", 0) or 0
-            mtm_color = "c-green" if total_mtm >= 0 else "c-red"
+    _pf_eod_pos    = _pf_eod.get("positions") or []
+    _pf_total_mtm  = float(_pf_eod.get("total_mtm") or 0)
+    _pf_mtm_lookup = {p.get("symbol", ""): p for p in _pf_eod_pos}
 
+    try:
+        from notify import HOLDINGS_META as _HMETA
+    except ImportError:
+        _HMETA = {}
+    _pf_h_dep = sum(m.get("allocated", 0) for m in _HMETA.values())
+    _pf_j_dep = sum((t.get("entry_price", 0) or 0) * (t.get("shares", 0) or 0) for t in _pf_trades)
+    _pf_total_dep = _pf_h_dep + _pf_j_dep
+    _pf_cash      = CAPITAL - _pf_total_dep
+    _pf_ha_lookup = {h.get("symbol", ""): h for h in _pf_holdings_adv}
+
+    # ── Portfolio Hero ────────────────────────────────────────────────────────
+    _pf_mtm_clr = "var(--gain)" if _pf_total_mtm >= 0 else "var(--loss)"
+    _pf_dep_pct = (_pf_total_dep / CAPITAL * 100) if CAPITAL else 0
+    _pf_cash_pct = 100 - _pf_dep_pct
+    _pf_heat_label = "COOL" if _pf_dep_pct < 60 else ("WARM" if _pf_dep_pct < 80 else "HOT")
+    _pf_heat_clr   = "var(--gain)" if _pf_heat_label == "COOL" else ("var(--warn)" if _pf_heat_label == "WARM" else "var(--loss)")
+    _pf_slots_used = len(_pf_trades)
+
+    _pf_hero_cells = [
+        ("TODAY MTM",
+         (f'<span style="color:{_pf_mtm_clr}">{"+" if _pf_total_mtm >= 0 else ""}₹{_pf_total_mtm:,.0f}</span>'
+          if _pf_eod else '<span style="color:var(--text-muted)">— load EOD</span>'),
+         f'{_pf_total_mtm/CAPITAL*100:+.2f}%' if (_pf_eod and CAPITAL) else ""),
+        ("DEPLOYED",
+         f'<span>₹{_pf_total_dep:,.0f}</span>',
+         f'{_pf_dep_pct:.0f}% of capital'),
+        ("CASH",
+         f'<span style="color:var(--gain)">₹{_pf_cash:,.0f}</span>',
+         f'{_pf_cash_pct:.0f}% free'),
+        ("POSITIONS",
+         f'<span>{_pf_slots_used}</span>',
+         f'of {MAX_POSITIONS} slots'),
+        ("HEAT",
+         f'<span style="color:{_pf_heat_clr}">{_pf_heat_label}</span>',
+         f'{len(_HMETA)} holdings + {_pf_slots_used} trades'),
+    ]
+    _pf_hero_html = "".join(
+        f'<div class="pf-hero-cell">'
+        f'<span class="pf-hero-lbl">{lbl}</span>'
+        f'<div class="pf-hero-val" style="font-size:16px">{val}</div>'
+        f'<div class="pf-hero-sub">{sub}</div>'
+        f'</div>'
+        for lbl, val, sub in _pf_hero_cells
+    )
+    st.markdown(
+        f'<div class="pf-hero">'
+        f'<div style="font-family:var(--font-mono);font-size:10px;color:var(--text-muted);'
+        f'letter-spacing:.08em;text-transform:uppercase;margin-bottom:4px">Portfolio Command Center</div>'
+        f'<div class="pf-hero-grid">{_pf_hero_html}</div>'
+        f'</div>',
+        unsafe_allow_html=True,
+    )
+
+    # ── Main layout ───────────────────────────────────────────────────────────
+    _pf_l, _pf_r = st.columns([8, 4], gap="large")
+
+    with _pf_l:
+        # ── Journal Positions ─────────────────────────────────────────────────
+        st.markdown(
+            f'<div class="pf-section">'
+            f'<span class="pf-section-title">Journal Positions</span>'
+            f'<span class="pf-section-count">{_pf_slots_used} / {MAX_POSITIONS}</span>'
+            f'</div>',
+            unsafe_allow_html=True,
+        )
+
+        if not _pf_trades:
             st.markdown(
-                f'<p class="mono" style="font-size:14px;margin:0 0 12px;">'
-                f'Total MTM: <span class="{mtm_color}">{_inr(total_mtm)}</span>'
-                f' ({("+" if total_mtm >= 0 else "")}{total_mtm/CAPITAL*100:.2f}%)'
-                f'</p>',
+                '<div style="text-align:center;padding:30px;color:var(--text-muted)">'
+                '&#128464; No open journal trades</div>',
                 unsafe_allow_html=True,
             )
+        else:
+            for _pt in _pf_trades:
+                _pt_sym   = _pt.get("symbol", "—")
+                _pt_entry = float(_pt.get("entry_price") or 0)
+                _pt_stop  = float(_pt.get("stop_loss") or 0)
+                _pt_t1    = float(_pt.get("target_1") or 0)
+                _pt_t2    = float(_pt.get("target_2") or 0)
+                _pt_qty   = int(_pt.get("shares") or 0)
+                _pt_risk  = float(_pt.get("risk_taken") or 0)
+                _pt_setup = _pt.get("setup_type") or _pt.get("pattern_name") or "—"
+                _pt_date  = _pt.get("entry_date", "—")
+                _pt_id    = _pt.get("id", "—")
+                _pt_pos_val = _pt_entry * _pt_qty
 
-            mtm_rows = []
-            for pos in eod_positions:
-                sym       = pos.get("symbol", "—")
-                day_chg   = pos.get("day_chg", 0) or 0
-                mtm_pnl   = pos.get("mtm_pnl", 0) or 0
-                mtm_pct   = pos.get("mtm_pct", 0) or 0
-                pct_stop  = pos.get("pct_to_stop")
-                pct_t1    = pos.get("pct_to_t1") or pos.get("pct_to_target1")
-                near_stop = pos.get("near_stop", False)
-                near_t1   = pos.get("near_target", False)
-                close     = pos.get("close")
-                flags_mtm = []
-                if near_stop:
-                    flags_mtm.append("⚠ STOP WATCH")
-                if near_t1:
-                    flags_mtm.append("★ T1 WATCH")
-                mtm_rows.append({
-                    "Symbol":     sym,
-                    "Close":      f"₹{close:,.2f}" if close else "—",
-                    "Day %":      f"{day_chg:+.2f}%",
-                    "MTM P&L":    f"₹{mtm_pnl:+,.0f}",
-                    "MTM %":      f"{mtm_pct:+.2f}%",
-                    "→ Stop %":   f"{pct_stop:.1f}%" if pct_stop is not None else "—",
-                    "→ T1 %":     f"{pct_t1:.1f}%"  if pct_t1  is not None else "—",
-                    "Flags":      " ".join(flags_mtm),
-                })
-            try:
-                st.dataframe(pd.DataFrame(mtm_rows), use_container_width=True, hide_index=True)
-            except Exception as df_err:
-                st.warning(f"Table render error: {df_err}")
-                st.json(mtm_rows[:5])
-        elif trades:
-            # Show per-trade status — price may be unavailable for IPOs pending listing
-            for t in trades:
-                sym    = t.get("symbol", "—")
-                entry  = t.get("entry_price", 0)
-                shares = t.get("shares", 0)
-                setup  = t.get("setup_type") or "—"
+                # Days held
+                try:
+                    _pt_dt    = datetime.datetime.strptime(str(_pt_date)[:10], "%Y-%m-%d")
+                    _pt_days  = (datetime.datetime.now() - _pt_dt).days
+                    _pt_days_s = f"{_pt_days}d held"
+                except Exception:
+                    _pt_days = 0
+                    _pt_days_s = "—"
+
+                # EOD data for this position
+                _eod_pos  = _pf_mtm_lookup.get(_pt_sym, {})
+                _pt_close = float(_eod_pos.get("close") or 0)
+                _pt_mtm   = float(_eod_pos.get("mtm_pnl") or 0)
+                _pt_mtm_p = float(_eod_pos.get("mtm_pct") or 0)
+                _pt_near_s = _eod_pos.get("near_stop", False)
+                _pt_near_t = _eod_pos.get("near_target", False)
+                _pt_pct_s = _eod_pos.get("pct_to_stop")
+                _pt_pct_t = _eod_pos.get("pct_to_target1") or _eod_pos.get("pct_to_t1")
+
+                # Status badge
+                if _pt_near_s:
+                    _pt_status_txt = "⚠ AT RISK"; _pt_status_c = "#EF4444"; _pt_status_bg = "rgba(239,68,68,.12)"
+                elif _pt_near_t:
+                    _pt_status_txt = "★ NEAR T1";  _pt_status_c = "#10B981"; _pt_status_bg = "rgba(16,185,129,.12)"
+                elif not _pt_close:
+                    _pt_status_txt = "⏳ PENDING"; _pt_status_c = "#9D90FF"; _pt_status_bg = "rgba(124,110,250,.12)"
+                else:
+                    _pt_status_txt = "✓ ACTIVE";  _pt_status_c = "#60A5FA"; _pt_status_bg = "rgba(96,165,250,.1)"
+
+                _pt_sbadge = (
+                    f'<span style="font-family:var(--font-mono);font-size:10px;font-weight:700;'
+                    f'padding:2px 9px;border-radius:20px;background:{_pt_status_bg};color:{_pt_status_c}">'
+                    f'{_pt_status_txt}</span>'
+                )
+
+                # Score ring (using risk/capital as proxy)
+                _pt_risk_pct = int(min(100, (_pt_risk / 3000 * 100))) if _pt_risk else 50
+                _ring_clr = "#10B981" if _pt_risk_pct < 50 else ("#F59E0B" if _pt_risk_pct < 80 else "#EF4444")
+                _circ = 125.7
+                _pt_ring = (
+                    f'<svg width="44" height="44" viewBox="0 0 48 48">'
+                    f'<circle cx="24" cy="24" r="20" fill="none" stroke="rgba(255,255,255,0.07)" stroke-width="4"/>'
+                    f'<circle cx="24" cy="24" r="20" fill="none" stroke="{_ring_clr}" stroke-width="4"'
+                    f' stroke-dasharray="{_circ:.1f}" stroke-dashoffset="{_circ*(1-_pt_risk_pct/100):.1f}"'
+                    f' stroke-linecap="round" transform="rotate(-90 24 24)"/>'
+                    f'<text x="24" y="24" font-family="JetBrains Mono,monospace" font-size="7.5"'
+                    f' font-weight="600" fill="#94A3B8" text-anchor="middle">RISK</text>'
+                    f'<text x="24" y="34" font-family="JetBrains Mono,monospace" font-size="9"'
+                    f' font-weight="800" fill="#E2E8F0" text-anchor="middle">{_pt_risk_pct}%</text>'
+                    f'</svg>'
+                )
+
+                # Metrics row
+                _pt_mtm_clr2 = "var(--gain)" if _pt_mtm >= 0 else "var(--loss)"
+                _pt_rr_cur   = abs(_pt_mtm / _pt_risk) if (_pt_risk and _pt_mtm) else None
+                _pt_pct_s_str = f"{_pt_pct_s:.1f}%" if _pt_pct_s is not None else "—"
+                _pt_pct_t_str = f"{_pt_pct_t:.1f}%" if _pt_pct_t is not None else "—"
+                _metrics_html = (
+                    f'<div class="pf-pos-metrics">'
+                    f'<div class="pf-pos-met"><span class="pf-pos-met-lbl">MTM P&L</span>'
+                    f'<strong style="color:{_pt_mtm_clr2}">'
+                    f'{"+" if _pt_mtm >= 0 else ""}₹{_pt_mtm:,.0f}</strong></div>'
+                    f'<div class="pf-pos-met"><span class="pf-pos-met-lbl">MTM %</span>'
+                    f'<strong style="color:{_pt_mtm_clr2}">'
+                    f'{"+" if _pt_mtm_p >= 0 else ""}{_pt_mtm_p:.1f}%</strong></div>'
+                    f'<div class="pf-pos-met"><span class="pf-pos-met-lbl">→ Stop</span>'
+                    f'<strong style="color:{"var(--loss)" if (_pt_pct_s or 99) < 5 else "var(--text-primary)"}">'
+                    f'{_pt_pct_s_str}</strong></div>'
+                    f'<div class="pf-pos-met"><span class="pf-pos-met-lbl">→ T1</span>'
+                    f'<strong style="color:{"var(--gain)" if (_pt_pct_t or 99) < 5 else "var(--text-primary)"}">'
+                    f'{_pt_pct_t_str}</strong></div>'
+                    f'</div>'
+                ) if _pt_close else (
+                    f'<div class="pf-pos-metrics">'
+                    f'<div class="pf-pos-met"><span class="pf-pos-met-lbl">Entry</span>'
+                    f'<strong>₹{_pt_entry:,.2f}</strong></div>'
+                    f'<div class="pf-pos-met"><span class="pf-pos-met-lbl">Stop</span>'
+                    f'<strong style="color:var(--loss)">₹{_pt_stop:,.0f}</strong></div>'
+                    f'<div class="pf-pos-met"><span class="pf-pos-met-lbl">Target 1</span>'
+                    f'<strong style="color:var(--gain)">₹{_pt_t1:,.0f}</strong></div>'
+                    f'<div class="pf-pos-met"><span class="pf-pos-met-lbl">Position</span>'
+                    f'<strong>₹{_pt_pos_val:,.0f}</strong></div>'
+                    f'</div>'
+                )
+
+                # Journey bar (Stop → Entry → Current/T1)
+                if _pt_stop and _pt_entry and _pt_t1:
+                    _full_range = _pt_t1 - _pt_stop
+                    _danger_pct = int((_pt_entry - _pt_stop) / _full_range * 100) if _full_range else 33
+                    _safe_pct   = 100 - _danger_pct
+                    _cur_pos    = ""
+                    if _pt_close and _full_range:
+                        _cur_pct = (_pt_close - _pt_stop) / _full_range * 100
+                        _cur_pct = max(0, min(100, _cur_pct))
+                        _cur_dot_clr = "var(--gain)" if _pt_close >= _pt_entry else "var(--loss)"
+                        _cur_pos = (
+                            f'<div style="position:absolute;left:{_cur_pct:.0f}%;'
+                            f'top:-3px;width:12px;height:12px;border-radius:50%;'
+                            f'background:{_cur_dot_clr};border:2px solid var(--bg-surface);'
+                            f'transform:translateX(-50%);z-index:2"></div>'
+                        )
+                    _journey_html = (
+                        f'<div class="pf-journey-wrap">'
+                        f'<div class="pf-journey-track" style="position:relative">'
+                        f'<div class="pf-j-danger" style="width:{_danger_pct}%"></div>'
+                        f'<div class="pf-j-safe" style="width:{_safe_pct}%"></div>'
+                        f'{_cur_pos}'
+                        f'</div>'
+                        f'<div class="pf-journey-labels">'
+                        f'<div class="pf-jl-item"><span>SL</span><strong style="color:var(--loss)">₹{_pt_stop:,.0f}</strong></div>'
+                        f'<div class="pf-jl-item" style="text-align:center"><span>Entry</span><strong style="color:var(--accent-bright)">₹{_pt_entry:,.2f}</strong></div>'
+                        + (f'<div class="pf-jl-item" style="text-align:center"><span>Now</span><strong style="color:var(--gain)">₹{_pt_close:,.2f}</strong></div>' if _pt_close else "")
+                        + f'<div class="pf-jl-item" style="text-align:right"><span>T1</span><strong style="color:var(--gain)">₹{_pt_t1:,.0f}</strong></div>'
+                        f'</div>'
+                        f'</div>'
+                    )
+                else:
+                    _journey_html = ""
+
+                # Render card
+                _pt_border_clr = "#EF4444" if _pt_near_s else ("#10B981" if _pt_near_t else "rgba(124,110,250,.4)")
                 st.markdown(
-                    f'<div class="signal-row">'
-                    f'<span class="signal-name">{sym}</span>'
-                    f'<span class="signal-val c-dim">{setup} · ₹{entry:,.2f} × {shares} sh · Price not yet available</span>'
+                    f'<div class="pf-pos-card" style="border-left:3px solid {_pt_border_clr}">'
+                    f'<div class="pf-pos-head">'
+                    f'<div style="flex-shrink:0">{_pt_ring}</div>'
+                    f'<div style="flex:1;min-width:0">'
+                    f'<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">'
+                    f'<span class="pf-pos-sym">{_pt_sym}</span>'
+                    f'{_pt_sbadge}'
+                    f'<span style="margin-left:auto;font-family:var(--font-mono);font-size:10px;color:var(--text-muted)">'
+                    f'#{_pt_id} &nbsp;·&nbsp; {_pt_days_s}</span>'
+                    f'</div>'
+                    f'<div class="pf-pos-meta">{_pt_setup} &nbsp;·&nbsp; {_pt_qty} shares'
+                    f' &nbsp;·&nbsp; Risk ₹{_pt_risk:,.0f}</div>'
+                    f'</div>'
+                    f'</div>'
+                    f'{_metrics_html}'
+                    f'{_journey_html}'
                     f'</div>',
                     unsafe_allow_html=True,
                 )
-            st.caption("Live prices unavailable — yfinance may not have data for IPO/unlisted stocks yet.")
 
-    with p_r:
-        # ── Nifty + VIX from EOD ─────────────────────────────
-        if eod:
-            nifty_eod = eod.get("nifty") or {}
-            vix_eod   = eod.get("vix")
-            if nifty_eod:
-                _section("Market Close")
-                nc = nifty_eod.get("day_chg", 0) or 0
-                st.metric("Nifty Close",
-                          f"{nifty_eod['close']:,.2f}" if nifty_eod.get("close") else "—",
-                          f"{nc:+.2f}%")
-                if vix_eod:
-                    st.metric("VIX", f"{vix_eod:.1f}")
-                _spacer()
+        # ── Long-term Holdings ────────────────────────────────────────────────
+        st.markdown(
+            f'<div class="pf-section">'
+            f'<span class="pf-section-title">Long-term Holdings</span>'
+            f'<span class="pf-section-count">{len(_HMETA)} positions &nbsp;·&nbsp; ₹{_pf_h_dep:,.0f} deployed</span>'
+            f'</div>',
+            unsafe_allow_html=True,
+        )
+        if _HMETA:
+            _pf_h_cols = st.columns(2, gap="medium")
+            _pf_h_total_pnl = 0.0
+            for _hi, (_hsym, _hmeta) in enumerate(_HMETA.items()):
+                _hshares    = _hmeta.get("shares", 0)
+                _hentry     = _hmeta.get("entry_price", 0.0)
+                _halloc     = _hmeta.get("allocated", 0)
+                _ha         = _pf_ha_lookup.get(_hsym, {})
+                _hprice     = _ha.get("price")
+                _haction    = _ha.get("action", "HOLD")
+                _hunr_pct   = _ha.get("unrealised_pct")
+                _hpriority  = _ha.get("priority", "LOW")
+                _hreason    = _ha.get("reason", "")
 
-        # ── Watchlist Movers ──────────────────────────────────
-        top_gainers = eod.get("top_gainers") or []
-        top_losers  = eod.get("top_losers")  or []
-        if top_gainers or top_losers:
-            _section("Watchlist Movers")
-            if top_gainers:
+                _hcurr_val  = (_hprice * _hshares) if _hprice else None
+                _hpnl       = ((_hprice - _hentry) * _hshares) if _hprice else None
+                _hpnl_pct   = ((_hprice / _hentry - 1) * 100) if (_hprice and _hentry) else None
+                if _hpnl is not None:
+                    _pf_h_total_pnl += _hpnl
+
+                _haction_clr = (
+                    "#10B981" if _haction in ("ADD", "BUY")
+                    else "#EF4444" if "EXIT" in (_haction or "")
+                    else "#F59E0B" if _haction in ("WATCH", "REDUCE")
+                    else "#60A5FA"
+                )
+                _hpnl_clr = "var(--gain)" if (_hpnl or 0) >= 0 else "var(--loss)"
+                _hpnl_str = (
+                    f'{"+" if (_hpnl or 0) >= 0 else ""}₹{_hpnl:,.0f}'
+                    + (f' ({_hpnl_pct:+.1f}%)' if _hpnl_pct is not None else "")
+                ) if _hpnl is not None else "— load EOD"
+
+                _hact_badge = (
+                    f'<span style="font-family:var(--font-mono);font-size:10px;font-weight:700;'
+                    f'padding:2px 8px;border-radius:10px;'
+                    f'background:{_haction_clr}22;color:{_haction_clr}">{_haction}</span>'
+                )
+
+                with _pf_h_cols[_hi % 2]:
+                    st.markdown(
+                        f'<div class="pf-hold-card">'
+                        f'<div class="pf-hold-head">'
+                        f'<span class="pf-hold-sym">{_hsym}</span>'
+                        f'{_hact_badge}'
+                        f'</div>'
+                        f'<div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px">'
+                        f'<span class="pf-hold-meta">{_hshares} sh · ₹{_hentry:,.2f} avg</span>'
+                        f'<span class="pf-hold-pnl" style="color:{_hpnl_clr}">{_hpnl_str}</span>'
+                        f'</div>'
+                        + (f'<div class="sbd-bar-track" style="margin-bottom:4px">'
+                           f'<div class="sbd-bar-fill" style="width:{min(100,abs(_hpnl_pct)):.0f}%;'
+                           f'background:{_hpnl_clr.replace("var(--gain)","#10B981").replace("var(--loss)","#EF4444")}"></div>'
+                           f'</div>'
+                           if _hpnl_pct is not None else "")
+                        + (f'<div class="pf-hold-meta">{_hreason[:60]}</div>' if _hreason else "")
+                        + f'</div>',
+                        unsafe_allow_html=True,
+                    )
+
+    with _pf_r:
+        # ── Capital Map ───────────────────────────────────────────────────────
+        st.markdown(
+            '<div class="pf-section"><span class="pf-section-title">Capital Map</span></div>',
+            unsafe_allow_html=True,
+        )
+        _cap_items = []
+        for _csym, _cmeta in _HMETA.items():
+            _calloc = _cmeta.get("allocated", 0)
+            _cact   = (_pf_ha_lookup.get(_csym) or {}).get("action", "HOLD")
+            _cclr   = ("#10B981" if _cact in ("ADD","BUY") else
+                       "#EF4444" if "EXIT" in (_cact or "") else
+                       "#F59E0B" if _cact in ("WATCH","REDUCE") else "#60A5FA")
+            _cap_items.append((_csym, _calloc, _cclr, _cact))
+        for _jt in _pf_trades:
+            _jsym = _jt.get("symbol", "—")
+            _jval = ((_jt.get("entry_price") or 0) * (_jt.get("shares") or 0))
+            _cap_items.append((_jsym, _jval, "#9D90FF", "TRADE"))
+        _cap_items.append(("CASH", _pf_cash, "rgba(255,255,255,.15)", "FREE"))
+        _cap_total = sum(v for _, v, _, _ in _cap_items) or 1
+        _cap_html  = ""
+        for _csym, _cval, _cclr, _cact in sorted(_cap_items, key=lambda x: -x[1]):
+            _cpct = _cval / _cap_total * 100
+            _cap_html += (
+                f'<div class="pf-cap-row">'
+                f'<span class="pf-cap-sym">{_csym}</span>'
+                f'<div class="pf-cap-bar">'
+                f'<div class="sbd-bar-track">'
+                f'<div class="sbd-bar-fill" style="width:{_cpct:.0f}%;background:{_cclr}"></div>'
+                f'</div></div>'
+                f'<span class="pf-cap-val">₹{_cval/1000:.0f}K</span>'
+                f'</div>'
+            )
+        st.markdown(f'<div>{_cap_html}</div>', unsafe_allow_html=True)
+
+        # ── Risk Meter ────────────────────────────────────────────────────────
+        spacer(12)
+        st.markdown(
+            '<div class="pf-section"><span class="pf-section-title">Risk Meter</span></div>',
+            unsafe_allow_html=True,
+        )
+        _risk_deployed = sum(t.get("risk_taken", 0) or 0 for t in _pf_trades)
+        _risk_max      = MAX_POSITIONS * 3000
+        _risk_pct_fill = min(100, int(_risk_deployed / _risk_max * 100)) if _risk_max else 0
+        _risk_clr      = "#10B981" if _risk_pct_fill < 40 else ("#F59E0B" if _risk_pct_fill < 70 else "#EF4444")
+        st.markdown(
+            f'<div style="margin-bottom:4px">'
+            f'<div class="sbd-bar-track">'
+            f'<div class="sbd-bar-fill" style="width:{_risk_pct_fill}%;background:{_risk_clr}"></div>'
+            f'</div></div>'
+            f'<div style="display:flex;justify-content:space-between;font-family:var(--font-mono);font-size:10.5px;color:var(--text-secondary)">'
+            f'<span>Risk deployed: ₹{_risk_deployed:,.0f}</span>'
+            f'<span style="color:{_risk_clr}">{_risk_pct_fill}%</span>'
+            f'</div>',
+            unsafe_allow_html=True,
+        )
+
+        # ── Market close + movers ─────────────────────────────────────────────
+        if _pf_eod:
+            _pf_nifty_eod = _pf_eod.get("nifty") or {}
+            if _pf_nifty_eod.get("close"):
+                spacer(12)
                 st.markdown(
-                    '<p class="mono" style="font-size:11px;color:var(--green);'
-                    'text-transform:uppercase;letter-spacing:0.05em;margin:0 0 4px;">Top Gainers</p>',
+                    '<div class="pf-section"><span class="pf-section-title">Market Close</span></div>',
                     unsafe_allow_html=True,
                 )
-                for g in top_gainers[:5]:
-                    chg = g.get("day_chg", 0) or 0
+                _nclr = "var(--gain)" if (_pf_nifty_eod.get("day_chg") or 0) >= 0 else "var(--loss)"
+                _nchg = _pf_nifty_eod.get("day_chg") or 0
+                st.markdown(
+                    f'<div style="display:flex;justify-content:space-between;'
+                    f'font-family:var(--font-mono);font-size:12px;padding:6px 0">'
+                    f'<span style="color:var(--text-muted)">Nifty</span>'
+                    f'<span><strong>{_pf_nifty_eod["close"]:,.2f}</strong>'
+                    f' <span style="color:{_nclr}">({_nchg:+.2f}%)</span></span>'
+                    f'</div>',
+                    unsafe_allow_html=True,
+                )
+                _vix_eod = _pf_eod.get("vix")
+                if _vix_eod:
+                    _vclr = "var(--loss)" if _vix_eod > 18 else ("var(--warn)" if _vix_eod > 14 else "var(--gain)")
                     st.markdown(
-                        f'<div class="signal-row">'
-                        f'<span class="signal-name">{g.get("symbol","—")}</span>'
-                        f'<span class="signal-val c-green">{chg:+.2f}%</span>'
+                        f'<div style="display:flex;justify-content:space-between;'
+                        f'font-family:var(--font-mono);font-size:12px;padding:4px 0">'
+                        f'<span style="color:var(--text-muted)">VIX</span>'
+                        f'<span style="color:{_vclr};font-weight:700">{_vix_eod:.1f}</span>'
                         f'</div>',
                         unsafe_allow_html=True,
                     )
-            if top_losers:
-                _spacer(8)
+
+            # Top movers
+            _top_g = _pf_eod.get("top_gainers") or []
+            _top_l = _pf_eod.get("top_losers") or []
+            if _top_g or _top_l:
+                spacer(12)
                 st.markdown(
-                    '<p class="mono" style="font-size:11px;color:var(--red);'
-                    'text-transform:uppercase;letter-spacing:0.05em;margin:0 0 4px;">Top Losers</p>',
+                    '<div class="pf-section"><span class="pf-section-title">Watchlist Movers</span></div>',
                     unsafe_allow_html=True,
                 )
-                for lo in top_losers[:5]:
-                    chg = lo.get("day_chg", 0) or 0
+                for _mg in (_top_g or [])[:4]:
+                    _mgc = _mg.get("day_chg", 0) or 0
                     st.markdown(
                         f'<div class="signal-row">'
-                        f'<span class="signal-name">{lo.get("symbol","—")}</span>'
-                        f'<span class="signal-val c-red">{chg:+.2f}%</span>'
+                        f'<span class="signal-name">{_mg.get("symbol","—")}</span>'
+                        f'<span class="signal-val" style="color:var(--gain)">{_mgc:+.2f}%</span>'
                         f'</div>',
                         unsafe_allow_html=True,
                     )
-            _spacer()
+                for _ml in (_top_l or [])[:4]:
+                    _mlc = _ml.get("day_chg", 0) or 0
+                    st.markdown(
+                        f'<div class="signal-row">'
+                        f'<span class="signal-name">{_ml.get("symbol","—")}</span>'
+                        f'<span class="signal-val" style="color:var(--loss)">{_mlc:+.2f}%</span>'
+                        f'</div>',
+                        unsafe_allow_html=True,
+                    )
 
-        # ── Tomorrow's Actions ────────────────────────────────
-        if eod_positions:
-            _section("Tomorrow's Action Plan")
-            for pos in eod_positions:
-                sym       = pos.get("symbol", "—")
-                near_stop = pos.get("near_stop", False)
-                near_t1   = pos.get("near_target", False)
-                if near_stop:
-                    st.markdown(
-                        f'<div class="warn-card">⚠ <strong>{sym}</strong>: Watch for stop hit</div>',
-                        unsafe_allow_html=True,
-                    )
-                elif near_t1:
-                    st.markdown(
-                        f'<div class="warn-card" style="border-color:rgba(0,212,170,0.3);">'
-                        f'★ <strong>{sym}</strong>: Consider partial exit at T1</div>',
-                        unsafe_allow_html=True,
-                    )
-            if not any(p.get("near_stop") or p.get("near_target") for p in eod_positions):
-                st.markdown(
-                    '<p style="font-size:12px;color:var(--zinc-500);">No urgent actions — hold current positions.</p>',
-                    unsafe_allow_html=True,
-                )
-        elif trades:
+        # ── Tomorrow's action plan ─────────────────────────────────────────────
+        if _pf_eod_pos:
+            spacer(12)
             st.markdown(
-                '<p style="font-size:12px;color:var(--zinc-500);">Load EOD data to see tomorrow\'s action plan.</p>',
+                '<div class="pf-section"><span class="pf-section-title">Tomorrow&#39;s Actions</span></div>',
                 unsafe_allow_html=True,
             )
+            _any_action = False
+            for _ap in _pf_eod_pos:
+                if _ap.get("near_stop"):
+                    st.markdown(
+                        f'<div class="warn-card" style="margin:4px 0">⚠ <strong>{_ap.get("symbol","—")}</strong>'
+                        f': Watch for stop hit</div>',
+                        unsafe_allow_html=True,
+                    )
+                    _any_action = True
+                elif _ap.get("near_target"):
+                    st.markdown(
+                        f'<div class="warn-card" style="border-color:rgba(16,185,129,.25);margin:4px 0">'
+                        f'★ <strong>{_ap.get("symbol","—")}</strong>: Consider partial exit at T1</div>',
+                        unsafe_allow_html=True,
+                    )
+                    _any_action = True
+            if not _any_action:
+                st.markdown(
+                    '<p style="font-size:11.5px;color:var(--text-muted)">No urgent actions — hold positions.</p>',
+                    unsafe_allow_html=True,
+                )
 
-        # ── All-time stats ────────────────────────────────────
-        all_time = eod.get("all_time") or {}
-        if all_time:
-            _spacer()
-            _section("All-Time Performance")
-            st.metric("Total Trades", all_time.get("total_trades", 0))
-            wr  = all_time.get("win_rate_pct") or all_time.get("win_rate", 0)
-            pnl = all_time.get("total_pnl", 0)
-            avg_r = all_time.get("avg_r")
-            st.metric("Win Rate",    f"{wr:.1f}%")
-            st.metric("Total P&L",   _inr(pnl))
-            if avg_r is not None:
-                st.metric("Avg R",   f"{avg_r:.2f}R")
+        # ── All-time stats (compact) ──────────────────────────────────────────
+        _at = _pf_eod.get("all_time") or {}
+        if _at:
+            spacer(12)
+            st.markdown(
+                '<div class="pf-section"><span class="pf-section-title">All-Time Stats</span></div>',
+                unsafe_allow_html=True,
+            )
+            _at_wr  = _at.get("win_rate_pct") or _at.get("win_rate", 0)
+            _at_pnl = _at.get("total_pnl", 0)
+            _at_r   = _at.get("avg_r")
+            _at_n   = _at.get("total_trades", 0)
+            _at_pnl_clr = "var(--gain)" if _at_pnl >= 0 else "var(--loss)"
+            _at_items = [
+                ("Trades", str(_at_n)),
+                ("Win Rate", f"{_at_wr:.1f}%"),
+                ("Total P&L", f'<span style="color:{_at_pnl_clr}">₹{_at_pnl:+,.0f}</span>'),
+            ]
+            if _at_r is not None:
+                _at_items.append(("Avg R", f"{_at_r:.2f}R"))
+            _at_html = "".join(
+                f'<div style="display:flex;justify-content:space-between;'
+                f'font-family:var(--font-mono);font-size:11.5px;padding:5px 0;'
+                f'border-bottom:1px solid rgba(255,255,255,.04)">'
+                f'<span style="color:var(--text-muted)">{k}</span>'
+                f'<strong>{v}</strong></div>'
+                for k, v in _at_items
+            )
+            st.markdown(_at_html, unsafe_allow_html=True)
 
-
-# ════════════════════════════════════════════════════════════════════════════════
 # TAB 6 — JOURNAL
 # ════════════════════════════════════════════════════════════════════════════════
 with tab_journal:
@@ -3245,7 +3337,7 @@ with tab_journal:
         stats, all_trades = {}, []
         st.error(f"Journal load error: {e}")
 
-    _section("Performance Stats")
+    section("Performance Stats")
 
     wr = stats.get("win_rate_pct", 0) or 0
     ar = stats.get("avg_r")
@@ -3265,7 +3357,7 @@ with tab_journal:
     _animated_stat_hero([
         {"label": "Win Rate", "value": wr, "decimals": 1, "suffix": "%",
          "color": "#00D4AA" if wr >= 50 else "#FFB547"},
-        {"label": "Total P&L", "static": _inr(total_pnl) if total_pnl is not None else "—",
+        {"label": "Total P&L", "static": inr(total_pnl) if total_pnl is not None else "—",
          "color": "#00D4AA" if (total_pnl or 0) >= 0 else "#FF4757"},
         {"label": "Avg R", "static": (f"{ar:.2f}R" if ar is not None else "—"), "color": "#9D90FF"},
         _pf_item,
@@ -3274,7 +3366,7 @@ with tab_journal:
     ], height=132)
 
     # ── Equity curve ─────────────────────────────────────────
-    _spacer(20)
+    spacer(20)
     closed = [t for t in all_trades if t.get("status") == "CLOSED" and t.get("pnl") is not None]
     if closed:
         closed_sorted = sorted(closed, key=lambda t: t.get("exit_date") or "")
@@ -3290,7 +3382,7 @@ with tab_journal:
             })
 
         eq_df = pd.DataFrame(curve_rows)
-        _section("Equity Curve")
+        section("Equity Curve")
 
         fig = go.Figure()
         fig.add_trace(go.Scatter(
@@ -3312,7 +3404,7 @@ with tab_journal:
             hovertemplate="%{x}<br><b>₹%{y:,.0f}</b><extra></extra>",
         ))
         fig.add_hline(y=0, line_dash="dot", line_color="#242433", line_width=1)
-        layout = _plotly_layout()
+        layout = plotly_layout()
         layout.update(height=280, yaxis=dict(gridcolor="#242433", tickprefix="₹"))
         fig.update_layout(**layout)
         st.plotly_chart(fig, use_container_width=True)
@@ -3320,8 +3412,8 @@ with tab_journal:
         st.info("No closed trades yet — equity curve will appear once you close your first trade.")
 
     # ── Trade log ─────────────────────────────────────────────
-    _spacer(8)
-    _section("Trade Log")
+    spacer(8)
+    section("Trade Log")
     if all_trades:
         log_rows = []
         for t in all_trades[:30]:
@@ -3348,8 +3440,8 @@ with tab_journal:
     # ── Setup breakdown ───────────────────────────────────────
     breakdown = stats.get("setup_breakdown") or {}
     if breakdown:
-        _spacer(8)
-        _section("By Setup Type")
+        spacer(8)
+        section("By Setup Type")
         bd_rows = []
         for setup_name, data in breakdown.items():
             bd_rows.append({
@@ -3370,8 +3462,8 @@ with tab_journal:
     max_loss_streak = stats.get("max_loss_streak", 0) or 0
     cur_streak      = stats.get("current_streak", 0) or 0
     if max_win_streak or max_loss_streak:
-        _spacer(8)
-        _section("Streaks")
+        spacer(8)
+        section("Streaks")
         sc1, sc2, sc3 = st.columns(3)
         with sc1:
             st.metric("Max Win Streak",   max_win_streak)
@@ -3382,8 +3474,8 @@ with tab_journal:
             st.metric("Current Streak",   streak_label)
 
     # ── Weekly Review ─────────────────────────────────────────
-    _spacer(20)
-    _section("Weekly Review")
+    spacer(20)
+    section("Weekly Review")
     if st.button("Load Weekly Stats", key="btn_load_weekly", use_container_width=False):
         _load_weekly.clear()
         st.session_state["weekly_loaded"] = True
@@ -3402,8 +3494,8 @@ with tab_journal:
         # Nifty benchmark
         nifty_bench = wk.get("nifty_benchmark") or {}
         if nifty_bench:
-            _spacer()
-            _section("Nifty Benchmark")
+            spacer()
+            section("Nifty Benchmark")
             nb1, nb2, nb3, nb4 = st.columns(4)
             with nb1:
                 st.metric("Nifty Close",    f"{nifty_bench.get('latest_close', '—'):,.2f}" if nifty_bench.get("latest_close") else "—")
@@ -3420,18 +3512,18 @@ with tab_journal:
         # STCG tax estimate
         stcg = wk.get("stcg") or {}
         if stcg:
-            _spacer()
-            _section("Indian Tax Estimate (STCG @ 20%)")
+            spacer()
+            section("Indian Tax Estimate (STCG @ 20%)")
             t1c, t2c, t3c = st.columns(3)
             with t1c:
                 gross = stcg.get("gross_profit", 0)
-                st.metric("FY Gross Profit", _inr(gross))
+                st.metric("FY Gross Profit", inr(gross))
             with t2c:
                 net_stcg = stcg.get("net_stcg", 0)
-                st.metric("Net STCG",        _inr(net_stcg))
+                st.metric("Net STCG",        inr(net_stcg))
             with t3c:
                 tax_est = stcg.get("estimated_tax", 0) or 0
-                st.metric("Tax Estimate",    _inr(tax_est))
+                st.metric("Tax Estimate",    inr(tax_est))
             if (stcg.get("net_stcg") or 0) < 0:
                 st.info("Net STCG negative — carry forward applicable.")
 
@@ -3441,18 +3533,18 @@ with tab_journal:
         week_trade_cnt = len(_week_trades) if isinstance(_week_trades, list) else (_week_trades or 0)
         week_wins      = wk.get("week_wins", 0)
         if week_trade_cnt:
-            _spacer()
-            _section("This Week")
+            spacer()
+            section("This Week")
             wc1, wc2, wc3 = st.columns(3)
             with wc1: st.metric("Trades",  week_trade_cnt)
             with wc2: st.metric("Wins",    week_wins)
-            with wc3: st.metric("P&L",     _inr(week_pnl) if week_pnl is not None else "—")
+            with wc3: st.metric("P&L",     inr(week_pnl) if week_pnl is not None else "—")
 
         # Monthly breakdown
         monthly = wk.get("monthly_pnl") or {}
         if monthly:
-            _spacer()
-            _section("Monthly P&L")
+            spacer()
+            section("Monthly P&L")
             months_sorted = sorted(monthly.items())[-6:]
             mo_df = pd.DataFrame(
                 [{"Month": k, "P&L (₹)": v} for k, v in months_sorted]
@@ -3463,7 +3555,7 @@ with tab_journal:
                 color_continuous_scale=["#FF4757", "#242433", "#00D4AA"],
                 height=200,
             )
-            fig_m.update_layout(**_plotly_layout(), coloraxis_showscale=False)
+            fig_m.update_layout(**plotly_layout(), coloraxis_showscale=False)
             fig_m.update_traces(marker_line_width=0)
             st.plotly_chart(fig_m, use_container_width=True)
 
@@ -3492,8 +3584,8 @@ with tab_journal:
         # Lessons from journal
         lessons = wk.get("lessons") or []
         if lessons:
-            _spacer()
-            _section("Journal Lessons")
+            spacer()
+            section("Journal Lessons")
             for item in lessons[:5]:
                 if isinstance(item, dict):
                     txt = item.get("lesson") or item.get("body") or str(item)
@@ -3514,7 +3606,7 @@ with tab_journal:
 # TAB 7 — IPO
 # ════════════════════════════════════════════════════════════════════════════════
 with tab_ipo:
-    _section("IPO Tracker")
+    section("IPO Tracker")
 
     try:
         ipo_data = _load_ipo() or {}
@@ -3527,13 +3619,6 @@ with tab_ipo:
     sme       = [i for i in ipo_data.get("sme", [])
                  if i.get("status", "").strip().lower() != "closed"]
     recent    = ipo_data.get("recent", [])
-
-    def _action_color(rec):
-        r = (rec or "").strip().upper().split()[0] if (rec or "").strip() else ""
-        if r in ("APPLY", "BUY", "SUBSCRIBE"): return "#00D4AA"
-        if r in ("WATCH",):                    return "#FFB547"
-        if r in ("AVOID", "SKIP", "NO"):       return "#FF4757"
-        return "#4A4A68"
 
     def _ipo_cards(ipos, label):
         if not ipos:
@@ -3597,15 +3682,7 @@ with tab_ipo:
         st.markdown(cards_html, unsafe_allow_html=True)
 
     def _section_pill(label, count):
-        st.markdown(
-            f'<div style="display:flex;align-items:center;gap:8px;margin:16px 0 10px;">'
-            f'<span style="font-family:var(--mono);font-size:11px;text-transform:uppercase;'
-            f'letter-spacing:.06em;color:#8A8AA8;">{label}</span>'
-            f'<span style="background:#1f1f1f;border:1px solid #242433;border-radius:4px;'
-            f'padding:1px 7px;font-size:10px;color:#6A6A88;">{count}</span>'
-            f'</div>',
-            unsafe_allow_html=True,
-        )
+        section_pill(label, count)
 
     if mainboard or sme:
         if mainboard:
@@ -3618,8 +3695,8 @@ with tab_ipo:
         st.info("No open or upcoming IPOs right now.")
 
     if recent:
-        _spacer(8)
-        _section("Recent Listings")
+        spacer(8)
+        section("Recent Listings")
         # Header
         st.markdown(
             '<div style="display:grid;grid-template-columns:2fr .8fr .9fr .8fr .8fr 1.4fr;'
@@ -3847,7 +3924,7 @@ with tab_paper:
             except Exception:
                 pass
             if _pending:
-                _spacer(8)
+                spacer(8)
                 st.markdown(
                     f'<div style="background:#1c1410;border:1px solid #FFB547;border-radius:8px;'
                     f'padding:12px 16px;margin-bottom:4px;">'
@@ -3889,9 +3966,9 @@ with tab_paper:
                     st.rerun()
 
     _render_paper_controls()
-    _spacer(12)
+    spacer(12)
 
-    _section("📄 Paper Trading Platform")
+    section("📄 Paper Trading Platform")
     st.markdown(
         '<p style="font-size:12px;color:var(--zinc-500);margin:-4px 0 16px 0;">'
         'Virtual ₹10,00,000 portfolio · Automated signals · Full analytics · No real money</p>',
@@ -3954,13 +4031,13 @@ with tab_paper:
     _heat       = _pp_risk.get("portfolio_heat", "COOL")
     _heat_class = "c-green" if _heat == "COOL" else ("c-amber" if _heat == "WARM" else "c-red")
 
-    _kpi(_kp1, "Portfolio Value",  _inr(_total_val),               "c-text")
-    _kpi(_kp2, "Cash Available",   _inr(_pp_cash),                 "c-text")
-    _kpi(_kp3, "Total P&amp;L",   f"{'+' if _pp_pnl >= 0 else ''}{_inr(_pp_pnl)} ({_pct(_pp_pnlpct)})", _pnl_class)
-    _kpi(_kp4, "Open Positions",   f"{_pp_npos} / {_pp_risk.get('max_positions', 12)}", "c-text")
-    _kpi(_kp5, "Portfolio Heat",   _heat,                          _heat_class)
+    kpi(_kp1, "Portfolio Value",  inr(_total_val),               "c-text")
+    kpi(_kp2, "Cash Available",   inr(_pp_cash),                 "c-text")
+    kpi(_kp3, "Total P&amp;L",   f"{'+' if _pp_pnl >= 0 else ''}{inr(_pp_pnl)} ({pct(_pp_pnlpct)})", _pnl_class)
+    kpi(_kp4, "Open Positions",   f"{_pp_npos} / {_pp_risk.get('max_positions', 12)}", "c-text")
+    kpi(_kp5, "Portfolio Heat",   _heat,                          _heat_class)
 
-    _spacer(20)
+    spacer(20)
 
     # ── Sub-tabs ───────────────────────────────────────────────────────────────
     _pt1, _pt2, _pt3, _pt4, _pt5, _pt6 = st.tabs(
@@ -3972,7 +4049,7 @@ with tab_paper:
         _ov_l, _ov_r = st.columns([3, 2], gap="large")
 
         with _ov_l:
-            _section("Equity Curve")
+            section("Equity Curve")
             _eq_data = _pa.get("equity", [])
             if len(_eq_data) >= 2:
                 _eq_df = pd.DataFrame(_eq_data)
@@ -3985,7 +4062,7 @@ with tab_paper:
                 ))
                 _eq_fig.add_hline(y=1_000_000, line_dash="dot",
                                   line_color="#4A4A68", line_width=1)
-                _eq_fig.update_layout(**_plotly_layout(), height=260,
+                _eq_fig.update_layout(**plotly_layout(), height=260,
                     yaxis_tickformat=",.0f", yaxis_tickprefix="₹")
                 st.plotly_chart(_eq_fig, use_container_width=True,
                                 config={"displayModeBar": False})
@@ -3993,8 +4070,8 @@ with tab_paper:
                 st.info("No equity curve data yet. Run signal scans to build history.")
 
         with _ov_r:
-            _section("Performance Summary")
-            _spacer(8)
+            section("Performance Summary")
+            spacer(8)
             _ov_metrics = [
                 ("Total Trades",    _pp_stats.get("total_trades", 0), ""),
                 ("Win Rate",        f"{_pp_stats.get('win_rate', 0):.1f}%", ""),
@@ -4015,8 +4092,8 @@ with tab_paper:
                 )
 
         # Monthly returns heatmap
-        _spacer(20)
-        _section("Monthly Returns")
+        spacer(20)
+        section("Monthly Returns")
         _monthly = _pa.get("monthly", {})
         if _monthly:
             _mo_df = pd.DataFrame(
@@ -4028,7 +4105,7 @@ with tab_paper:
                 color_continuous_scale=["#FF4757", "#13131F", "#00D4AA"],
                 color_continuous_midpoint=0,
             )
-            _mo_fig.update_layout(**_plotly_layout(), height=180,
+            _mo_fig.update_layout(**plotly_layout(), height=180,
                 coloraxis_showscale=False,
                 yaxis_ticksuffix="%")
             _mo_fig.update_traces(hovertemplate="%{x}<br>%{y:+.2f}%<extra></extra>")
@@ -4042,7 +4119,7 @@ with tab_paper:
         _pos_l, _pos_r = st.columns([2, 1], gap="large")
 
         with _pos_l:
-            _section(f"Open Positions ({len(_pp_positions)})")
+            section(f"Open Positions ({len(_pp_positions)})")
             if _pp_positions:
                 for _p in _pp_positions:
                     _sym    = _p.get("symbol", "?")
@@ -4091,7 +4168,7 @@ with tab_paper:
                             f'</div>',
                             unsafe_allow_html=True,
                         )
-                        _spacer(6)
+                        spacer(6)
                         st.markdown(
                             f'<span style="font-size:11px;color:var(--zinc-500);">'
                             f'Score {_score} · Conf {_conf}% · {_setup} · Regime: {_regime}'
@@ -4102,7 +4179,7 @@ with tab_paper:
                 st.info("No open paper positions. Run a signal scan to generate entries.")
 
         with _pos_r:
-            _section("Recent Exits")
+            section("Recent Exits")
             if _pp_exits:
                 for _ex in _pp_exits[:10]:
                     _ex_pnl  = _ex.get("net_pnl", 0)
@@ -4133,7 +4210,7 @@ with tab_paper:
 
     # ── Sub-tab 3: Signals ─────────────────────────────────────────────────────
     with _pt3:
-        _section("Today's Signals")
+        section("Today's Signals")
 
         try:
             _sigs = _load_paper_signals()
@@ -4147,7 +4224,7 @@ with tab_paper:
             _load_paper_analytics.clear()
             st.rerun()
 
-        _spacer(8)
+        spacer(8)
 
         if not _sigs:
             st.info("No signals generated today. Run: `python3 paper_scheduler.py scan`")
@@ -4159,10 +4236,10 @@ with tab_paper:
             _sc1.metric("Total Scanned", len(_sigs))
             _sc2.metric("BUY Signals",   len(_buy_sigs))
             _sc3.metric("Skipped",       len(_skip_sigs))
-            _spacer(12)
+            spacer(12)
 
             if _buy_sigs:
-                _section("BUY Signals")
+                section("BUY Signals")
                 _buy_rows = []
                 for _s in _buy_sigs:
                     _buy_rows.append({
@@ -4185,7 +4262,7 @@ with tab_paper:
                 except Exception as _dfe:
                     st.json(_buy_rows)
 
-            _spacer(12)
+            spacer(12)
             if _skip_sigs:
                 with st.expander(f"Skipped Signals ({len(_skip_sigs)})", expanded=False):
                     _skip_rows = [
@@ -4201,7 +4278,7 @@ with tab_paper:
 
     # ── Sub-tab 4: Analytics ───────────────────────────────────────────────────
     with _pt4:
-        _section("Performance Analytics")
+        section("Performance Analytics")
 
         _an_l, _an_r = st.columns(2, gap="large")
 
@@ -4218,7 +4295,7 @@ with tab_paper:
                     textinfo="label+percent",
                     textfont_size=11,
                 )])
-                _pie_fig.update_layout(**_plotly_layout(), height=220,
+                _pie_fig.update_layout(**plotly_layout(), height=220,
                     annotations=[dict(text=f"<b>{_pp_stats.get('win_rate', 0):.0f}%</b>",
                                       font_size=18, font_color="#E4E4E7",
                                       showarrow=False)])
@@ -4239,19 +4316,19 @@ with tab_paper:
                     range_color=[0, 100],
                     labels={"count": "Trades", "reason": "Exit Reason"},
                 )
-                _er_fig.update_layout(**_plotly_layout(), height=220,
+                _er_fig.update_layout(**plotly_layout(), height=220,
                     coloraxis_showscale=False)
                 _er_fig.update_traces(hovertemplate="%{y}<br>Count: %{x}<extra></extra>")
                 st.plotly_chart(_er_fig, use_container_width=True,
                                 config={"displayModeBar": False})
 
-        _spacer(16)
+        spacer(16)
 
         # Sector & Setup performance
         _sec_col, _set_col = st.columns(2, gap="large")
 
         with _sec_col:
-            _section("Sector Performance")
+            section("Sector Performance")
             _sector_perf = _pa.get("sectors", [])
             if _sector_perf:
                 _sp_rows = [{
@@ -4270,7 +4347,7 @@ with tab_paper:
                 st.caption("No sector data yet.")
 
         with _set_col:
-            _section("Setup Performance")
+            section("Setup Performance")
             _setup_perf = _pa.get("setups", [])
             if _setup_perf:
                 _st_rows = [{
@@ -4293,7 +4370,7 @@ with tab_paper:
         _rk_l, _rk_r = st.columns([1, 1], gap="large")
 
         with _rk_l:
-            _section("Portfolio Risk Meter")
+            section("Portfolio Risk Meter")
             _rk = _pp_risk
 
             # Risk gauges
@@ -4328,7 +4405,7 @@ with tab_paper:
                     unsafe_allow_html=True,
                 )
 
-            _spacer(8)
+            spacer(8)
             _rk_warns = _rk.get("warnings", [])
             if _rk_warns:
                 for _w in _rk_warns:
@@ -4336,8 +4413,8 @@ with tab_paper:
             else:
                 st.success("All risk parameters within limits.")
 
-            _spacer(12)
-            _section("Sector Exposure")
+            spacer(12)
+            section("Sector Exposure")
             _sec_exp = _rk.get("sector_exposure", {})
             if _sec_exp:
                 for _sx_name, _sx_pct in sorted(_sec_exp.items(), key=lambda x: x[1], reverse=True):
@@ -4354,7 +4431,7 @@ with tab_paper:
                 st.caption("No sector exposure yet.")
 
         with _rk_r:
-            _section("Learning Engine")
+            section("Learning Engine")
             st.markdown(
                 '<p style="font-size:11px;color:var(--zinc-500);margin:-4px 0 12px 0;">'
                 'Your own data — which indicator combinations produce wins?</p>',
@@ -4390,18 +4467,18 @@ with tab_paper:
                     "Run signal scans daily to build data."
                 )
 
-            _spacer(12)
+            spacer(12)
             # Signal accuracy
             _sig_acc = _pa.get("signal_acc", {})
             if _sig_acc.get("total_buy_signals", 0) > 0:
-                _section("Signal Accuracy")
+                section("Signal Accuracy")
                 _sa_cols = st.columns(3)
                 _sa_cols[0].metric("Buy Signals",  _sig_acc.get("total_buy_signals", 0))
                 _sa_cols[1].metric("Executed",     _sig_acc.get("executed", 0))
                 _sa_cols[2].metric("Accuracy",     f"{_sig_acc.get('signal_accuracy', 0):.1f}%")
 
     # ── Risk rules summary ─────────────────────────────────────────────────────
-    _spacer(20)
+    spacer(20)
     with st.expander("📋 Risk Rules & CLI Reference", expanded=False):
         try:
             from paper_engine import PAPER_CAPITAL as _PC
@@ -4432,7 +4509,7 @@ with tab_paper:
                     f'Virtual capital: ₹{_PC:,.0f}</div>', unsafe_allow_html=True)
         except Exception:
             pass
-        _spacer(8)
+        spacer(8)
         st.markdown(
             '<p style="font-size:11px;color:var(--zinc-500);margin-bottom:6px;">Terminal commands:</p>',
             unsafe_allow_html=True,
@@ -4453,7 +4530,7 @@ with tab_paper:
 
     # ── Sub-tab 6: Rotation Advisor ────────────────────────────────────────────
     with _pt6:
-        _section("🔄 Rotation Advisor")
+        section("🔄 Rotation Advisor")
         st.caption(
             "Advisory only — no trades are placed. "
             "Shows which existing positions could be rotated out for a significantly better incoming setup."
@@ -4473,7 +4550,7 @@ with tab_paper:
             st.info("No open paper positions to analyse.")
         else:
             # ── Portfolio ranking ─────────────────────────────────────────────
-            _section("Portfolio Health Ranking")
+            section("Portfolio Health Ranking")
             st.caption("Sorted by rotation priority — most rotatable first.")
             for _rank_i, _r in enumerate(_ranked, 1):
                 _wk   = _r["weakness_score"]
@@ -4504,10 +4581,10 @@ with tab_paper:
                     unsafe_allow_html=True,
                 )
 
-            _spacer(16)
+            spacer(16)
 
             # ── Rotation recommendations ──────────────────────────────────────
-            _section("Rotation Recommendations")
+            section("Rotation Recommendations")
             if not _recs:
                 st.success(
                     "✅ No rotation needed today — incoming opportunities are not "
@@ -4571,7 +4648,7 @@ with tab_paper:
 # TAB 9 — SYSTEM HEALTH
 # ════════════════════════════════════════════════════════════════════════════════
 with tab_system:
-    _section("System Health")
+    section("System Health")
 
 
     try:
@@ -4587,19 +4664,19 @@ with tab_system:
 
     badge_kind = "ok" if sig == "HEALTHY" else ("warn" if sig == "WARNING" else "bad")
     st.markdown(
-        f'Overall Status &nbsp; {_badge(sig, badge_kind)}',
+        f'Overall Status &nbsp; {badge(sig, badge_kind)}',
         unsafe_allow_html=True,
     )
 
     if issues:
-        _spacer(8)
+        spacer(8)
         st.warning("Issues detected:\n" + "\n".join(f"• {i}" for i in issues))
 
-    _spacer(16)
+    spacer(16)
     col_u, col_d = st.columns(2, gap="large")
 
     with col_u:
-        _section("Universe Cache")
+        section("Universe Cache")
         u1, u2 = st.columns(2)
         with u1:
             st.metric("Stocks",     u.get("symbol_count", "—"))
@@ -4611,7 +4688,7 @@ with tab_system:
             st.metric("Last Built",  built)
 
     with col_d:
-        _section("Delivery (7 days)")
+        section("Delivery (7 days)")
         d1, d2 = st.columns(2)
         with d1:
             st.metric("Reports Sent",   d.get("sent", 0))
@@ -4624,8 +4701,8 @@ with tab_system:
     # API failure details
     api_failures = health.get("api_failures") or []
     if api_failures:
-        _spacer()
-        _section("API Failures (Last 7 Days)")
+        spacer()
+        section("API Failures (Last 7 Days)")
         af_rows = [{"Symbol": f.get("symbol","—"), "Error": f.get("error","—"),
                     "Time": f.get("ts","—")} for f in api_failures[:20]]
         try:
@@ -4635,8 +4712,8 @@ with tab_system:
             st.json(af_rows[:5])
 
     # Cron jobs
-    _spacer(16)
-    _section("Cron Schedule")
+    spacer(16)
+    section("Cron Schedule")
     cron_lines = _load_crontab()
     if cron_lines:
         for cl in cron_lines:
@@ -4651,8 +4728,8 @@ with tab_system:
     # Log tail
     log_path = os.path.expanduser("~/swing_screener_cron.log")
     if os.path.exists(log_path):
-        _spacer(8)
-        _section("Recent Log")
+        spacer(8)
+        section("Recent Log")
         lines = _load_log_tail(log_path, n=20)
         st.code("".join(lines), language=None)
 
