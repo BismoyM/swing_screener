@@ -1,12 +1,57 @@
 # Project Handoff — NSE Swing Screener Premium UI
 
-**Date:** 2026-08-03
+**Date:** 2026-08-04
 **Branch:** `ui/premium-redesign`
 **Worktree:** `~/Documents/Personal/swing_screener_ui/`
 **Production:** `~/Documents/Personal/swing_screener/` (branch `main`, untouched)
 **Dashboard URL:** http://localhost:8502 (UI redesign)
 **Production URL:** http://localhost:8501 (original, cron-managed)
 **Tests:** 123/123 passing
+
+---
+
+## Session Log (2026-08-04 additions)
+
+### What was done this session
+
+#### 1. `ui_components.py` — built and committed (`f0c7d79`)
+Extracted 17 UI helpers from `dashboard.py` into a standalone module:
+
+| Group | Functions |
+|-------|-----------|
+| Formatters (pure Python) | `inr`, `pct`, `age`, `score_grade` |
+| CSS mappers (pure Python) | `regime_css`, `signal_css`, `action_color` |
+| HTML builders (return strings) | `badge`, `bar` |
+| Streamlit renderers | `section`, `spacer`, `kpi`, `section_pill`, `signal_row`, `warn_card`, `hr_divider` |
+| Plotly | `plotly_layout` |
+
+- All 12 old `def _*` inline functions deleted from `dashboard.py`
+- Top-level import added to `dashboard.py`
+- All call sites updated (`_inr(` → `inr(` etc.)
+- Verified: no circular imports, no business logic, syntax clean
+
+**Verification run:**
+```
+python3 -c "import ui_components; print('import ok')"  → ✅ import ok
+python3 -m py_compile dashboard.py                     → ✅ syntax ok
+```
+
+#### 2. `PLATFORM_V2_DESIGN.md` — fully upgraded (304 → 498 lines)
+Rebuilt from scratch using verified findings from 5 repositories:
+- shadcn-ui/ui (CSS token system, border opacity model, tabular-nums)
+- magicuidesign/magicui (NumberTicker, BorderBeam, shimmer, marquee — all verified from source)
+- aceternity/ui (glass panel, hover lift, bento grid)
+- tradingview/lightweight-charts (full dark theme config, price lines, crosshair model)
+- marketcalls/openalgo (LIVE/PAPER badge, service layer pattern, error taxonomy)
+
+New sections added: TradingView dark config, LIVE/PAPER mode badge CSS, "what NOT to build" list, full animation timing table with source citations.
+
+#### 3. Worktree isolation confirmed
+```
+swing_screener/      → branch: main   (production, cron-safe, UNTOUCHED)
+swing_screener_ui/   → branch: ui/premium-redesign (all UI work here)
+```
+Same git repo, two worktrees. Production can never be affected by UI work.
 
 ---
 
@@ -193,52 +238,37 @@ _render_entry_tab()      # Entry tab fragment (Sprint 3, @st.fragment)
 
 ### 🔴 Immediate — Phase 2 (Component Library)
 
-**`ui_components.py` — NOT YET BUILT**
+**`ui_components.py` — ✅ BUILT AND COMMITTED (`f0c7d79`)**
 
-Architecture decided but not implemented:
-```
-Layer 1 — Foundation
-  COMPONENT_CSS string (keyframes: shimmer, fadeInUp, borderOrbit, skeletonPulse, glowPulse)
-  _theme() → injects CSS vars once
-
-Layer 2 — Core Components (generic, no stock knowledge)
-  _score_ring(score, size, label)
-  _metric_card(label, value, sub, variant, glow)
-  _section_header(title, count, action)
-  _status_badge(text, override_color)
-  _journey_bar(stop, entry, cmp, t1, t2)
-  _alert_row(title, value, variant)
-  _glass_panel(content_html, glow_color)
-  _kpi_strip(cells)
-  _sparkline(prices, width, height)
-  _empty_state(icon, title, subtitle, cta)
-  _ai_card(positive, warnings)
-  _sector_bars(allocations)
-  _filter_chip(label, active, count)
-  _skeleton(width, height, radius)
-  _progress_bar(value, max_value, color, label)
-
-Layer 3 — Trading Components (consume Layer 2)
-  _trade_card(opp)          → Screener/Home opportunity card
-  _position_card(trade, eod)→ Journal position with journey bar
-  _holding_card(sym, meta, advisor) → Holdings grid card
-  _signal_banner(regime, action, reasons)
-  _risk_meter(heat, pct, dd_stats)
-  _capital_bar(allocations)  → horizontal stacked bar
-  _ai_decision_box(signal, conf, capital, risk, bullets)
-  _market_breadth_widget(breadth_data)
-  _rotation_card(advice)
-  _trade_timeline(trades)
-```
-
-`dashboard.py` then imports:
 ```python
+# What's live in ui_components.py (240 lines, 17 functions):
 from ui_components import (
-    COMPONENT_CSS,
-    score_ring, glass_panel, trade_card,
-    position_card, kpi_strip, sparkline, ...
+    inr, pct, age, score_grade,           # formatters
+    regime_css, signal_css, action_color,  # CSS mappers
+    badge, bar,                            # HTML builders
+    section, spacer, kpi, section_pill,   # st renderers
+    signal_row, warn_card, hr_divider,    # st renderers
+    plotly_layout,                         # Plotly
 )
 ```
+
+**What still needs to be added to `ui_components.py` for Sprint 4:**
+```
+score_ring(score, size, label)        → SVG ring (already in dashboard as _score_ring)
+metric_card(label, value, sub, variant, glow)
+status_badge(text, override_color)
+journey_bar(stop, entry, cmp, t1, t2)
+alert_row(title, value, variant)
+glass_panel(content_html, glow_color)
+kpi_strip(cells)
+sparkline(prices, width, height)
+empty_state(icon, title, subtitle, cta)
+ai_card(positive, warnings)
+sector_bars(allocations)
+skeleton(width, height, radius)
+```
+
+> Rule: add to `ui_components.py` FIRST, then consume in the tab. No inline HTML in `dashboard.py`.
 
 ### 🟡 Sprint 4 — Portfolio Command Center (blocked on ui_components.py)
 
@@ -369,12 +399,20 @@ python3 journal_cli.py close ID EXIT_PRICE --reason T1
 ## 11. Next Immediate Steps
 
 ```
-1. Create ui_components.py (Layer 1 → 2 → 3)
-2. Add COMPONENT_CSS import to dashboard.py
-3. Rebuild Portfolio tab (lines 2885–3397) using component library
-4. Run: python3 -m pytest tests/test_dashboard.py -q  → must show 123 passed
-5. Commit: "Sprint 4: Portfolio Command Center"
-6. Then Sprint 5: Paper Trading
-7. Then Sprint 6: AI Command Center
-8. Then design consistency pass across Home/Screener/Entry
+DONE ✅  ui_components.py — 17 helpers extracted, committed
+DONE ✅  PLATFORM_V2_DESIGN.md — upgraded from 5-repo research
+DONE ✅  COMPONENT_CATALOG.md — 15 component templates
+
+NEXT →  1. Extend ui_components.py with Sprint 4 components
+            (score_ring, metric_card, status_badge, journey_bar,
+             glass_panel, kpi_strip, sparkline, empty_state, ai_card,
+             sector_bars, skeleton)
+        2. Rebuild Portfolio tab (lines 2885–3397 in dashboard.py)
+             using only components from ui_components.py
+             NO new inline HTML/CSS
+        3. Run: python3 -m pytest tests/test_dashboard.py -q → 123 passed
+        4. Commit: "Sprint 4: Portfolio Command Center"
+        5. Sprint 5: Paper Trading tab rebuild
+        6. Sprint 6: AI Command Center tab
+        7. Design consistency pass across Home / Screener / Entry
 ```
