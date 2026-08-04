@@ -1271,7 +1271,42 @@ st.markdown(f'''
 
 spacer(4)
 
-# ── Tabs ───────────────────────────────────────────────────────────────────────
+# ── Global alert banner (NEW or CRITICAL alerts today) ────────────────────────
+try:
+    import json as _json, datetime as _dt
+    _alert_log = os.path.join(_DIR, "..", "swing_screener",
+                              f'intraday_log_{_dt.date.today().isoformat()}.json')
+    if os.path.exists(_alert_log):
+        with open(_alert_log) as _af:
+            _all_alerts = _json.load(_af)
+        _now = _dt.datetime.now()
+        _new_alerts = [
+            a for a in _all_alerts
+            if a.get("tier") in ("CRITICAL", "HIGH")
+            and (_now - _dt.datetime.fromisoformat(a["logged_at"])).total_seconds() < 900
+        ]
+        if _new_alerts:
+            _n = len(_new_alerts)
+            _syms = ", ".join(a["symbol"] for a in _new_alerts[:4])
+            _extra = f" +{_n - 4} more" if _n > 4 else ""
+            st.markdown(
+                f'<div style="background:rgba(239,68,68,.12);border:1px solid var(--loss);'
+                f'border-radius:8px;padding:10px 16px;margin-bottom:8px;'
+                f'display:flex;align-items:center;gap:12px">'
+                f'<span style="font-size:16px">🚨</span>'
+                f'<span style="color:var(--loss);font-weight:700;font-family:var(--font-mono)">'
+                f'{_n} NEW ALERT{"S" if _n>1 else ""} (last 15 min)</span>'
+                f'<span style="color:var(--text-secondary);font-size:12px">'
+                f'{_syms}{_extra}</span>'
+                f'<span style="margin-left:auto;color:var(--text-muted);font-size:11px">'
+                f'→ go to 🚨 Alerts tab</span>'
+                f'</div>',
+                unsafe_allow_html=True,
+            )
+except Exception:
+    pass
+
+
 
 (tab_home, tab_market, tab_screener, tab_entry,
  tab_portfolio, tab_journal, tab_ipo, tab_paper, tab_intraday, tab_alerts, tab_system) = st.tabs(
