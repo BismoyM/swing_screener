@@ -2191,6 +2191,7 @@ with tab_screener:
                 ("EMA", _s_ema, 25), ("RSI", _s_rsi, 20),
                 ("VOL", _s_vol, 20), ("ADX", _s_adx, 20), ("RS", _s_rs, 15),
             ]
+            sc_col = "var(--gain)" if _sc_v >= 80 else ("var(--warn)" if _sc_v >= 65 else "var(--text-muted)")
             sbd_html = "".join(
                 f'<div class="tc2-sbd-cell"><div class="tc2-sbd-lbl">{lb}</div>'
                 f'<div class="sbd-bar-track"><div class="sbd-bar-fill" style="width:{(v/mx*100) if mx else 0:.0f}%;'
