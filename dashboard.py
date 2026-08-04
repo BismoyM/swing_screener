@@ -16,6 +16,7 @@ import streamlit.components.v1 as components
 import plotly.express as px
 import plotly.graph_objects as go
 import pandas as pd
+from tab_intraday import render_intraday_tab
 from ui_components import (
     inr, pct, age, score_grade,
     regime_css, signal_css, action_color,
@@ -25,6 +26,7 @@ from ui_components import (
     sparkline, empty_state, ai_card, sector_bars, skeleton,
     skeleton_card, position_card, holdings_card, risk_gauge, coach_card,
     section, spacer, kpi, section_pill, signal_row, warn_card, hr_divider,
+    checklist_item, status_card,
     plotly_layout,
 )
 
@@ -1271,9 +1273,9 @@ spacer(4)
 # ── Tabs ───────────────────────────────────────────────────────────────────────
 
 (tab_home, tab_market, tab_screener, tab_entry,
- tab_portfolio, tab_journal, tab_ipo, tab_paper, tab_system) = st.tabs(
+ tab_portfolio, tab_journal, tab_ipo, tab_paper, tab_intraday, tab_system) = st.tabs(
     ["Home", "Market", "Screener", "Entry",
-     "Portfolio", "Journal", "IPO", "📄 Paper", "System"]
+     "Portfolio", "Journal", "IPO", "📄 Paper", "⚡ Intraday", "System"]
 )
 
 # ════════════════════════════════════════════════════════════════════════════════
@@ -1895,7 +1897,8 @@ with tab_market:
                     color_continuous_scale=["#FF4757", "#1A1A2E", "#00D4AA"],
                     height=300,
                 )
-                fig.update_layout(**plotly_layout(), coloraxis_showscale=False)
+                fig.update_layout(**plotly_layout(), coloraxis_showscale=False,
+                    margin=dict(l=0, r=0, t=20, b=0))
                 fig.update_traces(marker_line_width=0,
                                   hovertemplate="%{y}<br>%{x:+.2f}%<extra></extra>")
                 st.plotly_chart(fig, use_container_width=True, config={"displayModeBar": False})
@@ -2459,12 +2462,25 @@ def _render_entry_tab():
         if _n_ready else "No stocks in entry zone yet"
     )
 
+    # Market open/closed badge
+    try:
+        from nse_holidays import is_market_open as _is_mkt_open
+        _mkt_open = _is_mkt_open()
+    except Exception:
+        _mkt_open = None
+    if _mkt_open is True:
+        _mkt_badge = '<span style="background:var(--gain-bg);color:var(--gain);border:1px solid var(--gain);border-radius:4px;padding:2px 8px;font-size:10px;font-weight:700;letter-spacing:.05em;font-family:var(--font-mono)">● MARKET OPEN</span>'
+    elif _mkt_open is False:
+        _mkt_badge = '<span style="background:var(--loss-bg);color:var(--loss);border:1px solid var(--loss);border-radius:4px;padding:2px 8px;font-size:10px;font-weight:700;letter-spacing:.05em;font-family:var(--font-mono)">● MARKET CLOSED</span>'
+    else:
+        _mkt_badge = ""
+
     st.markdown(
         f'<div class="{_hero_cls}">'
         f'<div class="ec-sig-main">'
         f'<div class="ec-sig-badge">'
         f'<span class="ec-sig-icon">{_sicon}</span>'
-        f'<div><div class="ec-sig-label" style="color:{_sclr}">{_slabel}</div>'
+        f'<div><div class="ec-sig-label" style="color:{_sclr}">{_slabel} &nbsp;{_mkt_badge}</div>'
         f'<div class="ec-sig-meta">{_sub_line} &nbsp;·&nbsp; Generated {_gen_at}</div></div>'
         f'</div>'
         f'{_nifty_html}</div>'
@@ -3296,7 +3312,7 @@ with tab_portfolio:
                 unsafe_allow_html=True,
             )
     with _pf_rr:
-        if st.button("🔄 EOD", key="btn_eod_refresh", use_container_width=True,
+        if st.button("🔄 EOD", key="btn_eod_refresh_jnl", use_container_width=True,
                      help="Reload closing prices"):
             _load_eod.clear()
             st.session_state["eod_loaded"] = True
@@ -3929,7 +3945,8 @@ with tab_journal:
                 color_continuous_scale=["var(--loss)", "var(--border)", "var(--gain)"],
                 height=200,
             )
-            fig_m.update_layout(**plotly_layout(), coloraxis_showscale=False)
+            fig_m.update_layout(**plotly_layout(), coloraxis_showscale=False,
+                margin=dict(l=0, r=0, t=20, b=0))
             fig_m.update_traces(marker_line_width=0,
                                 hovertemplate="%{x}<br>₹%{y:+,.0f}<extra></extra>")
             st.plotly_chart(fig_m, use_container_width=True, config={"displayModeBar": False})
@@ -5011,101 +5028,355 @@ with tab_paper:
 
 
 # ════════════════════════════════════════════════════════════════════════════════
-# TAB 9 — SYSTEM HEALTH
+# TAB 9 — INTRADAY ENTRY ASSISTANT
+# ════════════════════════════════════════════════════════════════════════════════
+with tab_intraday:
+    render_intraday_tab()
+
+# ════════════════════════════════════════════════════════════════════════════════
+# TAB 10 — AI COMMAND CENTER
 # ════════════════════════════════════════════════════════════════════════════════
 with tab_system:
-    section("System Health")
 
+    # ── Load all data (lazy, cached) ──────────────────────────────────────────
+    _sys_health  = {}
+    _sys_ready   = {}
+    _sys_snap    = _load_snapshot_meta()
+    _sys_cron    = _load_crontab()
+    _sys_md, _sys_dd, _sys_cap = {}, {}, {}
+    _sys_paper   = {}
+    _sys_opp     = []
+    _sys_report  = {}
+    _sys_corp     = []
 
     try:
-        health = _load_health()
-    except Exception as e:
-        health = {}
-        st.error(f"Health data unavailable: {e}")
+        _sys_health = _load_health()
+    except Exception:
+        pass
+    try:
+        from readiness import get_readiness_report as _grr
+        _sys_ready = _grr()
+    except Exception:
+        pass
+    try:
+        _sys_md, _sys_dd, _sys_cap = _load_market()
+    except Exception:
+        pass
+    try:
+        _sys_paper = _load_paper_analytics()
+    except Exception:
+        pass
+    try:
+        _sys_opp = _load_opportunities() or []
+    except Exception:
+        pass
+    try:
+        from strategy_report import generate_strategy_report as _gsr
+        _sys_report = _gsr(days=7)
+    except Exception:
+        pass
+    try:
+        from corp_actions import get_alerts_for_open_trades as _gcorp
+        _sys_corp = _gcorp() or []
+    except Exception:
+        pass
 
-    sig    = health.get("signal", "—")
-    issues = health.get("issues", [])
-    u      = health.get("universe", {})
-    d      = health.get("delivery", {})
+    # ── Derived values ────────────────────────────────────────────────────────
+    _sys_overall = _sys_health.get("signal", "—")
+    _sys_ready_overall = _sys_ready.get("overall", "—")
+    _sys_freshness = _sys_snap.get("freshness", "—")
+    _sys_stale = _sys_snap.get("is_stale", False)
+    _sys_sym_count = _sys_snap.get("symbol_count", "—")
+    _sys_scan_time = _sys_snap.get("scan_time", "—")
+    _sys_regime = _sys_md.get("regime", "—") if isinstance(_sys_md, dict) else "—"
+    _sys_paper_pnl = (_sys_paper.get("stats") or {}).get("total_pnl", 0)
+    _sys_paper_wr  = (_sys_paper.get("stats") or {}).get("win_rate", 0)
+    _sys_replay_ev  = (_sys_report.get("replay") or {}).get("expected_value", None)
+    _sys_replay_wr  = (_sys_report.get("replay") or {}).get("win_rate_pct", None)
+    _sys_replay_pf  = (_sys_report.get("replay") or {}).get("profit_factor", None)
 
-    badge_kind = "ok" if sig == "HEALTHY" else ("warn" if sig == "WARNING" else "bad")
-    st.markdown(
-        f'Overall Status &nbsp; {badge(sig, badge_kind)}',
-        unsafe_allow_html=True,
+    try:
+        from nse_holidays import is_market_open as _imo, get_next_trading_day as _gntd
+        _sys_mkt_open = _imo()
+        _sys_next_day = _gntd()
+    except Exception:
+        _sys_mkt_open = None
+        _sys_next_day = None
+
+    _sys_overall_kind = (
+        "ok" if _sys_overall == "HEALTHY"
+        else ("warn" if _sys_overall == "WARNING" else "bad")
+    )
+    _sys_ready_kind = (
+        "ok" if _sys_ready_overall == "PASS"
+        else ("warn" if _sys_ready_overall == "WARN" else "bad")
     )
 
-    if issues:
+    # ── HERO ─────────────────────────────────────────────────────────────────
+    _mkt_txt  = "OPEN" if _sys_mkt_open else "CLOSED"
+    _mkt_clr  = "var(--gain)" if _sys_mkt_open else "var(--loss)"
+    _mkt_bg   = "var(--gain-bg)" if _sys_mkt_open else "var(--loss-bg)"
+    _fresh_clr = "var(--loss)" if _sys_stale else "var(--gain)"
+
+    glass_panel(
+        kpi_strip([
+            {"label": "SYSTEM",      "value": _sys_overall,        "css": f"c-{'gain' if _sys_overall=='HEALTHY' else 'loss'}"},
+            {"label": "READINESS",   "value": _sys_ready_overall,  "css": f"c-{'gain' if _sys_ready_overall=='PASS' else 'warn'}"},
+            {"label": "SNAPSHOT",    "value": _sys_freshness,       "css": "c-loss" if _sys_stale else "c-gain"},
+            {"label": "UNIVERSE",    "value": str(_sys_sym_count),  "css": "c-text"},
+            {"label": "MARKET",      "value": _mkt_txt,             "css": "c-gain" if _sys_mkt_open else "c-loss"},
+            {"label": "PAPER P&L",   "value": inr(_sys_paper_pnl),  "css": "c-gain" if _sys_paper_pnl >= 0 else "c-loss"},
+            {"label": "STRATEGY",    "value": STRATEGY_VERSION,     "css": "c-dim"},
+        ], return_html=True),
+    )
+
+    spacer(20)
+
+    # ── 3-COLUMN LAYOUT ───────────────────────────────────────────────────────
+    _lc, _mc, _rc = st.columns([1.1, 1.0, 0.9], gap="large")
+
+    # ════════════ LEFT COLUMN ════════════
+    with _lc:
+
+        # Today's Market Summary
+        section_header("Today's Market Summary")
         spacer(8)
-        st.warning("Issues detected:\n" + "\n".join(f"• {i}" for i in issues))
+        _reg_clr = regime_css(_sys_regime)
+        _nifty_px  = (_sys_md.get("nifty_now") or {}).get("price") if isinstance(_sys_md, dict) else None
+        _nifty_chg = float((_sys_md.get("nifty_now") or {}).get("chg_from_prev_close") or 0) if isinstance(_sys_md, dict) else 0
+        _vix       = (_sys_md.get("vix") or {}).get("value") if isinstance(_sys_md, dict) else None
 
-    spacer(16)
-    col_u, col_d = st.columns(2, gap="large")
+        _mkt_cells = ""
+        for _lbl, _val, _clr in [
+            ("Regime",   _sys_regime,                              f"var({_reg_clr.replace('c-','--').replace('gain','gain').replace('red','loss').replace('amber','warn').replace('dim','text-muted').replace('green','gain')})"),
+            ("Nifty",    f"{_nifty_px:,.2f}" if _nifty_px else "—", "var(--gain)" if _nifty_chg >= 0 else "var(--loss)"),
+            ("Change",   pct(_nifty_chg) if _nifty_px else "—",     "var(--gain)" if _nifty_chg >= 0 else "var(--loss)"),
+            ("VIX",      f"{_vix:.1f}" if _vix else "—",            "var(--warn)" if _vix and _vix > 20 else "var(--gain)"),
+        ]:
+            _mkt_cells += (
+                f'<div style="flex:1;text-align:center;padding:10px 6px;'
+                f'background:var(--bg-surface);border-radius:6px">'
+                f'<div style="font-size:13px;font-weight:700;color:{_clr};'
+                f'font-family:var(--font-mono)">{_val}</div>'
+                f'<div style="font-size:10px;color:var(--text-muted);margin-top:2px;'
+                f'text-transform:uppercase;letter-spacing:.05em">{_lbl}</div>'
+                f'</div>'
+            )
+        st.markdown(
+            f'<div style="display:flex;gap:6px;margin-bottom:12px">{_mkt_cells}</div>',
+            unsafe_allow_html=True,
+        )
 
-    with col_u:
-        section("Universe Cache")
-        u1, u2 = st.columns(2)
-        with u1:
-            st.metric("Stocks",     u.get("symbol_count", "—"))
-            st.metric("Cache Age",  f"{u.get('age_days', '?')}d")
-        with u2:
-            sr = u.get("build_summary", {}).get("success_rate")
-            st.metric("Download OK", f"{sr:.1f}%" if sr is not None else "—")
-            built = u.get("built_at") or u.get("last_built") or "—"
-            st.metric("Last Built",  built)
-
-    with col_d:
-        section("Delivery (7 days)")
-        d1, d2 = st.columns(2)
-        with d1:
-            st.metric("Reports Sent",   d.get("sent", 0))
-            st.metric("Email OK",       d.get("email_ok", 0))
-        with d2:
-            st.metric("Email Failures", d.get("email_fail", 0))
-            tg_stat = "Disabled" if d.get("tg_disabled", 0) else str(d.get("tg_ok", 0))
-            st.metric("Telegram",       tg_stat)
-
-    # API failure details
-    api_failures = health.get("api_failures") or []
-    if api_failures:
-        spacer()
-        section("API Failures (Last 7 Days)")
-        af_rows = [{"Symbol": f.get("symbol","—"), "Error": f.get("error","—"),
-                    "Time": f.get("ts","—")} for f in api_failures[:20]]
+        # Breadth
         try:
-            st.dataframe(pd.DataFrame(af_rows), use_container_width=True, hide_index=True)
-        except Exception as df_err:
-            st.warning(f"Table render error: {df_err}")
-            st.json(af_rows[:5])
+            _bd = _load_breadth()
+            _adv = _bd.get("advances", 0); _dec = _bd.get("declines", 0)
+            _unch = _bd.get("unchanged", 0); _tot = _adv + _dec + _unch or 1
+            _adv_pct = _adv / _tot * 100
+            _bd_clr = "var(--gain)" if _adv_pct > 55 else ("var(--loss)" if _adv_pct < 40 else "var(--warn)")
+            st.markdown(
+                f'<div style="display:flex;align-items:center;gap:8px;padding:8px 10px;'
+                f'background:var(--bg-surface);border-radius:6px;margin-bottom:12px">'
+                f'<span style="font-size:10px;color:var(--text-muted);min-width:60px">BREADTH</span>'
+                f'<div style="flex:1;height:6px;background:var(--bg-base);border-radius:3px;overflow:hidden">'
+                f'<div style="width:{_adv_pct:.0f}%;height:100%;background:{_bd_clr};border-radius:3px"></div></div>'
+                f'<span style="font-size:11px;color:{_bd_clr};font-family:var(--font-mono);font-weight:700">'
+                f'{_adv}↑ {_dec}↓</span></div>',
+                unsafe_allow_html=True,
+            )
+        except Exception:
+            pass
 
-    # Cron jobs
-    spacer(16)
-    section("Cron Schedule")
-    cron_lines = _load_crontab()
-    if cron_lines:
-        for cl in cron_lines:
-            st.code(cl, language=None)
-    else:
-        st.markdown(
-            '<p style="font-size:12px;color:var(--text-muted);">'
-            'No swing-screener cron jobs found. Run <code>python3 install_schedule.py</code></p>',
-            unsafe_allow_html=True,
-        )
-
-    # Log tail
-    log_path = os.path.expanduser("~/swing_screener_cron.log")
-    if os.path.exists(log_path):
+        hr_divider()
         spacer(8)
-        section("Recent Log")
-        lines = _load_log_tail(log_path, n=20)
-        st.code("".join(lines), language=None)
 
-    # Cache file info
-    cache_path = os.path.join(_DIR, "universe_cache.json")
-    if os.path.exists(cache_path):
-        mtime = os.path.getmtime(cache_path)
-        dt    = datetime.datetime.fromtimestamp(mtime)
+        # AI Recommendations (top opportunities)
+        section_header("AI Recommendations")
+        spacer(8)
+        if _sys_opp:
+            for _op in _sys_opp[:3]:
+                _osym   = _op.get("symbol", "—")
+                _oscore = _op.get("score", 0)
+                _osetup = _op.get("setup", "—")
+                _oreg   = _op.get("regime", "")
+                _otext  = f"Score {_oscore} · {_osetup}" + (f" · {_oreg}" if _oreg else "")
+                coach_card(f"**{_osym}** — {_otext}", kind="info")
+                spacer(4)
+        else:
+            empty_state("No opportunities in snapshot. Run morning scan.", icon="📭")
+
+        hr_divider()
+        spacer(8)
+
+        # Corp Actions
+        section_header("Upcoming Corp Actions")
+        spacer(8)
+        if _sys_corp:
+            for _ca in _sys_corp[:5]:
+                _ca_sym  = _ca.get("symbol", "—")
+                _ca_purp = _ca.get("purpose", "—")
+                _ca_days = _ca.get("days_away", "?")
+                _ca_urg  = _ca.get("urgency", "low")
+                _ca_kind = "warn" if _ca_urg == "high" else ("info" if _ca_urg == "medium" else "neutral")
+                coach_card(f"**{_ca_sym}** — {_ca_purp} · {_ca_days}d away", kind=_ca_kind)
+                spacer(4)
+        else:
+            st.markdown(
+                '<p style="font-size:12px;color:var(--text-muted)">No upcoming corp actions for open trades.</p>',
+                unsafe_allow_html=True,
+            )
+
+    # ════════════ MIDDLE COLUMN ════════════
+    with _mc:
+
+        # Capital Allocation
+        section_header("Capital Allocation")
+        spacer(8)
+        _deployed = float((_sys_cap.get("deployed_pct") or 0) if isinstance(_sys_cap, dict) else 0)
+        _avail_slots = int((_sys_cap.get("available_slots") or 0) if isinstance(_sys_cap, dict) else 0)
+        _cash_pct = 100.0 - _deployed
+        risk_gauge(_deployed, label="Deployed Capital")
+        spacer(8)
+
+        _cap_rows = [
+            ("Deployed",       f"{_deployed:.0f}%",           "var(--warn)" if _deployed > 70 else "var(--gain)"),
+            ("Cash",           f"{_cash_pct:.0f}%",           "var(--text-secondary)"),
+            ("Open Slots",     str(_avail_slots),             "var(--info)"),
+            ("Max Positions",  str(MAX_POSITIONS),            "var(--text-muted)"),
+        ]
+        for _cl, _cv, _cc in _cap_rows:
+            st.markdown(
+                f'<div style="display:flex;justify-content:space-between;align-items:center;'
+                f'padding:5px 0;border-bottom:1px solid var(--border)">'
+                f'<span style="font-size:11px;color:var(--text-muted)">{_cl}</span>'
+                f'<span style="font-size:12px;font-weight:700;color:{_cc};'
+                f'font-family:var(--font-mono)">{_cv}</span></div>',
+                unsafe_allow_html=True,
+            )
+
+        hr_divider()
+        spacer(8)
+
+        # Replay / Strategy Summary
+        section_header("Replay Summary (7 days)")
+        spacer(8)
+        _rep_cells = [
+            ("WIN RATE",  f"{_sys_replay_wr:.0f}%" if _sys_replay_wr is not None else "—",
+             "ok" if (_sys_replay_wr or 0) > 50 else "warn"),
+            ("EV/TRADE",  pct(_sys_replay_ev) if _sys_replay_ev is not None else "—",
+             "ok" if (_sys_replay_ev or 0) > 0 else "bad"),
+            ("PROF FACTOR", f"{_sys_replay_pf:.2f}" if _sys_replay_pf is not None else "—",
+             "ok" if (_sys_replay_pf or 0) > 1 else "bad"),
+        ]
+        _rep_html = "".join(status_card(lbl, val, kind=kind) for lbl, val, kind in _rep_cells)
         st.markdown(
-            f'<p class="mono" style="font-size:11px;color:var(--text-muted);margin-top:12px;">'
-            f'universe_cache.json · last modified {dt.strftime("%d %b %Y %H:%M")}</p>',
+            f'<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px">{_rep_html}</div>',
             unsafe_allow_html=True,
         )
+
+        spacer(8)
+        _max_dd = (_sys_report.get("replay") or {}).get("max_drawdown_pct")
+        _avg_hold = (_sys_report.get("replay") or {}).get("avg_hold_bars")
+        if _max_dd is not None:
+            signal_row("Max Drawdown", pct(_max_dd), "c-loss" if _max_dd < -5 else "c-warn")
+        if _avg_hold is not None:
+            signal_row("Avg Hold", f"{_avg_hold:.1f} bars", "c-dim")
+
+        hr_divider()
+        spacer(8)
+
+        # Paper trading KPIs
+        section_header("Paper Engine")
+        spacer(8)
+        _p_stats = _sys_paper.get("stats") or {}
+        _p_pairs = [
+            ("Total P&L",   inr(_p_stats.get("total_pnl", 0)),   "c-gain" if _p_stats.get("total_pnl", 0) >= 0 else "c-loss"),
+            ("Win Rate",    pct(_sys_paper_wr),                   "c-gain" if _sys_paper_wr >= 50 else "c-warn"),
+            ("Total Trades", str(_p_stats.get("total_trades", 0)), "c-dim"),
+            ("Open Trades",  str(_p_stats.get("open_trades", 0)),  "c-text"),
+        ]
+        for _pl, _pv, _pc in _p_pairs:
+            signal_row(_pl, _pv, _pc)
+
+    # ════════════ RIGHT COLUMN ════════════
+    with _rc:
+
+        # Daily Readiness Checklist
+        section_header("Daily Readiness")
+        spacer(8)
+        _ready_checks = _sys_ready.get("checks") or []
+        if _ready_checks:
+            for _ck in _ready_checks:
+                checklist_item(
+                    _ck.get("label", "—"),
+                    _ck.get("status", "SKIP"),
+                    _ck.get("detail", ""),
+                )
+        else:
+            empty_state("Readiness check unavailable", icon="⚙️")
+
+        hr_divider()
+        spacer(8)
+
+        # Platform Health Checks
+        section_header("Platform Health")
+        spacer(8)
+        _health_checks = _sys_health.get("checks") or []
+        if _health_checks:
+            for _hc in _health_checks:
+                checklist_item(
+                    _hc.get("check", "—"),
+                    _hc.get("status", "SKIP"),
+                    _hc.get("detail", ""),
+                )
+        else:
+            # Fallback — show old-style badge
+            _bk = "ok" if _sys_overall == "HEALTHY" else ("warn" if _sys_overall == "WARNING" else "bad")
+            st.markdown(f'Overall: &nbsp; {badge(_sys_overall, _bk)}', unsafe_allow_html=True)
+            _issues = _sys_health.get("issues") or []
+            for _iss in _issues:
+                warn_card(f"⚠ {_iss}")
+
+        hr_divider()
+        spacer(8)
+
+        # Cron Schedule
+        section_header("Cron Schedule")
+        spacer(4)
+        if _sys_cron:
+            for _cl in _sys_cron:
+                st.markdown(
+                    f'<div style="font-family:var(--font-mono);font-size:10px;'
+                    f'color:var(--text-muted);padding:3px 0;border-bottom:1px solid var(--border)">'
+                    f'{_cl}</div>',
+                    unsafe_allow_html=True,
+                )
+        else:
+            st.markdown(
+                '<p style="font-size:11px;color:var(--text-muted)">'
+                'No cron jobs. Run <code>python3 install_schedule.py</code></p>',
+                unsafe_allow_html=True,
+            )
+
+        spacer(8)
+
+        # Snapshot meta
+        section_header("Snapshot Info")
+        spacer(4)
+        _snap_pairs = [
+            ("Scan Time",   str(_sys_scan_time)),
+            ("Symbols",     str(_sys_sym_count)),
+            ("Freshness",   str(_sys_freshness)),
+            ("Ind Version", str(_sys_snap.get("indicator_version", "—"))),
+            ("Score Ver",   str(_sys_snap.get("score_version", "—"))),
+        ]
+        for _sk, _sv in _snap_pairs:
+            signal_row(_sk, _sv, "c-loss" if _sys_stale and _sk == "Freshness" else "c-dim")
+
+        # Log tail (collapsed into expander to save space)
+        spacer(8)
+        _log_path = os.path.expanduser("~/swing_screener_cron.log")
+        if os.path.exists(_log_path):
+            with st.expander("Recent Log", expanded=False):
+                _log_lines = _load_log_tail(_log_path, n=15)
+                st.code("".join(_log_lines), language=None)

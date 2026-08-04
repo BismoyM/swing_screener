@@ -842,6 +842,60 @@ def warn_card(text: str, style: str = "") -> None:
     )
 
 
+def checklist_item(label: str, status: str, detail: str = "") -> None:
+    """Render a PASS / WARN / FAIL / SKIP check row for readiness/health panels."""
+    _map = {
+        "PASS": ("var(--gain)",  "var(--gain-bg)",  "✓", "PASS"),
+        "WARN": ("var(--warn)",  "var(--warn-bg)",  "⚠", "WARN"),
+        "FAIL": ("var(--loss)",  "var(--loss-bg)",  "✗", "FAIL"),
+        "SKIP": ("var(--text-muted)", "transparent", "–", "SKIP"),
+    }
+    clr, bg, ico, tag = _map.get(status.upper(), _map["SKIP"])
+    det_html = (
+        f'<span style="color:var(--text-muted);font-size:10px;margin-left:8px">{detail}</span>'
+        if detail else ""
+    )
+    st.markdown(
+        f'<div style="display:flex;align-items:center;gap:8px;padding:6px 10px;'
+        f'border-radius:6px;background:{bg};margin:2px 0;">'
+        f'<span style="color:{clr};font-weight:700;font-size:12px;font-family:var(--font-mono);'
+        f'min-width:16px">{ico}</span>'
+        f'<span style="color:var(--text-primary);font-size:12px;flex:1">{label}</span>'
+        f'<span style="color:{clr};font-size:10px;font-family:var(--font-mono);font-weight:700;'
+        f'background:{bg};border:1px solid {clr};border-radius:3px;padding:1px 5px">{tag}</span>'
+        f'{det_html}</div>',
+        unsafe_allow_html=True,
+    )
+
+
+def status_card(title: str, value: str, sub: str = "", kind: str = "neutral") -> str:
+    """Return HTML for a compact status card (caller does st.markdown)."""
+    _clr = {
+        "ok":      "var(--gain)",
+        "warn":    "var(--warn)",
+        "bad":     "var(--loss)",
+        "neutral": "var(--text-secondary)",
+        "info":    "var(--info)",
+    }.get(kind, "var(--text-secondary)")
+    _bg = {
+        "ok":   "var(--gain-bg)", "warn": "var(--warn-bg)",
+        "bad":  "var(--loss-bg)", "info":  "rgba(59,130,246,.08)",
+    }.get(kind, "var(--bg-surface)")
+    _sub_html = (
+        f'<div style="font-size:10px;color:var(--text-muted);margin-top:2px">{sub}</div>'
+        if sub else ""
+    )
+    return (
+        f'<div style="background:{_bg};border:1px solid {_clr};border-radius:8px;'
+        f'padding:10px 14px;text-align:center;">'
+        f'<div style="font-size:18px;font-weight:700;color:{_clr};'
+        f'font-family:var(--font-mono)">{value}</div>'
+        f'<div style="font-size:10px;color:var(--text-muted);margin-top:2px;'
+        f'text-transform:uppercase;letter-spacing:.05em">{title}</div>'
+        f'{_sub_html}</div>'
+    )
+
+
 def hr_divider() -> None:
     """Render a thin horizontal rule separator."""
     st.markdown(
@@ -858,7 +912,6 @@ def plotly_layout() -> dict:
         paper_bgcolor="rgba(0,0,0,0)",
         plot_bgcolor="rgba(0,0,0,0)",
         font=dict(family="JetBrains Mono, monospace", color="#8A8AA8", size=11),
-        margin=dict(l=0, r=0, t=20, b=0),
         xaxis=dict(gridcolor="#242433", showgrid=True, zeroline=False),
         yaxis=dict(gridcolor="#242433", showgrid=True, zeroline=False),
         showlegend=False,
