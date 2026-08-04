@@ -336,9 +336,14 @@ def kpi_strip(cells: list) -> str:
     """
     items = ""
     for i, cell in enumerate(cells):
-        label = cell[0]
-        value = cell[1]
-        sub   = cell[2] if len(cell) > 2 else ""
+        if isinstance(cell, dict):
+            label = cell.get("label", "")
+            value = cell.get("value", "")
+            sub   = cell.get("sub", cell.get("css", ""))
+        else:
+            label = cell[0]
+            value = cell[1]
+            sub   = cell[2] if len(cell) > 2 else ""
         border_left = "border-left:1px solid var(--border);" if i > 0 else ""
         sub_html = (
             f'<div style="font-size:10px;color:var(--text-muted);margin-top:2px;">{sub}</div>'
