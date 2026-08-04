@@ -20,6 +20,9 @@ from ui_components import (
     inr, pct, age, score_grade,
     regime_css, signal_css, action_color,
     badge, bar,
+    score_ring, metric_card, section_header, status_badge,
+    journey_bar, alert_row, glass_panel, kpi_strip,
+    sparkline, empty_state, ai_card, sector_bars, skeleton,
     section, spacer, kpi, section_pill, signal_row, warn_card, hr_divider,
     plotly_layout,
 )
@@ -2818,6 +2821,7 @@ with tab_entry:
 # TAB 5 — PORTFOLIO  (Sprint 4: trading command center)
 # ════════════════════════════════════════════════════════════════════════════════
 with tab_portfolio:
+    # ── Data Loading ──────────────────────────────────────────────────────────
     try:
         _pf_trades = _load_portfolio() or []
     except Exception as _pe:
@@ -2829,7 +2833,7 @@ with tab_portfolio:
     except Exception:
         _pf_holdings_adv = []
 
-    # EOD refresh control
+    # EOD refresh button
     _pf_rl, _pf_rr = st.columns([7, 1])
     with _pf_rl:
         _pf_eod_stamp = st.session_state.get("eod_last_loaded")
@@ -2841,7 +2845,8 @@ with tab_portfolio:
                 unsafe_allow_html=True,
             )
     with _pf_rr:
-        if st.button("🔄 EOD", key="btn_eod_refresh", use_container_width=True, help="Reload closing prices"):
+        if st.button("🔄 EOD", key="btn_eod_refresh", use_container_width=True,
+                     help="Reload closing prices"):
             _load_eod.clear()
             st.session_state["eod_loaded"] = True
             st.session_state["eod_last_loaded"] = datetime.datetime.now()
@@ -2861,72 +2866,72 @@ with tab_portfolio:
         from notify import HOLDINGS_META as _HMETA
     except ImportError:
         _HMETA = {}
-    _pf_h_dep = sum(m.get("allocated", 0) for m in _HMETA.values())
-    _pf_j_dep = sum((t.get("entry_price", 0) or 0) * (t.get("shares", 0) or 0) for t in _pf_trades)
+
+    _pf_h_dep     = sum(m.get("allocated", 0) for m in _HMETA.values())
+    _pf_j_dep     = sum((t.get("entry_price", 0) or 0) * (t.get("shares", 0) or 0)
+                        for t in _pf_trades)
     _pf_total_dep = _pf_h_dep + _pf_j_dep
     _pf_cash      = CAPITAL - _pf_total_dep
-    _pf_ha_lookup = {h.get("symbol", ""): h for h in _pf_holdings_adv}
-
-    # ── Portfolio Hero ────────────────────────────────────────────────────────
-    _pf_mtm_clr = "var(--gain)" if _pf_total_mtm >= 0 else "var(--loss)"
-    _pf_dep_pct = (_pf_total_dep / CAPITAL * 100) if CAPITAL else 0
-    _pf_cash_pct = 100 - _pf_dep_pct
-    _pf_heat_label = "COOL" if _pf_dep_pct < 60 else ("WARM" if _pf_dep_pct < 80 else "HOT")
-    _pf_heat_clr   = "var(--gain)" if _pf_heat_label == "COOL" else ("var(--warn)" if _pf_heat_label == "WARM" else "var(--loss)")
+    _pf_dep_pct   = (_pf_total_dep / CAPITAL * 100) if CAPITAL else 0
+    _pf_cash_pct  = 100 - _pf_dep_pct
     _pf_slots_used = len(_pf_trades)
+    _pf_ha_lookup  = {h.get("symbol", ""): h for h in _pf_holdings_adv}
 
-    _pf_hero_cells = [
-        ("TODAY MTM",
-         (f'<span style="color:{_pf_mtm_clr}">{"+" if _pf_total_mtm >= 0 else ""}₹{_pf_total_mtm:,.0f}</span>'
-          if _pf_eod else '<span style="color:var(--text-muted)">— load EOD</span>'),
-         f'{_pf_total_mtm/CAPITAL*100:+.2f}%' if (_pf_eod and CAPITAL) else ""),
-        ("DEPLOYED",
-         f'<span>₹{_pf_total_dep:,.0f}</span>',
-         f'{_pf_dep_pct:.0f}% of capital'),
-        ("CASH",
-         f'<span style="color:var(--gain)">₹{_pf_cash:,.0f}</span>',
-         f'{_pf_cash_pct:.0f}% free'),
-        ("POSITIONS",
-         f'<span>{_pf_slots_used}</span>',
-         f'of {MAX_POSITIONS} slots'),
-        ("HEAT",
-         f'<span style="color:{_pf_heat_clr}">{_pf_heat_label}</span>',
-         f'{len(_HMETA)} holdings + {_pf_slots_used} trades'),
-    ]
-    _pf_hero_html = "".join(
-        f'<div class="pf-hero-cell">'
-        f'<span class="pf-hero-lbl">{lbl}</span>'
-        f'<div class="pf-hero-val" style="font-size:16px">{val}</div>'
-        f'<div class="pf-hero-sub">{sub}</div>'
-        f'</div>'
-        for lbl, val, sub in _pf_hero_cells
+    _pf_heat_label = ("COOL" if _pf_dep_pct < 60
+                      else ("WARM" if _pf_dep_pct < 80 else "HOT"))
+    _pf_heat_variant = ("gain" if _pf_heat_label == "COOL"
+                        else ("warn" if _pf_heat_label == "WARM" else "loss"))
+
+    # ── Hero strip ────────────────────────────────────────────────────────────
+    _pf_mtm_sign   = "+" if _pf_total_mtm >= 0 else ""
+    _pf_mtm_color  = "var(--gain)" if _pf_total_mtm >= 0 else "var(--loss)"
+    _pf_mtm_val    = (
+        f'<span style="color:{_pf_mtm_color}">'
+        f'{_pf_mtm_sign}&#8377;{_pf_total_mtm:,.0f}</span>'
+        if _pf_eod else
+        '<span style="color:var(--text-muted)">— load EOD</span>'
     )
-    st.markdown(
-        f'<div class="pf-hero">'
-        f'<div style="font-family:var(--font-mono);font-size:10px;color:var(--text-muted);'
-        f'letter-spacing:.08em;text-transform:uppercase;margin-bottom:4px">Portfolio Command Center</div>'
-        f'<div class="pf-hero-grid">{_pf_hero_html}</div>'
-        f'</div>',
-        unsafe_allow_html=True,
+    _pf_mtm_sub = (
+        f'{_pf_total_mtm / CAPITAL * 100:+.2f}% of capital'
+        if (_pf_eod and CAPITAL) else ""
     )
 
-    # ── Main layout ───────────────────────────────────────────────────────────
+    _pf_hero_html = kpi_strip([
+        ("Today MTM",  _pf_mtm_val,    _pf_mtm_sub),
+        ("Deployed",   f"&#8377;{_pf_total_dep:,.0f}", f"{_pf_dep_pct:.0f}% of capital"),
+        ("Cash",       f'<span style="color:var(--gain)">&#8377;{_pf_cash:,.0f}</span>',
+                       f"{_pf_cash_pct:.0f}% free"),
+        ("Positions",  f"{_pf_slots_used} / {MAX_POSITIONS}", f"{len(_HMETA)} holdings"),
+        ("Heat",
+         f'<span style="color:var(--{_pf_heat_variant})">{_pf_heat_label}</span>',
+         f"{_pf_dep_pct:.0f}% deployed"),
+    ])
+    st.markdown(glass_panel(
+        f'<div style="font-size:10px;letter-spacing:.08em;text-transform:uppercase;'
+        f'color:var(--text-muted);font-family:var(--font-mono);margin-bottom:12px;">'
+        f'Portfolio Command Center</div>'
+        + _pf_hero_html,
+        glow_color="rgba(0,212,170,0.10)" if _pf_total_mtm >= 0 else "rgba(255,71,87,0.10)",
+    ), unsafe_allow_html=True)
+
+    spacer(8)
+
+    # ── Main two-column layout ────────────────────────────────────────────────
     _pf_l, _pf_r = st.columns([8, 4], gap="large")
 
     with _pf_l:
         # ── Journal Positions ─────────────────────────────────────────────────
         st.markdown(
-            f'<div class="pf-section">'
-            f'<span class="pf-section-title">Journal Positions</span>'
-            f'<span class="pf-section-count">{_pf_slots_used} / {MAX_POSITIONS}</span>'
-            f'</div>',
+            section_header("Journal Positions",
+                           count=f"{_pf_slots_used} / {MAX_POSITIONS}"),
             unsafe_allow_html=True,
         )
 
         if not _pf_trades:
             st.markdown(
-                '<div style="text-align:center;padding:30px;color:var(--text-muted)">'
-                '&#128464; No open journal trades</div>',
+                empty_state("📭", "No open journal trades",
+                            "Deploy capital when the regime is bullish.",
+                            ""),
                 unsafe_allow_html=True,
             )
         else:
@@ -2935,7 +2940,7 @@ with tab_portfolio:
                 _pt_entry = float(_pt.get("entry_price") or 0)
                 _pt_stop  = float(_pt.get("stop_loss") or 0)
                 _pt_t1    = float(_pt.get("target_1") or 0)
-                _pt_t2    = float(_pt.get("target_2") or 0)
+                _pt_t2    = float(_pt.get("target_2") or 0) or None
                 _pt_qty   = int(_pt.get("shares") or 0)
                 _pt_risk  = float(_pt.get("risk_taken") or 0)
                 _pt_setup = _pt.get("setup_type") or _pt.get("pattern_name") or "—"
@@ -2945,388 +2950,305 @@ with tab_portfolio:
 
                 # Days held
                 try:
-                    _pt_dt    = datetime.datetime.strptime(str(_pt_date)[:10], "%Y-%m-%d")
-                    _pt_days  = (datetime.datetime.now() - _pt_dt).days
+                    _pt_dt   = datetime.datetime.strptime(str(_pt_date)[:10], "%Y-%m-%d")
+                    _pt_days = (datetime.datetime.now() - _pt_dt).days
                     _pt_days_s = f"{_pt_days}d held"
                 except Exception:
-                    _pt_days = 0
                     _pt_days_s = "—"
 
-                # EOD data for this position
-                _eod_pos  = _pf_mtm_lookup.get(_pt_sym, {})
-                _pt_close = float(_eod_pos.get("close") or 0)
-                _pt_mtm   = float(_eod_pos.get("mtm_pnl") or 0)
-                _pt_mtm_p = float(_eod_pos.get("mtm_pct") or 0)
+                # EOD enrichment
+                _eod_pos   = _pf_mtm_lookup.get(_pt_sym, {})
+                _pt_close  = float(_eod_pos.get("close") or 0)
+                _pt_mtm    = float(_eod_pos.get("mtm_pnl") or 0)
+                _pt_mtm_p  = float(_eod_pos.get("mtm_pct") or 0)
                 _pt_near_s = _eod_pos.get("near_stop", False)
                 _pt_near_t = _eod_pos.get("near_target", False)
-                _pt_pct_s = _eod_pos.get("pct_to_stop")
-                _pt_pct_t = _eod_pos.get("pct_to_target1") or _eod_pos.get("pct_to_t1")
+                _pt_pct_s  = _eod_pos.get("pct_to_stop")
+                _pt_pct_t  = _eod_pos.get("pct_to_target1") or _eod_pos.get("pct_to_t1")
 
                 # Status badge
                 if _pt_near_s:
-                    _pt_status_txt = "⚠ AT RISK"; _pt_status_c = "#EF4444"; _pt_status_bg = "rgba(239,68,68,.12)"
+                    _pt_status = "⚠ AT RISK"
                 elif _pt_near_t:
-                    _pt_status_txt = "★ NEAR T1";  _pt_status_c = "#10B981"; _pt_status_bg = "rgba(16,185,129,.12)"
+                    _pt_status = "★ NEAR T1"
                 elif not _pt_close:
-                    _pt_status_txt = "⏳ PENDING"; _pt_status_c = "#9D90FF"; _pt_status_bg = "rgba(124,110,250,.12)"
+                    _pt_status = "⏳ PENDING"
                 else:
-                    _pt_status_txt = "✓ ACTIVE";  _pt_status_c = "#60A5FA"; _pt_status_bg = "rgba(96,165,250,.1)"
+                    _pt_status = "✓ ACTIVE"
 
-                _pt_sbadge = (
-                    f'<span style="font-family:var(--font-mono);font-size:10px;font-weight:700;'
-                    f'padding:2px 9px;border-radius:20px;background:{_pt_status_bg};color:{_pt_status_c}">'
-                    f'{_pt_status_txt}</span>'
-                )
+                _pt_status_html = status_badge(_pt_status)
 
-                # Score ring (using risk/capital as proxy)
+                # Score ring (risk used as proxy)
                 _pt_risk_pct = int(min(100, (_pt_risk / 3000 * 100))) if _pt_risk else 50
-                _ring_clr = "#10B981" if _pt_risk_pct < 50 else ("#F59E0B" if _pt_risk_pct < 80 else "#EF4444")
-                _circ = 125.7
-                _pt_ring = (
-                    f'<svg width="44" height="44" viewBox="0 0 48 48">'
-                    f'<circle cx="24" cy="24" r="20" fill="none" stroke="rgba(255,255,255,0.07)" stroke-width="4"/>'
-                    f'<circle cx="24" cy="24" r="20" fill="none" stroke="{_ring_clr}" stroke-width="4"'
-                    f' stroke-dasharray="{_circ:.1f}" stroke-dashoffset="{_circ*(1-_pt_risk_pct/100):.1f}"'
-                    f' stroke-linecap="round" transform="rotate(-90 24 24)"/>'
-                    f'<text x="24" y="24" font-family="JetBrains Mono,monospace" font-size="7.5"'
-                    f' font-weight="600" fill="#94A3B8" text-anchor="middle">RISK</text>'
-                    f'<text x="24" y="34" font-family="JetBrains Mono,monospace" font-size="9"'
-                    f' font-weight="800" fill="#E2E8F0" text-anchor="middle">{_pt_risk_pct}%</text>'
-                    f'</svg>'
-                )
+                _pt_ring_html = score_ring(_pt_risk_pct, size=44, label="RISK")
 
-                # Metrics row
-                _pt_mtm_clr2 = "var(--gain)" if _pt_mtm >= 0 else "var(--loss)"
-                _pt_rr_cur   = abs(_pt_mtm / _pt_risk) if (_pt_risk and _pt_mtm) else None
+                # Metrics grid
+                _pt_mtm_clr2  = "var(--gain)" if _pt_mtm >= 0 else "var(--loss)"
                 _pt_pct_s_str = f"{_pt_pct_s:.1f}%" if _pt_pct_s is not None else "—"
                 _pt_pct_t_str = f"{_pt_pct_t:.1f}%" if _pt_pct_t is not None else "—"
-                _metrics_html = (
-                    f'<div class="pf-pos-metrics">'
-                    f'<div class="pf-pos-met"><span class="pf-pos-met-lbl">MTM P&L</span>'
-                    f'<strong style="color:{_pt_mtm_clr2}">'
-                    f'{"+" if _pt_mtm >= 0 else ""}₹{_pt_mtm:,.0f}</strong></div>'
-                    f'<div class="pf-pos-met"><span class="pf-pos-met-lbl">MTM %</span>'
-                    f'<strong style="color:{_pt_mtm_clr2}">'
-                    f'{"+" if _pt_mtm_p >= 0 else ""}{_pt_mtm_p:.1f}%</strong></div>'
-                    f'<div class="pf-pos-met"><span class="pf-pos-met-lbl">→ Stop</span>'
-                    f'<strong style="color:{"var(--loss)" if (_pt_pct_s or 99) < 5 else "var(--text-primary)"}">'
-                    f'{_pt_pct_s_str}</strong></div>'
-                    f'<div class="pf-pos-met"><span class="pf-pos-met-lbl">→ T1</span>'
-                    f'<strong style="color:{"var(--gain)" if (_pt_pct_t or 99) < 5 else "var(--text-primary)"}">'
-                    f'{_pt_pct_t_str}</strong></div>'
-                    f'</div>'
-                ) if _pt_close else (
-                    f'<div class="pf-pos-metrics">'
-                    f'<div class="pf-pos-met"><span class="pf-pos-met-lbl">Entry</span>'
-                    f'<strong>₹{_pt_entry:,.2f}</strong></div>'
-                    f'<div class="pf-pos-met"><span class="pf-pos-met-lbl">Stop</span>'
-                    f'<strong style="color:var(--loss)">₹{_pt_stop:,.0f}</strong></div>'
-                    f'<div class="pf-pos-met"><span class="pf-pos-met-lbl">Target 1</span>'
-                    f'<strong style="color:var(--gain)">₹{_pt_t1:,.0f}</strong></div>'
-                    f'<div class="pf-pos-met"><span class="pf-pos-met-lbl">Position</span>'
-                    f'<strong>₹{_pt_pos_val:,.0f}</strong></div>'
-                    f'</div>'
-                )
 
-                # Journey bar (Stop → Entry → Current/T1)
-                if _pt_stop and _pt_entry and _pt_t1:
-                    _full_range = _pt_t1 - _pt_stop
-                    _danger_pct = int((_pt_entry - _pt_stop) / _full_range * 100) if _full_range else 33
-                    _safe_pct   = 100 - _danger_pct
-                    _cur_pos    = ""
-                    if _pt_close and _full_range:
-                        _cur_pct = (_pt_close - _pt_stop) / _full_range * 100
-                        _cur_pct = max(0, min(100, _cur_pct))
-                        _cur_dot_clr = "var(--gain)" if _pt_close >= _pt_entry else "var(--loss)"
-                        _cur_pos = (
-                            f'<div style="position:absolute;left:{_cur_pct:.0f}%;'
-                            f'top:-3px;width:12px;height:12px;border-radius:50%;'
-                            f'background:{_cur_dot_clr};border:2px solid var(--bg-surface);'
-                            f'transform:translateX(-50%);z-index:2"></div>'
-                        )
-                    _journey_html = (
-                        f'<div class="pf-journey-wrap">'
-                        f'<div class="pf-journey-track" style="position:relative">'
-                        f'<div class="pf-j-danger" style="width:{_danger_pct}%"></div>'
-                        f'<div class="pf-j-safe" style="width:{_safe_pct}%"></div>'
-                        f'{_cur_pos}'
-                        f'</div>'
-                        f'<div class="pf-journey-labels">'
-                        f'<div class="pf-jl-item"><span>SL</span><strong style="color:var(--loss)">₹{_pt_stop:,.0f}</strong></div>'
-                        f'<div class="pf-jl-item" style="text-align:center"><span>Entry</span><strong style="color:var(--accent-bright)">₹{_pt_entry:,.2f}</strong></div>'
-                        + (f'<div class="pf-jl-item" style="text-align:center"><span>Now</span><strong style="color:var(--gain)">₹{_pt_close:,.2f}</strong></div>' if _pt_close else "")
-                        + f'<div class="pf-jl-item" style="text-align:right"><span>T1</span><strong style="color:var(--gain)">₹{_pt_t1:,.0f}</strong></div>'
-                        f'</div>'
+                if _pt_close:
+                    _metrics_html = (
+                        f'<div class="pf-pos-metrics">'
+                        f'<div class="pf-pos-met"><span class="pf-pos-met-lbl">MTM P&amp;L</span>'
+                        f'<strong style="color:{_pt_mtm_clr2}">'
+                        f'{"+" if _pt_mtm >= 0 else ""}&#8377;{_pt_mtm:,.0f}</strong></div>'
+                        f'<div class="pf-pos-met"><span class="pf-pos-met-lbl">MTM %</span>'
+                        f'<strong style="color:{_pt_mtm_clr2}">'
+                        f'{"+" if _pt_mtm_p >= 0 else ""}{_pt_mtm_p:.1f}%</strong></div>'
+                        f'<div class="pf-pos-met"><span class="pf-pos-met-lbl">&#8594; Stop</span>'
+                        f'<strong style="color:{"var(--loss)" if (_pt_pct_s or 99) < 5 else "var(--text-primary)"}">'
+                        f'{_pt_pct_s_str}</strong></div>'
+                        f'<div class="pf-pos-met"><span class="pf-pos-met-lbl">&#8594; T1</span>'
+                        f'<strong style="color:{"var(--gain)" if (_pt_pct_t or 99) < 5 else "var(--text-primary)"}">'
+                        f'{_pt_pct_t_str}</strong></div>'
                         f'</div>'
                     )
                 else:
-                    _journey_html = ""
+                    _metrics_html = (
+                        f'<div class="pf-pos-metrics">'
+                        f'<div class="pf-pos-met"><span class="pf-pos-met-lbl">Entry</span>'
+                        f'<strong>&#8377;{_pt_entry:,.2f}</strong></div>'
+                        f'<div class="pf-pos-met"><span class="pf-pos-met-lbl">Stop</span>'
+                        f'<strong style="color:var(--loss)">&#8377;{_pt_stop:,.0f}</strong></div>'
+                        f'<div class="pf-pos-met"><span class="pf-pos-met-lbl">Target 1</span>'
+                        f'<strong style="color:var(--gain)">&#8377;{_pt_t1:,.0f}</strong></div>'
+                        f'<div class="pf-pos-met"><span class="pf-pos-met-lbl">Position</span>'
+                        f'<strong>&#8377;{_pt_pos_val:,.0f}</strong></div>'
+                        f'</div>'
+                    )
 
-                # Render card
-                _pt_border_clr = "#EF4444" if _pt_near_s else ("#10B981" if _pt_near_t else "rgba(124,110,250,.4)")
+                # Journey bar
+                _jbar_html = ""
+                if _pt_stop and _pt_entry and _pt_t1:
+                    _cmp_for_bar = _pt_close if _pt_close else _pt_entry
+                    _jbar_html = journey_bar(
+                        stop=_pt_stop, entry=_pt_entry,
+                        cmp=_cmp_for_bar, t1=_pt_t1, t2=_pt_t2,
+                    )
+
+                # Card border colour by status
+                _pt_border = ("#FF4757" if _pt_near_s
+                              else ("#00D4AA" if _pt_near_t
+                                    else "rgba(124,110,250,.4)"))
+
                 st.markdown(
-                    f'<div class="pf-pos-card" style="border-left:3px solid {_pt_border_clr}">'
+                    f'<div class="pf-pos-card" style="border-left:3px solid {_pt_border}">'
                     f'<div class="pf-pos-head">'
-                    f'<div style="flex-shrink:0">{_pt_ring}</div>'
+                    f'<div style="flex-shrink:0">{_pt_ring_html}</div>'
                     f'<div style="flex:1;min-width:0">'
                     f'<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">'
                     f'<span class="pf-pos-sym">{_pt_sym}</span>'
-                    f'{_pt_sbadge}'
-                    f'<span style="margin-left:auto;font-family:var(--font-mono);font-size:10px;color:var(--text-muted)">'
-                    f'#{_pt_id} &nbsp;·&nbsp; {_pt_days_s}</span>'
+                    f'{_pt_status_html}'
+                    f'<span style="margin-left:auto;font-family:var(--font-mono);'
+                    f'font-size:10px;color:var(--text-muted)">#{_pt_id} &nbsp;·&nbsp; {_pt_days_s}</span>'
                     f'</div>'
                     f'<div class="pf-pos-meta">{_pt_setup} &nbsp;·&nbsp; {_pt_qty} shares'
-                    f' &nbsp;·&nbsp; Risk ₹{_pt_risk:,.0f}</div>'
-                    f'</div>'
-                    f'</div>'
+                    f' &nbsp;·&nbsp; Risk &#8377;{_pt_risk:,.0f}</div>'
+                    f'</div></div>'
                     f'{_metrics_html}'
-                    f'{_journey_html}'
-                    f'</div>',
+                    + (f'<div style="margin-top:10px">{_jbar_html}</div>'
+                       if _jbar_html else "")
+                    + f'</div>',
                     unsafe_allow_html=True,
                 )
 
+        spacer(8)
+
         # ── Long-term Holdings ────────────────────────────────────────────────
         st.markdown(
-            f'<div class="pf-section">'
-            f'<span class="pf-section-title">Long-term Holdings</span>'
-            f'<span class="pf-section-count">{len(_HMETA)} positions &nbsp;·&nbsp; ₹{_pf_h_dep:,.0f} deployed</span>'
-            f'</div>',
+            section_header("Long-term Holdings",
+                           count=f"{len(_HMETA)} positions"),
             unsafe_allow_html=True,
         )
-        if _HMETA:
+
+        if not _HMETA:
+            st.markdown(
+                empty_state("🏦", "No holdings tracked",
+                            "Add positions to notify.HOLDINGS_META.", ""),
+                unsafe_allow_html=True,
+            )
+        else:
             _pf_h_cols = st.columns(2, gap="medium")
-            _pf_h_total_pnl = 0.0
             for _hi, (_hsym, _hmeta) in enumerate(_HMETA.items()):
-                _hshares    = _hmeta.get("shares", 0)
-                _hentry     = _hmeta.get("entry_price", 0.0)
-                _halloc     = _hmeta.get("allocated", 0)
-                _ha         = _pf_ha_lookup.get(_hsym, {})
-                _hprice     = _ha.get("price")
-                _haction    = _ha.get("action", "HOLD")
-                _hunr_pct   = _ha.get("unrealised_pct")
-                _hpriority  = _ha.get("priority", "LOW")
-                _hreason    = _ha.get("reason", "")
+                _hshares  = _hmeta.get("shares", 0)
+                _hentry   = _hmeta.get("entry_price", 0.0)
+                _ha       = _pf_ha_lookup.get(_hsym, {})
+                _hprice   = _ha.get("price")
+                _haction  = _ha.get("action", "HOLD")
+                _hreason  = _ha.get("reason", "")
+                _hpnl     = ((_hprice - _hentry) * _hshares) if _hprice else None
+                _hpnl_pct = ((_hprice / _hentry - 1) * 100) if (_hprice and _hentry) else None
 
-                _hcurr_val  = (_hprice * _hshares) if _hprice else None
-                _hpnl       = ((_hprice - _hentry) * _hshares) if _hprice else None
-                _hpnl_pct   = ((_hprice / _hentry - 1) * 100) if (_hprice and _hentry) else None
-                if _hpnl is not None:
-                    _pf_h_total_pnl += _hpnl
-
-                _haction_clr = (
-                    "#10B981" if _haction in ("ADD", "BUY")
-                    else "#EF4444" if "EXIT" in (_haction or "")
-                    else "#F59E0B" if _haction in ("WATCH", "REDUCE")
-                    else "#60A5FA"
-                )
-                _hpnl_clr = "var(--gain)" if (_hpnl or 0) >= 0 else "var(--loss)"
                 _hpnl_str = (
-                    f'{"+" if (_hpnl or 0) >= 0 else ""}₹{_hpnl:,.0f}'
+                    f'{"+" if (_hpnl or 0) >= 0 else ""}&#8377;{_hpnl:,.0f}'
                     + (f' ({_hpnl_pct:+.1f}%)' if _hpnl_pct is not None else "")
-                ) if _hpnl is not None else "— load EOD"
+                ) if _hpnl is not None else "— no price"
 
-                _hact_badge = (
-                    f'<span style="font-family:var(--font-mono);font-size:10px;font-weight:700;'
-                    f'padding:2px 8px;border-radius:10px;'
-                    f'background:{_haction_clr}22;color:{_haction_clr}">{_haction}</span>'
-                )
+                _hpnl_clr = "var(--gain)" if (_hpnl or 0) >= 0 else "var(--loss)"
+                _hbadge   = status_badge(_haction)
+
+                _hbar_html = ""
+                if _hpnl_pct is not None:
+                    _hbar_w = min(100, abs(_hpnl_pct))
+                    _hbar_c = ("#00D4AA" if (_hpnl or 0) >= 0 else "#FF4757")
+                    _hbar_html = (
+                        f'<div style="height:4px;background:rgba(255,255,255,.06);'
+                        f'border-radius:3px;margin:6px 0;">'
+                        f'<div style="height:100%;width:{_hbar_w:.1f}%;'
+                        f'background:{_hbar_c};border-radius:3px;opacity:.85;"></div>'
+                        f'</div>'
+                    )
 
                 with _pf_h_cols[_hi % 2]:
                     st.markdown(
                         f'<div class="pf-hold-card">'
                         f'<div class="pf-hold-head">'
                         f'<span class="pf-hold-sym">{_hsym}</span>'
-                        f'{_hact_badge}'
+                        f'{_hbadge}'
                         f'</div>'
-                        f'<div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px">'
-                        f'<span class="pf-hold-meta">{_hshares} sh · ₹{_hentry:,.2f} avg</span>'
-                        f'<span class="pf-hold-pnl" style="color:{_hpnl_clr}">{_hpnl_str}</span>'
+                        f'<div style="display:flex;justify-content:space-between;'
+                        f'align-items:baseline;margin-bottom:4px">'
+                        f'<span class="pf-hold-meta">{_hshares} sh · &#8377;{_hentry:,.2f} avg</span>'
+                        f'<span class="pf-hold-pnl" style="color:{_hpnl_clr}">'
+                        f'{_hpnl_str}</span>'
                         f'</div>'
-                        + (f'<div class="sbd-bar-track" style="margin-bottom:4px">'
-                           f'<div class="sbd-bar-fill" style="width:{min(100,abs(_hpnl_pct)):.0f}%;'
-                           f'background:{_hpnl_clr.replace("var(--gain)","#10B981").replace("var(--loss)","#EF4444")}"></div>'
-                           f'</div>'
-                           if _hpnl_pct is not None else "")
-                        + (f'<div class="pf-hold-meta">{_hreason[:60]}</div>' if _hreason else "")
+                        + _hbar_html
+                        + (f'<div class="pf-hold-meta" style="margin-top:2px;">'
+                           f'{_hreason[:65]}</div>' if _hreason else "")
                         + f'</div>',
                         unsafe_allow_html=True,
                     )
 
+    # ── Right sidebar ─────────────────────────────────────────────────────────
     with _pf_r:
+
         # ── Capital Map ───────────────────────────────────────────────────────
-        st.markdown(
-            '<div class="pf-section"><span class="pf-section-title">Capital Map</span></div>',
-            unsafe_allow_html=True,
-        )
-        _cap_items = []
+        st.markdown(section_header("Capital Map"), unsafe_allow_html=True)
+
+        _cap_allocs = {}
         for _csym, _cmeta in _HMETA.items():
-            _calloc = _cmeta.get("allocated", 0)
-            _cact   = (_pf_ha_lookup.get(_csym) or {}).get("action", "HOLD")
-            _cclr   = ("#10B981" if _cact in ("ADD","BUY") else
-                       "#EF4444" if "EXIT" in (_cact or "") else
-                       "#F59E0B" if _cact in ("WATCH","REDUCE") else "#60A5FA")
-            _cap_items.append((_csym, _calloc, _cclr, _cact))
+            _cap_allocs[_csym] = _cmeta.get("allocated", 0)
         for _jt in _pf_trades:
             _jsym = _jt.get("symbol", "—")
-            _jval = ((_jt.get("entry_price") or 0) * (_jt.get("shares") or 0))
-            _cap_items.append((_jsym, _jval, "#9D90FF", "TRADE"))
-        _cap_items.append(("CASH", _pf_cash, "rgba(255,255,255,.15)", "FREE"))
-        _cap_total = sum(v for _, v, _, _ in _cap_items) or 1
-        _cap_html  = ""
-        for _csym, _cval, _cclr, _cact in sorted(_cap_items, key=lambda x: -x[1]):
-            _cpct = _cval / _cap_total * 100
-            _cap_html += (
-                f'<div class="pf-cap-row">'
-                f'<span class="pf-cap-sym">{_csym}</span>'
-                f'<div class="pf-cap-bar">'
-                f'<div class="sbd-bar-track">'
-                f'<div class="sbd-bar-fill" style="width:{_cpct:.0f}%;background:{_cclr}"></div>'
-                f'</div></div>'
-                f'<span class="pf-cap-val">₹{_cval/1000:.0f}K</span>'
-                f'</div>'
-            )
-        st.markdown(f'<div>{_cap_html}</div>', unsafe_allow_html=True)
+            _cap_allocs[_jsym] = ((_jt.get("entry_price") or 0)
+                                  * (_jt.get("shares") or 0))
+        _cap_allocs["CASH"] = max(_pf_cash, 0)
+
+        st.markdown(sector_bars(_cap_allocs), unsafe_allow_html=True)
 
         # ── Risk Meter ────────────────────────────────────────────────────────
         spacer(12)
-        st.markdown(
-            '<div class="pf-section"><span class="pf-section-title">Risk Meter</span></div>',
-            unsafe_allow_html=True,
-        )
+        st.markdown(section_header("Risk Meter"), unsafe_allow_html=True)
+
         _risk_deployed = sum(t.get("risk_taken", 0) or 0 for t in _pf_trades)
         _risk_max      = MAX_POSITIONS * 3000
-        _risk_pct_fill = min(100, int(_risk_deployed / _risk_max * 100)) if _risk_max else 0
-        _risk_clr      = "#10B981" if _risk_pct_fill < 40 else ("#F59E0B" if _risk_pct_fill < 70 else "#EF4444")
+        _risk_pct_fill = (min(100, int(_risk_deployed / _risk_max * 100))
+                          if _risk_max else 0)
+        _risk_variant  = ("gain" if _risk_pct_fill < 40
+                          else ("warn" if _risk_pct_fill < 70 else "loss"))
+
         st.markdown(
-            f'<div style="margin-bottom:4px">'
-            f'<div class="sbd-bar-track">'
-            f'<div class="sbd-bar-fill" style="width:{_risk_pct_fill}%;background:{_risk_clr}"></div>'
-            f'</div></div>'
-            f'<div style="display:flex;justify-content:space-between;font-family:var(--font-mono);font-size:10.5px;color:var(--text-secondary)">'
-            f'<span>Risk deployed: ₹{_risk_deployed:,.0f}</span>'
-            f'<span style="color:{_risk_clr}">{_risk_pct_fill}%</span>'
+            alert_row(
+                f"Risk deployed: &#8377;{_risk_deployed:,.0f}",
+                f"{_risk_pct_fill}% of max",
+                _risk_variant,
+            ),
+            unsafe_allow_html=True,
+        )
+        _risk_bar_clr = {"gain": "#00D4AA", "warn": "#FFB547", "loss": "#FF4757"}.get(
+            _risk_variant, "#8A8AA8"
+        )
+        st.markdown(
+            f'<div style="height:5px;background:rgba(255,255,255,.06);'
+            f'border-radius:3px;margin:2px 0 8px;">'
+            f'<div style="height:100%;width:{_risk_pct_fill}%;'
+            f'background:{_risk_bar_clr};border-radius:3px;"></div>'
             f'</div>',
             unsafe_allow_html=True,
         )
 
-        # ── Market close + movers ─────────────────────────────────────────────
+        # ── Market Close ──────────────────────────────────────────────────────
         if _pf_eod:
             _pf_nifty_eod = _pf_eod.get("nifty") or {}
             if _pf_nifty_eod.get("close"):
                 spacer(12)
-                st.markdown(
-                    '<div class="pf-section"><span class="pf-section-title">Market Close</span></div>',
-                    unsafe_allow_html=True,
-                )
-                _nclr = "var(--gain)" if (_pf_nifty_eod.get("day_chg") or 0) >= 0 else "var(--loss)"
+                st.markdown(section_header("Market Close"), unsafe_allow_html=True)
                 _nchg = _pf_nifty_eod.get("day_chg") or 0
+                _nvar = "gain" if _nchg >= 0 else "loss"
                 st.markdown(
-                    f'<div style="display:flex;justify-content:space-between;'
-                    f'font-family:var(--font-mono);font-size:12px;padding:6px 0">'
-                    f'<span style="color:var(--text-muted)">Nifty</span>'
-                    f'<span><strong>{_pf_nifty_eod["close"]:,.2f}</strong>'
-                    f' <span style="color:{_nclr}">({_nchg:+.2f}%)</span></span>'
-                    f'</div>',
+                    alert_row("Nifty 50",
+                              f'{_pf_nifty_eod["close"]:,.2f} ({_nchg:+.2f}%)',
+                              _nvar),
                     unsafe_allow_html=True,
                 )
                 _vix_eod = _pf_eod.get("vix")
                 if _vix_eod:
-                    _vclr = "var(--loss)" if _vix_eod > 18 else ("var(--warn)" if _vix_eod > 14 else "var(--gain)")
+                    _vvar = ("loss" if _vix_eod > 18
+                             else ("warn" if _vix_eod > 14 else "gain"))
                     st.markdown(
-                        f'<div style="display:flex;justify-content:space-between;'
-                        f'font-family:var(--font-mono);font-size:12px;padding:4px 0">'
-                        f'<span style="color:var(--text-muted)">VIX</span>'
-                        f'<span style="color:{_vclr};font-weight:700">{_vix_eod:.1f}</span>'
-                        f'</div>',
+                        alert_row("India VIX", f"{_vix_eod:.1f}", _vvar),
                         unsafe_allow_html=True,
                     )
 
-            # Top movers
-            _top_g = _pf_eod.get("top_gainers") or []
-            _top_l = _pf_eod.get("top_losers") or []
-            if _top_g or _top_l:
-                spacer(12)
-                st.markdown(
-                    '<div class="pf-section"><span class="pf-section-title">Watchlist Movers</span></div>',
-                    unsafe_allow_html=True,
-                )
-                for _mg in (_top_g or [])[:4]:
-                    _mgc = _mg.get("day_chg", 0) or 0
-                    st.markdown(
-                        f'<div class="signal-row">'
-                        f'<span class="signal-name">{_mg.get("symbol","—")}</span>'
-                        f'<span class="signal-val" style="color:var(--gain)">{_mgc:+.2f}%</span>'
-                        f'</div>',
-                        unsafe_allow_html=True,
-                    )
-                for _ml in (_top_l or [])[:4]:
-                    _mlc = _ml.get("day_chg", 0) or 0
-                    st.markdown(
-                        f'<div class="signal-row">'
-                        f'<span class="signal-name">{_ml.get("symbol","—")}</span>'
-                        f'<span class="signal-val" style="color:var(--loss)">{_mlc:+.2f}%</span>'
-                        f'</div>',
-                        unsafe_allow_html=True,
-                    )
+        # ── Watchlist Movers ──────────────────────────────────────────────────
+        _top_g = _pf_eod.get("top_gainers") or []
+        _top_l = _pf_eod.get("top_losers") or []
+        if _top_g or _top_l:
+            spacer(12)
+            st.markdown(section_header("Watchlist Movers"), unsafe_allow_html=True)
+            for _mg in (_top_g or [])[:4]:
+                _mgc = _mg.get("day_chg", 0) or 0
+                signal_row(_mg.get("symbol", "—"), f"{_mgc:+.2f}%", "c-green")
+            for _ml in (_top_l or [])[:4]:
+                _mlc = _ml.get("day_chg", 0) or 0
+                signal_row(_ml.get("symbol", "—"), f"{_mlc:+.2f}%", "c-red")
 
-        # ── Tomorrow's action plan ─────────────────────────────────────────────
+        # ── Tomorrow's Actions ────────────────────────────────────────────────
         if _pf_eod_pos:
             spacer(12)
-            st.markdown(
-                '<div class="pf-section"><span class="pf-section-title">Tomorrow&#39;s Actions</span></div>',
-                unsafe_allow_html=True,
-            )
-            _any_action = False
+            st.markdown(section_header("Tomorrow's Actions"), unsafe_allow_html=True)
+            _any_act = False
             for _ap in _pf_eod_pos:
                 if _ap.get("near_stop"):
-                    st.markdown(
-                        f'<div class="warn-card" style="margin:4px 0">⚠ <strong>{_ap.get("symbol","—")}</strong>'
-                        f': Watch for stop hit</div>',
-                        unsafe_allow_html=True,
+                    warn_card(
+                        f'&#9888; <strong>{_ap.get("symbol", "—")}</strong>: Watch for stop hit'
                     )
-                    _any_action = True
+                    _any_act = True
                 elif _ap.get("near_target"):
-                    st.markdown(
-                        f'<div class="warn-card" style="border-color:rgba(16,185,129,.25);margin:4px 0">'
-                        f'★ <strong>{_ap.get("symbol","—")}</strong>: Consider partial exit at T1</div>',
-                        unsafe_allow_html=True,
+                    warn_card(
+                        f'&#9733; <strong>{_ap.get("symbol", "—")}</strong>: Consider partial exit at T1',
+                        style="border-color:rgba(0,212,170,.3);",
                     )
-                    _any_action = True
-            if not _any_action:
+                    _any_act = True
+            if not _any_act:
                 st.markdown(
-                    '<p style="font-size:11.5px;color:var(--text-muted)">No urgent actions — hold positions.</p>',
+                    '<p style="font-size:11.5px;color:var(--text-muted);padding:4px 0">'
+                    'No urgent actions — hold positions.</p>',
                     unsafe_allow_html=True,
                 )
 
-        # ── All-time stats (compact) ──────────────────────────────────────────
+        # ── All-time Stats ────────────────────────────────────────────────────
         _at = _pf_eod.get("all_time") or {}
         if _at:
             spacer(12)
-            st.markdown(
-                '<div class="pf-section"><span class="pf-section-title">All-Time Stats</span></div>',
-                unsafe_allow_html=True,
-            )
+            st.markdown(section_header("All-Time Stats"), unsafe_allow_html=True)
             _at_wr  = _at.get("win_rate_pct") or _at.get("win_rate", 0)
             _at_pnl = _at.get("total_pnl", 0)
             _at_r   = _at.get("avg_r")
             _at_n   = _at.get("total_trades", 0)
             _at_pnl_clr = "var(--gain)" if _at_pnl >= 0 else "var(--loss)"
-            _at_items = [
-                ("Trades", str(_at_n)),
-                ("Win Rate", f"{_at_wr:.1f}%"),
-                ("Total P&L", f'<span style="color:{_at_pnl_clr}">₹{_at_pnl:+,.0f}</span>'),
+            _at_cells = [
+                ("Trades",   str(_at_n),    ""),
+                ("Win Rate", f"{_at_wr:.1f}%", ""),
+                ("P&L",
+                 f'<span style="color:{_at_pnl_clr}">&#8377;{_at_pnl:+,.0f}</span>',
+                 ""),
             ]
             if _at_r is not None:
-                _at_items.append(("Avg R", f"{_at_r:.2f}R"))
-            _at_html = "".join(
-                f'<div style="display:flex;justify-content:space-between;'
-                f'font-family:var(--font-mono);font-size:11.5px;padding:5px 0;'
-                f'border-bottom:1px solid rgba(255,255,255,.04)">'
-                f'<span style="color:var(--text-muted)">{k}</span>'
-                f'<strong>{v}</strong></div>'
-                for k, v in _at_items
-            )
-            st.markdown(_at_html, unsafe_allow_html=True)
+                _at_cells.append(("Avg R", f"{_at_r:.2f}R", ""))
+            st.markdown(kpi_strip(_at_cells), unsafe_allow_html=True)
+
 
 # TAB 6 — JOURNAL
 # ════════════════════════════════════════════════════════════════════════════════
