@@ -450,3 +450,82 @@ def print_holdings_panel(actions):
         print(f"    Action    : {a['reason']}")
         if a.get('fundamental_note'):
             print(f"    Fundamental: {a['fundamental_note']}")
+
+
+# ── Phase B: Score-deterioration exit signal ─────────────────────────────────
+SCORE_DETERIORATION_THRESHOLD = 15   # points drop from entry score → trigger EXIT signal
+SCORE_DETERIORATION_WARN      = 8    # points drop → trigger WATCH signal
+
+
+def check_score_deterioration(symbol, current_score):
+    """
+    Compare current_score against the entry score stored in HOLDINGS_META.
+
+    Returns dict:
+        symbol        : str
+        entry_score   : int | None  (None if not stored)
+        current_score : int
+        drop          : int | None
+        signal        : 'EXIT' | 'WATCH' | 'HOLD'
+        reason        : str
+    """
+    try:
+        from notify import HOLDINGS_META
+        meta = HOLDINGS_META.get(symbol.upper(), {})
+    except Exception:
+        meta = {}
+
+    entry_score = meta.get("entry_score")
+    if entry_score is None or current_score is None:
+        return {
+            "symbol":        symbol,
+            "entry_score":   entry_score,
+            "current_score": current_score,
+            "drop":          None,
+            "signal":        "HOLD",
+            "reason":        "Entry score not recorded — cannot compare",
+        }
+
+    drop = int(entry_score) - int(current_score)
+
+    if drop >= SCORE_DETERIORATION_THRESHOLD:
+        signal = "EXIT"
+        reason = (
+            f"Score dropped {drop} pts ({entry_score} → {current_score}) — "
+            f"thesis deteriorated, consider exiting"
+        )
+    elif drop >= SCORE_DETERIORATION_WARN:
+        signal = "WATCH"
+        reason = (
+            f"Score slipped {drop} pts ({entry_score} → {current_score}) — "
+            f"monitor closely, reduce if trend continues"
+        )
+    else:
+        signal = "HOLD"
+        reason = f"Score stable ({entry_score} → {current_score}, Δ{drop:+d})"
+
+    return {
+        "symbol":        symbol,
+        "entry_score":   entry_score,
+        "current_score": current_score,
+        "drop":          drop,
+        "signal":        signal,
+        "reason":        reason,
+    }
+
+
+def check_all_deterioration(holdings_actions):
+    """
+    Run check_score_deterioration for every holding in holdings_actions list.
+    Returns list of dicts with signal != 'HOLD' (only warnings).
+    """
+    alerts = []
+    for h in (holdings_actions or []):
+        sym   = h.get("symbol", "")
+        score = h.get("score")
+        if score is None:
+            continue
+        result = check_score_deterioration(sym, score)
+        if result["signal"] != "HOLD":
+            alerts.append(result)
+    return alerts

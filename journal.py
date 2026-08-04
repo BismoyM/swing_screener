@@ -492,3 +492,85 @@ def delete_trade(trade_id: int):
         _init_db(conn)
         conn.execute("DELETE FROM trades WHERE id=?", (trade_id,))
         conn.commit()
+
+
+# ── Phase B: Trade status state machine ──────────────────────────────────────
+# Valid transitions:
+#   OPEN → WATCHING → PARTIAL → CLOSED
+#   OPEN → PARTIAL  → CLOSED          (skip WATCHING)
+#   OPEN → CLOSED                      (stop hit directly)
+#   Any  → CANCELLED                   (pre-entry cancellation)
+
+VALID_STATUSES  = frozenset(["OPEN", "WATCHING", "PARTIAL", "CLOSED", "CANCELLED"])
+
+_ALLOWED_TRANSITIONS = {
+    "OPEN":      {"WATCHING", "PARTIAL", "CLOSED", "CANCELLED"},
+    "WATCHING":  {"PARTIAL", "CLOSED", "CANCELLED"},
+    "PARTIAL":   {"CLOSED", "CANCELLED"},
+    "CLOSED":    set(),
+    "CANCELLED": set(),
+}
+
+
+def update_trade_status(trade_id: int, new_status: str, note: str = "") -> None:
+    """
+    Advance a trade to a new status following the allowed state machine.
+
+    Args:
+        trade_id:   row id in trades table
+        new_status: one of VALID_STATUSES
+        note:       optional reason stored in setup_notes (appended)
+
+    Raises:
+        ValueError  if trade_id not found or transition is invalid
+    """
+    new_status = new_status.upper()
+    if new_status not in VALID_STATUSES:
+        raise ValueError(f"Invalid status '{new_status}'. Must be one of {sorted(VALID_STATUSES)}")
+
+    conn = _connect()
+    _migrate_db(conn)
+    try:
+        row = conn.execute(
+            "SELECT id, status, setup_notes FROM trades WHERE id = ?", (trade_id,)
+        ).fetchone()
+        if not row:
+            raise ValueError(f"Trade #{trade_id} not found")
+
+        current = row["status"]
+        if new_status not in _ALLOWED_TRANSITIONS.get(current, set()):
+            raise ValueError(
+                f"Cannot transition trade #{trade_id} from {current} → {new_status}. "
+                f"Allowed: {sorted(_ALLOWED_TRANSITIONS.get(current, set()))}"
+            )
+
+        # Append note to setup_notes
+        existing_notes = row["setup_notes"] or ""
+        import datetime as _dt
+        ts = _dt.datetime.now().strftime("%Y-%m-%d %H:%M")
+        appended = f"{existing_notes}\n[{ts}] Status → {new_status}" + (f": {note}" if note else "")
+
+        conn.execute(
+            "UPDATE trades SET status = ?, setup_notes = ? WHERE id = ?",
+            (new_status, appended.strip(), trade_id),
+        )
+        conn.commit()
+    finally:
+        conn.close()
+
+
+def get_trades_by_status(status: str) -> list:
+    """Return all trades matching the given status, newest first."""
+    status = status.upper()
+    if status not in VALID_STATUSES:
+        raise ValueError(f"Invalid status '{status}'")
+    conn = _connect()
+    _migrate_db(conn)
+    try:
+        rows = conn.execute(
+            "SELECT * FROM trades WHERE status = ? ORDER BY entry_date DESC",
+            (status,),
+        ).fetchall()
+        return [dict(r) for r in rows]
+    finally:
+        conn.close()

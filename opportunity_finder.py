@@ -781,6 +781,7 @@ def get_top_opportunities_from_snapshot(n=None, exclude_symbols=None):
 
         exclude = set(s.upper() for s in (exclude_symbols or []))
         result  = []
+        sector_counts: dict = {}  # track sectors already in result for this run
 
         for row in rows:
             sym = (row.get("symbol") or "").upper()
@@ -854,7 +855,29 @@ def get_top_opportunities_from_snapshot(n=None, exclude_symbols=None):
                 "ipo_age_days":          row.get("ipo_age_days"),
                 "company_name":          row.get("company_name") or SYMBOL_NAMES.get(sym, ""),
             }
+
+            # ── Sector-count guard (Phase B: max MAX_STOCKS_PER_SECTOR per sector) ──
+            try:
+                from config import MAX_STOCKS_PER_SECTOR as _MSS
+            except ImportError:
+                _MSS = 2
+            sec = opp.get("sector") or "Other"
+            if sector_counts.get(sec, 0) >= _MSS:
+                opp["skip_reason"] = f"Sector cap: already {sector_counts[sec]} in {sec}"
+                continue  # skip — don't add to result
+
+            # ── Duplicate-exposure guard (same sector + high momentum correlation) ──
+            # Block a second stock if it has identical setup_type AND same sector
+            _dup = any(
+                r.get("sector") == sec and r.get("setup_type") == opp.get("setup_type")
+                for r in result
+            )
+            if _dup:
+                opp["skip_reason"] = f"Duplicate exposure: same sector+setup as existing opportunity"
+                continue
+
             result.append(opp)
+            sector_counts[sec] = sector_counts.get(sec, 0) + 1
 
         # Already sorted by score DESC from get_all_latest()
         return result if n is None else result[:n]
