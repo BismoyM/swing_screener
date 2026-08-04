@@ -458,13 +458,311 @@ def sector_bars(allocations: dict) -> str:
 
 
 def skeleton(width: str = "100%", height: str = "20px", radius: str = "6px") -> str:
-    """Return a shimmer loading placeholder HTML string.
-
-    Requires @keyframes skeletonPulse and .skeleton CSS in the global block.
-    """
+    """Return a shimmer loading placeholder HTML string."""
     return (
         f'<div class="skeleton" style="width:{width};height:{height};'
         f'border-radius:{radius};margin-bottom:8px;"></div>'
+    )
+
+
+def skeleton_card(rows: int = 3) -> str:
+    """Return a skeleton card with N shimmer rows — use during data loading."""
+    inner = skeleton("40%", "10px", "4px")
+    for _ in range(rows):
+        inner += skeleton("100%", "14px", "4px")
+    return (
+        f'<div style="background:var(--bg-surface);border:1px solid var(--border);'
+        f'border-radius:12px;padding:16px 20px;margin-bottom:10px">{inner}</div>'
+    )
+
+
+def position_card(
+    symbol: str,
+    score: int,
+    entry: float,
+    cmp: float,
+    stop: float,
+    t1: float,
+    t2: float,
+    qty: int,
+    days_held: int,
+    pnl: float,
+    pnl_pct: float,
+    sector: str = "",
+    setup: str = "",
+    status_text: str = "ACTIVE",
+    sparkline_prices: list = None,
+    ai_thesis: str = "",
+    rotation_score: int = 0,
+    exit_rec: str = "",
+    border_color: str = "var(--border-accent)",
+) -> str:
+    """
+    Premium position card for the Portfolio tab.
+    Layout: [score ring] [symbol + badges + sparkline] / [metrics row] / [journey bar] / [AI row]
+    """
+    pnl_color  = "var(--gain)" if pnl >= 0 else "var(--loss)"
+    pnl_sign   = "+" if pnl >= 0 else ""
+    ring_html  = score_ring(max(0, min(100, score)), size=52, label="SCR")
+
+    spark_html = ""
+    if sparkline_prices and len(sparkline_prices) >= 3:
+        spark_html = (
+            f'<div style="margin-left:auto;opacity:.85">'
+            f'{sparkline(sparkline_prices, width=72, height=28)}'
+            f'</div>'
+        )
+
+    status_color = {"ACTIVE": "var(--gain)", "AT RISK": "var(--loss)",
+                    "NEAR T1": "var(--warn)", "PENDING": "var(--text-muted)"}.get(
+        status_text.upper(), "var(--accent)"
+    )
+    stat_html = (
+        f'<span style="font-size:9px;font-weight:700;letter-spacing:.06em;'
+        f'padding:2px 7px;border-radius:20px;color:{status_color};'
+        f'background:{status_color}1A;border:1px solid {status_color}33;">'
+        f'{status_text}</span>'
+    )
+
+    tags_html = ""
+    if sector:
+        tags_html += (
+            f'<span style="font-size:9px;color:var(--text-muted);'
+            f'background:rgba(255,255,255,.04);border:1px solid var(--border);'
+            f'padding:1px 6px;border-radius:10px;">{sector}</span>'
+        )
+    if setup:
+        tags_html += (
+            f'<span style="font-size:9px;color:var(--accent);'
+            f'background:var(--accent-muted);border:1px solid var(--border-accent);'
+            f'padding:1px 6px;border-radius:10px;margin-left:4px">{setup}</span>'
+        )
+
+    def _m(label, val, color="var(--text-primary)"):
+        return (
+            f'<div style="text-align:center;padding:8px 12px;flex:1">'
+            f'<div style="font-size:9px;letter-spacing:.07em;text-transform:uppercase;'
+            f'color:var(--text-muted);margin-bottom:3px">{label}</div>'
+            f'<div style="font-family:var(--font-mono);font-size:12px;font-weight:700;'
+            f'color:{color};font-variant-numeric:tabular-nums">{val}</div>'
+            f'</div>'
+        )
+
+    def _fmt(v): return f"\u20b9{v:,.1f}" if v else "\u2014"
+
+    cmp_color  = ("var(--gain)" if cmp and cmp >= entry else
+                  "var(--loss)" if cmp and cmp < entry else "var(--text-primary)")
+    metrics    = (
+        f'<div style="display:flex;border-top:1px solid var(--border);'
+        f'border-bottom:1px solid var(--border);margin:10px 0;">'
+        + _m("Entry",  _fmt(entry))
+        + _m("CMP",    _fmt(cmp) if cmp else "\u2014", cmp_color)
+        + _m("P&L",    f"{pnl_sign}\u20b9{abs(pnl):,.0f}" if pnl else "\u2014", pnl_color)
+        + _m("P&L %",  f"{pnl_sign}{abs(pnl_pct):.1f}%" if pnl_pct else "\u2014", pnl_color)
+        + _m("Stop",   _fmt(stop), "var(--loss)")
+        + _m("T1",     _fmt(t1),   "var(--gain)")
+        + (_m("T2",    _fmt(t2),   "var(--gain)") if t2 else "")
+        + f'</div>'
+    )
+
+    jbar = ""
+    if stop and entry and t1:
+        jbar = (
+            f'<div style="margin:4px 0 8px">'
+            f'{journey_bar(stop=stop, entry=entry, cmp=cmp or entry, t1=t1, t2=t2 or 0)}'
+            f'</div>'
+        )
+
+    ai_html = ""
+    if ai_thesis or rotation_score or exit_rec:
+        rot_color = ("var(--loss)" if rotation_score >= 70
+                     else "var(--warn)" if rotation_score >= 40 else "var(--gain)")
+        ai_html = (
+            f'<div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:8px;'
+            f'padding-top:8px;border-top:1px solid var(--border)">'
+        )
+        if ai_thesis:
+            ai_html += (
+                f'<div style="flex:2;min-width:200px">'
+                f'<div style="font-size:9px;letter-spacing:.07em;text-transform:uppercase;'
+                f'color:var(--text-muted);margin-bottom:3px">AI Thesis</div>'
+                f'<div style="font-size:11px;color:var(--text-secondary);line-height:1.4">'
+                f'{ai_thesis[:120]}</div></div>'
+            )
+        if rotation_score:
+            ai_html += (
+                f'<div style="text-align:center;min-width:80px">'
+                f'<div style="font-size:9px;letter-spacing:.07em;text-transform:uppercase;'
+                f'color:var(--text-muted);margin-bottom:3px">Rotation</div>'
+                f'<div style="font-family:var(--font-mono);font-size:14px;font-weight:700;'
+                f'color:{rot_color}">{rotation_score}</div></div>'
+            )
+        if exit_rec:
+            exit_color = ("var(--loss)" if "EXIT" in exit_rec.upper() else
+                          "var(--warn)" if "WATCH" in exit_rec.upper() else "var(--gain)")
+            ai_html += (
+                f'<div style="text-align:center;min-width:80px">'
+                f'<div style="font-size:9px;letter-spacing:.07em;text-transform:uppercase;'
+                f'color:var(--text-muted);margin-bottom:3px">Rec</div>'
+                f'<div style="font-size:11px;font-weight:700;color:{exit_color}">'
+                f'{exit_rec}</div></div>'
+            )
+        ai_html += "</div>"
+
+    return (
+        f'<div style="background:var(--bg-surface);border:1px solid var(--border);'
+        f'border-left:3px solid {border_color};border-radius:12px;padding:16px 18px;'
+        f'margin-bottom:10px;box-shadow:var(--shadow-md)">'
+        f'<div style="display:flex;align-items:center;gap:12px;margin-bottom:4px">'
+        f'{ring_html}'
+        f'<div style="flex:1;min-width:0">'
+        f'<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">'
+        f'<span style="font-size:16px;font-weight:800;letter-spacing:.02em;'
+        f'color:var(--text-primary);font-family:var(--font-mono)">{symbol}</span>'
+        f'{stat_html}'
+        f'<span style="font-size:10px;color:var(--text-muted);margin-left:4px">'
+        f'{days_held}d held \u00b7 {qty} sh</span>'
+        f'</div>'
+        f'<div style="margin-top:4px;display:flex;gap:4px;flex-wrap:wrap">{tags_html}</div>'
+        f'</div>'
+        f'{spark_html}'
+        f'</div>'
+        + metrics + jbar + ai_html
+        + f'</div>'
+    )
+
+
+def holdings_card(
+    symbol: str,
+    shares: int,
+    entry_price: float,
+    current_price: float,
+    pnl: float,
+    pnl_pct: float,
+    action: str = "HOLD",
+    reason: str = "",
+) -> str:
+    """Premium card for long-term holdings."""
+    pnl_color  = "var(--gain)" if pnl >= 0 else "var(--loss)"
+    pnl_sign   = "+" if pnl >= 0 else ""
+    act_colors = {"HOLD": "var(--gain)", "WATCH": "var(--warn)",
+                  "EXIT": "var(--loss)", "REDUCE": "var(--warn)"}
+    act_color  = act_colors.get(action.upper(), "var(--text-muted)")
+    bar_w      = min(100, abs(pnl_pct)) if pnl_pct else 0
+    bar_html   = (
+        f'<div style="height:3px;background:rgba(255,255,255,.06);'
+        f'border-radius:3px;margin:8px 0 6px">'
+        f'<div style="height:100%;width:{bar_w:.1f}%;background:{pnl_color};'
+        f'border-radius:3px;"></div></div>'
+    )
+    price_html = (
+        f'<span style="font-family:var(--font-mono);font-size:11px;'
+        f'color:var(--text-muted)">\u20b9{current_price:,.1f}</span>'
+    ) if current_price else ""
+    reason_html = (
+        f'<div style="font-size:10px;color:var(--text-muted);margin-top:2px;'
+        f'line-height:1.4">{reason[:80]}</div>'
+    ) if reason else ""
+    return (
+        f'<div style="background:var(--bg-surface);border:1px solid var(--border);'
+        f'border-left:3px solid {act_color};border-radius:10px;padding:14px 16px;'
+        f'margin-bottom:8px">'
+        f'<div style="display:flex;justify-content:space-between;align-items:center">'
+        f'<div>'
+        f'<span style="font-size:14px;font-weight:800;color:var(--text-primary);'
+        f'font-family:var(--font-mono)">{symbol}</span>'
+        f'<span style="font-size:9px;font-weight:700;color:{act_color};'
+        f'background:{act_color}1A;border:1px solid {act_color}33;'
+        f'padding:1px 7px;border-radius:20px;margin-left:8px">{action}</span>'
+        f'</div>'
+        f'<span style="font-family:var(--font-mono);font-size:13px;font-weight:700;'
+        f'color:{pnl_color}">{pnl_sign}\u20b9{abs(pnl):,.0f}</span>'
+        f'</div>'
+        f'<div style="display:flex;justify-content:space-between;align-items:center;'
+        f'margin-top:4px">'
+        f'<span style="font-size:10px;color:var(--text-muted)">'
+        f'{shares} sh \u00b7 avg \u20b9{entry_price:,.2f}</span>'
+        f'<span style="font-family:var(--font-mono);font-size:11px;font-weight:600;'
+        f'color:{pnl_color}">{pnl_sign}{abs(pnl_pct):.2f}%</span>'
+        f'</div>'
+        + bar_html
+        + (f'<div style="display:flex;justify-content:space-between">'
+           f'{reason_html}{price_html}</div>' if reason or price_html else "")
+        + f'</div>'
+    )
+
+
+def risk_gauge(deployed_pct: int, label: str = "Risk") -> str:
+    """SVG arc gauge for risk/capital deployment. deployed_pct: 0–100."""
+    import math
+    w = h = 110
+    cx = cy = 55
+    r  = 40
+    arc_len = 2 * math.pi * r * 0.75
+
+    color = ("var(--gain)" if deployed_pct < 50
+             else "var(--warn)" if deployed_pct < 80 else "var(--loss)")
+
+    def arc_point(angle_deg):
+        rad = math.radians(angle_deg - 90)
+        return cx + r * math.cos(rad), cy + r * math.sin(rad)
+
+    start = arc_point(135)
+    end   = arc_point(405)
+    fill_arc = arc_len * deployed_pct / 100
+
+    return (
+        f'<div style="text-align:center">'
+        f'<svg width="{w}" height="{h}" viewBox="0 0 {w} {h}">'
+        f'<path d="M {start[0]:.1f} {start[1]:.1f} A {r} {r} 0 1 1 {end[0]:.1f} {end[1]:.1f}" '
+        f'fill="none" stroke="rgba(255,255,255,.08)" stroke-width="8" stroke-linecap="round"/>'
+        f'<path d="M {start[0]:.1f} {start[1]:.1f} A {r} {r} 0 1 1 {end[0]:.1f} {end[1]:.1f}" '
+        f'fill="none" stroke="{color}" stroke-width="8" stroke-linecap="round" '
+        f'stroke-dasharray="{fill_arc:.1f} {arc_len:.1f}" />'
+        f'<text x="{cx}" y="{cy-4}" text-anchor="middle" dominant-baseline="central" '
+        f'fill="{color}" font-family="JetBrains Mono,monospace" font-size="18" font-weight="800">'
+        f'{deployed_pct}%</text>'
+        f'<text x="{cx}" y="{cy+14}" text-anchor="middle" '
+        f'fill="rgba(255,255,255,.4)" font-family="Inter,sans-serif" font-size="9">'
+        f'{label.upper()}</text>'
+        f'</svg></div>'
+    )
+
+
+def coach_card(
+    icon: str,
+    title: str,
+    symbol: str,
+    detail: str,
+    action: str = "",
+    variant: str = "info",
+) -> str:
+    """AI Coach insight card. Variants: info, warn, gain, loss."""
+    colors = {
+        "info":  ("var(--info)",  "var(--info-bg)"),
+        "warn":  ("var(--warn)",  "var(--warn-bg)"),
+        "gain":  ("var(--gain)",  "var(--gain-bg)"),
+        "loss":  ("var(--loss)",  "var(--loss-bg)"),
+    }
+    c, bg = colors.get(variant, colors["info"])
+    act_html = (
+        f'<div style="margin-top:6px;font-size:10px;font-weight:700;color:{c};'
+        f'letter-spacing:.05em">{action}</div>'
+    ) if action else ""
+    return (
+        f'<div style="background:var(--bg-surface);border:1px solid var(--border);'
+        f'border-left:3px solid {c};border-radius:10px;padding:12px 14px;margin-bottom:8px">'
+        f'<div style="display:flex;align-items:flex-start;gap:10px">'
+        f'<div style="font-size:18px;flex-shrink:0;line-height:1.2">{icon}</div>'
+        f'<div style="flex:1">'
+        f'<div style="font-size:9px;letter-spacing:.08em;text-transform:uppercase;'
+        f'color:var(--text-muted);margin-bottom:2px">{title}</div>'
+        f'<div style="font-size:13px;font-weight:700;color:var(--text-primary);'
+        f'font-family:var(--font-mono)">{symbol}</div>'
+        f'<div style="font-size:11px;color:var(--text-secondary);margin-top:3px;'
+        f'line-height:1.4">{detail}</div>'
+        + act_html
+        + f'</div></div></div>'
     )
 
 
