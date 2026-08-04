@@ -47,6 +47,27 @@ FAIL_ICON = '❌'
 # DATA HELPERS
 # ─────────────────────────────────────────────────────────────
 
+def _fetch_nifty_regime() -> str:
+    """Return 'BULL', 'SIDEWAYS', 'BEAR', or 'UNKNOWN' for the current Nifty regime."""
+    try:
+        nifty_df = yf.Ticker('^NSEI').history(period='300d')
+        if len(nifty_df) < 200:
+            return 'UNKNOWN'
+        nc    = nifty_df['Close']
+        ne200 = float(nc.ewm(span=200, adjust=False).mean().iloc[-1])
+        ne21  = float(nc.ewm(span=21,  adjust=False).mean().iloc[-1])
+        ne50  = float(nc.ewm(span=50,  adjust=False).mean().iloc[-1])
+        np_   = float(nc.iloc[-1])
+        nd    = nc.diff()
+        nr    = float((100 - 100 / (1 + nd.clip(lower=0).rolling(14).mean() /
+                      (-nd.clip(upper=0)).rolling(14).mean())).iloc[-1])
+        bull  = sum([np_ > ne200, np_ > ne21, ne21 > ne50, nr > 55])
+        bear  = sum([np_ < ne200, np_ < ne21, ne21 < ne50, nr < 45])
+        return 'BULL' if bull >= 3 else ('BEAR' if bear >= 3 else 'SIDEWAYS')
+    except Exception:
+        return 'UNKNOWN'
+
+
 def _fetch_stock_data(symbol: str):
     """
     Fetch 80 days of OHLCV and compute EMA21, RSI, ADX, ATR, volume ratio.
