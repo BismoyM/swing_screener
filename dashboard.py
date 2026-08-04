@@ -3495,7 +3495,8 @@ with tab_journal:
         st.info("Click **Load Weekly Stats** to fetch the weekly review (requires closed trades).")
 
 with tab_ipo:
-    section("IPO Tracker")
+    st.markdown(section_header("IPO Tracker"), unsafe_allow_html=True)
+    spacer(4)
 
     try:
         ipo_data = _load_ipo() or {}
@@ -3511,58 +3512,49 @@ with tab_ipo:
 
     def _ipo_cards(ipos, label):
         if not ipos:
-            st.markdown(
-                f'<p style="font-size:12px;color:var(--zinc-500);padding:8px 0;">No {label} IPOs right now.</p>',
-                unsafe_allow_html=True,
-            )
+            empty_state("📭", f"No {label} IPOs right now", "Check back during open subscription windows.")
             return
 
-        # 2-column card grid
         cards_html = '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:4px;">'
         for ipo in ipos:
             gmp_val   = ipo.get("gmp") or 0
             gmp_pct   = ipo.get("gmp_pct")
             pb        = ipo.get("price_band_str") or ipo.get("price_band")
             pb_str    = f"₹{pb}" if pb else "—"
-            name_safe = (ipo.get("name") or "—").replace("&","&amp;").replace("<","&lt;").replace(">","&gt;")
+            name_safe = (ipo.get("name") or "—").replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
             dates     = ipo.get("dates") or "—"
             rec       = (ipo.get("rec") or "—").strip().upper().split()[0]
             status    = (ipo.get("status") or "").strip().upper()
             acc_color = action_color(rec)
 
-            # Status pill
-            st_bg  = {"OPEN":"rgba(0,212,170,.15)","UPCOMING":"rgba(255,181,71,.12)","CLOSING":"rgba(255,71,87,.15)"}.get(status,"rgba(82,82,91,.2)")
-            st_col = {"OPEN":"#00D4AA","UPCOMING":"#FFB547","CLOSING":"#FF4757"}.get(status,"#8A8AA8")
+            st_bg  = {"OPEN": "rgba(0,212,170,.15)", "UPCOMING": "rgba(255,181,71,.12)", "CLOSING": "rgba(255,71,87,.15)"}.get(status, "rgba(82,82,91,.2)")
+            st_col = {"OPEN": "#00D4AA", "UPCOMING": "#FFB547", "CLOSING": "#FF4757"}.get(status, "#8A8AA8")
 
-            # GMP chip
             if gmp_val and gmp_val != 0:
                 gmp_col  = "#00D4AA" if gmp_val >= 0 else "#FF4757"
                 pct_str  = f" ({gmp_pct:+.1f}%)" if gmp_pct is not None else ""
-                gmp_chip = (f'<span style="font-family:var(--mono);font-size:11px;'
+                gmp_chip = (f'<span style="font-family:var(--font-mono);font-size:11px;'
                             f'color:{gmp_col};">₹{gmp_val:.0f}{pct_str}</span>')
             else:
-                gmp_chip = '<span style="color:#4A4A68;font-size:11px;">GMP —</span>'
+                gmp_chip = '<span style="color:var(--text-muted);font-size:11px;">GMP —</span>'
 
             cards_html += (
-                f'<div style="background:#13131F;border:1px solid #242433;'
-                f'border-left:3px solid {acc_color};border-radius:8px;padding:14px 16px;">'
-                # Top row: name + action badge
+                f'<div style="background:var(--bg-surface);border:1px solid var(--border);'
+                f'border-left:3px solid {acc_color};border-radius:var(--radius-md);padding:14px 16px;">'
                 f'<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;">'
                 f'  <div style="font-weight:600;font-size:13px;line-height:1.3;">{name_safe}</div>'
                 f'  <span style="background:{acc_color}22;color:{acc_color};border:1px solid {acc_color}44;'
-                f'  border-radius:4px;padding:2px 8px;font-size:10px;font-family:var(--mono);'
-                f'  white-space:nowrap;flex-shrink:0;">{rec}</span>'
+                f'  border-radius:var(--radius-sm);padding:2px 8px;font-size:10px;'
+                f'  font-family:var(--font-mono);white-space:nowrap;flex-shrink:0;">{rec}</span>'
                 f'</div>'
-                # Middle: dates + price band
                 f'<div style="margin-top:8px;display:flex;justify-content:space-between;align-items:center;">'
-                f'  <span style="font-size:11px;color:#8A8AA8;font-family:var(--mono);">{dates}</span>'
-                f'  <span style="font-size:12px;font-family:var(--mono);color:#e4e4e7;">{pb_str}</span>'
+                f'  <span style="font-size:11px;color:var(--text-muted);font-family:var(--font-mono);">{dates}</span>'
+                f'  <span style="font-size:12px;font-family:var(--font-mono);color:var(--text-primary);">{pb_str}</span>'
                 f'</div>'
-                # Bottom: status + GMP
-                f'<div style="margin-top:10px;padding-top:8px;border-top:1px solid #242433;'
+                f'<div style="margin-top:10px;padding-top:8px;border-top:1px solid var(--border);'
                 f'display:flex;justify-content:space-between;align-items:center;">'
-                f'  <span style="background:{st_bg};color:{st_col};border-radius:4px;'
-                f'  padding:2px 7px;font-size:10px;font-family:var(--mono);">{status}</span>'
+                f'  <span style="background:{st_bg};color:{st_col};border-radius:var(--radius-sm);'
+                f'  padding:2px 7px;font-size:10px;font-family:var(--font-mono);">{status}</span>'
                 f'  {gmp_chip}'
                 f'</div>'
                 f'</div>'
@@ -3570,98 +3562,83 @@ with tab_ipo:
         cards_html += '</div>'
         st.markdown(cards_html, unsafe_allow_html=True)
 
-    def _section_pill(label, count):
-        section_pill(label, count)
-
     if mainboard or sme:
         if mainboard:
-            _section_pill("Mainboard", len(mainboard))
+            section_pill("Mainboard", len(mainboard))
             _ipo_cards(mainboard, "mainboard")
         if sme:
-            _section_pill("SME", len(sme))
+            spacer(8)
+            section_pill("SME", len(sme))
             _ipo_cards(sme, "SME")
     else:
-        st.info("No open or upcoming IPOs right now.")
+        empty_state("🗓️", "No open or upcoming IPOs", "New IPOs will appear here when subscription windows open.")
 
     if recent:
-        spacer(8)
-        section("Recent Listings")
-        # Header
+        spacer(12)
+        st.markdown(section_header("Recent Listings"), unsafe_allow_html=True)
+        spacer(4)
         st.markdown(
             '<div style="display:grid;grid-template-columns:2fr .8fr .9fr .8fr .8fr 1.4fr;'
-            'gap:0 10px;padding:6px 14px;border-bottom:1px solid #242433;'
-            'font-family:var(--mono);font-size:10px;color:#4A4A68;'
+            'gap:0 10px;padding:6px 14px;border-bottom:1px solid var(--border);'
+            'font-family:var(--font-mono);font-size:10px;color:var(--text-muted);'
             'text-transform:uppercase;letter-spacing:.06em;">'
             '<span>Company</span><span>Issue</span><span>Listed @</span>'
             '<span>Day 1</span><span>Now</span><span>Verdict</span>'
             '</div>',
             unsafe_allow_html=True,
         )
-        for idx, r in enumerate(recent[:10]):
-            lg    = r.get("listing_gain")
-            lp    = r.get("live_price")
-            ip    = r.get("ipo_price")
-            lisp  = r.get("listing_price")
-            verd  = (r.get("verdict") or "").strip()
-            name_safe = (r.get("name") or "—").replace("&","&amp;").replace("<","&lt;").replace(">","&gt;")
+        for _ri, r in enumerate(recent[:10]):
+            lg        = r.get("listing_gain")
+            lp        = r.get("live_price")
+            ip        = r.get("ipo_price")
+            lisp      = r.get("listing_price")
+            verd      = (r.get("verdict") or "").strip()
+            name_safe = (r.get("name") or "—").replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 
-            # Listing gain color + bar
-            if lg is not None:
-                gain_col  = "#00D4AA" if lg >= 0 else "#FF4757"
-                gain_html = f'<span style="font-family:var(--mono);color:{gain_col};font-size:12px;">{lg:+.1f}%</span>'
-            else:
-                gain_html = '<span style="color:#4A4A68;">—</span>'
+            gain_col  = "#00D4AA" if (lg or 0) >= 0 else "#FF4757"
+            gain_html = (f'<span style="font-family:var(--font-mono);color:{gain_col};font-size:12px;">{lg:+.1f}%</span>'
+                         if lg is not None else '<span style="color:var(--text-muted);">—</span>')
+            cur_html  = (f'<span style="font-family:var(--font-mono);font-size:12px;">₹{lp:,.0f}</span>'
+                         if lp  is not None else '<span style="color:var(--text-muted);">—</span>')
+            ip_html   = (f'<span style="font-family:var(--font-mono);font-size:12px;">₹{ip:,.0f}</span>'
+                         if ip  is not None else '<span style="color:var(--text-muted);">—</span>')
+            lisp_html = (f'<span style="font-family:var(--font-mono);font-size:12px;">₹{lisp:,.0f}</span>'
+                         if lisp is not None else '<span style="color:var(--text-muted);">—</span>')
 
-            cur_html  = (f'<span style="font-family:var(--mono);font-size:12px;">₹{lp:,.0f}</span>'
-                         if lp is not None else '<span style="color:#4A4A68;">—</span>')
-            ip_html   = (f'<span style="font-family:var(--mono);font-size:12px;">₹{ip:,.0f}</span>'
-                         if ip is not None else '<span style="color:#4A4A68;">—</span>')
-            lisp_html = (f'<span style="font-family:var(--mono);font-size:12px;">₹{lisp:,.0f}</span>'
-                         if lisp is not None else '<span style="color:#4A4A68;">—</span>')
-
-            # Verdict badge color
             vu = verd.upper()
             if any(k in vu for k in ("STRONG", "APPLY", "BUY")):
-                v_bg, v_col = "rgba(0,212,170,.12)", "#00D4AA"
-                v_icon = "↑↑"
+                v_bg, v_col, v_icon = "rgba(0,212,170,.12)", "#00D4AA", "↑↑"
             elif any(k in vu for k in ("DECENT", "SMALL", "GAIN")):
-                v_bg, v_col = "rgba(255,181,71,.12)", "#FFB547"
-                v_icon = "↑"
+                v_bg, v_col, v_icon = "rgba(255,181,71,.12)", "#FFB547", "↑"
             elif any(k in vu for k in ("FLAT", "ISSUE")):
-                v_bg, v_col = "rgba(113,113,122,.12)", "#8A8AA8"
-                v_icon = "→"
+                v_bg, v_col, v_icon = "rgba(113,113,122,.12)", "#8A8AA8", "→"
             elif any(k in vu for k in ("POOR", "WEAK", "LOSS")):
-                v_bg, v_col = "rgba(255,71,87,.12)", "#FF4757"
-                v_icon = "↓↓"
+                v_bg, v_col, v_icon = "rgba(255,71,87,.12)", "#FF4757", "↓↓"
             else:
-                v_bg, v_col, v_icon = "rgba(113,113,122,.1)", "#6A6A88", "→"
+                v_bg, v_col, v_icon = "rgba(113,113,122,.1)", "var(--text-muted)", "→"
 
-            row_bg = "#13131F" if idx % 2 == 0 else "#0D0D17"
+            row_bg  = "var(--bg-surface)" if _ri % 2 == 0 else "var(--bg-base)"
             v_label = verd if verd else "—"
 
             st.markdown(
                 f'<div style="display:grid;grid-template-columns:2fr .8fr .9fr .8fr .8fr 1.4fr;'
-                f'gap:0 10px;padding:10px 14px;border-bottom:1px solid #1a1a1a;'
+                f'gap:0 10px;padding:10px 14px;border-bottom:1px solid var(--border);'
                 f'background:{row_bg};align-items:center;">'
                 f'<span style="font-weight:500;font-size:13px;">{name_safe}</span>'
                 f'<span>{ip_html}</span>'
                 f'<span>{lisp_html}</span>'
                 f'<span>{gain_html}</span>'
                 f'<span>{cur_html}</span>'
-                f'<span><span style="background:{v_bg};color:{v_col};border-radius:4px;'
-                f'padding:3px 8px;font-size:11px;font-family:var(--mono);">'
+                f'<span><span style="background:{v_bg};color:{v_col};border-radius:var(--radius-sm);'
+                f'padding:3px 8px;font-size:11px;font-family:var(--font-mono);">'
                 f'{v_icon} {v_label}</span></span>'
                 f'</div>',
                 unsafe_allow_html=True,
             )
 
     if ipo_data.get("error"):
-        st.warning(f"Data note: {ipo_data['error']}")
+        warn_card(f"Data note: {ipo_data['error']}")
 
-
-# ════════════════════════════════════════════════════════════════════════════════
-# TAB 8 — PAPER TRADING PLATFORM
-# ════════════════════════════════════════════════════════════════════════════════
 with tab_paper:
     # ── Control bar rendered as a fragment — fast isolated rerun ──────────────
     @st.fragment
