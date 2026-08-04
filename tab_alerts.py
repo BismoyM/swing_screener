@@ -13,9 +13,10 @@ Features:
   - Age column (how fresh is this alert)
   - Alert lifetime: NEW (<15 min) / ACTIVE / EXPIRED (>90 min after close)
   - Tier trend: MEDIUM→HIGH / HIGH→CRITICAL escalation across days
-  - Alert Score (0–100) based on vol, move, freshness, liquidity
+  - Alert Score (0–100) — configurable weights via ALERT_SCORE_WEIGHTS
   - Watchlist: pin symbols, always shown at top
   - Symbol drill-down: click to expand full detail panel
+  - Alert Actions: 👁 Watch · ⭐ Pin · 📋 Copy · ✅ Review · 📝 Note
 """
 
 import os
@@ -29,6 +30,14 @@ AUTO_REFRESH_SECS  = 300
 MARKET_CLOSE       = datetime.time(15, 20)
 NEW_THRESHOLD_MIN  = 15      # alert is "NEW" if < 15 min old
 EXPIRED_MIN        = 90      # alert is "EXPIRED" if > 90 min after market close
+
+# ── Configurable score weights (tune without touching logic) ──────────────────
+ALERT_SCORE_WEIGHTS = {
+    "volume":    35,   # vol_ratio vs 10× ceiling
+    "price":     30,   # price_chg vs 15% ceiling
+    "freshness": 20,   # decays from 20 → 0 over NEW_THRESHOLD_MIN * 3 mins
+    "liquidity": 15,   # log10(volume) vs log10(10M) ceiling
+}
 
 TIER_CFG = {
     "CRITICAL": {"icon": "🔴", "css": "var(--loss)",  "badge": "badge-skip",  "label": "CRITICAL", "order": 0},
@@ -130,16 +139,16 @@ def _trend_html(symbol: str, current_tier: str, history: dict) -> str:
 
 
 def _alert_score(a: dict, age_min: int) -> int:
-    """Compute 0–100 alert score: volume (35) + price move (30) + freshness (20) + liquidity (15)."""
+    """Compute 0–100 alert score using ALERT_SCORE_WEIGHTS."""
+    w = ALERT_SCORE_WEIGHTS
     vol_ratio  = float(a.get("vol_ratio", 0))
     price_chg  = abs(float(a.get("price_chg", 0)))
     volume     = float(a.get("volume", 0))
-    avg_vol    = float(a.get("avg_vol", 1)) or 1
 
-    vol_score  = min(35, int(vol_ratio / 10 * 35))
-    move_score = min(30, int(price_chg / 15 * 30))
-    fresh_score = max(0, 20 - int(age_min / NEW_THRESHOLD_MIN * 10))
-    liq_score  = min(15, int(math.log10(max(volume, 1)) / math.log10(10_000_000) * 15))
+    vol_score   = min(w["volume"],    int(vol_ratio / 10 * w["volume"]))
+    move_score  = min(w["price"],     int(price_chg / 15 * w["price"]))
+    fresh_score = max(0, w["freshness"] - int(age_min / (NEW_THRESHOLD_MIN * 3) * w["freshness"]))
+    liq_score   = min(w["liquidity"], int(math.log10(max(volume, 1)) / math.log10(10_000_000) * w["liquidity"]))
 
     return min(100, vol_score + move_score + fresh_score + liq_score)
 
@@ -549,252 +558,14 @@ def render_alerts_tab():
         unsafe_allow_html=True,
     )
 
-    # ── Footer ────────────────────────────────────────────────────────────────
-    st.markdown("<br>", unsafe_allow_html=True)
-    st.markdown(
-        '<p style="color:var(--text-muted);font-size:11px;font-family:var(--font-mono)">'
-        "Data via yfinance (~15 min delay). Always run pretrade check before acting on an alert. "
-        "🔴/🟠 triggers email · 🟡 logged only · 60 min cooldown per symbol."
-        "</p>",
-        unsafe_allow_html=True,
-    )
-
-TIER_CFG = {
-    "CRITICAL": {"icon": "🔴", "css": "var(--loss)",  "badge": "badge-skip",  "label": "CRITICAL"},
-    "HIGH":     {"icon": "🟠", "css": "var(--warn)",  "badge": "badge-watch", "label": "HIGH"},
-    "MEDIUM":   {"icon": "🟡", "css": "#64748B",      "badge": "",            "label": "MEDIUM"},
-}
-TIER_ORDER = {"CRITICAL": 0, "HIGH": 1, "MEDIUM": 2}
-
-
-# ── Data loader ────────────────────────────────────────────────────────────────
-
-def _log_path(date_str: str = None) -> str:
-    d = date_str or datetime.date.today().isoformat()
-    return os.path.join(_SCREENER_DIR, f"intraday_log_{d}.json")
-
-
-def _load_alerts(date_str: str = None) -> list:
-    path = _log_path(date_str)
-    if not os.path.exists(path):
-        return []
-    try:
-        with open(path) as f:
-            data = json.load(f)
-        return data if isinstance(data, list) else []
-    except Exception:
-        return []
-
-
-# ── HTML helpers ───────────────────────────────────────────────────────────────
-
-def _tier_badge(tier: str) -> str:
-    cfg = TIER_CFG.get(tier, TIER_CFG["MEDIUM"])
-    cls = f'class="badge {cfg["badge"]}"' if cfg["badge"] else f'style="color:{cfg["css"]};font-family:var(--font-mono);font-size:11px"'
-    return f'<span {cls}>{cfg["icon"]} {cfg["label"]}</span>'
-
-
-def _move_cell(pct: float) -> str:
-    sign  = "+" if pct >= 0 else ""
-    color = "var(--gain)" if pct >= 0 else "var(--loss)"
-    return f'<span style="color:{color};font-family:var(--font-mono);font-weight:700">{sign}{pct:.1f}%</span>'
-
-
-def _vol_cell(ratio: float) -> str:
-    color = "var(--loss)" if ratio >= 5 else ("var(--warn)" if ratio >= 3 else "#64748B")
-    return f'<span style="color:{color};font-family:var(--font-mono);font-weight:700">{ratio:.1f}×</span>'
-
-
-def _exch_badge(exch: str) -> str:
-    color = "#7C6EFA" if exch == "NSE" else "#00D4AA"
-    return f'<span style="color:{color};font-family:var(--font-mono);font-size:10px">{exch}</span>'
-
-
-def _fmt_time(ts: str) -> str:
-    if not ts:
-        return "—"
-    try:
-        return datetime.datetime.fromisoformat(ts).strftime("%H:%M")
-    except Exception:
-        return ts[:5]
-
-
-# ── Main renderer ──────────────────────────────────────────────────────────────
-
-def render_alerts_tab():
-    # ── Auto-refresh ──────────────────────────────────────────────────────────
-    now  = datetime.datetime.now()
-    last = st.session_state.get("alerts_last_refreshed")
-    if last and (now - last).total_seconds() >= AUTO_REFRESH_SECS:
-        st.session_state["alerts_last_refreshed"] = now
-        st.rerun()
-
-    # ── Header ────────────────────────────────────────────────────────────────
-    col_title, col_meta, col_btn = st.columns([3, 3, 1])
-    with col_title:
-        st.markdown(
-            '<div class="section-header">🚨 Volume Spike Alerts</div>',
-            unsafe_allow_html=True,
-        )
-    with col_meta:
-        if last:
-            secs = int((now - last).total_seconds())
-            ago  = "just now" if secs < 60 else f"{secs // 60}m ago"
-            st.markdown(
-                f'<span style="font-family:var(--font-mono);font-size:10px;color:var(--text-muted)">⏱ updated {ago}</span>',
-                unsafe_allow_html=True,
-            )
-    with col_btn:
-        if st.button("🔄 Refresh", key="btn_refresh_alerts", use_container_width=True):
-            st.session_state["alerts_last_refreshed"] = datetime.datetime.now()
-            st.rerun()
-
-    st.markdown(
-        '<p style="color:var(--text-muted);font-size:12px;margin-top:-8px">'
-        "Adaptive scan: NSE + BSE ~3-5K stocks every 10 min. "
-        "🔴 CRITICAL / 🟠 HIGH trigger email. 🟡 MEDIUM logged only."
-        "</p>",
-        unsafe_allow_html=True,
-    )
-
-    # ── Tier filter ───────────────────────────────────────────────────────────
-    filt_col, _, __ = st.columns([2, 2, 2])
-    with filt_col:
-        tier_filter = st.selectbox(
-            "Filter by tier",
-            options=["All", "CRITICAL", "HIGH", "MEDIUM"],
-            index=0,
-            key="alerts_tier_filter",
-            label_visibility="collapsed",
-        )
-
-    # ── Load data ─────────────────────────────────────────────────────────────
-    alerts = _load_alerts()
-    if not last:
-        st.session_state["alerts_last_refreshed"] = now
-
-    if not alerts:
-        st.markdown(
-            '<div style="text-align:center;padding:60px;color:var(--text-muted)">'
-            "<b>No alerts logged yet today.</b><br><br>"
-            "Engine runs every 10 min during market hours (9:20–15:20).<br>"
-            '<code style="font-size:12px">python3 swing_screener/intraday_alert.py --scan</code>'
-            " to force a scan now."
-            "</div>",
-            unsafe_allow_html=True,
-        )
-        return
-
-    # ── Filter & sort ─────────────────────────────────────────────────────────
-    if tier_filter != "All":
-        alerts = [a for a in alerts if a.get("tier") == tier_filter]
-
-    alerts = sorted(
-        alerts,
-        key=lambda x: (TIER_ORDER.get(x.get("tier", "MEDIUM"), 2), -abs(x.get("price_chg", 0))),
-    )
-
-    # ── KPI row ───────────────────────────────────────────────────────────────
-    all_alerts = _load_alerts()
-    n_crit = sum(1 for a in all_alerts if a.get("tier") == "CRITICAL")
-    n_high = sum(1 for a in all_alerts if a.get("tier") == "HIGH")
-    n_med  = sum(1 for a in all_alerts if a.get("tier") == "MEDIUM")
-
-    c1, c2, c3, c4 = st.columns(4)
-    with c1:
-        st.markdown(
-            f'<div class="kpi-card"><div class="kpi-label">🔴 Critical</div>'
-            f'<div class="kpi-value" style="color:var(--loss)">{n_crit}</div></div>',
-            unsafe_allow_html=True,
-        )
-    with c2:
-        st.markdown(
-            f'<div class="kpi-card"><div class="kpi-label">🟠 High</div>'
-            f'<div class="kpi-value" style="color:var(--warn)">{n_high}</div></div>',
-            unsafe_allow_html=True,
-        )
-    with c3:
-        st.markdown(
-            f'<div class="kpi-card"><div class="kpi-label">🟡 Medium</div>'
-            f'<div class="kpi-value" style="color:#64748B">{n_med}</div></div>',
-            unsafe_allow_html=True,
-        )
-    with c4:
-        st.markdown(
-            f'<div class="kpi-card"><div class="kpi-label">Total Today</div>'
-            f'<div class="kpi-value">{len(all_alerts)}</div></div>',
-            unsafe_allow_html=True,
-        )
-
-    st.markdown("<br>", unsafe_allow_html=True)
-
-    if not alerts:
-        st.markdown(
-            f'<p style="color:var(--text-muted);font-size:12px">No {tier_filter} alerts today.</p>',
-            unsafe_allow_html=True,
-        )
-        return
-
-    # ── Alert table ───────────────────────────────────────────────────────────
-    cols = "50px 120px 55px 110px 90px 90px 75px 90px"
-    header_html = (
-        f'<div style="display:grid;grid-template-columns:{cols};'
-        "gap:0;padding:6px 10px;background:var(--bg-glass);border-radius:8px 8px 0 0;"
-        "border:1px solid var(--border);font-family:var(--font-mono);font-size:10.5px;"
-        'color:var(--text-muted);font-weight:700;letter-spacing:0.04em">'
-        "<div>Time</div>"
-        "<div>Symbol</div>"
-        "<div>Exch</div>"
-        "<div>Tier</div>"
-        "<div style='text-align:right'>Price</div>"
-        "<div style='text-align:right'>Move</div>"
-        "<div style='text-align:right'>Vol Ratio</div>"
-        "<div style='text-align:right'>Volume</div>"
-        "</div>"
-    )
-    st.markdown(header_html, unsafe_allow_html=True)
-
-    for i, a in enumerate(alerts):
-        tier     = a.get("tier", "MEDIUM")
-        border_t = "" if i == 0 else "border-top:none;"
-
-        if tier == "CRITICAL":
-            bg = "background:rgba(239,68,68,0.06);"
-        elif tier == "HIGH":
-            bg = "background:rgba(245,158,11,0.04);"
-        else:
-            bg = ""
-
-        price_str  = f"₹{a['price']:,.2f}" if a.get("price") else "—"
-        vol_str    = f"{a['volume']:,}" if a.get("volume") else "—"
-
-        row_html = (
-            f'<div style="display:grid;grid-template-columns:{cols};'
-            f"gap:0;padding:8px 10px;border:1px solid var(--border);{border_t}{bg}"
-            f'font-family:var(--font-mono);font-size:11px;color:var(--text-primary);align-items:center">'
-            f"<div style='color:var(--text-muted);font-size:10px'>{_fmt_time(a.get('logged_at', ''))}</div>"
-            f"<div style='font-weight:700'>{a.get('symbol', '—')}</div>"
-            f"<div>{_exch_badge(a.get('exchange', ''))}</div>"
-            f"<div>{_tier_badge(tier)}</div>"
-            f"<div style='text-align:right;color:var(--text-secondary)'>{price_str}</div>"
-            f"<div style='text-align:right'>{_move_cell(a.get('price_chg', 0))}</div>"
-            f"<div style='text-align:right'>{_vol_cell(a.get('vol_ratio', 0))}</div>"
-            f"<div style='text-align:right;color:var(--text-muted);font-size:10px'>{vol_str}</div>"
-            "</div>"
-        )
-        st.markdown(row_html, unsafe_allow_html=True)
-
-    st.markdown(
-        '<div style="height:2px;border-radius:0 0 8px 8px;border:1px solid var(--border);border-top:none"></div>',
-        unsafe_allow_html=True,
-    )
 
     # ── Footer ────────────────────────────────────────────────────────────────
     st.markdown("<br>", unsafe_allow_html=True)
     st.markdown(
         '<p style="color:var(--text-muted);font-size:11px;font-family:var(--font-mono)">'
-        "Data via yfinance (~15 min delay). Always run pretrade check before acting on an alert. "
-        "🔴/🟠 triggers email · 🟡 logged only · 60 min cooldown per symbol."
+        "NSE+BSE · ~15 min data delay · 60 min cooldown per symbol · "
+        "🔴 CRITICAL + 🟠 HIGH → email · 🟡 MEDIUM → log only · "
+        "Always run pretrade check before acting."
         "</p>",
         unsafe_allow_html=True,
     )
