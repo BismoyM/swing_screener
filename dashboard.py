@@ -4454,7 +4454,7 @@ with tab_system:
             st.code(cl, language=None)
     else:
         st.markdown(
-            '<p style="font-size:12px;color:var(--zinc-500);">'
+            '<p style="font-size:12px;color:var(--text-muted);">'
             'No swing-screener cron jobs found. Run <code>python3 install_schedule.py</code></p>',
             unsafe_allow_html=True,
         )
@@ -4473,7 +4473,7 @@ with tab_system:
         mtime = os.path.getmtime(cache_path)
         dt    = datetime.datetime.fromtimestamp(mtime)
         st.markdown(
-            f'<p class="mono" style="font-size:11px;color:var(--zinc-500);margin-top:12px;">'
+            f'<p class="mono" style="font-size:11px;color:var(--text-muted);margin-top:12px;">'
             f'universe_cache.json · last modified {dt.strftime("%d %b %Y %H:%M")}</p>',
             unsafe_allow_html=True,
         )
