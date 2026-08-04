@@ -5108,17 +5108,21 @@ with tab_mf:
         warn_card(f"⚠ NAV fetch issue: {_mf_err}")
 
     # ── Hero ──────────────────────────────────────────────────────────────────
-    st.markdown('<div class="glass-panel" style="padding:16px 20px;margin-bottom:16px">', unsafe_allow_html=True)
-    kpi_strip([
-        {"label": "INVESTED",    "value": inr(_mf_invested),  "sub": "total cost"},
-        {"label": "CURRENT",     "value": inr(_mf_current),   "sub": f"NAV: {_mf_nav_date}"},
-        {"label": "TOTAL P&L",   "value": inr(_mf_pnl),       "sub": pct(_mf_pnl_pct),
-         "css": "c-gain" if _mf_pnl >= 0 else "c-loss"},
-        {"label": "RETURN",      "value": pct(_mf_pnl_pct),   "css": "c-gain" if _mf_pnl_pct >= 0 else "c-loss"},
-        {"label": "MONTHLY SIP", "value": inr(_mf_sip),       "sub": "auto-invest"},
-        {"label": "FUNDS",       "value": str(len(_mf_funds)), "sub": "active"},
-    ])
-    st.markdown('</div>', unsafe_allow_html=True)
+    st.markdown(
+        glass_panel(
+            kpi_strip([
+                {"label": "INVESTED",    "value": inr(_mf_invested),  "sub": "total cost"},
+                {"label": "CURRENT",     "value": inr(_mf_current),   "sub": f"NAV: {_mf_nav_date}"},
+                {"label": "TOTAL P&L",   "value": inr(_mf_pnl),       "sub": pct(_mf_pnl_pct),
+                 "css": "c-gain" if _mf_pnl >= 0 else "c-loss"},
+                {"label": "RETURN",      "value": pct(_mf_pnl_pct),   "css": "c-gain" if _mf_pnl_pct >= 0 else "c-loss"},
+                {"label": "MONTHLY SIP", "value": inr(_mf_sip),       "sub": "auto-invest"},
+                {"label": "FUNDS",       "value": str(len(_mf_funds)), "sub": "active"},
+            ])
+        ),
+        unsafe_allow_html=True,
+    )
+    spacer(8)
 
     spacer(8)
 
