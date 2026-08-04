@@ -50,7 +50,7 @@ HOLDINGS = [
     "RADICO",     # Radico Khaitan — premium spirits
     "RELIANCE",   # Reliance Industries
     "ANANTRAJ",   # Anant Raj — data centres + realty
-    "COALINDIA",  # Coal India
+    # COALINDIA exited 2026-08-03 at ~₹414, -₹50 loss
 ]
 
 # Long-term portfolio alias — same list, used in email labelling and morning brief.
@@ -58,19 +58,20 @@ HOLDINGS = [
 LONG_TERM_HOLDINGS = HOLDINGS
 
 # Real broker data — validated against Zerodha on 2026-07-30.
-# Total invested: ₹1,86,248.50  |  Remaining capital: ₹1,13,751.50  (₹3L total)
-# Sold 2026-07-28: E2E (+23.2%), HEG (+12.2%), KSHINTL (+11.5%) — total realized +₹3,263
+# Exited: E2E (+23.2%), HEG (+12.2%), KSHINTL (+11.5%) on 2026-07-28 — +₹3,263 realized
+# Exited: COALINDIA at stop on 2026-08-03 — -₹50 realized
+# Total invested: ₹1,85,370.15  |  7 holdings  |  Remaining capital: ₹1,14,629.85  (₹3L total)
 HOLDINGS_META = {
     #            avg_price   first_buy      qty   invested (broker — exact from Zerodha)
     "ANANTRAJ":  {"entry_price": 560.60,  "entry_date": "2026-07-09", "shares": 20,  "allocated": 11212.00},
     "AZAD":      {"entry_price": 2442.95, "entry_date": "2026-07-13", "shares": 2,   "allocated": 4885.90},
     "BSE":       {"entry_price": 3698.91, "entry_date": "2025-12-09", "shares": 11,  "allocated": 40688.10},
-    "COALINDIA": {"entry_price": 439.17,  "entry_date": "2025-12-24", "shares": 2,   "allocated": 878.35},
     "HFCL":      {"entry_price": 212.19,  "entry_date": "2026-05-26", "shares": 22,  "allocated": 4668.25},
     "PARAS":     {"entry_price": 1226.80, "entry_date": "2026-07-13", "shares": 10,  "allocated": 12268.00},
     "RADICO":    {"entry_price": 4032.00, "entry_date": "2026-02-11", "shares": 11,  "allocated": 44352.00},
     "RELIANCE":  {"entry_price": 1294.15, "entry_date": "2026-07-09", "shares": 52,  "allocated": 67295.90},
-    # Total invested = ₹1,86,248.50  (matches Zerodha portfolio as of 2026-07-30)
+    # COALINDIA exited 2026-08-03 at ~₹414 (stop hit), -₹50.34 loss
+    # Total invested = ₹1,85,370.15  (7 holdings)
 }
 
 

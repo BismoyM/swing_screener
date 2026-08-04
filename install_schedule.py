@@ -31,7 +31,8 @@ SCRIPT_DIR   = os.path.dirname(os.path.abspath(__file__))
 PYTHON       = '/usr/bin/python3'  # fixed path — sys.executable can point to Xcode Python in cron
 AUTOMATE     = os.path.join(SCRIPT_DIR, 'automate.py')
 
-PAPER_SCHEDULER = os.path.join(SCRIPT_DIR, 'paper_scheduler.py')
+PAPER_SCHEDULER   = os.path.join(SCRIPT_DIR, 'paper_scheduler.py')
+INTRADAY_ALERT    = os.path.join(SCRIPT_DIR, 'intraday_alert.py')
 
 # ── Report jobs (automate.py) ──────────────────────────────────────────────────
 # Reports, emails, screener, MF NAV refresh
@@ -44,6 +45,14 @@ JOBS = [
     ('0  7  * * 6',   'universe',  'Universe rebuild   (7:00 AM Saturday)'),
     ('0  9  * * 6',   'weekly',    'Weekly review      (9:00 AM Saturday)'),
     ('30 9  * * 0',   'health',    'System health      (9:30 AM Sunday)'),
+]
+
+# ── Intraday volume alert (intraday_alert.py) ──────────────────────────────────
+# Scans NSE + BSE (~3-5K stocks) every 10 min for volume spikes + price surges
+ALERT_TAG  = '# swing-screener-alert'
+ALERT_JOBS = [
+    # Every 10 min, 9:20–15:20 IST (script's own hours check handles exact bounds)
+    ('*/10 9-15 * * 1-5', 'Intraday alert  (every 10 min, market hours, NSE+BSE)'),
 ]
 
 # ── Paper trading jobs (automate.py → paper_scheduler.py) ─────────────────────
@@ -94,18 +103,26 @@ def _build_cron_line(cron_expr, report_type, tag=TAG):
 # COMMANDS
 # ─────────────────────────────────────────────────────────────
 
+def _build_alert_cron_line(cron_expr, tag=ALERT_TAG):
+    """Build a cron line that runs intraday_alert.py."""
+    cmd = f'{PYTHON} {INTRADAY_ALERT} >> {LOG_PATH} 2>&1'
+    return f'{cron_expr}   {cmd}  {tag}'
+
+
 def install():
-    """Install or update all cron jobs (report + paper trading). Idempotent."""
+    """Install or update all cron jobs (report + paper trading + intraday alert). Idempotent."""
     existing = _read_crontab()
-    # Remove all old swing-screener jobs (both report and paper tags)
-    cleaned  = [l for l in existing if TAG not in l and PAPER_TAG not in l]
+    # Remove all old swing-screener jobs
+    cleaned  = [l for l in existing if TAG not in l and PAPER_TAG not in l and ALERT_TAG not in l]
 
     # Build report jobs
     report_lines = [_build_cron_line(expr, rtype, TAG) for expr, rtype, _ in JOBS]
     # Build paper trading jobs
     paper_lines  = [_build_cron_line(expr, rtype, PAPER_TAG) for expr, rtype, _ in PAPER_JOBS]
+    # Build intraday alert jobs
+    alert_lines  = [_build_alert_cron_line(expr) for expr, _ in ALERT_JOBS]
 
-    final = cleaned + report_lines + paper_lines
+    final = cleaned + report_lines + paper_lines + alert_lines
     _write_crontab(final)
 
     print(f'Installed {len(JOBS)} report job(s):')
@@ -116,6 +133,10 @@ def install():
     for expr, rtype, desc in PAPER_JOBS:
         print(f'  {expr}  {rtype:<15}  {desc}')
 
+    print(f'\nInstalled {len(ALERT_JOBS)} intraday alert job(s):')
+    for expr, desc in ALERT_JOBS:
+        print(f'  {expr}  {desc}')
+
     print(f'\nOutput logged to: {LOG_PATH}')
     print(f'Python          : {PYTHON}')
     print(f'\nPaper trading uses virtual money only — never touches real capital.')
@@ -123,9 +144,9 @@ def install():
 
 
 def remove():
-    """Remove all swing-screener cron jobs (report + paper trading)."""
+    """Remove all swing-screener cron jobs (report + paper trading + intraday alert)."""
     existing = _read_crontab()
-    cleaned  = [l for l in existing if TAG not in l and PAPER_TAG not in l]
+    cleaned  = [l for l in existing if TAG not in l and PAPER_TAG not in l and ALERT_TAG not in l]
     removed  = len(existing) - len(cleaned)
 
     if removed == 0:
@@ -138,11 +159,12 @@ def remove():
 
 def status():
     """Show all swing-screener cron entries currently installed."""
-    existing  = _read_crontab()
-    report_jobs = [l for l in existing if TAG in l]
+    existing   = _read_crontab()
+    report_jobs = [l for l in existing if TAG in l and ALERT_TAG not in l]
     paper_jobs  = [l for l in existing if PAPER_TAG in l]
+    alert_jobs  = [l for l in existing if ALERT_TAG in l]
 
-    if not report_jobs and not paper_jobs:
+    if not report_jobs and not paper_jobs and not alert_jobs:
         print('No swing-screener jobs found in crontab.')
         print('Run: python3 install_schedule.py  to install.')
         return
@@ -155,6 +177,11 @@ def status():
     if paper_jobs:
         print(f'\n{len(paper_jobs)} paper trading job(s):')
         for line in paper_jobs:
+            print(f'  {line}')
+
+    if alert_jobs:
+        print(f'\n{len(alert_jobs)} intraday alert job(s):')
+        for line in alert_jobs:
             print(f'  {line}')
 
 
