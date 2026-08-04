@@ -17,6 +17,7 @@ import plotly.express as px
 import plotly.graph_objects as go
 import pandas as pd
 from tab_intraday import render_intraday_tab
+from tab_alerts import render_alerts_tab
 from ui_components import (
     inr, pct, age, score_grade,
     regime_css, signal_css, action_color,
@@ -1273,9 +1274,9 @@ spacer(4)
 # ── Tabs ───────────────────────────────────────────────────────────────────────
 
 (tab_home, tab_market, tab_screener, tab_entry,
- tab_portfolio, tab_journal, tab_ipo, tab_paper, tab_intraday, tab_system) = st.tabs(
+ tab_portfolio, tab_journal, tab_ipo, tab_paper, tab_intraday, tab_alerts, tab_system) = st.tabs(
     ["Home", "Market", "Screener", "Entry",
-     "Portfolio", "Journal", "IPO", "📄 Paper", "⚡ Intraday", "System"]
+     "Portfolio", "Journal", "IPO", "📄 Paper", "⚡ Intraday", "🚨 Alerts", "System"]
 )
 
 # ════════════════════════════════════════════════════════════════════════════════
@@ -2852,8 +2853,11 @@ with tab_portfolio:
     _pf_mtm_html = (
         f'<span style="color:{_pf_mtm_color}">'
         f'{_pf_mtm_sign}&#8377;{_pf_total_mtm:,.0f}</span>'
-        if _pf_eod else
-        '<span style="color:var(--text-muted);font-size:11px">load EOD ↑</span>'
+        if _pf_eod else "—"
+    )
+    _pf_mtm_sub = (
+        f"{_pf_total_mtm/CAPITAL*100:+.2f}% of capital" if _pf_eod and CAPITAL
+        else "click ⟳ EOD to load"
     )
     _pf_ret_html = (
         f'<span style="color:{_pf_pnl_color}">'
@@ -2864,7 +2868,7 @@ with tab_portfolio:
 
     _hero_cells = [
         {"label": "Today MTM",     "value": _pf_mtm_html,
-         "sub": f"{_pf_total_mtm/CAPITAL*100:+.2f}% of capital" if _pf_eod and CAPITAL else ""},
+         "sub": _pf_mtm_sub},
         {"label": "Total Return",  "value": _pf_ret_html,
          "sub": f"{_pf_wr:.1f}% win rate · {_pf_tot_tr} trades"},
         {"label": "Deployed",
@@ -3147,27 +3151,34 @@ with tab_portfolio:
             # Strongest position (highest score)
             _strongest = max(_pf_trades, key=lambda t: t.get("score") or 0)
             _st_score  = _strongest.get("score") or 0
+            _st_sector = _strongest.get("sector") or ""
+            _st_setup  = _strongest.get("setup_type") or _strongest.get("setup") or ""
+            _st_detail_parts = [f"Score {_st_score}"]
+            if _st_sector:
+                _st_detail_parts.append(_st_sector)
+            if _st_setup:
+                _st_detail_parts.append(_st_setup)
             _coach_insights.append(coach_card(
                 icon="⭐",
                 title="Strongest Position",
                 symbol=_strongest.get("symbol", "—"),
-                detail=f'Score {_st_score} · {_strongest.get("sector","")}'
-                       f' · {_strongest.get("setup_type","")}',
+                detail=" · ".join(_st_detail_parts),
                 action="Consider scaling in on pullback",
                 variant="gain",
             ))
 
-            # Weakest position (lowest score, or nearest stop)
+            # Weakest position (lowest score) — only if different from strongest
             _weakest = min(_pf_trades, key=lambda t: t.get("score") or 100)
-            _wk_score = _weakest.get("score") or 0
-            _coach_insights.append(coach_card(
-                icon="⚠️",
-                title="Weakest Position",
-                symbol=_weakest.get("symbol", "—"),
-                detail=f'Score {_wk_score} · Review stop placement',
-                action="Tighten stop or reduce size",
-                variant="warn",
-            ))
+            if len(_pf_trades) == 1 or _weakest.get("symbol") != _strongest.get("symbol"):
+                _wk_score = _weakest.get("score") or 0
+                _coach_insights.append(coach_card(
+                    icon="⚠️",
+                    title="Weakest Position",
+                    symbol=_weakest.get("symbol", "—"),
+                    detail=f"Score {_wk_score} · Review stop placement",
+                    action="Tighten stop or reduce size",
+                    variant="warn",
+                ))
 
             # Rotation candidate (holdings advisor EXIT/REDUCE)
             _rot_cands = [t for t in _pf_trades
@@ -5034,7 +5045,13 @@ with tab_intraday:
     render_intraday_tab()
 
 # ════════════════════════════════════════════════════════════════════════════════
-# TAB 10 — AI COMMAND CENTER
+# TAB 10 — VOLUME SPIKE ALERTS
+# ════════════════════════════════════════════════════════════════════════════════
+with tab_alerts:
+    render_alerts_tab()
+
+# ════════════════════════════════════════════════════════════════════════════════
+# TAB 11 — AI COMMAND CENTER
 # ════════════════════════════════════════════════════════════════════════════════
 with tab_system:
 
@@ -5118,7 +5135,8 @@ with tab_system:
     _mkt_bg   = "var(--gain-bg)" if _sys_mkt_open else "var(--loss-bg)"
     _fresh_clr = "var(--loss)" if _sys_stale else "var(--gain)"
 
-    glass_panel(
+    with st.container():
+        st.markdown('<div class="glass-panel" style="padding:16px 20px;margin-bottom:8px">', unsafe_allow_html=True)
         kpi_strip([
             {"label": "SYSTEM",      "value": _sys_overall,        "css": f"c-{'gain' if _sys_overall=='HEALTHY' else 'loss'}"},
             {"label": "READINESS",   "value": _sys_ready_overall,  "css": f"c-{'gain' if _sys_ready_overall=='PASS' else 'warn'}"},
@@ -5126,9 +5144,9 @@ with tab_system:
             {"label": "UNIVERSE",    "value": str(_sys_sym_count),  "css": "c-text"},
             {"label": "MARKET",      "value": _mkt_txt,             "css": "c-gain" if _sys_mkt_open else "c-loss"},
             {"label": "PAPER P&L",   "value": inr(_sys_paper_pnl),  "css": "c-gain" if _sys_paper_pnl >= 0 else "c-loss"},
-            {"label": "STRATEGY",    "value": STRATEGY_VERSION,     "css": "c-dim"},
-        ], return_html=True),
-    )
+            {"label": "STRATEGY",    "value": (_sys_report.get("meta") or {}).get("strategy_version", "v5.4"), "css": "c-dim"},
+        ])
+        st.markdown('</div>', unsafe_allow_html=True)
 
     spacer(20)
 
@@ -5142,9 +5160,16 @@ with tab_system:
         section_header("Today's Market Summary")
         spacer(8)
         _reg_clr = regime_css(_sys_regime)
-        _nifty_px  = (_sys_md.get("nifty_now") or {}).get("price") if isinstance(_sys_md, dict) else None
-        _nifty_chg = float((_sys_md.get("nifty_now") or {}).get("chg_from_prev_close") or 0) if isinstance(_sys_md, dict) else 0
-        _vix       = (_sys_md.get("vix") or {}).get("value") if isinstance(_sys_md, dict) else None
+        _nifty_raw = _sys_md.get("nifty_now") if isinstance(_sys_md, dict) else None
+        _nifty_px  = (_nifty_raw.get("price") if isinstance(_nifty_raw, dict) else _nifty_raw) if _nifty_raw else None
+        _nifty_chg_raw = (_nifty_raw.get("chg_from_prev_close") if isinstance(_nifty_raw, dict) else None) if _nifty_raw else None
+        _nifty_chg = float(_nifty_chg_raw or 0)
+        _vix_raw   = _sys_md.get("vix") if isinstance(_sys_md, dict) else None
+        _vix       = (_vix_raw.get("value") if isinstance(_vix_raw, dict) else _vix_raw) if _vix_raw else None
+        try:
+            _vix = float(_vix) if _vix is not None else None
+        except (TypeError, ValueError):
+            _vix = None
 
         _mkt_cells = ""
         for _lbl, _val, _clr in [
@@ -5199,8 +5224,14 @@ with tab_system:
                 _oscore = _op.get("score", 0)
                 _osetup = _op.get("setup", "—")
                 _oreg   = _op.get("regime", "")
-                _otext  = f"Score {_oscore} · {_osetup}" + (f" · {_oreg}" if _oreg else "")
-                coach_card(f"**{_osym}** — {_otext}", kind="info")
+                _osec   = _op.get("sector", "")
+                _odet   = " · ".join(filter(None, [_osetup, _osec, _oreg]))
+                st.markdown(coach_card(
+                    icon="🎯", title="Entry Ready", symbol=_osym,
+                    detail=f"Score {_oscore} · {_odet}",
+                    action="Review entry conditions",
+                    variant="info",
+                ), unsafe_allow_html=True)
                 spacer(4)
         else:
             empty_state("No opportunities in snapshot. Run morning scan.", icon="📭")
@@ -5217,8 +5248,13 @@ with tab_system:
                 _ca_purp = _ca.get("purpose", "—")
                 _ca_days = _ca.get("days_away", "?")
                 _ca_urg  = _ca.get("urgency", "low")
-                _ca_kind = "warn" if _ca_urg == "high" else ("info" if _ca_urg == "medium" else "neutral")
-                coach_card(f"**{_ca_sym}** — {_ca_purp} · {_ca_days}d away", kind=_ca_kind)
+                _ca_var  = "warn" if _ca_urg == "high" else ("info" if _ca_urg == "medium" else "info")
+                st.markdown(coach_card(
+                    icon="📅", title="Corp Action", symbol=_ca_sym,
+                    detail=f"{_ca_purp} · {_ca_days} days away",
+                    action="Check ex-date impact on position",
+                    variant=_ca_var,
+                ), unsafe_allow_html=True)
                 spacer(4)
         else:
             st.markdown(
