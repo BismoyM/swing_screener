@@ -1463,7 +1463,7 @@ with tab_home:
             pos_val  = float(top.get("position_value") or 0)
 
             # Large SVG score ring (96px)
-            sc_color = "#10B981" if sc >= 80 else ("#F59E0B" if sc >= 65 else "#64748B")
+            sc_color = "var(--gain)" if sc >= 80 else ("var(--warn)" if sc >= 65 else "var(--text-muted)")
             ring_svg = (
                 f'<svg width="96" height="96" viewBox="0 0 80 80">'
                 f'<circle cx="40" cy="40" r="34" fill="none" stroke="rgba(255,255,255,0.07)" stroke-width="6"/>'
@@ -1471,9 +1471,9 @@ with tab_home:
                 f' stroke-dasharray="213.6" stroke-dashoffset="{213.6*(1-sc/100):.1f}"'
                 f' stroke-linecap="round" transform="rotate(-90 40 40)"/>'
                 f'<text x="40" y="46" font-family="\'JetBrains Mono\',monospace" font-size="20"'
-                f' font-weight="800" fill="#E2E8F0" text-anchor="middle">{sc}</text>'
+                f' font-weight="800" fill="var(--text-primary)" text-anchor="middle">{sc}</text>'
                 f'<text x="40" y="57" font-family="\'JetBrains Mono\',monospace" font-size="8"'
-                f' fill="#64748B" text-anchor="middle">/100</text>'
+                f' fill="var(--text-muted)" text-anchor="middle">/100</text>'
                 f'</svg>'
             )
 
@@ -1483,7 +1483,7 @@ with tab_home:
                 mn = min(close30); mx = max(close30); rng = mx - mn or 1
                 pts  = [f"{i/(len(close30)-1)*400:.1f},{50-(p-mn)/rng*46:.1f}" for i, p in enumerate(close30)]
                 path = "M" + " L".join(pts)
-                spk_c = "#10B981" if close30[-1] >= close30[0] else "#F43F5E"
+                spk_c = "var(--gain)" if close30[-1] >= close30[0] else "var(--loss)"
                 spark_html = (
                     f'<div class="ohc-sparkline">'
                     f'<svg width="100%" height="50" viewBox="0 0 400 50" preserveAspectRatio="none">'
@@ -1816,89 +1816,72 @@ with tab_market:
     col_main, col_side = st.columns([2, 1], gap="large")
 
     with col_main:
-        section("Market Regime")
-        nifty_price  = market.get("nifty_price")
-        vix          = market.get("vix")
+        st.markdown(section_header("Market Regime"), unsafe_allow_html=True)
+        nifty_price = market.get("nifty_price")
+        vix         = market.get("vix")
+        rs          = market.get("regime_score")
 
-        r1, r2, r3 = st.columns(3)
-        with r1:
-            st.metric("Nifty 50", f"{nifty_price:,.0f}" if nifty_price else "—")
-        with r2:
-            st.metric("India VIX", f"{vix:.1f}" if vix else "—",
-                      "HIGH" if (vix or 0) > 20 else ("LOW" if (vix or 0) < 12 else None))
-        with r3:
-            rs = market.get("regime_score")
-            st.metric("Regime Score", f"{rs:.0f}" if isinstance(rs, (int, float)) else (rs or "—"))
+        _r1, _r2, _r3 = st.columns(3)
+        kpi(_r1, "Nifty 50",     f"{nifty_price:,.0f}" if nifty_price else "—", "c-text")
+        _vix_css = "c-red" if (vix or 0) > 20 else ("c-green" if (vix or 0) < 12 else "c-amber")
+        kpi(_r2, "India VIX",    f"{vix:.1f}" if vix else "—", _vix_css)
+        kpi(_r3, "Regime Score", f"{rs:.0f}" if isinstance(rs, (int, float)) else (rs or "—"), "c-text")
 
         deploy_reasons = market.get("deploy_reasons") or []
         if deploy_reasons:
-            spacer()
-            section("Deployment Reasoning")
-            for reason in deploy_reasons:
-                st.markdown(
-                    f'<div class="signal-row"><span class="signal-name">→ {reason}</span></div>',
-                    unsafe_allow_html=True,
-                )
+            spacer(8)
+            st.markdown(section_header("Deployment Reasoning"), unsafe_allow_html=True)
+            for _reason in deploy_reasons:
+                signal_row(f"→ {_reason}", "")
 
         signals = market.get("regime_signals") or market.get("signals") or []
         if signals:
-            spacer()
-            section("Regime Signals")
-            for s in signals:
-                if isinstance(s, dict):
-                    label = s.get("label") or s.get("name", "Signal")
-                    score = s.get("score", 0)
-                    sc    = "c-green" if score > 0 else ("c-red" if score < 0 else "c-dim")
-                    sign  = "+" if score > 0 else ""
-                    st.markdown(
-                        f'<div class="signal-row">'
-                        f'<span class="signal-name">{label}</span>'
-                        f'<span class="signal-val {sc}">{sign}{score}</span>'
-                        f'</div>',
-                        unsafe_allow_html=True,
-                    )
+            spacer(8)
+            st.markdown(section_header("Regime Signals"), unsafe_allow_html=True)
+            for _s in signals:
+                if isinstance(_s, dict):
+                    _lbl  = _s.get("label") or _s.get("name", "Signal")
+                    _sc   = _s.get("score", 0)
+                    _css  = "c-green" if _sc > 0 else ("c-red" if _sc < 0 else "c-dim")
+                    _sign = "+" if _sc > 0 else ""
+                    signal_row(_lbl, f"{_sign}{_sc}", _css)
                 else:
-                    st.markdown(
-                        f'<div class="signal-row"><span class="signal-name">{s}</span></div>',
-                        unsafe_allow_html=True,
-                    )
+                    signal_row(str(_s), "")
 
-        # ── Holdings Review ───────────────────────────────────
-        spacer()
+        spacer(8)
         try:
             holdings = _load_holdings() or []
             if holdings:
-                section("Long-Term Holdings")
-                h_rows = []
-                for h in holdings:
-                    h_rows.append({
-                        "Symbol":  h.get("symbol", "—"),
-                        "Action":  h.get("action", "—"),
-                        "Score":   str(h.get("score", "—")),
-                        "Reason":  str(h.get("reason") or h.get("why") or "—"),
-                    })
+                st.markdown(section_header("Long-Term Holdings"), unsafe_allow_html=True)
+                h_rows = [{
+                    "Symbol": h.get("symbol", "—"),
+                    "Action": h.get("action", "—"),
+                    "Score":  str(h.get("score", "—")),
+                    "Reason": str(h.get("reason") or h.get("why") or "—"),
+                } for h in holdings]
                 try:
                     st.dataframe(pd.DataFrame(h_rows), use_container_width=True, hide_index=True)
-                except Exception as df_err:
-                    st.warning(f"Table render error: {df_err}")
-                    st.json(h_rows[:5])
+                except Exception as _dfe:
+                    st.warning(f"Table render error: {_dfe}")
             else:
-                st.info("No holdings loaded. Add `HOLDINGS` to config.py to enable.")
-        except Exception as e:
-            st.warning(f"Holdings unavailable: {e}")
+                empty_state("🏦", "No holdings loaded", "Add HOLDINGS to config.py to enable.")
+        except Exception as _he:
+            st.warning(f"Holdings unavailable: {_he}")
 
     with col_side:
-        section("Market Breadth")
+        st.markdown(section_header("Market Breadth"), unsafe_allow_html=True)
         try:
             breadth = _load_breadth()
             bscore  = breadth.get("breadth_score", 0)
             bgrade  = breadth.get("breadth_label") or breadth.get("grade", "—")
             pos_sec = breadth.get("positive_sectors", 0)
             tot_sec = breadth.get("total_sectors", 0)
+            _b_css  = "c-green" if bscore > 60 else ("c-amber" if bscore > 40 else "c-red")
 
-            st.metric("Breadth Score", f"{bscore:.0f} / 100")
-            st.metric("Grade", bgrade)
-            st.metric("Positive Sectors", f"{pos_sec} / {tot_sec}")
+            _bk1, _bk2, _bk3 = st.columns(3)
+            kpi(_bk1, "Breadth",   f"{bscore:.0f}/100", _b_css)
+            kpi(_bk2, "Grade",     bgrade, _b_css)
+            kpi(_bk3, "Sectors +", f"{pos_sec}/{tot_sec}", "c-text")
 
             sec_ret = breadth.get("sector_returns") or {}
             if sec_ret:
@@ -1908,39 +1891,32 @@ with tab_market:
                 fig = px.bar(
                     sec_df, x="Return %", y="Sector", orientation="h",
                     color="Return %",
-                    color_continuous_scale=["#FF4757", "#242433", "#00D4AA"],
+                    color_continuous_scale=["#FF4757", "#1A1A2E", "#00D4AA"],
                     height=300,
                 )
                 fig.update_layout(**plotly_layout(), coloraxis_showscale=False)
-                fig.update_traces(marker_line_width=0)
-                st.plotly_chart(fig, use_container_width=True)
-        except Exception as e:
-            st.warning(f"Breadth data unavailable: {e}")
+                fig.update_traces(marker_line_width=0,
+                                  hovertemplate="%{y}<br>%{x:+.2f}%<extra></extra>")
+                st.plotly_chart(fig, use_container_width=True, config={"displayModeBar": False})
+        except Exception as _be:
+            empty_state("📊", "Breadth data unavailable", str(_be))
 
-        spacer()
-        section("Drawdown")
+        spacer(8)
+        st.markdown(section_header("Drawdown"), unsafe_allow_html=True)
         ddpct    = dd.get("drawdown_pct", 0) or 0
         max_dd   = dd.get("max_drawdown_pct")
         size_mul = dd.get("size_multiplier", 1.0) or 1.0
 
-        d1, d2 = st.columns(2)
-        with d1:
-            st.metric("Current DD", pct(ddpct))
-        with d2:
-            st.metric("Max DD", pct(max_dd) if max_dd is not None else "—")
-        st.metric("Size Multiplier", f"{size_mul:.2f}×")
+        _dd1, _dd2, _dd3 = st.columns(3)
+        kpi(_dd1, "Current DD",     pct(ddpct),                                   "c-red" if ddpct < -2 else "c-text")
+        kpi(_dd2, "Max DD",         pct(max_dd) if max_dd is not None else "—",   "c-red")
+        kpi(_dd3, "Size Multiplier",f"{size_mul:.2f}×",                            "c-amber" if size_mul < 1 else "c-text")
 
         consec = dd.get("consecutive_losses", 0) or 0
         if consec >= 2:
-            st.markdown(
-                f'<div class="warn-card">⚠ {consec} consecutive losses — reduce size.</div>',
-                unsafe_allow_html=True,
-            )
+            spacer(4)
+            warn_card(f"{consec} consecutive losses — reduce size.")
 
-
-# ════════════════════════════════════════════════════════════════════════════════
-# TAB 3 — SCREENER  (Sprint 2: premium 2-column card grid)
-# ════════════════════════════════════════════════════════════════════════════════
 with tab_screener:
     # ── Scan status strip ─────────────────────────────────────────────────────
     _meta = _load_snapshot_meta()
@@ -2132,7 +2108,7 @@ with tab_screener:
 
             _rbg  = ("rgba(16,185,129,.15)" if _risk_v == "Low"
                      else ("rgba(239,68,68,.15)" if _risk_v == "High" else "rgba(245,158,11,.15)"))
-            _rclr = "#10B981" if _risk_v == "Low" else ("#EF4444" if _risk_v == "High" else "#F59E0B")
+            _rclr = "var(--gain)" if _risk_v == "Low" else ("var(--loss)" if _risk_v == "High" else "var(--warn)")
             _ipo_html = ""
             if _ipo_age is not None and _ipo_age < 90:
                 _ipo_lbl = "🆕" if _ipo_age < 30 else "📅"
@@ -2256,8 +2232,8 @@ with tab_screener:
                     for i, p in enumerate(_cl30)
                 ]
                 path = "M" + " L".join(pts)
-                spk_c   = "#10B981" if _cl30[-1] >= _cl30[0] else "#F43F5E"
-                spk_rgb = "16,185,129" if spk_c == "#10B981" else "244,63,94"
+                spk_c   = "var(--gain)" if _cl30[-1] >= _cl30[0] else "var(--loss)"
+                spk_rgb = "16,185,129" if spk_c == "var(--gain)" else "244,63,94"
                 spark_html = (
                     f'<div class="tc2-spark">'
                     f'<svg width="100%" height="36" viewBox="0 0 300 40" preserveAspectRatio="none">'
@@ -2346,8 +2322,8 @@ with tab_screener:
                             )
 
                         if len(_c30) >= 5:
-                            _sc2  = "#10B981" if _c30[-1] >= _c30[0] else "#F43F5E"
-                            _rgb2 = "16,185,129" if _sc2 == "#10B981" else "244,63,94"
+                            _sc2  = "var(--gain)" if _c30[-1] >= _c30[0] else "var(--loss)"
+                            _rgb2 = "16,185,129" if _sc2 == "var(--gain)" else "244,63,94"
                             _xv2  = _c30d if len(_c30d) == len(_c30) else list(range(len(_c30)))
                             _fig2 = go.Figure(go.Scatter(
                                 x=_xv2, y=_c30, mode="lines",
@@ -2432,11 +2408,11 @@ def _render_entry_tab():
 
     # ── Signal Hero ───────────────────────────────────────────────────────────
     if _sig == "GO":
-        _sicon, _slabel, _sclr, _hero_cls = "✅", "GO TO MARKET", "#10B981", "ec-hero"
+        _sicon, _slabel, _sclr, _hero_cls = "✅", "GO TO MARKET", "var(--gain)", "ec-hero"
     elif _sig == "CAUTIOUS":
-        _sicon, _slabel, _sclr, _hero_cls = "⚠️", "TRADE SELECTIVELY", "#F59E0B", "ec-hero ec-hero-cautious"
+        _sicon, _slabel, _sclr, _hero_cls = "⚠️", "TRADE SELECTIVELY", "var(--warn)", "ec-hero ec-hero-cautious"
     else:
-        _sicon, _slabel, _sclr, _hero_cls = "🔴", "STAY OUT", "#EF4444", "ec-hero ec-hero-nogo"
+        _sicon, _slabel, _sclr, _hero_cls = "🔴", "STAY OUT", "var(--loss)", "ec-hero ec-hero-nogo"
 
     _nifty_px  = _nifty_now.get("price")
     _nifty_chg = float(_nifty_now.get("chg_from_prev_close") or 0)
@@ -2465,7 +2441,7 @@ def _render_entry_tab():
         )
 
     _sz_fill  = min(100, int(_sizing))
-    _sz_clr   = "#10B981" if _sizing >= 80 else ("#F59E0B" if _sizing >= 50 else "#EF4444")
+    _sz_clr   = "var(--gain)" if _sizing >= 80 else ("var(--warn)" if _sizing >= 50 else "var(--loss)")
     _sz_tier  = "Full size" if _sizing >= 90 else ("Reduced" if _sizing >= 50 else "Minimal")
     _sz_html  = (
         f'<div class="ec-sizing-bar">'
@@ -2511,10 +2487,10 @@ def _render_entry_tab():
     # ── Stats pills row ───────────────────────────────────────────────────────
     spacer(12)
     _sp_items = [
-        (len(_en_ready),  "READY",   "#10B981"),
-        (len(_wait_grp),  "WAIT",    "#F59E0B"),
-        (len(_watch_grp), "WATCH",   "#9D90FF"),
-        (len(_expired),   "EXPIRED", "#4A4A68"),
+        (len(_en_ready),  "READY",   "var(--gain)"),
+        (len(_wait_grp),  "WAIT",    "var(--warn)"),
+        (len(_watch_grp), "WATCH",   "var(--accent-bright)"),
+        (len(_expired),   "EXPIRED", "var(--text-muted)"),
     ]
     _sp_html = "".join(
         f'<div style="display:flex;flex-direction:column;align-items:center;gap:3px;'
@@ -2553,7 +2529,7 @@ def _render_entry_tab():
         _ec_name   = o.get("company_name") or ""
         _ec_risk   = o.get("risk_level") or "Medium"
 
-        _ec_sc_col = "#10B981" if _ec_sc >= 80 else ("#F59E0B" if _ec_sc >= 65 else "#64748B")
+        _ec_sc_col = "var(--gain)" if _ec_sc >= 80 else ("var(--warn)" if _ec_sc >= 65 else "var(--text-muted)")
         _ec_circ   = 125.7
         _ec_ring = (
             f'<svg width="44" height="44" viewBox="0 0 48 48">'
@@ -2562,15 +2538,15 @@ def _render_entry_tab():
             f' stroke-dasharray="{_ec_circ:.1f}" stroke-dashoffset="{_ec_circ*(1-_ec_sc/100):.1f}"'
             f' stroke-linecap="round" transform="rotate(-90 24 24)"/>'
             f'<text x="24" y="28" font-family="JetBrains Mono,monospace" font-size="11"'
-            f' font-weight="800" fill="#E2E8F0" text-anchor="middle">{_ec_sc}</text>'
+            f' font-weight="800" fill="var(--text-primary)" text-anchor="middle">{_ec_sc}</text>'
             f'</svg>'
         )
 
         _ec_status_map = {
-            "ready": ("✅ IN ZONE",    "#10B981", "rgba(16,185,129,.15)"),
-            "wait":  ("⏳ ABOVE ZONE", "#F59E0B", "rgba(245,158,11,.15)"),
-            "watch": ("👁 NOT YET",    "#9D90FF", "rgba(124,110,250,.15)"),
-            "exp":   ("⏰ EXPIRED",    "#6B7280", "rgba(107,114,128,.15)"),
+            "ready": ("✅ IN ZONE",    "var(--gain)", "rgba(16,185,129,.15)"),
+            "wait":  ("⏳ ABOVE ZONE", "var(--warn)", "rgba(245,158,11,.15)"),
+            "watch": ("👁 NOT YET",    "var(--accent-bright)", "rgba(124,110,250,.15)"),
+            "exp":   ("⏰ EXPIRED",    "var(--text-muted)", "rgba(107,114,128,.15)"),
         }
         _ec_stxt, _ec_sclr, _ec_sbg = _ec_status_map.get(group, _ec_status_map["watch"])
         _ec_sbadge = (
@@ -2988,8 +2964,8 @@ with tab_portfolio:
                     )
 
                 # Card border colour by status
-                _pt_border = ("#FF4757" if _pt_near_s
-                              else ("#00D4AA" if _pt_near_t
+                _pt_border = ("var(--loss)" if _pt_near_s
+                              else ("var(--gain)" if _pt_near_t
                                     else "rgba(124,110,250,.4)"))
 
                 st.markdown(
@@ -3051,7 +3027,7 @@ with tab_portfolio:
                 _hbar_html = ""
                 if _hpnl_pct is not None:
                     _hbar_w = min(100, abs(_hpnl_pct))
-                    _hbar_c = ("#00D4AA" if (_hpnl or 0) >= 0 else "#FF4757")
+                    _hbar_c = ("var(--gain)" if (_hpnl or 0) >= 0 else "var(--loss)")
                     _hbar_html = (
                         f'<div style="height:4px;background:rgba(255,255,255,.06);'
                         f'border-radius:3px;margin:6px 0;">'
@@ -3116,8 +3092,8 @@ with tab_portfolio:
             ),
             unsafe_allow_html=True,
         )
-        _risk_bar_clr = {"gain": "#00D4AA", "warn": "#FFB547", "loss": "#FF4757"}.get(
-            _risk_variant, "#8A8AA8"
+        _risk_bar_clr = {"gain": "var(--gain)", "warn": "var(--warn)", "loss": "var(--loss)"}.get(
+            _risk_variant, "var(--text-muted)"
         )
         st.markdown(
             f'<div style="height:5px;background:rgba(255,255,255,.06);'
@@ -3281,17 +3257,17 @@ with tab_journal:
         fig.add_trace(go.Scatter(
             x=eq_df["Date"], y=eq_df["Cum PnL"],
             mode="lines+markers",
-            line=dict(color="#7C6EFA", width=2),
+            line=dict(color="var(--accent)", width=2),
             marker=dict(
                 size=6,
-                color=["#00D4AA" if p >= 0 else "#FF4757" for p in eq_df["PnL"]],
-                line=dict(width=1.5, color="#0C0C0C"),
+                color=["var(--gain)" if p >= 0 else "var(--loss)" for p in eq_df["PnL"]],
+                line=dict(width=1.5, color="var(--bg-base)"),
             ),
             hovertemplate="%{x}<br><b>₹%{y:,.0f}</b><extra></extra>",
         ))
-        fig.add_hline(y=0, line_dash="dot", line_color="#242433", line_width=1)
+        fig.add_hline(y=0, line_dash="dot", line_color="var(--border)", line_width=1)
         _eq_layout = plotly_layout()
-        _eq_layout.update(height=280, yaxis=dict(gridcolor="#242433", tickprefix="₹"))
+        _eq_layout.update(height=280, yaxis=dict(gridcolor="var(--border)", tickprefix="₹"))
         fig.update_layout(**_eq_layout)
         st.plotly_chart(fig, use_container_width=True, config={"displayModeBar": False})
     else:
@@ -3435,7 +3411,7 @@ with tab_journal:
             fig_m = px.bar(
                 mo_df, x="Month", y="P&L (₹)",
                 color="P&L (₹)",
-                color_continuous_scale=["#FF4757", "#242433", "#00D4AA"],
+                color_continuous_scale=["var(--loss)", "var(--border)", "var(--gain)"],
                 height=200,
             )
             fig_m.update_layout(**plotly_layout(), coloraxis_showscale=False)
@@ -3515,10 +3491,10 @@ with tab_ipo:
             acc_color = action_color(rec)
 
             st_bg  = {"OPEN": "rgba(0,212,170,.15)", "UPCOMING": "rgba(255,181,71,.12)", "CLOSING": "rgba(255,71,87,.15)"}.get(status, "rgba(82,82,91,.2)")
-            st_col = {"OPEN": "#00D4AA", "UPCOMING": "#FFB547", "CLOSING": "#FF4757"}.get(status, "#8A8AA8")
+            st_col = {"OPEN": "var(--gain)", "UPCOMING": "var(--warn)", "CLOSING": "var(--loss)"}.get(status, "var(--text-muted)")
 
             if gmp_val and gmp_val != 0:
-                gmp_col  = "#00D4AA" if gmp_val >= 0 else "#FF4757"
+                gmp_col  = "var(--gain)" if gmp_val >= 0 else "var(--loss)"
                 pct_str  = f" ({gmp_pct:+.1f}%)" if gmp_pct is not None else ""
                 gmp_chip = (f'<span style="font-family:var(--font-mono);font-size:11px;'
                             f'color:{gmp_col};">₹{gmp_val:.0f}{pct_str}</span>')
@@ -3582,7 +3558,7 @@ with tab_ipo:
             verd      = (r.get("verdict") or "").strip()
             name_safe = (r.get("name") or "—").replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 
-            gain_col  = "#00D4AA" if (lg or 0) >= 0 else "#FF4757"
+            gain_col  = "var(--gain)" if (lg or 0) >= 0 else "var(--loss)"
             gain_html = (f'<span style="font-family:var(--font-mono);color:{gain_col};font-size:12px;">{lg:+.1f}%</span>'
                          if lg is not None else '<span style="color:var(--text-muted);">—</span>')
             cur_html  = (f'<span style="font-family:var(--font-mono);font-size:12px;">₹{lp:,.0f}</span>'
@@ -3594,13 +3570,13 @@ with tab_ipo:
 
             vu = verd.upper()
             if any(k in vu for k in ("STRONG", "APPLY", "BUY")):
-                v_bg, v_col, v_icon = "rgba(0,212,170,.12)", "#00D4AA", "↑↑"
+                v_bg, v_col, v_icon = "rgba(0,212,170,.12)", "var(--gain)", "↑↑"
             elif any(k in vu for k in ("DECENT", "SMALL", "GAIN")):
-                v_bg, v_col, v_icon = "rgba(255,181,71,.12)", "#FFB547", "↑"
+                v_bg, v_col, v_icon = "rgba(255,181,71,.12)", "var(--warn)", "↑"
             elif any(k in vu for k in ("FLAT", "ISSUE")):
-                v_bg, v_col, v_icon = "rgba(113,113,122,.12)", "#8A8AA8", "→"
+                v_bg, v_col, v_icon = "rgba(113,113,122,.12)", "var(--text-muted)", "→"
             elif any(k in vu for k in ("POOR", "WEAK", "LOSS")):
-                v_bg, v_col, v_icon = "rgba(255,71,87,.12)", "#FF4757", "↓↓"
+                v_bg, v_col, v_icon = "rgba(255,71,87,.12)", "var(--loss)", "↓↓"
             else:
                 v_bg, v_col, v_icon = "rgba(113,113,122,.1)", "var(--text-muted)", "→"
 
@@ -3639,7 +3615,7 @@ with tab_paper:
         _daily_risk = _DRL.get_summary(float(_PC2))
         _in_lim     = _daily_risk.get("within_limits", True)
 
-        _mode_color = {"PAPER": "#00D4AA", "SEMI_AUTO": "#FFB547", "LIVE": "#FF4757"}.get(_exec_mode, "#6A6A88")
+        _mode_color = {"PAPER": "var(--gain)", "SEMI_AUTO": "var(--warn)", "LIVE": "var(--loss)"}.get(_exec_mode, "var(--text-muted)")
         _mode_label = {"PAPER": "🟢 PAPER", "SEMI_AUTO": "🟡 SEMI_AUTO", "LIVE": "🔴 LIVE"}.get(_exec_mode, _exec_mode)
 
         _ks_col, _mode_col, _risk_col, _act1, _act2, _act3, _act4 = st.columns([1.2, 1.2, 2.5, 1, 1, 1, 1])
@@ -3682,11 +3658,11 @@ with tab_paper:
             _dpnlpct   = _daily_risk.get("daily_pnl_pct", 0)
             _consec    = _daily_risk.get("consecutive_losses", 0)
             _ml_limit  = _daily_risk.get("max_consec_losses", 3)
-            _dpnl_col  = "#FF4757" if _dpnl < 0 else "#00D4AA"
-            _cc_col    = "#FF4757" if _consec >= _ml_limit else (
-                         "#FFB547" if _consec >= _ml_limit - 1 else "#6A6A88")
+            _dpnl_col  = "var(--loss)" if _dpnl < 0 else "var(--gain)"
+            _cc_col    = "var(--loss)" if _consec >= _ml_limit else (
+                         "var(--warn)" if _consec >= _ml_limit - 1 else "var(--text-muted)")
             st.markdown(
-                f'<div style="font-size:11px;color:var(--zinc-400);line-height:1.9;">'
+                f'<div style="font-size:11px;color:var(--text-secondary);line-height:1.9;">'
                 f'Today P&amp;L: <span style="color:{_dpnl_col};font-family:var(--mono);">'
                 f'{"+" if _dpnl >= 0 else ""}₹{_dpnl:,.0f} ({_dpnlpct:+.1f}%)</span>'
                 f' &nbsp;·&nbsp; Consec losses: '
@@ -3791,7 +3767,7 @@ with tab_paper:
                     _apc1.markdown(
                         f'<span style="font-family:var(--mono);font-size:12px;">'
                         f'<b>{_ap["symbol"]}</b> · {_ap["shares"]} shares<br>'
-                        f'<span style="color:var(--zinc-400);">@ ₹{_ap["entry_price"]:.2f} · '
+                        f'<span style="color:var(--text-secondary);">@ ₹{_ap["entry_price"]:.2f} · '
                         f'Stop ₹{_ap["stop_loss"]:.2f}</span></span>',
                         unsafe_allow_html=True,
                     )
@@ -3821,9 +3797,9 @@ with tab_paper:
     _render_paper_controls()
     spacer(12)
 
-    section("📄 Paper Trading Platform")
+    st.markdown(section_header("📄 Paper Trading Platform"), unsafe_allow_html=True)
     st.markdown(
-        '<p style="font-size:12px;color:var(--zinc-500);margin:-4px 0 16px 0;">'
+        '<p style="font-size:12px;color:var(--text-muted);margin:-4px 0 16px 0;">'
         'Virtual ₹10,00,000 portfolio · Automated signals · Full analytics · No real money</p>',
         unsafe_allow_html=True,
     )
@@ -3885,19 +3861,19 @@ with tab_paper:
         _ov_l, _ov_r = st.columns([3, 2], gap="large")
 
         with _ov_l:
-            section("Equity Curve")
+            st.markdown(section_header("Equity Curve"), unsafe_allow_html=True)
             _eq_data = _pa.get("equity", [])
             if len(_eq_data) >= 2:
                 _eq_df = pd.DataFrame(_eq_data)
                 _eq_fig = go.Figure()
                 _eq_fig.add_trace(go.Scatter(
                     x=_eq_df["date"], y=_eq_df["total_value"],
-                    mode="lines", line=dict(color="#7C6EFA", width=2),
+                    mode="lines", line=dict(color="var(--accent)", width=2),
                     fill="tozeroy", fillcolor="rgba(124,110,250,0.10)",
                     hovertemplate="%{x}<br>₹%{y:,.0f}<extra></extra>",
                 ))
                 _eq_fig.add_hline(y=1_000_000, line_dash="dot",
-                                  line_color="#4A4A68", line_width=1)
+                                  line_color="var(--text-muted)", line_width=1)
                 _eq_fig.update_layout(**plotly_layout(), height=260,
                     yaxis_tickformat=",.0f", yaxis_tickprefix="₹")
                 st.plotly_chart(_eq_fig, use_container_width=True,
@@ -3909,7 +3885,7 @@ with tab_paper:
                 )
 
         with _ov_r:
-            section("Performance Summary")
+            st.markdown(section_header("Performance Summary"), unsafe_allow_html=True)
             spacer(8)
             for _lbl, _val in [
                 ("Total Trades",  str(_pp_stats.get("total_trades", 0))),
@@ -3926,7 +3902,7 @@ with tab_paper:
 
         # Monthly returns heatmap
         spacer(20)
-        section("Monthly Returns")
+        st.markdown(section_header("Monthly Returns"), unsafe_allow_html=True)
         _monthly = _pa.get("monthly", {})
         if _monthly:
             _mo_df = pd.DataFrame(
@@ -3935,7 +3911,7 @@ with tab_paper:
             _mo_fig = px.bar(
                 _mo_df, x="Month", y="Return %",
                 color="Return %",
-                color_continuous_scale=["#FF4757", "#13131F", "#00D4AA"],
+                color_continuous_scale=["var(--loss)", "var(--bg-surface)", "var(--gain)"],
                 color_continuous_midpoint=0,
             )
             _mo_fig.update_layout(**plotly_layout(), height=180,
@@ -3993,7 +3969,7 @@ with tab_paper:
                 )
 
         with _pos_r:
-            section("Recent Exits")
+            st.markdown(section_header("Recent Exits"), unsafe_allow_html=True)
             if _pp_exits:
                 for _ex in _pp_exits[:10]:
                     _ex_pnl  = _ex.get("net_pnl", 0)
@@ -4012,7 +3988,7 @@ with tab_paper:
 
     # ── Sub-tab 3: Signals ─────────────────────────────────────────────────────
     with _pt3:
-        section("Today's Signals")
+        st.markdown(section_header("Today's Signals"), unsafe_allow_html=True)
 
         try:
             _sigs = _load_paper_signals()
@@ -4044,7 +4020,7 @@ with tab_paper:
             spacer(12)
 
             if _buy_sigs:
-                section("BUY Signals")
+                st.markdown(section_header("BUY Signals"), unsafe_allow_html=True)
                 _buy_rows = []
                 for _s in _buy_sigs:
                     _buy_rows.append({
@@ -4083,7 +4059,7 @@ with tab_paper:
 
     # ── Sub-tab 4: Analytics ───────────────────────────────────────────────────
     with _pt4:
-        section("Performance Analytics")
+        st.markdown(section_header("Performance Analytics"), unsafe_allow_html=True)
 
         _an_l, _an_r = st.columns(2, gap="large")
 
@@ -4096,13 +4072,13 @@ with tab_paper:
                     labels=["Wins", "Losses"],
                     values=[_n_wins, _n_loss],
                     hole=0.55,
-                    marker_colors=["#00D4AA", "#FF4757"],
+                    marker_colors=["var(--gain)", "var(--loss)"],
                     textinfo="label+percent",
                     textfont_size=11,
                 )])
                 _pie_fig.update_layout(**plotly_layout(), height=220,
                     annotations=[dict(text=f"<b>{_pp_stats.get('win_rate', 0):.0f}%</b>",
-                                      font_size=18, font_color="#E4E4E7",
+                                      font_size=18, font_color="var(--text-primary)",
                                       showarrow=False)])
                 st.plotly_chart(_pie_fig, use_container_width=True,
                                 config={"displayModeBar": False})
@@ -4117,7 +4093,7 @@ with tab_paper:
                 _er_fig = px.bar(
                     _er_df, x="count", y="reason", orientation="h",
                     color="win_rate",
-                    color_continuous_scale=["#FF4757", "#FFB547", "#00D4AA"],
+                    color_continuous_scale=["var(--loss)", "var(--warn)", "var(--gain)"],
                     range_color=[0, 100],
                     labels={"count": "Trades", "reason": "Exit Reason"},
                 )
@@ -4133,7 +4109,7 @@ with tab_paper:
         _sec_col, _set_col = st.columns(2, gap="large")
 
         with _sec_col:
-            section("Sector Performance")
+            st.markdown(section_header("Sector Performance"), unsafe_allow_html=True)
             _sector_perf = _pa.get("sectors", [])
             if _sector_perf:
                 _sp_rows = [{
@@ -4152,7 +4128,7 @@ with tab_paper:
                 st.caption("No sector data yet.")
 
         with _set_col:
-            section("Setup Performance")
+            st.markdown(section_header("Setup Performance"), unsafe_allow_html=True)
             _setup_perf = _pa.get("setups", [])
             if _setup_perf:
                 _st_rows = [{
@@ -4175,7 +4151,7 @@ with tab_paper:
         _rk_l, _rk_r = st.columns([1, 1], gap="large")
 
         with _rk_l:
-            section("Portfolio Risk Meter")
+            st.markdown(section_header("Portfolio Risk Meter"), unsafe_allow_html=True)
             _rk = _pp_risk
 
             # Risk gauges
@@ -4191,10 +4167,10 @@ with tab_paper:
                 (f"Sector ({_sector_name})", _max_sector, 25.0, "Max sector concentration"),
             ]:
                 _gm_pct = min(100, _gm_val / _gm_max * 100) if _gm_max else 0
-                _gm_c   = "#00D4AA" if _gm_pct < 60 else ("#FFB547" if _gm_pct < 85 else "#FF4757")
+                _gm_c   = "var(--gain)" if _gm_pct < 60 else ("var(--warn)" if _gm_pct < 85 else "var(--loss)")
                 st.markdown(
                     bar(_gm_lbl, round(_gm_val, 1), round(_gm_max, 1), _gm_c)
-                    + f'<div style="font-size:10px;color:var(--zinc-600);'
+                    + f'<div style="font-size:10px;color:var(--text-muted);'
                     f'margin:-2px 0 10px 60px;">{_gm_sub}</div>',
                     unsafe_allow_html=True,
                 )
@@ -4208,7 +4184,7 @@ with tab_paper:
                 st.success("All risk parameters within limits.")
 
             spacer(12)
-            section("Sector Exposure")
+            st.markdown(section_header("Sector Exposure"), unsafe_allow_html=True)
             _sec_exp = _rk.get("sector_exposure", {})
             if _sec_exp:
                 for _sx_name, _sx_pct in sorted(_sec_exp.items(), key=lambda x: x[1], reverse=True):
@@ -4218,9 +4194,9 @@ with tab_paper:
                 st.caption("No sector exposure yet.")
 
         with _rk_r:
-            section("Learning Engine")
+            st.markdown(section_header("Learning Engine"), unsafe_allow_html=True)
             st.markdown(
-                '<p style="font-size:11px;color:var(--zinc-500);margin:-4px 0 12px 0;">'
+                '<p style="font-size:11px;color:var(--text-muted);margin:-4px 0 12px 0;">'
                 'Your own data — which indicator combinations produce wins?</p>',
                 unsafe_allow_html=True,
             )
@@ -4244,7 +4220,7 @@ with tab_paper:
             # Signal accuracy
             _sig_acc = _pa.get("signal_acc", {})
             if _sig_acc.get("total_buy_signals", 0) > 0:
-                section("Signal Accuracy")
+                st.markdown(section_header("Signal Accuracy"), unsafe_allow_html=True)
                 _sa_cols = st.columns(3)
                 _sa_cols[0].metric("Buy Signals",  _sig_acc.get("total_buy_signals", 0))
                 _sa_cols[1].metric("Executed",     _sig_acc.get("executed", 0))
@@ -4260,23 +4236,23 @@ with tab_paper:
             _rr_c1, _rr_c2, _rr_c3 = st.columns(3)
             with _rr_c1:
                 st.markdown(
-                    f'<div style="font-size:11px;color:var(--zinc-400);line-height:2.0;">'
-                    f'<b style="color:var(--zinc-300);">Entry Criteria</b><br>'
+                    f'<div style="font-size:11px;color:var(--text-secondary);line-height:2.0;">'
+                    f'<b style="color:var(--text-primary);">Entry Criteria</b><br>'
                     f'Score ≥ {_PR["min_score"]}<br>'
                     f'Confidence ≥ {_PR["min_confidence"]}%<br>'
                     f'R:R ≥ {_PR["min_rr"]}</div>', unsafe_allow_html=True)
             with _rr_c2:
                 st.markdown(
-                    f'<div style="font-size:11px;color:var(--zinc-400);line-height:2.0;">'
-                    f'<b style="color:var(--zinc-300);">Position Limits</b><br>'
+                    f'<div style="font-size:11px;color:var(--text-secondary);line-height:2.0;">'
+                    f'<b style="color:var(--text-primary);">Position Limits</b><br>'
                     f'Max positions: {_PR["max_positions"]}<br>'
                     f'Per position: {_PR["max_position_pct"]}%<br>'
                     f'Risk/trade: {_PR["max_risk_pct"]}%<br>'
                     f'Max sector: {_PR["max_sector_pct"]}%</div>', unsafe_allow_html=True)
             with _rr_c3:
                 st.markdown(
-                    f'<div style="font-size:11px;color:var(--zinc-400);line-height:2.0;">'
-                    f'<b style="color:var(--zinc-300);">Daily Risk Limits</b><br>'
+                    f'<div style="font-size:11px;color:var(--text-secondary);line-height:2.0;">'
+                    f'<b style="color:var(--text-primary);">Daily Risk Limits</b><br>'
                     f'Daily loss halt: -{_DLP}%<br>'
                     f'Consec loss pause: {_MCL} trades<br>'
                     f'Virtual capital: ₹{_PC:,.0f}</div>', unsafe_allow_html=True)
@@ -4284,7 +4260,7 @@ with tab_paper:
             pass
         spacer(8)
         st.markdown(
-            '<p style="font-size:11px;color:var(--zinc-500);margin-bottom:6px;">Terminal commands:</p>',
+            '<p style="font-size:11px;color:var(--text-muted);margin-bottom:6px;">Terminal commands:</p>',
             unsafe_allow_html=True,
         )
         _cmds = [
@@ -4297,13 +4273,13 @@ with tab_paper:
         ]
         for _lbl, _cmd in _cmds:
             _ci, _cc = st.columns([1, 2])
-            _ci.markdown(f'<span style="font-size:11px;color:var(--zinc-400);">{_lbl}</span>',
+            _ci.markdown(f'<span style="font-size:11px;color:var(--text-secondary);">{_lbl}</span>',
                          unsafe_allow_html=True)
             _cc.code(_cmd, language=None)
 
     # ── Sub-tab 6: Rotation Advisor ────────────────────────────────────────────
     with _pt6:
-        section("🔄 Rotation Advisor")
+        st.markdown(section_header("🔄 Rotation Advisor"), unsafe_allow_html=True)
         st.caption(
             "Advisory only — no trades are placed. "
             "Shows which existing positions could be rotated out for a significantly better incoming setup."
@@ -4326,7 +4302,7 @@ with tab_paper:
             )
         else:
             # ── Portfolio ranking ─────────────────────────────────────────────
-            section("Portfolio Health Ranking")
+            st.markdown(section_header("Portfolio Health Ranking"), unsafe_allow_html=True)
             st.caption("Sorted by rotation priority — most rotatable first.")
             for _rank_i, _r in enumerate(_ranked, 1):
                 _wk   = _r["weakness_score"]
@@ -4348,7 +4324,7 @@ with tab_paper:
             spacer(16)
 
             # ── Rotation recommendations ──────────────────────────────────────
-            section("Rotation Recommendations")
+            st.markdown(section_header("Rotation Recommendations"), unsafe_allow_html=True)
             if not _recs:
                 st.success(
                     "✅ No rotation needed today — incoming opportunities are not "
@@ -4358,7 +4334,7 @@ with tab_paper:
                 for _rec in _recs:
                     _rs    = _rec["rotation_score"]
                     _rlbl  = _rec["label"]
-                    _col   = "#FF4757" if _rlbl == "Strong Rotate" else ("#FFB547" if _rlbl == "Consider Rotate" else "#4FC3F7")
+                    _col   = "var(--loss)" if _rlbl == "Strong Rotate" else ("var(--warn)" if _rlbl == "Consider Rotate" else "var(--info)")
                     _icon  = "🔴" if _rlbl == "Strong Rotate" else ("🟡" if _rlbl == "Consider Rotate" else "🔵")
                     _gates = _rec.get("gates", {})
                     _gate_str = "  ".join(
