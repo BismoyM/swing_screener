@@ -31,3 +31,4 @@ env/
 *.tmp
 *.bak
 universe_cache.json
+.corp_actions_cache.json

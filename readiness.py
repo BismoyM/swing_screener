@@ -58,11 +58,16 @@ def _check_market_hours():
 
 def _check_holiday():
     try:
-        from nse_holidays import is_market_open, get_next_trading_day
-        if not is_market_open():
+        import datetime as _dt
+        from nse_holidays import is_holiday, is_weekday, get_next_trading_day
+        today = _dt.date.today()
+        if not is_weekday(today):
+            next_day = get_next_trading_day()
+            return _WARN, f"Weekend — next trading day: {next_day}"
+        if is_holiday(today):
             next_day = get_next_trading_day()
             return _WARN, f"NSE holiday today — next trading day: {next_day}"
-        return _PASS, "No NSE holiday today"
+        return _PASS, "Trading day — no NSE holiday today"
     except ImportError:
         return _SKIP, "nse_holidays module not installed"
     except Exception as e:

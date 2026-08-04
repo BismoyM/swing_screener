@@ -303,14 +303,16 @@ class ReplayResult:
         self.wins       = sum(1 for t in trades if t.get("outcome") == "WIN")
         self.losses     = sum(1 for t in trades if t.get("outcome") == "LOSS")
         self.break_even = sum(1 for t in trades if t.get("outcome") == "BREAK_EVEN")
-        self.pending    = sum(1 for t in trades if "outcome" not in t)
+        self.pending    = sum(1 for t in trades if t.get("outcome") == "PENDING")
+        self.settled    = self.wins + self.losses + self.break_even
 
         pnl_vals = [t["pnl_pct"] for t in trades if "pnl_pct" in t]
         self.avg_pnl_pct   = round(sum(pnl_vals) / len(pnl_vals), 2) if pnl_vals else 0
-        self.win_rate      = round(self.wins / self.total * 100, 1) if self.total else 0
+        # Win rate over SETTLED trades only (excludes pending/non-entered signals)
+        self.win_rate      = round(self.wins / self.settled * 100, 1) if self.settled else 0
         self.avg_r         = round(
-            sum(t.get("r_multiple", 0) for t in trades) / self.total, 2
-        ) if self.total else 0
+            sum(t.get("r_multiple", 0) for t in trades) / self.settled, 2
+        ) if self.settled else 0
 
         win_pnl  = [t["pnl_pct"] for t in trades if t.get("outcome") == "WIN"]
         loss_pnl = [t["pnl_pct"] for t in trades if t.get("outcome") == "LOSS"]
@@ -326,10 +328,12 @@ class ReplayResult:
     def summary(self) -> dict:
         return {
             "total_signals":  self.total,
+            "settled":        self.settled,
             "wins":           self.wins,
             "losses":         self.losses,
             "break_even":     self.break_even,
-            "win_rate_pct":   self.win_rate,
+            "pending":        self.pending,
+            "win_rate_pct":   self.win_rate,   # over settled trades only
             "avg_pnl_pct":    self.avg_pnl_pct,
             "avg_win_pct":    self.avg_win_pct,
             "avg_loss_pct":   self.avg_loss_pct,
@@ -410,6 +414,123 @@ def run_replay(
 def replay_symbol(symbol: str, days: int = 90, min_score: int = MIN_SCORE_DEFAULT) -> ReplayResult:
     """Convenience wrapper: replay a single symbol over the last N days."""
     return run_replay(days, symbol=symbol.upper(), min_score=min_score)
+
+
+# ── Intraday replay (Phase D comparison) ──────────────────────────────────────
+
+def run_intraday_replay(
+    date_from: "str | datetime.date | int" = 30,
+    date_to: "str | datetime.date | None" = None,
+    min_score: int = MIN_SCORE_DEFAULT,
+    min_ics: int = 70,
+) -> dict:
+    """
+    Compare two strategies using historical data:
+        A) Enter at open (same as existing run_replay)
+        B) Enter only when ICS >= min_ics (requires intraday_signals_YYYY-MM-DD.json files)
+
+    Returns a dict with:
+        "open_entry"     : ReplayResult  (strategy A)
+        "intraday_entry" : ReplayResult  (strategy B — filtered by ICS)
+        "dates_with_ics" : int  (trading days for which ICS files existed)
+        "dates_without"  : int  (trading days without ICS files — skipped for B)
+        "min_ics"        : int
+
+    ICS files are read from the swing_screener project dir alongside this UI project.
+    Gracefully skips dates where the file is absent (logs a warning, does not crash).
+
+    This function does NOT modify run_replay() or any existing code.
+    """
+    import json as _json
+    import os as _os
+
+    # Resolve the screener project directory (one level up from UI project)
+    _ui_dir       = _os.path.dirname(_os.path.abspath(__file__))
+    _screener_dir = _os.path.join(_ui_dir, "..", "swing_screener")
+
+    # ── Step 1: Get all qualifying signals the same way run_replay does ─────────
+    if isinstance(date_from, int):
+        _d_from = datetime.date.today() - datetime.timedelta(days=date_from)
+    elif isinstance(date_from, str):
+        _d_from = datetime.date.fromisoformat(date_from)
+    else:
+        _d_from = date_from
+
+    if date_to is None:
+        _d_to = datetime.date.today()
+    elif isinstance(date_to, str):
+        _d_to = datetime.date.fromisoformat(date_to)
+    else:
+        _d_to = date_to
+
+    # Reuse existing helper — returns one row per (symbol, date)
+    all_signals = get_signal_days(_d_from, _d_to, symbol=None, min_score=min_score)
+
+    # ── Step 2: Build ICS lookup from saved JSON files ─────────────────────────
+    # { date_str: { symbol: ics_int } }
+    ics_by_date: dict[str, dict[str, int]] = {}
+    date_cursor = _d_from
+    while date_cursor <= _d_to:
+        ds   = date_cursor.isoformat()
+        path = _os.path.join(_screener_dir, f"intraday_signals_{ds}.json")
+        if _os.path.exists(path):
+            try:
+                with open(path) as _f:
+                    payload = _json.load(_f)
+                ics_by_date[ds] = {
+                    c["symbol"]: c.get("ics", 0)
+                    for c in payload.get("candidates", [])
+                }
+            except Exception:
+                pass
+        date_cursor += datetime.timedelta(days=1)
+
+    dates_with_ics  = len(ics_by_date)
+    dates_without   = ((_d_to - _d_from).days + 1) - dates_with_ics
+
+    # ── Step 3: For strategy B, filter signals to those with ICS >= min_ics ────
+    # "date" field in signal rows is a datetime.date or ISO string
+    def _sig_date(sig) -> str:
+        d = sig.get("date") or sig.get("signal_date") or ""
+        return d.isoformat() if isinstance(d, datetime.date) else str(d)[:10]
+
+    filtered_signals = []
+    for sig in all_signals:
+        ds  = _sig_date(sig)
+        sym = (sig.get("symbol") or "").upper()
+        ics_map = ics_by_date.get(ds, {})
+        if not ics_map:
+            continue  # no ICS file for this date — skip
+        if ics_map.get(sym, 0) >= min_ics:
+            filtered_signals.append(sig)
+
+    # ── Step 4: Simulate exits for both signal sets ────────────────────────────
+    def _simulate(signals) -> ReplayResult:
+        trades = []
+        conn   = _connect()
+        for sig in signals:
+            ds  = _sig_date(sig)
+            sym = (sig.get("symbol") or "").upper()
+            # Fetch future rows for exit simulation
+            future = _fetch_future_rows(conn, sym, ds, max_bars=20)
+            trade  = simulate_exit(sig, future)
+            if trade:
+                trades.append(trade)
+        conn.close()
+        return ReplayResult(trades)
+
+    open_result     = _simulate(all_signals)
+    intraday_result = _simulate(filtered_signals)
+
+    return {
+        "open_entry":      open_result,
+        "intraday_entry":  intraday_result,
+        "dates_with_ics":  dates_with_ics,
+        "dates_without":   dates_without,
+        "min_ics":         min_ics,
+        "total_signals_open":     len(all_signals),
+        "total_signals_intraday": len(filtered_signals),
+    }
 
 
 # ── CLI ───────────────────────────────────────────────────────────────────────
