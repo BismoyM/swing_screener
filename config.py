@@ -7,6 +7,7 @@
 CAPITAL           = 300_000   # ₹3 lakhs total swing trading capital
 RISK_PER_TRADE_PCT = 1.0      # Risk 1% per trade = ₹3,000 max loss per trade
 MAX_POSITIONS      = 5        # Never hold more than 5 open swing positions
+MAX_STOCKS_PER_SECTOR = 2    # Max 2 open swing trades in the same sector simultaneously
 
 # ATR multiplier for stop loss placement
 # Stop = Entry − (ATR × multiplier)

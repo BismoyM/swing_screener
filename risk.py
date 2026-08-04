@@ -176,3 +176,43 @@ def portfolio_risk_check(positions: list, capital: float) -> dict:
         'n_positions':    n,
         'warnings':       warnings,
     }
+
+
+# ── Phase B: Conviction-tier position sizing ─────────────────────────────────
+# HIGH conviction (score ≥ 85): full 1% risk
+# MEDIUM conviction (score 70–84): 0.75% risk
+# LOW conviction (score < 70): 0.5% risk
+# Sizes are applied to risk_pct before calling calculate_trade().
+
+CONVICTION_TIERS = {
+    "HIGH":   {"min_score": 85, "risk_pct_multiplier": 1.0,  "label": "Full size"},
+    "MEDIUM": {"min_score": 70, "risk_pct_multiplier": 0.75, "label": "¾ size"},
+    "LOW":    {"min_score":  0, "risk_pct_multiplier": 0.5,  "label": "½ size"},
+}
+
+
+def get_conviction_tier(score):
+    """Return tier name ('HIGH'|'MEDIUM'|'LOW') for a given opportunity score."""
+    score = int(score or 0)
+    if score >= CONVICTION_TIERS["HIGH"]["min_score"]:
+        return "HIGH"
+    if score >= CONVICTION_TIERS["MEDIUM"]["min_score"]:
+        return "MEDIUM"
+    return "LOW"
+
+
+def adjusted_risk_pct(score, base_risk_pct=None):
+    """
+    Return risk_pct adjusted for conviction tier.
+
+    Uses config.RISK_PER_TRADE_PCT as base if base_risk_pct not supplied.
+    """
+    if base_risk_pct is None:
+        try:
+            from config import RISK_PER_TRADE_PCT
+            base_risk_pct = RISK_PER_TRADE_PCT
+        except ImportError:
+            base_risk_pct = 1.0
+    tier = get_conviction_tier(score)
+    multiplier = CONVICTION_TIERS[tier]["risk_pct_multiplier"]
+    return round(base_risk_pct * multiplier, 4)

@@ -386,7 +386,11 @@ def get_latest_scan_time() -> Optional[str]:
 
 def get_all_latest() -> List[Dict[str, Any]]:
     """
-    Return all snapshots from the most recent scan run.
+    Return all snapshots from the most recent scan run that match the
+    current INDICATOR_VERSION and SCORE_VERSION.
+
+    If the latest scan was produced with an older version, returns [] so
+    callers know a rescan is needed rather than silently serving stale scores.
     Sorted by score descending.
     """
     try:
@@ -401,9 +405,11 @@ def get_all_latest() -> List[Dict[str, Any]]:
             """
             SELECT * FROM scan_snapshots
             WHERE scan_time = ?
+              AND indicator_version = ?
+              AND score_version     = ?
             ORDER BY score DESC
             """,
-            (scan_time["t"],),
+            (scan_time["t"], INDICATOR_VERSION, SCORE_VERSION),
         ).fetchall()
         conn.close()
         return [dict(r) for r in rows]
@@ -437,16 +443,31 @@ def get_latest_scan() -> Dict[str, Any]:
             """,
             (st,),
         ).fetchone()
+        # Detect version mismatch — tells dashboard a rescan is needed
+        version_row = conn.execute(
+            """
+            SELECT indicator_version, score_version
+            FROM scan_snapshots WHERE scan_time = ? LIMIT 1
+            """,
+            (st,),
+        ).fetchone()
         conn.close()
+
+        stored_iv = version_row["indicator_version"] if version_row else None
+        stored_sv = version_row["score_version"]     if version_row else None
+        version_ok = (stored_iv == INDICATOR_VERSION and stored_sv == SCORE_VERSION)
 
         freshness, is_stale = snapshot_freshness(st)
         return {
-            "scan_time":    st,
-            "symbol_count": meta["cnt"],
-            "top_score":    meta["top_score"],
-            "avg_score":    round(meta["avg_score"] or 0, 1),
-            "freshness":    freshness,
-            "is_stale":     is_stale,
+            "scan_time":        st,
+            "symbol_count":     meta["cnt"],
+            "top_score":        meta["top_score"],
+            "avg_score":        round(meta["avg_score"] or 0, 1),
+            "freshness":        freshness,
+            "is_stale":         is_stale or not version_ok,
+            "version_ok":       version_ok,
+            "indicator_version": stored_iv,
+            "score_version":    stored_sv,
         }
     except Exception:
         return {"scan_time": None, "symbol_count": 0, "is_stale": True}

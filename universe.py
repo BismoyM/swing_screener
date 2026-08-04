@@ -299,9 +299,17 @@ def get_universe(force_refresh=False):
         try:
             with open(CACHE_FILE) as f:
                 cache = json.load(f)
-            built    = datetime.datetime.fromisoformat(cache['built_at'])
-            age_days = (datetime.datetime.now() - built).days
-            if age_days < CACHE_TTL_DAYS:
+            built      = datetime.datetime.fromisoformat(cache['built_at'])
+            age_days   = (datetime.datetime.now() - built).days
+            version_ok = cache.get('cache_version') == CACHE_VERSION
+            if not version_ok:
+                import sys as _sys
+                print(
+                    f"[universe] cache version mismatch "
+                    f"(stored={cache.get('cache_version')} current={CACHE_VERSION}) — rebuilding",
+                    file=_sys.stderr,
+                )
+            elif age_days < CACHE_TTL_DAYS:
                 return cache['symbols']
         except (KeyError, ValueError, json.JSONDecodeError):
             pass
