@@ -1,0 +1,29 @@
+# NSE Swing Screener — Python dependencies
+# Python 3.9+
+# Install: pip install -r requirements.txt
+
+# Dashboard & UI
+streamlit==1.50.0
+plotly==6.9.0
+altair==5.5.0
+
+# Data & Analytics
+pandas==2.3.3
+numpy==2.0.2
+yfinance==1.2.0
+beautifulsoup4==4.15.0
+
+# Brokers
+kiteconnect==5.2.1
+smartapi-python==1.5.5
+fyers_apiv3==3.1.14
+upstox-python-sdk==2.28.0
+
+# Utilities
+requests==2.31.0
+openpyxl==3.1.5
+PyOTP==2.10.0
+tzdata==2026.3
+
+# TradingView (optional — used for screener signals)
+tradingview-ta==3.3.0
