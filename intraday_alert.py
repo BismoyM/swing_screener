@@ -478,7 +478,8 @@ def send_email(alerts):
     msg.attach(MIMEText(_email_html(alerts), "html"))
 
     try:
-        with smtplib.SMTP_SSL("smtp.gmail.com", 465) as s:
+        with smtplib.SMTP("in-v3.mailjet.com", 587, timeout=15) as s:
+            s.starttls()
             s.login(SMTP_USER, SMTP_PASS)
             s.sendmail(EMAIL_FROM, [EMAIL_TO], msg.as_string())
         print(f"[alert] Email sent: {subject}")
