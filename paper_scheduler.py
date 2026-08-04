@@ -23,11 +23,18 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 import sys
 from datetime import date, datetime
 from typing import Dict, List, Optional
 
 from broker import BrokerFactory, OrderRequest, STRATEGY_VERSION
+
+# ── Intraday Entry Gate (Phase D) ──────────────────────────────────────────────
+# Set USE_INTRADAY_GATE=True to require ICS >= MIN_ICS_TO_BUY before a paper entry.
+# Default is False — no change to existing paper trading behaviour unless enabled.
+USE_INTRADAY_GATE = False
+MIN_ICS_TO_BUY    = 70
 
 # ── Logging ────────────────────────────────────────────────────────────────────
 logging.basicConfig(
@@ -151,6 +158,28 @@ def run_signal_scan(dry_run: bool = False, max_entries: int = 3) -> List[dict]:
             log.info("SKIP %s (score=%d, conf=%d%%): %s", sym, score, confidence, reason)
             results.append({"symbol": sym, "action": "SKIP", "reason": reason})
             continue
+
+        # Intraday Confidence Score gate (optional, requires Phase D engine)
+        if USE_INTRADAY_GATE:
+            try:
+                sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+                from intraday_entry import get_confidence
+                ics_data = get_confidence(sym)
+                ics_val  = ics_data["ics"] if ics_data else 0
+                if ics_val < MIN_ICS_TO_BUY:
+                    ics_reason = f"ICS gate: {ics_val} < {MIN_ICS_TO_BUY} (intraday confirmation not met)"
+                    record_signal(
+                        symbol=sym, score=score, confidence=confidence, grade=grade,
+                        entry_low=entry_low, entry_high=entry_high, stop_loss=stop,
+                        target_1=t1, target_2=t2, atr=atr, sector=sector,
+                        market_regime=regime, setup_type=setup_type,
+                        patterns=patterns, action="SKIP", skip_reason=ics_reason,
+                    )
+                    log.info("SKIP %s: %s", sym, ics_reason)
+                    results.append({"symbol": sym, "action": "SKIP", "reason": ics_reason})
+                    continue
+            except Exception as _ics_err:
+                log.warning("ICS gate check failed for %s: %s — proceeding without gate", sym, _ics_err)
 
         # Compute position size
         sizing = compute_position_size(opp, market_regime=regime)

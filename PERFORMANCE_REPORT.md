@@ -1,119 +1,198 @@
-# PERFORMANCE_REPORT.md — NSE Swing Screener
+# Performance Report
 
-_Performance review from a full static read. Focus: yfinance call volume, import cost, caching, and dashboard render latency. No profiling was run; estimates are order-of-magnitude._
+Validation date: 2026-08-04  
+Repository: `/Users/bismoy.maharana/Documents/Personal/swing_screener`  
+Scope: V1 release-candidate performance checks for continuous paper trading
 
----
+## Summary
 
-## 1. Executive summary
+Performance is acceptable for small local DB reads and dashboard server startup, but the platform is not yet performance-certified for continuous unattended use because the most important load paths depend on live market data, hardcoded user-home DBs, and cron execution. Network failure also produces high-volume noisy logs, which can mask real defects and degrade operator experience.
 
-The dominant cost is **network I/O to yfinance** (and scraping screener.in / IPO sites), not CPU. The system re-fetches the same tickers across modules with **no shared cache below the dashboard layer**. The dashboard mitigates this per-tab via `@st.cache_data`, but CLI/report/cron paths pay full cost every run.
+## Measured results
 
-| Hotspot | Rough cost | Where |
-|---------|-----------|-------|
-| Full screener (`main.py`) | ~60s | universe download + fundamentals |
-| Fast screener (`main.py --fast`) | ~10s | tech only |
-| Dashboard cold Home load | ~5-15s | `_load_home` fans out to market+breadth+opportunities+holdings+exit+lesson |
-| Universe rebuild | tens of seconds | batch download + per-failure retries |
-| yfinance `.info` (fundamentals) | ~1-3s **per ticker** | `holdings_advisor(skip_fundamentals=False)`, `fetch.get_fundamentals` |
+| Area | Measurement | Result | Assessment |
+|---|---:|---:|---|
+| Dashboard import | `import dashboard` | ~5.4 s | Acceptable but heavy for import-time UI/data work |
+| Dashboard HTTP startup | Streamlit on port 8503 | HTTP 200 + health `ok` | Pass |
+| Journal DB size | `~/swing_screener_journal.db` | 41 MB | OK |
+| Paper DB size | `~/swing_paper_trading.db` | 512 KB | OK |
+| Repo size | working tree | 7.8 MB | OK |
+| `scan_snapshots` count query | SQLite readonly | ~6.8 ms | Good |
+| journal DB `PRAGMA integrity_check` | SQLite readonly | ~216 ms | Good for current size |
+| paper DB `positions` count query | SQLite readonly | ~0.9 ms | Good |
+| paper DB `PRAGMA integrity_check` | SQLite readonly | ~5.6 ms | Good |
+| Unit test runtime | `pytest -q` | ~7.2 s | Good, but 2 env-sensitive failures |
 
----
+## Commands executed
 
-## 2. Heavy module-level imports (startup cost)
+```bash
+/usr/bin/time -l python3 - <<'PY'
+import time
+s=time.perf_counter()
+import dashboard
+print('dashboard_import_seconds', round(time.perf_counter()-s,3))
+PY
+```
 
-Imports done at module top (not lazily) that inflate import time of any importer:
+Evidence:
 
-| File | Heavy top-level imports |
-|------|------------------------|
-| `fetch.py` | `yfinance`, `pandas`, `requests` |
-| `regime.py`, `technical.py` | `pandas`, `numpy` |
-| `screener.py` | `yfinance`, `pandas`, `numpy` |
-| `opportunity_finder.py`, `holdings_advisor.py` | `yfinance`, `pandas` |
-| `breadth.py`, `decision_engine.py`, `eod_report.py`, `entry_report.py`, `weekly_review.py` | `yfinance` |
-| `universe.py`, `main.py`, `backtest.py` | `yfinance`, `pandas` (+`numpy`) |
-| `patterns/registry.py`, `patterns/stage.py`, `_legacy_patterns.py` | `pandas` at import |
+```text
+dashboard_import_seconds 5.402
+5.66 real
+1.63 user
+2.21 sys
+```
 
-**Good practices already present:** `dashboard.py` and `dashboard/app.py` import project modules **lazily inside `@st.cache_data` loaders**; `exit_signals`, `sector_rotation`, `ipo._yahoo_api_price` import `yfinance` inside functions; `vcp.py`/`ema_pullback.py` import `numpy` inside methods.
+Note: `/usr/bin/time -l` could not read all sysctl metrics in this environment:
 
-**Recommendation:** importing `yfinance` costs ~0.5-1s. Since it's already pulled transitively everywhere, the win is smaller than eliminating duplicate *calls*. Prioritize call de-duplication (section 4) over import laziness.
+```text
+time: sysctl kern.clockrate: Operation not permitted
+```
 
----
+```bash
+PYTHONDONTWRITEBYTECODE=1 python3 - <<'PY'
+import sqlite3, os, time
+for p in [os.path.expanduser('~/swing_screener_journal.db'), os.path.expanduser('~/swing_paper_trading.db')]:
+    con=sqlite3.connect(f'file:{p}?mode=ro', uri=True)
+    queries=["SELECT COUNT(*) FROM scan_snapshots" if 'journal' in p else "SELECT COUNT(*) FROM positions", "SELECT COUNT(*) FROM sqlite_master", "PRAGMA integrity_check"]
+    print('DB', p)
+    for q in queries:
+        t=time.perf_counter(); res=con.execute(q).fetchone()[0]; dt=(time.perf_counter()-t)*1000
+        print('query_ms', round(dt,3), q, '=>', res)
+    con.close()
+PY
+```
 
-## 3. Missing / mis-tuned caching
+Evidence:
 
-**No caching at all (each call hits the network):**
-- `fetch.get_ohlcv` / `get_fundamentals` / `get_fii_dii` (`fetch.py:41-47,149-158,187-201`)
-- `breadth.get_breadth_data` (`breadth.py:92-123` VIX + sector download every call)
-- `opportunity_finder.get_top_opportunities` (`^NSEI` + `yf.download` + per-symbol `.history()` fallback)
-- `holdings_advisor.get_all_holdings_actions` (per-holding download + optional `.info`)
-- `sector_rotation.get_sector_strength` (8-sector download every call)
-- `ipo.get_ipo_data` (scrape + per-IPO live-price probing)
+```text
+DB /Users/bismoy.maharana/swing_screener_journal.db
+query_ms 6.843 SELECT COUNT(*) FROM scan_snapshots => 21769
+query_ms 0.049 SELECT COUNT(*) FROM sqlite_master => 8
+query_ms 216.004 PRAGMA integrity_check => ok
 
-**Dashboard TTLs (mostly reasonable):** portfolio/stats 60s, eod 900s, market/breadth/opportunities/ipo 600s, holdings/health/entry/home 300s, weekly 3600s, crontab 60s, log_tail 30s.
+DB /Users/bismoy.maharana/swing_paper_trading.db
+query_ms 0.897 SELECT COUNT(*) FROM positions => 5
+query_ms 0.026 SELECT COUNT(*) FROM sqlite_master => 11
+query_ms 5.613 PRAGMA integrity_check => ok
+```
 
-**TTL observations:**
-- `_load_weekly` 3600s is fine (weekly data changes slowly).
-- `_load_eod` 900s vs `_load_portfolio` 60s: MTM in EOD can lag the live portfolio by up to 15 min — acceptable intraday, but inconsistent between two tabs showing "the same" positions.
-- `_load_home` 300s fans out to ~8 sub-calls; a cache miss is the worst-case latency spike. Consider caching the sub-loaders independently (some already are) so a Home miss reuses warm market/breadth caches.
+```bash
+du -sh . ~/swing_screener_journal.db ~/swing_paper_trading.db
+```
 
-**Universe cache:** `universe_cache.json` 7-day TTL is good; naive-datetime comparison (`universe.py:302-304`) is a correctness nit, not a perf issue.
+Evidence:
 
----
+```text
+7.8M .
+41M  /Users/bismoy.maharana/swing_screener_journal.db
+512K /Users/bismoy.maharana/swing_paper_trading.db
+```
 
-## 4. Duplicate / repeated expensive calls
+```bash
+python3 -m streamlit run dashboard.py --server.port 8503 --server.headless true --browser.gatherUsageStats false
+curl -I --max-time 10 http://localhost:8503
+curl --max-time 10 http://localhost:8503/_stcore/health
+```
 
-### 4.1 Same tickers fetched by multiple modules per run
-`^NSEI` (Nifty) is downloaded independently by `main.py`, `regime`, `breadth`, `opportunity_finder`, `entry_report`, `eod_report`, `weekly_review`, `stock_check`, `holdings_advisor`. In a single morning-brief run these fire **many separate Nifty fetches**.
-- **Fix:** a process-level memo (`functools.lru_cache` or a tiny TTL dict) keyed by `(ticker, period)` shared by all fetchers.
+Evidence:
 
-### 4.2 Per-symbol fallback loops
-`opportunity_finder.get_top_opportunities` does a batch `yf.download` **then** a per-symbol `Ticker().history()` fallback; `holdings_advisor` and `ipo` do similar per-item probing (up to 3 attempts each). On network flakiness this multiplies latency.
-- **Fix:** single batch download; only fall back for the specific missing symbols; cap retries with backoff.
+```text
+Local URL: http://localhost:8503
+HTTP/1.1 200 OK
+/_stcore/health => ok
+```
 
-### 4.3 Fundamentals via `.info`
-`yf.Ticker(...).info` is the slowest yfinance call (~1-3s each). `holdings_advisor(skip_fundamentals=False)` and `fetch.get_all_fundamentals` iterate this.
-- **Good:** dashboard uses `skip_fundamentals=True` (`_load_holdings`). Keep it; only fetch `.info` on explicit user action.
+## Startup and UI performance observations
 
-### 4.4 Recomputed indicators
-`technical.py` and the 8 duplicated indicator implementations recompute EMAs/RSI/ATR from scratch on every call with no memoization. CPU-cheap individually but adds up across the universe in the full screener.
-- **Fix:** compute once per symbol per run and pass the enriched frame down.
+Dashboard startup was functionally successful. Importing `dashboard.py` outside Streamlit is heavy and triggers many Streamlit bare-mode warnings plus market-data attempts. This indicates the module does meaningful work at import/render setup time rather than only after explicit user actions.
 
----
+Observed warning:
 
-## 5. Algorithmic / SQL issues
+```text
+For better performance, install the Watchdog module
+```
 
-- **O(n^2):** `dashboard/app.py:189-191` calls `candidates.index(s)` inside a loop over candidates. Replace with `enumerate`. (Legacy file — best removed.)
-- **Full-table reads each call:** `drawdown.get_drawdown_stats` (`drawdown.py:43-47`) and `journal.get_stats`/`get_stats_by_setup`/`get_edge_analytics` re-read and re-aggregate the entire `trades` table on every invocation. Fine at current volume (dozens of trades) but should be memoized or pushed into SQL aggregates as history grows.
-- **SQL is safe & simple:** parametrized queries, single table, no N+1 across the DB. No indexes beyond the PK — add an index on `status` and `exit_date` if the table grows to thousands of rows.
+This is not a release blocker, but installing watchdog can improve local Streamlit reload behavior.
 
----
+## Database performance observations
 
-## 6. Memory
+SQLite read performance is currently adequate for the observed database sizes.
 
-- Full-universe OHLCV frames (universe of a few hundred symbols x ~450 rows) are held in a dict during `main.run()` — modest (tens of MB), released at run end.
-- Dashboard `@st.cache_data` retains loader outputs per TTL; all are small dicts/lists/small DataFrames — negligible.
-- No large object leaks observed.
+Important constraints:
 
----
+- The journal DB is only ~41 MB; this does not prove performance after months of daily scans.
+- The paper DB is only ~512 KB; this does not prove performance under continuous minute-level monitoring history.
+- Several expected analytics/replay/intraday/alerts tables are not present as DB tables, so performance of those logical areas depends on code paths and JSON files rather than indexed DB reads.
 
-## 7. Startup time estimation
+## Scan/intraday duration
 
-| Entry point | Estimated cold start |
-|-------------|---------------------|
-| `import dashboard` (compile + lazy loaders) | ~1-2s (imports), data on first tab render |
-| `python3 main.py --fast` | ~10s (tech-only scan) |
-| `python3 main.py` | ~60s (full + fundamentals) |
-| `automate.py morning` | ~10-20s (fans out to decision+breadth+holdings+opportunities) |
-| `universe.py build` | tens of seconds (batch + retries) |
+Full healthy-network scan duration was not measured. During validation, market-data requests failed with DNS errors:
 
----
+```text
+Could not resolve host: guce.yahoo.com
+```
 
-## 8. Prioritized recommendations
+Dry-run paper scan still attempted many yfinance calls and produced high-volume error output. This is a performance and operability issue because one external outage can flood logs and obscure actionable failures.
 
-1. **[High] Shared TTL cache for yfinance** keyed by `(ticker, period)` used by `fetch`, `breadth`, `opportunity_finder`, `holdings_advisor`, `sector_rotation`, `regime`, and every report — eliminates the repeated `^NSEI`/sector fetches within a single run. (`fetch.py`, `breadth.py:92-123`, `opportunity_finder.py`)
-2. **[High] Single batch download + targeted fallback** in `opportunity_finder.get_top_opportunities` and `holdings_advisor` instead of per-symbol `.history()` loops.
-3. **[Med] Compute indicators once per symbol per run**; stop duplicating RSI/EMA/ATR across 8 modules (also a maintainability win — see CODE_AUDIT.md).
-4. **[Med] Cap retries with backoff** in `ipo.py:174-238` per-IPO probing and universe retries.
-5. **[Med] Cache `drawdown`/`journal.get_stats`** (small TTL) so morning-brief + dashboard don't re-aggregate the table repeatedly.
-6. **[Low] Remove `dashboard/app.py`** O(n^2) legacy loader.
-7. **[Low] Add SQLite indexes** on `trades(status)` and `trades(exit_date)` ahead of journal growth.
-8. **[Low] Reconcile `_load_eod` (900s) vs `_load_portfolio` (60s)** so both tabs show consistent MTM.
+## CPU and memory
+
+CPU/memory for the live Streamlit process could not be measured reliably in this environment. Process introspection failed:
+
+```text
+sysmon request failed with error: sysmond service not found
+pgrep: Cannot get process list
+```
+
+The available `/usr/bin/time` data for dashboard import showed:
+
+```text
+5.66 real
+1.63 user
+2.21 sys
+```
+
+This measures import only, not interactive page switching or continuous dashboard use.
+
+## Performance risks
+
+### P1 — Import-time work is too heavy
+
+Severity: High  
+Evidence: `import dashboard` took ~5.4 s and emitted thousands of Streamlit/network warnings in bare mode.  
+Risk: tests, CLI tools, and dashboard reruns can pay unnecessary startup cost and trigger external work unexpectedly.  
+Recommendation: defer expensive market-data/report loading to cached functions invoked only by the relevant UI path.
+
+### P2 — Network outage log amplification
+
+Severity: High  
+Evidence: yfinance DNS failure generated very large output during import/workflow probes.  
+Risk: cron logs become noisy; real errors are hidden; terminal/dashboard responsiveness suffers.  
+Recommendation: centralize market-data access with bounded retries, rate-limited logging, and cached fallback.
+
+### P3 — DB growth unproven
+
+Severity: Medium  
+Evidence: current DB sizes are small/moderate: journal 41 MB, paper 512 KB.  
+Risk: query performance may degrade after months of minute-level monitoring, alert history, and scan snapshots.  
+Recommendation: add DB-size/load tests using generated fixtures for 6-12 months of data.
+
+### P4 — Cron frequency may overlap
+
+Severity: Medium  
+Evidence: `paper_monitor` is scheduled every minute during market hours.  
+Risk: slow network/API response can overlap the next cron invocation unless a lock is enforced.  
+Recommendation: add explicit lockfile/SQLite advisory guard and validate overlap behavior.
+
+### P5 — Browser page-switch performance unmeasured
+
+Severity: Medium  
+Evidence: CLI-only environment could not drive real browser tab switching.  
+Risk: charts, filters, and large HTML blocks may degrade real trader UX.  
+Recommendation: add Playwright/Selenium smoke tests or Streamlit testing harness with timing thresholds.
+
+## Performance verdict
+
+Do not performance-certify V1 for continuous unattended paper trading yet.
+
+The current system is likely usable manually on a local machine with current DB sizes, but it needs isolated load tests, browser workflow timing, and bounded external-data failure handling before it should be trusted as a daily unattended paper-trading platform.

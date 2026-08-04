@@ -1,272 +1,573 @@
-# TEST EVIDENCE — ui/premium-redesign
+# Test Evidence
 
-**Date:** 2026-08-04 17:34 IST
-**Branch:** `ui/premium-redesign` @ `62d3535` · **Base:** `main` @ `ca5f7d6`
-**Working dir:** `/Users/bismoy.maharana/Documents/Personal/swing_screener_ui`
-All commands were executed read-only. No project files were modified; scratch test
-artifacts were created inside the project dir and deleted afterward.
+Validation date: 2026-08-04  
+Repository: `/Users/bismoy.maharana/Documents/Personal/swing_screener`  
+Branch: local `main`
 
----
+This file records commands executed and material evidence. Some command output was truncated by the execution harness because workflows produced very large yfinance/network error logs; the important pass/fail lines are preserved here.
 
-## Commands Executed (with actual output)
+## Commands executed
 
-### Phase 1 — Project Health
-```
-$ python3 -m py_compile dashboard.py ui_components.py tab_alerts.py   → OK
-$ for f in *.py; do python3 -m py_compile "$f"; done                  → All compiled OK (no FAIL)
-$ cat requirements.txt                                                → (absent)
-$ ls .env*                                                            → (none)
-$ git check-ignore credentials.py                                     → credentials.py (IS gitignored)
-$ ls -l credentials.py                                                → -rw-r--r--@  (644, world-readable)
-```
-`credentials.py` contains live values (SMTP_PASS, EMAIL_FROM/TO, CHAT_ID, EXECUTION_MODE="paper").
+### Workspace and git
 
-### Phase 2 — Databases
-```
-$ find . ../swing_screener -name "*.db"       → ../swing_screener/swing_journal.db  (0 bytes, empty stub)
-$ grep DB_PATH *.py                            → real DBs are ~/swing_screener_journal.db + ~/swing_paper_trading.db
-$ ls -la ~/*.db
-  -rw-r--r--  499712    /Users/…/swing_paper_trading.db
-  -rw-r--r--  42070016  /Users/…/swing_screener_journal.db
-```
-Journal DB tables: `trades` (11 rows), `scan_snapshots` (21,769 rows), `sqlite_sequence`.
-Paper DB tables: `portfolio` (1), `positions` (5), `orders` (5), `signals` (2519), `exits` (0),
-`daily_snapshots` (2), `paper_settings` (3), `pending_approvals` (0).
-```
-$ # duplicate / freshness check
-Recent scan_time batches: 2026-08-04T09:51:39=669, 09:44:42=668, 09:41:56=674 …
-Latest scan_time: 2026-08-04T09:51:39   Distinct symbols: 669   Duplicate symbols: 0
+```bash
+pwd
+ls -la
+find . -maxdepth 2 -type f | sort | sed -n '1,200p'
+git status --short --branch
+git log --oneline -5
 ```
 
-### Phase 3 — Snapshot Architecture
-```
-$ python3 -c "import snapshot; print(snapshot.get_latest_scan())"
-{'scan_time':'2026-08-04T09:51:39','symbol_count':669,'top_score':95,'avg_score':60.5,
- 'freshness':'stale','is_stale':True,'version_ok':True,'indicator_version':'v3','score_version':'v5'}
+Evidence:
 
-$ get_top_opportunities_from_snapshot()  → list, len=65  (never None)
-  sample: GHCLTEXTIL score=95 entry=[111.22,115.57] stop=105.10 t1=124.90 rr=4.0
-
-$ # random 5-symbol consistency (latest scan)
-ASHIANA close=383.8 ez=[380.85,385.72] stop=365.89 t1=435.9 rsi=54.2 adx=45.5 score=69
-NCC      close=145.37 ez=[141.92,145.32] stop=138.56 t1=152.8 rsi=56.6 score=52
-INDUSINDBK close=1021.1 ez=[998.83,1023.73] stop=973.99 t1=1077.85 score=63
-CNL      close=1010.95 ez=[918.71,967.82] stop=862.76 t1=1080.25 adx=73.7 score=76
-DCAL     close=188.3 ez=[186.03,189.24] stop=179.89 t1=204.5 rsi=41.8 score=42
-Consistency issues in sample: 0    Global bad rows (close<=0/atr<0/rsi oob): 0
+```text
+/Users/bismoy.maharana/Documents/Personal/swing_screener
+## main...origin/main [ahead 33]
+ M install_schedule.py
+ M paper_scheduler.py
+?? intraday_active.json
+?? intraday_cooldown.json
+?? intraday_entry.py
+?? intraday_log_2026-08-04.json
+?? intraday_universe.json
+?? intraday_weights.py
 ```
 
-### Phase 4 — Dashboard Syntax / Import
-```
-$ # duplicate Streamlit key literals in dashboard.py → 23 literals, 23 unique → none duplicate
-$ # duplicate function names in ui_components.py     → 37 funcs, 0 duplicates
-$ # business-logic imports in ui_components.py       → none (imports only: datetime, streamlit)
-```
+Latest commits observed:
 
-### Phase 5 — UI Component Validation
-```
-$ # 37 symbols imported from ui_components → MISSING in ui_components: none — all resolve
-$ grep ALERT_SCORE_WEIGHTS tab_alerts.py → defined ("= {") and used ("w = ALERT_SCORE_WEIGHTS")
+```text
+70e8606 Fix MF tab: kpi_strip returns HTML string, must wrap with glass_panel+st.markdown
+5e53173 Restore MF portfolio tab (💼 MF)
+67f48ba Merge branch 'ui/premium-redesign'
+8213257 Regression fixes: C1 C2 H1 H2 + security + gitignore
+62d3535 Add global alert banner: shows NEW CRITICAL/HIGH alerts from last 15 min above all tabs
 ```
 
-### Phase 6 — Backend Modules
-```
-OK   nse_holidays   OK corp_actions   OK replay   OK strategy_report   OK daily_health   OK readiness
-WARN weekly_audit missing=['get_weekly_audit']   (actual: generate_weekly_audit)
+### Python and dependency environment
 
-$ nse_holidays: is_market_open()=False  next_trading_day=2026-08-05
-                get_holidays_remaining()=[2026-08-15, 2026-10-02, 2026-10-20, 2026-10-21, 2026-11-04, 2026-12-25]
-$ nse_holidays.is_holiday(2026-08-04)=False   weekday=1 (Tuesday)
-
-$ readiness.get_readiness_report()  → overall: FAIL (9 checks)
-  WARN Market Hours   — Market closed — post 15:30
-  WARN NSE Holiday    — NSE holiday today — next trading day: 2026-08-05     ← FALSE (H1)
-  PASS Kill Switch / Execution Mode(PAPER) / Daily Risk Limits
-  WARN Snapshot Freshness — stale — last scan 2026-08-04 09:51
-  PASS Capital & Cash — ₹268,255 available (89%) — 4 slot(s) open   (source: journal + config.CAPITAL)
-  FAIL Universe Cache — missing — run: python3 universe.py
-  PASS Open Positions — 1/5 positions open   (source: journal, i.e. LIVE account)
-
-$ daily_health.get_health_report()  → overall: FAIL (6 PASS / 2 WARN / 1 FAIL)
-  FAIL snapshot_freshness — Stale
-  PASS cron_status — 8 cron job(s) active
-  PASS paper_engine — DB OK (0.48 MB)
-  WARN broker_status — No broker API key — paper mode
-  PASS replay_status — 7d: 165 signals, 52.7% win, EV=+1.05%/trade
-  PASS holiday_status — Market open today. Next holiday: 15 Aug (11d)   ← CONTRADICTS readiness H1
-  WARN automation_status — intraday_alert.py ✓ | intraday cron NOT installed
-
-$ strategy_report.generate_strategy_report(days=7)
-  meta: v5.4/v3/v5, min_score=65, 2026-07-28 → 2026-08-04
-  replay: total_signals=165, settled_trades=113, wins=87, losses=26, break_even=0, pending=0,
-          win_rate_pct=52.7, avg_win=2.41, avg_loss=-1.38, EV=1.05, profit_factor=5.85, maxDD=-6.72
-
-$ corp_actions.get_alerts_for_open_trades()  → list, count=0
+```bash
+python3 --version
+python --version || true
+ls -la requirements.txt pyproject.toml setup.py Pipfile poetry.lock .venv venv env 2>/dev/null || true
+python3 -m pip --version
+python3 -m pip list --format=freeze | sed -n '1,160p'
+env | sort | rg -n 'ANGEL|ZERODHA|KITE|FYERS|UPSTOX|EMAIL|SMTP|TELEGRAM|EXECUTION_MODE|PAPER|STREAMLIT|PYTHON|VIRTUAL_ENV'
 ```
 
-### Phase 6 — H1 / H2 root-cause evidence
-```
-$ grep -n holiday readiness.py
-59 def _check_holiday():
-61   from nse_holidays import is_market_open, get_next_trading_day
-62   if not is_market_open():
-63     next_day = get_next_trading_day()
-64     return _WARN, f"NSE holiday today — next trading day: {next_day}"   ← uses market-hours as holiday proxy
+Evidence:
 
-$ from replay import run_replay; r=run_replay(7, min_score=65)
-  total trades: 165   outcome distribution: {'WIN':87, 'LOSS':26, 'PENDING':52}
-  wins=87 losses=26 BE=0 pending=0                    ← pending counter WRONG (52 real)
-  win_rate (wins/total)=52.7    win_rate over settled (wins/(wins+losses))=77.0
-$ replay.py:310  self.win_rate = wins/self.total       (total includes 52 pending)
-$ replay.py:308  self.pending  = sum(1 for t in trades if "outcome" not in t)   (pending have outcome="PENDING")
-```
-
-### Phase 7 — Paper Trading
-```
-$ get_portfolio_state()
-  {cash:527562.15, equity_value:484592.65, total_value:1012154.8, total_pnl:12154.8,
-   total_pnl_pct:1.22, n_positions:5, capital_deployed_pct:48.5, updated_at:2026-08-04 09:21:23}
-$ get_open_positions() → 5
-  HESTERBIO +0.21% | GANESHBE +7.57% | TTKPRESTIG -4.6% | PFOCUS +7.1% | KPITTECH +3.82%
-$ get_recent_exits() → 0     get_signals_today() → 20
-$ paper_analytics.get_performance_stats() → total_trades=0, win_rate=0, profit_factor=0 (all zero — no exits)
-$ paper_analytics.get_equity_curve() → 2 points   (exits=0, daily_snapshots=2)
-```
-NOTE: `paper_engine.get_paper_portfolio` (script name) does not exist; real API is `get_portfolio_state`.
-
-### Phase 8 — Intraday
-```
-$ tab_intraday.py parses OK; public: render_intraday_tab, DECISION_CONFIG, SIGNAL_LABELS, AUTO_REFRESH_SECONDS
-$ intraday_log_2026-08-04.json → 156 alerts   by tier {CRITICAL:34, HIGH:44, MEDIUM:78}
-  required fields [logged_at,symbol,exchange,tier,price,price_chg,vol_ratio,volume] → all present
-  sample: DIGILOGIC.BO CRITICAL price=161.3 chg=37.1% vol_ratio=15.4 volume=511200
-$ ls intraday_alert.py           → MISSING in RC branch
-$ ls ../swing_screener/intraday_alert.py → present (23,692 bytes) in prod only
+```text
+Python 3.9.6
+zsh: command not found: python
+pip 21.2.4
+VIRTUAL_ENV UNSET
+EXECUTION_MODE UNSET
+ANGEL_API_KEY UNSET
+ANGEL_ONE_API_KEY UNSET
+ANGEL_CLIENT_ID UNSET
+EMAIL_USER UNSET
+SMTP_USER UNSET
+TELEGRAM_BOT_TOKEN UNSET
 ```
 
-### Phase 9 — Replay Look-Ahead
-```
-$ negative-shift occurrences: 0   look-ahead heuristic: CLEAN
-$ replay.py:8-11  entry on close of signal day, exit at stop/T1/T2/time-stop(20 bars), forward walk
-$ simulate_exit(): checks stop FIRST (worst-case intrabar) then T2 then T1 — conservative, no bias
-```
+No dependency manifest or venv was found at repo root.
 
-### Phase 10 — Automation
-```
-$ crontab -l | grep swing   → 13 jobs, ALL pointing to …/swing_screener (PROD), none to the RC branch
-  (morning 08:30, screener 09:00, entry 09:50, eod 15:40, paper_scan 09:20,
-   paper_monitor * 9-15, paper_eod 15:30, weekly Sat, health Sun, check_prod 07:55, health_check 16:00)
-  → NO intraday cron entry
-$ py_compile: morning_brief.py OK, entry_report.py OK, paper_scheduler.py OK, automate.py OK,
-              intraday_alert.py → MISSING (branch)
-$ git status --porcelain
-   M replay.py
-  ?? .corp_actions_cache.json
-  ?? tab_intraday.py
-$ git diff --stat replay.py                → 117 insertions (run_intraday_replay uncommitted)
-$ git show HEAD:replay.py | grep -c run_intraday_replay → 0
-$ git cat-file -e HEAD:tab_intraday.py     → NOT in committed tree
-$ git cat-file -e main:tab_intraday.py     → NOT in main
-$ git show HEAD:dashboard.py | grep tab_intraday → 19: from tab_intraday import render_intraday_tab
-  ⇒ committed dashboard imports a module absent from the commit → ImportError on clean checkout (C1)
-$ git merge-base main HEAD = 1461a62 ; branch +29 / main +2 (divergent)
-$ git cat-file -e main:intraday_alert.py   → YES (main retains the intraday writer)
+Selected installed packages:
+
+```text
+streamlit==1.50.0
+pandas==2.3.3
+numpy==2.0.2
+yfinance==1.2.0
+smartapi-python==1.5.5
+pytest==8.4.2
+plotly==6.9.0
+requests==2.31.0
 ```
 
-### Phase 11 — Security
-```
-$ grep hardcoded secrets in tracked *.py           → none (excluding getenv/example/None)
-$ git ls-files | grep -Ei "credential|secret|.env" → only credentials.py.example (no real secrets tracked)
-$ grep -c os.environ|getenv|dotenv *.py            → 3 total (config mostly hardcoded)
-$ notify.py:1160  smtplib.SMTP("in-v3.mailjet.com",587)   (== main:notify.py → no SMTP regression)
-```
+### Syntax and tests
 
-### Phase 12 — Broker Abstraction
-```
-$ import broker_abstraction → No module named 'broker_abstraction'   (does not exist)
-$ import angel_broker       → No module named 'angel_broker'          (does not exist)
-$ import broker             → OK (no auto-connect)
-$ import broker_safety      → OK (no auto-connect)
+```bash
+python3 -m compileall -q .
+mkdir -p /private/tmp/swing_screener_pycache
+PYTHONPYCACHEPREFIX=/private/tmp/swing_screener_pycache python3 -m compileall -q .
+python3 -m pytest -q
 ```
 
-### Phase 13 — Failure Modes
-```
-$ get_top_opportunities_from_snapshot() → list len=65 (returns None? False)   PASS contract
-$ journal.get_open_trades() w/ DB_PATH=nonexistent → [] (len 0)               PASS graceful
-$ tab_alerts._load_alerts() over corrupt JSON      → [] (list)               PASS graceful
-$ snapshot.get_latest_scan() w/ DB_PATH=nonexistent → {'scan_time':None,'symbol_count':0,'is_stale':True}  PASS
-```
+Evidence:
 
-### Phase 14 — Performance
-```
-nse_holidays 3ms | readiness 7ms | daily_health 16ms | strategy_report 2ms |
-corp_actions 30ms | snapshot 0ms | opportunity_finder 811ms
-wc -l: dashboard.py 5453 | ui_components.py 919 | tab_alerts.py 571
+```text
+Initial compile failed due Python writing pyc files outside the sandbox:
+PermissionError: Operation not permitted: /Users/.../Library/Caches/com.apple.python/...
+
+Compile with PYTHONPYCACHEPREFIX=/private/tmp/swing_screener_pycache passed.
+
+pytest:
+210 passed, 2 failed
 ```
 
-### Phase 15 — Code Quality
-```
-Large functions (>80 lines):
-  dashboard.py: _render_entry_tab(402), _build_card_v2(194), _render_paper_controls(187), _build_entry_card(145)
-  ui_components.py: position_card(153)
-  tab_alerts.py: render_alerts_tab(268)   tab_intraday.py: render_intraday_tab(308)
-  replay.py: run_intraday_replay(112), simulate_exit(95)
-  opportunity_finder.py: get_top_opportunities(167), _compute_indicators(147),
-                         get_top_opportunities_from_snapshot(135), _compute_levels(91)
-Unused imports (heuristic):
-  ui_components.py: ['annotations']  (false positive — __future__)
-  dashboard.py:     ['score_grade','signal_css','metric_card']
-  tab_alerts.py:    clean
+The two pytest failures were both py_compile cache permission failures from tests that invoke `python3 -m py_compile` without redirecting bytecode cache:
+
+```text
+FAILED tests/test_dashboard.py::TestSmokeTest::test_all_module_files_compile
+FAILED tests/test_dashboard.py::TestSmokeTest::test_dashboard_compiles
+PermissionError: Operation not permitted: /Users/.../Library/Caches/com.apple.python/...
 ```
 
----
+Assessment: direct syntax is OK when bytecode cache is writable; test harness is environment-sensitive.
 
-## Modules Tested (import + functional)
+### Import smoke test
 
-`snapshot`, `opportunity_finder`, `nse_holidays`, `corp_actions`, `replay`, `strategy_report`,
-`daily_health`, `readiness`, `weekly_audit`, `paper_engine`, `paper_analytics`, `tab_intraday`,
-`tab_alerts`, `ui_components`, `journal`, `broker`, `broker_safety`, `notify` (SMTP inspection),
-`dashboard` (AST parse + committed-import analysis).
+```bash
+PYTHONDONTWRITEBYTECODE=1 python3 - <<'PY'
+import importlib, pathlib, time
+mods=[]
+for p in pathlib.Path('.').glob('*.py'):
+    if p.name.startswith('test_') or p.name == 'credentials.py':
+        continue
+    mods.append(p.stem)
+fail=[]
+for m in sorted(mods):
+    try:
+        importlib.import_module(m)
+        print(f'IMPORT OK {m}')
+    except Exception as e:
+        print(f'IMPORT FAIL {m}: {type(e).__name__}: {e}')
+        fail.append((m,type(e).__name__,str(e)))
+print(f'SUMMARY imports={len(mods)} failures={len(fail)}')
+PY
+```
 
-## Database Queries Used
+Evidence:
 
-- `SELECT name FROM sqlite_master WHERE type='table'` on both `~/swing_screener_journal.db` and
-  `~/swing_paper_trading.db`; per-table `COUNT(*)` + `PRAGMA table_info`.
-- `SELECT scan_time, COUNT(*) … GROUP BY scan_time ORDER BY scan_time DESC LIMIT 5` (freshness/batches).
-- `SELECT symbol, COUNT(*) c … WHERE scan_time=? GROUP BY symbol HAVING c>1` (duplicate symbols → 0).
-- `SELECT COUNT(*) … WHERE scan_time=? AND (close<=0 OR atr<0 OR rsi<0 OR rsi>100)` (bad rows → 0).
-- Random 5-row `SELECT *` from the latest scan for level/indicator sanity.
-- Paper DB counts: `daily_snapshots`=2, `exits`=0, `signals`=2519.
+```text
+SUMMARY imports=67 failures=4
+FAIL_DETAIL ('batch_pretrade', 'ImportError', "cannot import name '_fetch_nifty_regime' from 'pretrade_check'")
+FAIL_DETAIL ('paper_analytics', 'OperationalError', 'attempt to write a readonly database')
+FAIL_DETAIL ('paper_engine', 'OperationalError', 'attempt to write a readonly database')
+FAIL_DETAIL ('paper_risk', 'OperationalError', 'attempt to write a readonly database')
+```
 
-## Sample Outputs (captured above)
+Additional observed warnings during import:
 
-- **Readiness report** — overall FAIL, 9 checks (incl. false "NSE holiday today").
-- **Daily health report** — overall FAIL, 6P/2W/1F (holiday_status correctly "Market open today").
-- **Strategy report (7d)** — 165 signals / 113 settled, win_rate 52.7% (settled 77%), EV +1.05%, PF 5.85.
-- **Paper portfolio** — ₹1,012,154 total (+1.22%), 5 open positions, 0 exits.
+```text
+Failed to get ticker '^NSEI' reason: Could not resolve host: guce.yahoo.com
+Failed to get ticker '^INDIAVIX' reason: Could not resolve host: guce.yahoo.com
+```
 
-## Logs Examined
+### Dashboard startup
 
-- `../swing_screener/intraday_log_2026-08-04.json` — 156 alerts, all required fields present.
-- `crontab -l` — 13 scheduled jobs, all targeting the production directory.
-- `git status` / `git diff` / `git cat-file` — branch divergence and uncommitted/untracked state.
+```bash
+python3 -m streamlit run dashboard.py --server.port 8502 --server.headless true --browser.gatherUsageStats false
+python3 -m streamlit run dashboard.py --server.port 8503 --server.headless true --browser.gatherUsageStats false
+curl -I --max-time 10 http://localhost:8503
+curl --max-time 10 http://localhost:8503/_stcore/health
+```
 
-## Issues Reproduced
+Evidence:
 
-| ID | Reproduced | Command / Evidence |
-|----|-----------|--------------------|
-| C1 | ✅ | `git cat-file -e HEAD:tab_intraday.py` → absent, while `HEAD:dashboard.py:19` imports it → ImportError on clean checkout |
-| C2 | ✅ | `git status` ` M replay.py`, `?? tab_intraday.py`; `git diff --stat replay.py`=117 ins; `HEAD:replay.py` lacks `run_intraday_replay` |
-| H1 | ✅ | `readiness` says "NSE holiday today" for 2026-08-04 while `is_holiday(2026-08-04)=False` and `daily_health` says "Market open today" |
-| H2 | ✅ | `run_replay(7,65)` outcome `{WIN:87,LOSS:26,PENDING:52}`; win_rate 52.7% vs settled 77%; pending counter reports 0 |
-| M1 | ✅ | `ls -l credentials.py` → `-rw-r--r--` with live `SMTP_PASS` |
-| M2 | ✅ | `snapshot.get_latest_scan()['freshness']='stale'` (last scan 7.7 h prior) |
-| M3 | ✅ | `grep -rl weekly_audit dashboard.py tab_*.py` → no consumer; only self-referenced |
-| M4 | ✅ | `intraday_alert.py` missing from branch; `crontab` has no intraday job |
-| M5 | ✅ | paper `exits`=0; `get_performance_stats()` all-zero; equity curve 2 points |
+```text
+Port 8502 is already in use
 
-## Scratch/Cleanup
+You can now view your Streamlit app in your browser.
+Local URL: http://localhost:8503
+Network URL: http://192.168.1.4:8503
 
-Temporary test files were written **inside the project dir** (never /tmp) and removed:
-`__qa_corrupt_test.json`, `__nonexistent_test.db*`, `__nonexistent_snap.db*`.
-Final `ls __* *test*.db` → clean. Only `REGRESSION_REPORT.md` and `TEST_EVIDENCE.md` were created.
+HTTP/1.1 200 OK
+/_stcore/health => ok
+```
+
+Shutdown warning:
+
+```text
+Please replace `use_container_width` with `width`.
+`use_container_width` will be removed after 2025-12-31.
+```
+
+### Dashboard tabs inspected
+
+```bash
+sed -n '1308,1330p' dashboard.py
+rg -n 'Home|Screener|Entry|Portfolio|Paper|Intraday|Alerts|Holdings|Journal|IPO|AI Command|System|st.tabs' dashboard.py
+```
+
+Evidence:
+
+```text
+["Home", "Market", "Screener", "Entry",
+ "Portfolio", "💼 MF", "Journal", "IPO", "📄 Paper", "⚡ Intraday", "🚨 Alerts", "System"]
+```
+
+No top-level `Holdings` or `AI Command Center` tab was found.
+
+### Database inventory and integrity
+
+```bash
+find . -maxdepth 2 -name '*.db' -o -name '*.sqlite' -o -name '*.sqlite3' | sort
+PYTHONDONTWRITEBYTECODE=1 python3 - <<'PY'
+import os, sqlite3, pathlib
+dbs=sorted(pathlib.Path('.').glob('*.db'))+sorted(pathlib.Path.home().glob('*swing*.db'))
+for db in dbs:
+    p=str(db.resolve())
+    con=sqlite3.connect(f'file:{p}?mode=ro', uri=True)
+    print('DB', p, 'size', db.stat().st_size)
+    print('integrity', con.execute('PRAGMA integrity_check').fetchone()[0])
+    print('tables', [t[0] for t in con.execute("SELECT name FROM sqlite_master WHERE type='table' ORDER BY name")])
+    con.close()
+PY
+```
+
+Evidence:
+
+```text
+DB /Users/bismoy.maharana/Documents/Personal/swing_screener/swing_journal.db size 0
+integrity ok
+tables []
+
+DB /Users/bismoy.maharana/swing_paper_trading.db size 499712
+integrity ok
+tables ['daily_snapshots', 'exits', 'orders', 'paper_settings', 'pending_approvals', 'portfolio', 'positions', 'signals', 'sqlite_sequence']
+
+DB /Users/bismoy.maharana/swing_screener_journal.db size 42070016
+integrity ok
+tables ['scan_snapshots', 'sqlite_sequence', 'trades']
+```
+
+Important row counts:
+
+```text
+scan_snapshots: 21769
+trades: 11
+paper positions: 5
+paper signals: 2519
+paper orders: 5
+paper exits: 0
+```
+
+Latest timestamps:
+
+```text
+scan_snapshots scan_time: 2026-07-31T11:08:42 to 2026-08-04T09:51:39
+paper portfolio updated_at: 2026-08-04 09:21:23
+paper positions updated_at: 2026-08-04 15:30:05 to 2026-08-04 15:30:08
+paper signals created_at: 2026-07-31 00:27:21 to 2026-08-04 09:21:23
+```
+
+### Snapshot sample and parity check
+
+```bash
+PYTHONDONTWRITEBYTECODE=1 python3 - <<'PY'
+import sqlite3, json, os
+DB=os.path.expanduser('~/swing_screener_journal.db')
+con=sqlite3.connect(DB); con.row_factory=sqlite3.Row
+latest=con.execute('SELECT MAX(scan_time) FROM scan_snapshots').fetchone()[0]
+rows=con.execute('SELECT * FROM scan_snapshots WHERE scan_time=? ORDER BY RANDOM() LIMIT 20', (latest,)).fetchall()
+print('latest_scan_time', latest, 'sample_count', len(rows))
+PY
+```
+
+Evidence:
+
+```text
+latest_scan_time 2026-08-04T09:51:39 sample_count 20
+duplicates symbol, scan_time []
+```
+
+Comparison against `opportunity_finder.get_top_opportunities_from_snapshot()`:
+
+```text
+snapshot_loader_count 65
+COMPARE GHCLTEXTIL loader_present True mismatches []
+COMPARE COMSYN loader_present True mismatches []
+COMPARE EXIDEIND loader_present False
+COMPARE HESTERBIO loader_present False
+COMPARE KTKBANK loader_present True mismatches []
+COMPARE APCOTEXIND loader_present False
+COMPARE ESAFSFB loader_present False
+COMPARE LXCHEM loader_present False
+COMPARE NIVABUPA loader_present True mismatches []
+COMPARE SAMBHV loader_present False
+```
+
+Interpretation: numeric fields matched where rows were present, but not all latest snapshot rows flow through the loader.
+
+### CLI/workflow entry points
+
+```bash
+python3 automate.py --help || true
+python3 paper_scheduler.py --help || true
+python3 intraday_entry.py --help || true
+python3 intraday_alert.py --help || true
+python3 replay.py --help || true
+python3 readiness.py --help || true
+python3 daily_health.py --help || true
+python3 corp_actions.py --help || true
+python3 weekly_audit.py --help || true
+python3 entry_report.py --help || true
+python3 opportunity_finder.py --help || true
+python3 morning_brief.py --help || true
+```
+
+Evidence:
+
+```text
+Usage: python3 automate.py {morning|entry|eod|weekly}
+Usage: python3 paper_scheduler.py [scan/monitor/eod/morning/status] [--dry]
+intraday_entry.py argparse help displayed
+intraday_alert.py argparse help displayed
+replay.py argparse help displayed
+weekly_audit.py argparse help displayed
+```
+
+Counter-evidence:
+
+```text
+readiness.py --help executed readiness checks
+daily_health.py --help executed health report
+corp_actions.py --help executed lookup using "--help" as a filter
+morning/report paths triggered Yahoo network attempts
+```
+
+### Readiness and health
+
+Observed from `readiness.py --help`:
+
+```text
+MORNING READINESS — 2026-08-04T23:05:54
+Overall: WARN
+Market Hours: Market closed — post 15:30
+NSE Holiday: Trading day — no NSE holiday today
+Execution Mode: PAPER
+Daily Risk Limits: Cannot read daily risk: attempt to write a readonly database
+Snapshot Freshness: Snapshot stale — last scan at 2026-08-04 09:51
+Capital & Cash: ₹268,255 available (89%) — 4 slot(s) open
+Universe Cache: 1125 symbols, built 3d ago
+Open Positions: 1/5 positions open
+```
+
+Observed from `daily_health.py --help`:
+
+```text
+Overall: FAIL | 9 checks: 5 PASS, 3 WARN, 1 FAIL
+snapshot_freshness FAIL: Stale or missing
+cron_status WARN: Cannot read crontab in sandbox
+broker_status WARN: No broker API key found
+replay_status PASS: 7d: 165 signals, 77.0% win, EV=+1.64%/trade
+holiday_status PASS: Market open today. Next holiday: 15 Aug
+```
+
+### Automation / cron
+
+```bash
+python3 install_schedule.py --status
+crontab -l | sed -n '1,120p'
+```
+
+Evidence:
+
+```text
+8 report job(s)
+3 paper trading job(s)
+2 safeguard jobs visible in raw crontab
+```
+
+Raw crontab includes:
+
+```text
+30 8  * * 1-5 automate.py morning
+0  9  * * 1-5 automate.py screener
+50 9  * * 1-5 automate.py entry
+40 15 * * 1-5 automate.py eod
+30 21 * * 1-5 automate.py mf_nav
+0  7  * * 6 automate.py universe
+0  9  * * 6 automate.py weekly
+30 9  * * 0 automate.py health
+20 9  * * 1-5 automate.py paper_scan
+* 9-15 * * 1-5 automate.py paper_monitor
+30 15 * * 1-5 automate.py paper_eod
+55 7  * * 1-5 check_prod.sh
+0 16 * * 1-5 health_check.sh --no-color
+```
+
+### Paper trading dry-run
+
+```bash
+python3 paper_scheduler.py status
+python3 paper_scheduler.py scan --dry
+python3 paper_scheduler.py monitor --dry
+python3 paper_scheduler.py eod --dry
+```
+
+Evidence:
+
+```text
+paper_scheduler.py status failed:
+sqlite3.OperationalError: attempt to write a readonly database
+```
+
+Dry-run scan emitted many Yahoo DNS failures:
+
+```text
+[PAPER] INFO === Paper Signal Scan ===
+[PAPER] INFO Market regime: UNKNOWN
+[PAPER] ERROR Failed to get ticker ... Could not resolve host: guce.yahoo.com
+```
+
+Full lifecycle was intentionally not executed against the real production paper DB.
+
+### Intraday and alert engines
+
+```bash
+python3 intraday_entry.py --help
+python3 intraday_alert.py --help
+python3 intraday_alert.py --stats
+```
+
+Evidence:
+
+```text
+intraday_entry.py supports --run, --show, --symbol, --n
+intraday_alert.py supports --build-universe, --scan, --full, --stats
+```
+
+State files present:
+
+```text
+intraday_active.json
+intraday_cooldown.json
+intraday_log_2026-08-04.json
+intraday_universe.json
+intraday_weights.py
+```
+
+Git status shows these are untracked.
+
+### Replay and weekly audit
+
+```bash
+python3 replay.py --days 7 --json
+python3 weekly_audit.py --days 7 --json
+```
+
+Evidence:
+
+```text
+replay.py produced JSON with trades, win/loss outcomes, r_multiple, exit_reason, and pending/no-data rows.
+weekly_audit.py produced JSON:
+entered_this_week: 11
+exited_this_week: 10
+open_positions: 1
+settled_trades: 10
+wins: 9
+losses: 1
+win_rate_pct: 90.0
+profit_factor: 26.69
+```
+
+### Holiday and market guards
+
+```bash
+PYTHONDONTWRITEBYTECODE=1 python3 - <<'PY'
+from datetime import date, datetime
+import nse_holidays as h
+for d in [date(2026,8,4), date(2026,8,8), date(2026,8,15), date(2026,8,17)]:
+    print(d.isoformat(), 'weekday', h.is_weekday(d), 'holiday', h.is_holiday(d), 'next', h.get_next_trading_day(d))
+for dt in [datetime(2026,8,4,8,30), datetime(2026,8,4,9,20), datetime(2026,8,4,15,31), datetime(2026,8,8,10,0), datetime(2026,8,15,10,0)]:
+    print(dt.isoformat(), 'market_open', h.is_market_open(dt), 'preopen', h.is_market_open(dt, include_pre_open=True))
+PY
+```
+
+Evidence:
+
+```text
+2026-08-04 weekday True holiday False next 2026-08-05
+2026-08-08 weekday False holiday False next 2026-08-10
+2026-08-15 weekday False holiday True next 2026-08-17
+2026-08-17 weekday True holiday False next 2026-08-18
+2026-08-04T08:30:00 market_open False preopen False
+2026-08-04T09:20:00 market_open True preopen True
+2026-08-04T15:31:00 market_open False preopen False
+2026-08-08T10:00:00 market_open False preopen False
+2026-08-15T10:00:00 market_open False preopen False
+```
+
+### Broker mode validation
+
+```bash
+PYTHONDONTWRITEBYTECODE=1 python3 - <<'PY'
+import broker_safety, broker, os
+for m in [None,'paper','semi_auto','live','invalid']:
+    if m is None: os.environ.pop('EXECUTION_MODE', None)
+    else: os.environ['EXECUTION_MODE']=m
+    print('mode',m,'resolved',broker_safety.get_execution_mode())
+    try:
+        print('broker', type(broker.BrokerFactory.create()).__name__)
+    except Exception as e:
+        print('broker_fail', type(e).__name__, e)
+PY
+```
+
+Evidence:
+
+```text
+mode None resolved paper
+broker PaperBroker
+mode paper resolved paper
+broker PaperBroker
+mode semi_auto resolved semi_auto
+broker SemiAutoBroker
+mode live resolved live
+broker_fail ValueError Unknown execution mode: 'live'. Valid modes: paper, semi_auto, zerodha, fyers, angel, upstox
+mode invalid resolved paper
+broker PaperBroker
+```
+
+### Code quality scan
+
+```bash
+PYTHONDONTWRITEBYTECODE=1 python3 - <<'PY'
+import ast, pathlib
+for p in pathlib.Path('.').glob('*.py'):
+    tree=ast.parse(p.read_text())
+    funcs=[(n.name,n.lineno,n.end_lineno or n.lineno) for n in ast.walk(tree) if isinstance(n,(ast.FunctionDef,ast.AsyncFunctionDef))]
+    large=[(name,end-start+1) for name,start,end in funcs if end-start+1>=120]
+    print(p.name, 'functions', len(funcs), 'large_funcs', large[:8])
+PY
+
+rg -n "TODO|FIXME|pass$|except Exception|NotImplemented|return None|unsafe_allow_html|st\\.tabs|key=" *.py tests docs .github -S
+```
+
+Evidence examples:
+
+```text
+dashboard.py large_funcs [('_render_entry_tab', 403), ('_build_entry_card', 146), ('_render_paper_controls', 188), ('_build_card_v2', 195)]
+entry_report.py large_funcs [('get_entry_confirmation', 235), ('format_entry_report', 313), ('format_entry_html', 630), ('_opp_card_html', 183)]
+notify.py large_funcs [('_build_opp_cards_html', 437), ...]
+paper_scheduler.py large_funcs [('run_signal_scan', 182), ('run_scan_from_opportunities', 134)]
+```
+
+Many broad `except Exception` and silent `pass` handlers were found across trading, dashboard, broker, notification, and data modules.
+
+## Screens/workflows tested
+
+Directly runtime-tested:
+
+- Streamlit dashboard startup and health endpoint.
+- Dashboard top-level tab definitions by source inspection.
+- Readiness and daily health report paths.
+- Cron status and raw crontab.
+- Replay and weekly audit JSON outputs.
+- Holiday/market helper behavior.
+- Broker factory/safety mode resolution.
+- Snapshot DB and loader parity sample.
+- Intraday/alert CLI contract discovery.
+
+Not fully tested due environment/safety limits:
+
+- Browser click-through of every tab.
+- Actual email delivery.
+- Angel authentication/token refresh.
+- Mutating paper lifecycle against production DB.
+- DB corruption/missing-file tests against real files.
+- Cron overlap with production scheduler.
+- Live network-normal full scan duration.
