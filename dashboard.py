@@ -1356,7 +1356,7 @@ with tab_home:
             if isinstance(w, tuple):   txt = w[1] if len(w) > 1 else str(w[0])
             elif isinstance(w, str):   txt = w
             else:                      txt = w.get("message", str(w))
-            st.markdown(f'<div class="warn-card">⚠ {txt}</div>', unsafe_allow_html=True)
+            warn_card(txt)
 
     with c_col:
         bar_pct   = min(deployed_pct, 100)
@@ -1428,10 +1428,7 @@ with tab_home:
             opps = []
 
         if not opps:
-            st.markdown(
-                '<div class="empty-state">No opportunities · Run morning scan first</div>',
-                unsafe_allow_html=True,
-            )
+            empty_state("🔍", "No opportunities", "Run morning scan first.")
         else:
             top      = opps[0]
             sym_t    = top.get("symbol", "—")
@@ -1768,10 +1765,7 @@ with tab_home:
   {rows_html}
 </div>''', unsafe_allow_html=True)
             except Exception:
-                st.markdown(
-                    '<div class="empty-state">Breadth data unavailable</div>',
-                    unsafe_allow_html=True,
-                )
+                empty_state("📊", "Breadth data unavailable", "Check data connection.")
 
     spacer(20)
 
@@ -1816,14 +1810,7 @@ with tab_home:
                 rsn_s  = " · ".join(rsn_e) if isinstance(rsn_e, list) else str(rsn_e)
                 v_cls  = ("c-red"   if "EXIT"  in verd_e.upper()
                           else "c-amber" if "WATCH" in verd_e.upper() else "c-green")
-                st.markdown(
-                    f'<div class="signal-row">'
-                    f'<span class="signal-name">{sym_e}</span>'
-                    f'<span class="signal-val {v_cls}">{verd_e}</span>'
-                    f'<span class="signal-name" style="font-size:11px;color:var(--text-muted)">{rsn_s}</span>'
-                    f'</div>',
-                    unsafe_allow_html=True,
-                )
+                signal_row(f"{sym_e}  {rsn_s}", verd_e, v_cls)
 # ════════════════════════════════════════════════════════════════════════════════
 with tab_market:
     col_main, col_side = st.columns([2, 1], gap="large")
