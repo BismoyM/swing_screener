@@ -1309,9 +1309,9 @@ except Exception:
 
 
 (tab_home, tab_market, tab_screener, tab_entry,
- tab_portfolio, tab_journal, tab_ipo, tab_paper, tab_intraday, tab_alerts, tab_system) = st.tabs(
+ tab_portfolio, tab_mf, tab_journal, tab_ipo, tab_paper, tab_intraday, tab_alerts, tab_system) = st.tabs(
     ["Home", "Market", "Screener", "Entry",
-     "Portfolio", "Journal", "IPO", "📄 Paper", "⚡ Intraday", "🚨 Alerts", "System"]
+     "Portfolio", "💼 MF", "Journal", "IPO", "📄 Paper", "⚡ Intraday", "🚨 Alerts", "System"]
 )
 
 # ════════════════════════════════════════════════════════════════════════════════
@@ -5084,6 +5084,130 @@ with tab_intraday:
 # ════════════════════════════════════════════════════════════════════════════════
 with tab_alerts:
     render_alerts_tab()
+
+# ════════════════════════════════════════════════════════════════════════════════
+# TAB — MUTUAL FUND PORTFOLIO
+# ════════════════════════════════════════════════════════════════════════════════
+with tab_mf:
+    _mf = {}
+    try:
+        _mf = _load_mf() or {}
+    except Exception as _mfe:
+        st.error(f"MF data unavailable: {_mfe}")
+
+    _mf_funds      = _mf.get("funds") or []
+    _mf_invested   = float(_mf.get("total_invested") or 0)
+    _mf_current    = float(_mf.get("total_current") or 0)
+    _mf_pnl        = float(_mf.get("total_pnl") or 0)
+    _mf_pnl_pct    = float(_mf.get("total_pnl_pct") or 0)
+    _mf_sip        = float(_mf.get("monthly_sip") or 0)
+    _mf_nav_date   = _mf.get("nav_date", "—")
+    _mf_err        = _mf.get("error")
+
+    if _mf_err:
+        warn_card(f"⚠ NAV fetch issue: {_mf_err}")
+
+    # ── Hero ──────────────────────────────────────────────────────────────────
+    st.markdown('<div class="glass-panel" style="padding:16px 20px;margin-bottom:16px">', unsafe_allow_html=True)
+    kpi_strip([
+        {"label": "INVESTED",    "value": inr(_mf_invested),  "sub": "total cost"},
+        {"label": "CURRENT",     "value": inr(_mf_current),   "sub": f"NAV: {_mf_nav_date}"},
+        {"label": "TOTAL P&L",   "value": inr(_mf_pnl),       "sub": pct(_mf_pnl_pct),
+         "css": "c-gain" if _mf_pnl >= 0 else "c-loss"},
+        {"label": "RETURN",      "value": pct(_mf_pnl_pct),   "css": "c-gain" if _mf_pnl_pct >= 0 else "c-loss"},
+        {"label": "MONTHLY SIP", "value": inr(_mf_sip),       "sub": "auto-invest"},
+        {"label": "FUNDS",       "value": str(len(_mf_funds)), "sub": "active"},
+    ])
+    st.markdown('</div>', unsafe_allow_html=True)
+
+    spacer(8)
+
+    if not _mf_funds:
+        empty_state("No MF holdings data. Check mf_tracker.py configuration.", icon="💼")
+    else:
+        # ── Fund cards ────────────────────────────────────────────────────────
+        section_header("Fund Holdings")
+        spacer(8)
+
+        for _f in _mf_funds:
+            _fn       = _f.get("name", "—")
+            _finv     = float(_f.get("invested") or 0)
+            _fcur     = float(_f.get("current_value") or 0)
+            _fpnl     = float(_f.get("pnl") or 0)
+            _fpnl_pct = float(_f.get("pnl_pct") or 0)
+            _fnav     = float(_f.get("nav") or 0)
+            _favg     = float(_f.get("avg_nav") or 0)
+            _funits   = float(_f.get("units") or 0)
+            _fsip     = float(_f.get("sip_amount") or 0)
+            _fstale   = _f.get("nav_stale", False)
+            _fpnl_clr = "var(--gain)" if _fpnl >= 0 else "var(--loss)"
+            _fwt      = (_fcur / _mf_current * 100) if _mf_current else 0
+
+            st.markdown(
+                f'<div style="background:var(--bg-surface);border:1px solid var(--border);'
+                f'border-left:3px solid {"var(--gain)" if _fpnl >= 0 else "var(--loss)"};'
+                f'border-radius:10px;padding:14px 18px;margin-bottom:8px">'
+
+                # Fund name + weight
+                f'<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">'
+                f'<span style="font-weight:700;font-size:14px;color:var(--text-primary)">{_fn}</span>'
+                f'<span style="font-size:11px;color:var(--text-muted);font-family:var(--font-mono)">'
+                f'{_fwt:.1f}% of portfolio</span>'
+                f'</div>'
+
+                # Metrics row
+                f'<div style="display:grid;grid-template-columns:repeat(6,1fr);gap:8px">'
+                + "".join(
+                    f'<div style="text-align:center;padding:6px;background:var(--bg-base);border-radius:6px">'
+                    f'<div style="font-size:12px;font-weight:700;color:{vc};font-family:var(--font-mono)">{vv}</div>'
+                    f'<div style="font-size:10px;color:var(--text-muted);margin-top:2px;text-transform:uppercase">{vl}</div>'
+                    f'</div>'
+                    for vl, vv, vc in [
+                        ("Invested",  inr(_finv),               "var(--text-secondary)"),
+                        ("Current",   inr(_fcur),               "var(--text-primary)"),
+                        ("P&L",       inr(_fpnl),               _fpnl_clr),
+                        ("Return",    pct(_fpnl_pct),           _fpnl_clr),
+                        ("NAV",       f"₹{_fnav:.2f}" + (" ⚠" if _fstale else ""), "var(--warn)" if _fstale else "var(--text-secondary)"),
+                        ("Avg NAV",   f"₹{_favg:.2f}",          "var(--text-muted)"),
+                    ]
+                )
+                + f'</div>'
+
+                # Progress bar (weight in portfolio)
+                f'<div style="margin-top:10px;display:flex;align-items:center;gap:8px">'
+                f'<div style="flex:1;height:4px;background:var(--bg-base);border-radius:2px;overflow:hidden">'
+                f'<div style="width:{min(100,_fwt):.1f}%;height:100%;background:{"var(--gain)" if _fpnl>=0 else "var(--loss)"};border-radius:2px"></div>'
+                f'</div>'
+                f'<span style="font-size:10px;color:var(--text-muted);font-family:var(--font-mono);white-space:nowrap">'
+                f'{_funits:.3f} units · SIP ₹{_fsip:,.0f}/mo</span>'
+                f'</div>'
+                f'</div>',
+                unsafe_allow_html=True,
+            )
+
+        spacer(16)
+
+        # ── Allocation bar chart ───────────────────────────────────────────────
+        section_header("Allocation")
+        spacer(8)
+        _alloc_html = ""
+        for _f in sorted(_mf_funds, key=lambda x: float(x.get("current_value") or 0), reverse=True):
+            _fw = (float(_f.get("current_value") or 0) / _mf_current * 100) if _mf_current else 0
+            _fp = float(_f.get("pnl_pct") or 0)
+            _fc = "var(--gain)" if _fp >= 0 else "var(--loss)"
+            _alloc_html += (
+                f'<div style="display:flex;align-items:center;gap:10px;margin-bottom:6px">'
+                f'<div style="font-size:11px;color:var(--text-secondary);width:220px;'
+                f'white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{_f.get("name","—")}</div>'
+                f'<div style="flex:1;height:8px;background:var(--bg-base);border-radius:4px;overflow:hidden">'
+                f'<div style="width:{_fw:.1f}%;height:100%;background:{_fc};border-radius:4px"></div></div>'
+                f'<div style="font-size:11px;color:{_fc};font-family:var(--font-mono);'
+                f'min-width:50px;text-align:right">{pct(_fp)}</div>'
+                f'<div style="font-size:11px;color:var(--text-muted);font-family:var(--font-mono);'
+                f'min-width:45px;text-align:right">{_fw:.1f}%</div>'
+                f'</div>'
+            )
+        st.markdown(_alloc_html, unsafe_allow_html=True)
 
 # ════════════════════════════════════════════════════════════════════════════════
 # TAB 11 — AI COMMAND CENTER
