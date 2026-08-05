@@ -2175,6 +2175,18 @@ with tab_screener:
                 f'{_ipo_html}'
             )
 
+            _snap_close = float(opp.get("snapshot_close") or 0)
+            _zone_warn  = ""
+            if _snap_close > 0 and _ehi > 0:
+                _above_pct = (_snap_close - _ehi) / _ehi * 100
+                if _above_pct > 3:
+                    _zone_warn = (f'<span style="background:rgba(239,68,68,.15);color:var(--loss);'
+                                  f'padding:1px 8px;border-radius:10px;font-size:9px;font-weight:600;'
+                                  f'margin-left:6px;">⚠ +{_above_pct:.1f}% above zone</span>')
+                elif _above_pct > 0:
+                    _zone_warn = (f'<span style="background:rgba(245,158,11,.15);color:var(--warn);'
+                                  f'padding:1px 8px;border-radius:10px;font-size:9px;font-weight:600;'
+                                  f'margin-left:6px;">↑ +{_above_pct:.1f}% above zone</span>')
             e_fmt   = f"&#8377;{_elo:,.0f}" + (f"&ndash;{_ehi:,.0f}" if _ehi > _elo else "")
             rr_col  = "var(--gain)" if _rr_v >= 2 else "var(--warn)"
             cf_col  = "var(--gain)" if _conf_v >= 75 else ("var(--warn)" if _conf_v >= 55 else "var(--loss)")
@@ -2302,7 +2314,7 @@ with tab_screener:
                 f'<div class="tc2-head">'
                 f'<div class="tc2-ring">{ring_svg}</div>'
                 f'<div class="tc2-info">'
-                f'<div class="tc2-sym">{_sym}</div>'
+                f'<div class="tc2-sym">{_sym}{_zone_warn}</div>'
                 f'<div class="tc2-company">{_name_v or _sector}</div>'
                 f'<div class="tc2-tags">{tags_html}</div>'
                 f'</div>'

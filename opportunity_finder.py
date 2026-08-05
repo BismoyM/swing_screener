@@ -851,6 +851,7 @@ def get_top_opportunities_from_snapshot(n=None, exclude_symbols=None):
 
                 # Snapshot metadata (extra, ignored by existing callers)
                 "snapshot_scan_time":    row.get("scan_time"),
+                "snapshot_close":        row.get("close"),   # price at scan time
                 "listing_date":          row.get("listing_date"),
                 "ipo_age_days":          row.get("ipo_age_days"),
                 "company_name":          row.get("company_name") or SYMBOL_NAMES.get(sym, ""),
