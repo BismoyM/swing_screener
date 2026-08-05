@@ -4624,7 +4624,6 @@ with tab_paper:
                         font=dict(size=20, color="#E2E8F0"),
                         showarrow=False,
                     )],
-                    showlegend=False,
                     margin=dict(l=0, r=0, t=0, b=0))
                 st.plotly_chart(_pie, use_container_width=True,
                                 config={"displayModeBar": False})
