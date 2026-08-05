@@ -304,7 +304,10 @@ def render_alerts_tab():
     # ── Auto-refresh ──────────────────────────────────────────────────────────
     now  = datetime.datetime.now()
     last = st.session_state.get("alerts_last_refreshed")
-    if last and (now - last).total_seconds() >= AUTO_REFRESH_SECS:
+    if last is None:
+        st.session_state["alerts_last_refreshed"] = now
+        last = now
+    if (now - last).total_seconds() >= AUTO_REFRESH_SECS:
         st.session_state["alerts_last_refreshed"] = now
         st.rerun()
 
@@ -360,9 +363,6 @@ def render_alerts_tab():
     alerts  = _load_alerts()
     history = _load_history(days=5)
     watchlist = _get_watchlist()
-
-    if not last:
-        st.session_state["alerts_last_refreshed"] = now
 
     # ── Watchlist management ──────────────────────────────────────────────────
     wl_symbols_in_alerts = [a for a in alerts if a.get("symbol") in watchlist]
