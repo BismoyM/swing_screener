@@ -52,6 +52,14 @@ st.set_page_config(
     initial_sidebar_state="collapsed",
 )
 
+# ── Auto-refresh every 10 minutes during market hours ─────────────────────────
+_now = datetime.datetime.now()
+if _now.weekday() < 5 and datetime.time(9, 15) <= _now.time() <= datetime.time(15, 35):
+    components.html(
+        "<script>setTimeout(function(){window.parent.location.reload()},600000)</script>",
+        height=0,
+    )
+
 # ── gstack Design System CSS ───────────────────────────────────────────────────
 st.markdown("""
 <link rel="preconnect" href="https://fonts.googleapis.com">
