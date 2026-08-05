@@ -581,6 +581,12 @@ def run_position_monitor(dry_run: bool = False) -> List[dict]:
         if not price:
             continue
         thesis = evaluate_holding_thesis(pos, price, regime)
+        # Persist thesis verdict to DB so dashboard can display it
+        update_trade_status(
+            pos["id"],
+            pos.get("trade_status") or "ACTIVE",
+            f"Thesis: {thesis['verdict']} ({thesis['score']}/10) — {thesis['action']}"
+        )
         # Update status to HOLDING if held > 2 days and no partial exits yet
         if thesis.get("hold_days", 0) > 2 and pos.get("trade_status") == "ACTIVE":
             update_trade_status(pos["id"], "HOLDING", f"Thesis: {thesis['verdict']} ({thesis['score']}/10)")

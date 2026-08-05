@@ -3018,8 +3018,14 @@ with tab_portfolio:
 
                 # Holdings advisor: thesis & rotation
                 _ha      = _pf_ha_lookup.get(_pt_sym, {})
-                _thesis  = _ha.get("reason", "")
+                _thesis  = _ha.get("reason", "") or _pt.get("holding_notes", "") or ""
                 _ha_act  = _ha.get("action", "HOLD")
+                # Parse thesis action from holding_notes if ha not available
+                if not _ha.get("action") and _pt.get("holding_notes"):
+                    _hn = _pt.get("holding_notes", "")
+                    if "EXIT" in _hn:     _ha_act = "EXIT"
+                    elif "WATCH" in _hn:  _ha_act = "WATCH"
+                    elif "REDUCE" in _hn: _ha_act = "REDUCE"
                 _rot_score = {"EXIT": 80, "REDUCE": 60, "WATCH": 40,
                               "HOLD": 10}.get(_ha_act.upper(), 10)
 
