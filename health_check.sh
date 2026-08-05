@@ -20,7 +20,7 @@ SNAP_WARN_HOURS=6
 SNAP_CRIT_HOURS=12
 DISK_WARN_GB=5
 DISK_CRIT_GB=2
-EXPECTED_CRON_JOBS=11
+EXPECTED_CRON_JOBS=14
 EMAIL_FLAG="${1:-}"
 
 # ── Color support ─────────────────────────────────────────────────────────────

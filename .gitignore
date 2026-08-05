@@ -32,3 +32,8 @@ env/
 *.bak
 universe_cache.json
 .corp_actions_cache.json
+venv/
+intraday_active.json
+intraday_cooldown.json
+intraday_log_*.json
+intraday_universe.json

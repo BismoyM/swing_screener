@@ -1152,21 +1152,28 @@ def send_telegram(message: str) -> str:
 
 
 def send_email(subject: str, html_body: str) -> bool:
-    try:
-        msg = MIMEMultipart("alternative")
-        msg["Subject"] = subject
-        msg["From"]    = EMAIL_FROM
-        msg["To"]      = EMAIL_TO
-        msg.attach(MIMEText(html_body, "html"))
-        with smtplib.SMTP("in-v3.mailjet.com", 587, timeout=15) as server:
-            server.ehlo()
-            server.starttls()
-            server.login(SMTP_USER, SMTP_PASS)
-            server.sendmail(EMAIL_FROM, EMAIL_TO, msg.as_string())
-        return True
-    except Exception as e:
-        print(f"Email error: {e}")
-        return False
+    import time as _time
+    msg = MIMEMultipart("alternative")
+    msg["Subject"] = subject
+    msg["From"]    = EMAIL_FROM
+    msg["To"]      = EMAIL_TO
+    msg.attach(MIMEText(html_body, "html"))
+    last_err = None
+    for attempt in range(1, 4):
+        try:
+            with smtplib.SMTP("in-v3.mailjet.com", 587, timeout=20) as server:
+                server.ehlo()
+                server.starttls()
+                server.login(SMTP_USER, SMTP_PASS)
+                server.sendmail(EMAIL_FROM, EMAIL_TO, msg.as_string())
+            return True
+        except Exception as e:
+            last_err = e
+            print(f"Email attempt {attempt}/3 failed: {e}")
+            if attempt < 3:
+                _time.sleep(10)
+    print(f"Email permanently failed after 3 attempts: {last_err}")
+    return False
 
 
 def parse_output(output: str):

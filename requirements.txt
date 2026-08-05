@@ -27,3 +27,4 @@ tzdata==2026.3
 
 # TradingView (optional — used for screener signals)
 tradingview-ta==3.3.0
+logzero

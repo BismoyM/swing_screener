@@ -458,7 +458,7 @@ def _email_html(alerts):
 <tbody>{rows}</tbody>
 </table>
 <p style='margin-top:16px;font-size:11px;color:#374151'>
-yfinance data has ~15 min delay &nbsp;&#183;&nbsp; Run pretrade check before acting.
+Scan data: yfinance (~15 min delay) &nbsp;&#183;&nbsp; Pretrade check: Angel One (live) &nbsp;&#183;&nbsp; Run pretrade check before acting.
 </p>
 </body></html>"""
 
@@ -489,14 +489,22 @@ def send_email(alerts):
     msg.attach(MIMEText(_email_html(alerts), "html"))
 
     try:
-        with smtplib.SMTP("in-v3.mailjet.com", 587, timeout=15) as s:
-            s.starttls()
-            s.login(SMTP_USER, SMTP_PASS)
-            s.sendmail(EMAIL_FROM, [EMAIL_TO], msg.as_string())
-        print(f"[alert] Email sent: {subject}")
-        return True
-    except Exception as e:
-        print(f"[alert] Email failed: {e}", file=sys.stderr)
+        import time as _time
+        last_err = None
+        for attempt in range(1, 4):
+            try:
+                with smtplib.SMTP("in-v3.mailjet.com", 587, timeout=20) as s:
+                    s.starttls()
+                    s.login(SMTP_USER, SMTP_PASS)
+                    s.sendmail(EMAIL_FROM, [EMAIL_TO], msg.as_string())
+                print(f"[alert] Email sent: {subject}")
+                return True
+            except Exception as e:
+                last_err = e
+                print(f"[alert] Email attempt {attempt}/3 failed: {e}", file=sys.stderr)
+                if attempt < 3:
+                    _time.sleep(10)
+        print(f"[alert] Email permanently failed after 3 attempts: {last_err}", file=sys.stderr)
         return False
 
 
