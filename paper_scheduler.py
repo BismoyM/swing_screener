@@ -45,6 +45,8 @@ logging.basicConfig(
     ]
 )
 log = logging.getLogger("paper_scheduler")
+# Suppress noisy SmartApi DNS-lookup error (harmless — falls back to 127.0.0.1)
+logging.getLogger("smartConnect").setLevel(logging.CRITICAL)
 
 # ── Market Calendar Helpers ────────────────────────────────────────────────────
 
