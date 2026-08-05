@@ -324,8 +324,20 @@ def compute_position_size(
         shares, position_value, risk_amount, risk_pct,
         entry_price, stop_loss, target_1, target_2, target_3
     """
-    entry = (opportunity.get("entry_high") or opportunity.get("entry_zone_high")
-             or opportunity.get("entry") or 0)
+    # Use live market price as actual entry; fall back to entry_high from signal
+    sym = opportunity.get("symbol", "")
+    live_price = 0.0
+    if sym:
+        try:
+            import yfinance as yf
+            _tk = yf.Ticker(f"{sym}.NS")
+            _hist = _tk.history(period="1d", interval="1m")
+            if not _hist.empty:
+                live_price = float(_hist["Close"].iloc[-1])
+        except Exception:
+            pass
+    entry = live_price or (opportunity.get("entry_high") or opportunity.get("entry_zone_high")
+                           or opportunity.get("entry") or 0)
     stop = opportunity.get("stop", 0)
     target_1 = opportunity.get("target_1", 0)
     target_2 = opportunity.get("target_2", 0)
