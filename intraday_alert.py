@@ -375,8 +375,19 @@ def _log_alerts(alerts):
         if os.path.exists(log_file):
             with open(log_file) as f:
                 existing = json.load(f)
+        # Dedup: skip symbols already logged within last 60 minutes
+        now_dt = datetime.datetime.now()
+        recent = set()
+        for e in existing:
+            try:
+                age_secs = (now_dt - datetime.datetime.fromisoformat(e["logged_at"])).total_seconds()
+                if age_secs <= 3600:
+                    recent.add(e["symbol"])
+            except Exception:
+                pass
         for a in alerts:
-            existing.append({"logged_at": now_str, **a})
+            if a["symbol"] not in recent:
+                existing.append({"logged_at": now_str, **a})
         with open(log_file, "w") as f:
             json.dump(existing, f, indent=2)
     except Exception as e:
