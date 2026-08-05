@@ -1712,12 +1712,22 @@ with tab_home:
                 t1     = t.get("target_1")    or t.get("target1") or 0
                 ex     = exit_map.get(sym.upper(), {})
                 price  = ex.get("price") or entry
+                # sanitise NaN from yfinance history gaps
+                try:
+                    price = float(price)
+                    if price != price:  # NaN check
+                        price = entry
+                except (TypeError, ValueError):
+                    price = entry
                 upnl   = ex.get("unrealised_pnl")
                 upct   = ex.get("unrealised_pct")
+                # sanitise NaN floats
+                if upnl is not None and upnl != upnl: upnl = None
+                if upct is not None and upct != upct: upct = None
                 verd   = ex.get("verdict") or "HOLD"
 
-                pnl_fmt = inr(upnl) if upnl is not None else "—"
-                pct_fmt = pct(upct) if upct is not None else "—"
+                pnl_fmt = inr(upnl) if (upnl is not None and upnl == upnl) else "—"
+                pct_fmt = pct(upct) if (upct is not None and upct == upct) else "—"
                 pnl_cls = "c-green"  if (upnl or 0) >= 0 else "c-red"
 
                 if price and stop and float(price) > 0:
