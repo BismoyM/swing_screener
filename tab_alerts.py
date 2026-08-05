@@ -319,14 +319,18 @@ def render_alerts_tab():
             unsafe_allow_html=True,
         )
     with col_meta:
-        if last:
-            secs = int((now - last).total_seconds())
-            ago  = "just now" if secs < 60 else f"{secs // 60}m ago"
-            st.markdown(
-                f'<span style="font-family:var(--font-mono);font-size:10px;'
-                f'color:var(--text-muted)">⏱ updated {ago}</span>',
-                unsafe_allow_html=True,
-            )
+        log_path = _log_path()
+        if os.path.exists(log_path):
+            mtime = datetime.datetime.fromtimestamp(os.path.getmtime(log_path))
+            secs  = int((now - mtime).total_seconds())
+            ago   = "just now" if secs < 60 else f"{secs // 60}m ago"
+        else:
+            ago = "no data"
+        st.markdown(
+            f'<span style="font-family:var(--font-mono);font-size:10px;'
+            f'color:var(--text-muted)">⏱ updated {ago}</span>',
+            unsafe_allow_html=True,
+        )
     with col_btn:
         if st.button("🔄 Refresh", key="btn_refresh_alerts", use_container_width=True):
             st.session_state["alerts_last_refreshed"] = datetime.datetime.now()
