@@ -2,8 +2,9 @@
 price_fetcher.py — Multi-source NSE price fetcher.
 
 Source chain (fastest → most reliable):
-  1. Yahoo Finance REST API  — direct HTTP, no library, skips NaN rows by design
-  2. yfinance library        — fallback, period=5d + dropna for stale-day resilience
+  1. Angel One SmartAPI   — real-time LTP via market_data layer
+  2. Yahoo Finance REST   — direct HTTP, ~1-min delay
+  3. yfinance library     — final fallback
 
 Usage:
     from price_fetcher import get_price, get_price_change
@@ -36,6 +37,15 @@ _YF_BASE = "https://query1.finance.yahoo.com/v8/finance/chart"
 
 # ── Internal helpers ──────────────────────────────────────────────────────────
 
+def _angel_ltp(symbol: str) -> Optional[float]:
+    """Fetch real-time LTP from Angel One via the market_data layer."""
+    try:
+        from market_data import get_ltp
+        return get_ltp(symbol)
+    except Exception:
+        return None
+
+
 def _yahoo_rest_closes(symbol_ns: str, days: int = 5) -> list:
     """Return list of recent non-None close prices via Yahoo Finance REST API."""
     url = f"{_YF_BASE}/{symbol_ns}?interval=1d&range={days}d"
@@ -66,11 +76,22 @@ def _yfinance_closes(symbol_ns: str) -> list:
 
 
 def _get_closes(symbol: str) -> list:
-    """Try Yahoo REST first, fall back to yfinance. Returns list of close prices."""
+    """
+    Try Angel One LTP first, then Yahoo REST, then yfinance.
+    Returns list of close prices (most recent last).
+    """
+    # 1. Angel One real-time
+    ltp = _angel_ltp(symbol)
+    if ltp is not None:
+        return [ltp]
+
+    # 2. Yahoo Finance REST
     symbol_ns = f"{symbol}.NS"
     closes = _yahoo_rest_closes(symbol_ns)
     if closes:
         return closes
+
+    # 3. yfinance library
     return _yfinance_closes(symbol_ns)
 
 

@@ -18,7 +18,17 @@ from journal import get_open_trades
 # ─────────────────────────────────────────────────────────────
 
 def _fetch_data(symbol: str, days: int = 80):
-    """Fetch OHLCV + compute indicators. Returns enriched DataFrame or None."""
+    """Fetch OHLCV + compute indicators. Angel One first, yfinance fallback."""
+    # 1. Angel One via market_data
+    try:
+        from market_data import get_candles
+        df = get_candles(symbol, interval='1d', days=days)
+        if df is not None and not df.empty and len(df) >= 21:
+            return _add_indicators(df)
+    except Exception:
+        pass
+
+    # 2. yfinance fallback
     try:
         import yfinance as yf
         ticker = yf.Ticker(f"{symbol}.NS")

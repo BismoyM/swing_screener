@@ -1,13 +1,13 @@
 # ─────────────────────────────────────────────────────────────
-# market_data.py — Unified Real-Time Market Data Layer
+# market_data.py — Unified Market Data Layer (Angel One primary)
 #
-# Single access point for ALL live price and OHLCV data.
+# Single access point for ALL price and OHLCV data in the platform.
 #
 # Data provider priority (automatic, no code change needed):
-#   1. Angel One SmartAPI  — real-time (<1 sec), used if credentials set
-#   2. Yahoo Finance 1-min — ~1-min delayed, always available as fallback
+#   1. Angel One SmartAPI  — real-time LTP + historical candles
+#   2. Yahoo Finance       — fallback when Angel One is unavailable
 #
-# To upgrade to real-time, just fill in credentials.py:
+# To enable Angel One, fill in credentials.py:
 #   ANGEL_API_KEY, ANGEL_CLIENT_ID, ANGEL_PASSWORD, ANGEL_TOTP_KEY
 #
 # Nothing else changes — all calling code stays the same.
@@ -15,13 +15,14 @@
 # Architecture tier: DATA (no business logic, no UI)
 #
 # Public API:
-#   get_ltp(symbol)                → float | None   live price
-#   get_ltp_bulk(symbols)          → dict            {symbol: price}
-#   get_candles(symbol, interval)  → pd.DataFrame   OHLCV
-#   get_nifty()                    → dict            {price, change, pct}
-#   get_vix()                      → float | None
-#   get_data_source()              → "angel" | "yfinance"
-#   is_market_open()               → bool
+#   get_ltp(symbol)                      → float | None
+#   get_ltp_bulk(symbols)                → dict {symbol: price}
+#   get_candles(symbol, interval, days)  → pd.DataFrame  OHLCV
+#   get_ohlcv_bulk(symbols, days)        → dict {symbol: DataFrame}
+#   get_nifty()                          → dict {price, change, pct, source}
+#   get_vix()                            → float | None
+#   get_data_source()                    → "angel" | "yfinance"
+#   is_market_open()                     → bool
 # ─────────────────────────────────────────────────────────────
 
 from __future__ import annotations
@@ -32,8 +33,9 @@ import os
 import ssl
 import time
 import urllib.request
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, date, timedelta
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, List, Optional
 
 logger = logging.getLogger(__name__)
 
@@ -41,12 +43,23 @@ __all__ = [
     "get_ltp",
     "get_ltp_bulk",
     "get_candles",
+    "get_ohlcv_bulk",
     "get_nifty",
     "get_vix",
     "get_data_source",
     "is_market_open",
     "MarketDataProvider",
 ]
+
+# ── Angel One interval mapping ─────────────────────────────────────────────────
+_ANGEL_INTERVAL: Dict[str, str] = {
+    "1m":  "ONE_MINUTE",
+    "5m":  "FIVE_MINUTE",
+    "15m": "FIFTEEN_MINUTE",
+    "30m": "THIRTY_MINUTE",
+    "1h":  "ONE_HOUR",
+    "1d":  "ONE_DAY",
+}
 
 # ── Market Hours ───────────────────────────────────────────────────────────────
 
@@ -205,6 +218,112 @@ class _AngelDataProvider:
             logger.debug("Angel Nifty failed: %s", e)
         return None
 
+    @classmethod
+    def get_candles(
+        cls,
+        symbol: str,
+        interval: str = "1d",
+        days: int = 200,
+    ) -> "Optional[pd.DataFrame]":
+        """
+        Fetch historical OHLCV candles from Angel One SmartAPI.
+
+        Args:
+            symbol:   NSE symbol, e.g. "RELIANCE"
+            interval: standard interval string "1d", "1h", "15m", "5m", "1m"
+            days:     calendar days of history to fetch
+
+        Returns:
+            DataFrame[Open, High, Low, Close, Volume] indexed by datetime,
+            or None on failure.
+        """
+        if not cls._connect():
+            return None
+
+        angel_interval = _ANGEL_INTERVAL.get(interval)
+        if not angel_interval:
+            logger.debug("Angel candles: unsupported interval %s", interval)
+            return None
+
+        try:
+            import pandas as pd
+            from angel_instruments import get_symbol_token
+
+            token = get_symbol_token(symbol)
+            if not token:
+                logger.debug("Angel candles: no token for %s", symbol)
+                return None
+
+            end_dt   = datetime.now()
+            start_dt = end_dt - timedelta(days=days)
+            fromdate = start_dt.strftime("%Y-%m-%d 09:15")
+            todate   = end_dt.strftime("%Y-%m-%d 15:30")
+
+            params = {
+                "exchange":    "NSE",
+                "symboltoken": token,
+                "interval":    angel_interval,
+                "fromdate":    fromdate,
+                "todate":      todate,
+            }
+            resp = cls._smart.getCandleData(params)
+
+            if not resp or not resp.get("status"):
+                logger.debug("Angel candles: bad response for %s: %s",
+                             symbol, (resp or {}).get("message"))
+                return None
+
+            rows = resp.get("data") or []
+            if not rows:
+                return None
+
+            df = pd.DataFrame(rows, columns=["datetime", "Open", "High", "Low", "Close", "Volume"])
+            df["datetime"] = pd.to_datetime(df["datetime"], utc=True)
+            df = df.set_index("datetime").sort_index()
+            for col in ["Open", "High", "Low", "Close", "Volume"]:
+                df[col] = pd.to_numeric(df[col], errors="coerce")
+            df = df.dropna(subset=["Close", "Open"])
+            return df if not df.empty else None
+
+        except Exception as e:
+            logger.debug("Angel candles failed for %s: %s", symbol, e)
+            cls._ok = False   # force re-connect next time
+            return None
+
+    @classmethod
+    def get_ohlcv_bulk(
+        cls,
+        symbols: List[str],
+        days: int = 200,
+        interval: str = "1d",
+        max_workers: int = 4,
+    ) -> "Dict[str, pd.DataFrame]":
+        """
+        Fetch historical OHLCV for multiple symbols via Angel One (threaded).
+        Falls back to an empty dict if Angel One is not available.
+
+        Uses 4 workers with 100ms spacing to respect Angel One rate limits
+        (~3 requests/second per connection).
+        """
+        if not cls._connect():
+            return {}
+
+        result: Dict[str, "pd.DataFrame"] = {}
+
+        def _fetch_one(sym: str):
+            df = cls.get_candles(sym, interval=interval, days=days)
+            time.sleep(0.1)   # 100ms — stay within Angel One rate limit
+            return sym, df
+
+        with ThreadPoolExecutor(max_workers=max_workers) as pool:
+            futures = {pool.submit(_fetch_one, s): s for s in symbols}
+            for fut in as_completed(futures):
+                sym, df = fut.result()
+                if df is not None and not df.empty:
+                    result[sym] = df
+
+        return result
+
 
 # ── Yahoo Finance Data Provider ────────────────────────────────────────────────
 
@@ -219,9 +338,13 @@ class _YFinanceProvider:
     @classmethod
     def _ssl_ctx(cls):
         if cls._SSL_CTX is None:
-            ctx = ssl.create_default_context()
-            ctx.check_hostname = False
-            ctx.verify_mode    = ssl.CERT_NONE
+            try:
+                import certifi
+                ctx = ssl.create_default_context(cafile=certifi.where())
+            except ImportError:
+                ctx = ssl.create_default_context()
+                ctx.check_hostname = False
+                ctx.verify_mode = ssl.CERT_NONE
             cls._SSL_CTX = ctx
         return cls._SSL_CTX
 
@@ -390,22 +513,39 @@ def get_candles(
     """
     Fetch OHLCV candle data for an NSE equity symbol.
 
+    Priority: Angel One SmartAPI → Yahoo Finance (yfinance) fallback.
+
     Args:
         symbol:   NSE symbol e.g. "RELIANCE"
-        interval: "1m", "5m", "15m", "1h", "1d"
-        days:     How many calendar days of history
+        interval: "1d", "1h", "15m", "5m", "1m"
+        days:     calendar days of history
 
     Returns:
-        pandas DataFrame with columns [Open, High, Low, Close, Volume]
-        Returns None on failure.
+        DataFrame[Open, High, Low, Close, Volume], or None on failure.
     """
+    # 1. Try Angel One (real-time, accurate)
+    df = _AngelDataProvider.get_candles(symbol, interval=interval, days=days)
+    if df is not None and not df.empty:
+        return df
+
+    # 2. Fallback: yfinance
+    return _yfinance_candles(symbol, interval=interval, days=days)
+
+
+def _yfinance_candles(
+    symbol: str,
+    interval: str = "1d",
+    days: int = 200,
+) -> "Optional[pd.DataFrame]":
+    """Yahoo Finance OHLCV — used only when Angel One is unavailable."""
     try:
         import yfinance as yf
-        from datetime import timedelta
+        import pandas as pd
         end   = date.today()
         start = end - timedelta(days=days)
+        ticker = symbol if symbol.startswith("^") else f"{symbol}.NS"
         df = yf.download(
-            f"{symbol}.NS",
+            ticker,
             start=start.isoformat(),
             end=(end + timedelta(days=1)).isoformat(),
             interval=interval,
@@ -414,13 +554,129 @@ def get_candles(
         )
         if df is None or df.empty:
             return None
-        # Flatten multi-level columns if present
-        if isinstance(df.columns, __import__("pandas").MultiIndex):
+        if isinstance(df.columns, pd.MultiIndex):
             df.columns = df.columns.get_level_values(0)
-        return df
+        return df[["Open", "High", "Low", "Close", "Volume"]].dropna(subset=["Close"])
     except Exception as e:
-        logger.warning("get_candles failed for %s: %s", symbol, e)
+        logger.warning("yfinance candles failed for %s: %s", symbol, e)
         return None
+
+
+def get_ohlcv_bulk(
+    symbols: List[str],
+    days: int = 380,
+    interval: str = "1d",
+) -> "Dict[str, pd.DataFrame]":
+    """
+    Fetch historical OHLCV for multiple symbols.
+
+    Priority:
+      1. Angel One SmartAPI (threaded, ~4 workers)
+         — used when credentials are configured
+      2. yfinance batch download (all symbols in one call)
+         — used as fallback, faster for large universes
+
+    Args:
+        symbols:  list of NSE symbols without .NS suffix
+        days:     calendar days of history (default 380 = ~15 months)
+        interval: candle interval, default "1d"
+
+    Returns:
+        {symbol: DataFrame[Open,High,Low,Close,Volume]}
+        Missing / failed symbols are absent from the dict.
+    """
+    import pandas as pd
+
+    # 1. Try Angel One bulk
+    angel_result = _AngelDataProvider.get_ohlcv_bulk(symbols, days=days, interval=interval)
+    if angel_result:
+        logger.info("OHLCV bulk via Angel One: %d/%d symbols", len(angel_result), len(symbols))
+        # For any symbols that failed on Angel One, fill from yfinance
+        missing = [s for s in symbols if s not in angel_result]
+        if missing:
+            yf_result = _yfinance_bulk(missing, days=days, interval=interval)
+            angel_result.update(yf_result)
+            if yf_result:
+                logger.info("OHLCV bulk yfinance fill-in: %d symbols", len(yf_result))
+        return angel_result
+
+    # 2. Angel One not configured / failed — use yfinance batch
+    logger.info("OHLCV bulk via yfinance (Angel One unavailable)")
+    return _yfinance_bulk(symbols, days=days, interval=interval)
+
+
+def _yfinance_bulk(
+    symbols: List[str],
+    days: int = 380,
+    interval: str = "1d",
+) -> "Dict[str, pd.DataFrame]":
+    """yfinance batch download for a list of NSE symbols."""
+    try:
+        import yfinance as yf
+        import pandas as pd
+        end   = date.today()
+        start = end - timedelta(days=days)
+
+        # Separate index symbols (^NSEI etc.) from equity symbols
+        index_syms  = [s for s in symbols if s.startswith("^")]
+        equity_syms = [s for s in symbols if not s.startswith("^")]
+
+        result: Dict[str, pd.DataFrame] = {}
+
+        def _process_raw(raw, tickers_ns, original_syms):
+            single = len(tickers_ns) == 1
+            for ticker, orig in zip(tickers_ns, original_syms):
+                try:
+                    if single:
+                        df = raw.copy()
+                    else:
+                        df = raw[ticker].copy()
+                    if isinstance(df.columns, pd.MultiIndex):
+                        df.columns = df.columns.get_level_values(0)
+                    df = df[["Open", "High", "Low", "Close", "Volume"]].dropna(subset=["Close"])
+                    if not df.empty:
+                        result[orig] = df
+                except Exception:
+                    pass
+
+        if equity_syms:
+            tickers_ns = [f"{s}.NS" for s in equity_syms]
+            raw = yf.download(
+                tickers_ns,
+                start=start.isoformat(),
+                end=(end + timedelta(days=1)).isoformat(),
+                interval=interval,
+                progress=False,
+                auto_adjust=True,
+                group_by="ticker",
+                threads=True,
+            )
+            if raw is not None and not raw.empty:
+                _process_raw(raw, tickers_ns, equity_syms)
+
+        for sym in index_syms:
+            try:
+                raw = yf.download(
+                    sym,
+                    start=start.isoformat(),
+                    end=(end + timedelta(days=1)).isoformat(),
+                    interval=interval,
+                    progress=False,
+                    auto_adjust=True,
+                )
+                if raw is not None and not raw.empty:
+                    if isinstance(raw.columns, pd.MultiIndex):
+                        raw.columns = raw.columns.get_level_values(0)
+                    df = raw[["Open", "High", "Low", "Close", "Volume"]].dropna(subset=["Close"])
+                    if not df.empty:
+                        result[sym] = df
+            except Exception:
+                pass
+
+        return result
+    except Exception as e:
+        logger.warning("yfinance bulk failed: %s", e)
+        return {}
 
 
 # ── MarketDataProvider class (for backwards compat) ────────────────────────────
@@ -438,6 +694,14 @@ class MarketDataProvider:
     @staticmethod
     def get_ltp_bulk(symbols: List[str]) -> Dict[str, float]:
         return get_ltp_bulk(symbols)
+
+    @staticmethod
+    def get_candles(symbol: str, interval: str = "1d", days: int = 200):
+        return get_candles(symbol, interval=interval, days=days)
+
+    @staticmethod
+    def get_ohlcv_bulk(symbols: List[str], days: int = 380, interval: str = "1d"):
+        return get_ohlcv_bulk(symbols, days=days, interval=interval)
 
     @staticmethod
     def get_nifty() -> Dict:

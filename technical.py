@@ -331,6 +331,9 @@ def crossover_detected(df: pd.DataFrame,
         return False
     fast = df[fast_col]
     slow = df[slow_col]
+    # need at least 2 rows to detect a crossover
+    if len(fast) < 2 or len(slow) < 2:
+        return False
     # look at last lookback+1 bars: check if fast was below slow before and above now
     window = min(lookback + 1, len(df))
     recent_fast = fast.iloc[-window:]

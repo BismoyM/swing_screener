@@ -43,11 +43,16 @@ SECTOR_MAP_LITE = {
 def _nifty_regime_inline():
     """
     Fetch Nifty and compute regime score independently.
+    Uses market_data.get_candles() → Angel One first, yfinance fallback.
     Returns (regime, score, signals_list, nifty_price, ema200, ema21).
     """
     try:
-        df    = yf.Ticker('^NSEI').history(period='300d')
-        if df.empty or len(df) < 200:
+        from market_data import get_candles
+        df = get_candles('^NSEI', interval='1d', days=320)
+        if df is None or df.empty or len(df) < 200:
+            # fallback: yfinance direct
+            df = yf.Ticker('^NSEI').history(period='300d')
+        if df is None or df.empty or len(df) < 200:
             return 'UNKNOWN', 0, [], None, None, None
         close = df['Close']
     except Exception:
@@ -113,23 +118,33 @@ def _nifty_regime_inline():
 
 
 def _fetch_vix():
-    """Fetch India VIX. Returns (float, label) or (None, 'UNKNOWN')."""
+    """
+    Fetch India VIX via market_data (Angel One → yfinance fallback).
+    Returns (float, label) or (None, 'UNKNOWN').
+    """
     try:
-        df = yf.Ticker('^INDIAVIX').history(period='5d')
-        if df.empty:
-            return None, 'UNKNOWN'
-        vix = float(df['Close'].iloc[-1])
-        if vix < 13:
-            label = 'LOW'
-        elif vix < 17:
-            label = 'MODERATE'
-        elif vix < 22:
-            label = 'ELEVATED'
-        else:
-            label = 'HIGH'
-        return vix, label
+        from market_data import get_vix
+        vix = get_vix()
+        if vix is None:
+            raise ValueError("unavailable")
     except Exception:
-        return None, 'UNKNOWN'
+        try:
+            df = yf.Ticker('^INDIAVIX').history(period='5d')
+            if df.empty:
+                return None, 'UNKNOWN'
+            vix = float(df['Close'].iloc[-1])
+        except Exception:
+            return None, 'UNKNOWN'
+
+    if vix < 13:
+        label = 'LOW'
+    elif vix < 17:
+        label = 'MODERATE'
+    elif vix < 22:
+        label = 'ELEVATED'
+    else:
+        label = 'HIGH'
+    return vix, label
 
 
 # ─────────────────────────────────────────────────────────────

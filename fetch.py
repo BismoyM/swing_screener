@@ -1,6 +1,8 @@
 # ─────────────────────────────────────────────────────────────
 # fetch.py — all data collection (price, fundamentals, market)
-# Uses yfinance for price + fundamentals, NSE API for FII/DII
+#
+# OHLCV priority: Angel One SmartAPI → yfinance (via market_data layer).
+# All callers should use get_ohlcv() / get_fundamentals() — never yfinance directly.
 # ─────────────────────────────────────────────────────────────
 
 import yfinance as yf
@@ -16,13 +18,26 @@ from concurrent.futures import ThreadPoolExecutor, as_completed
 # ─────────────────────────────────────────────────────────────
 
 def _fetch_single_price(symbol: str, start: datetime, end: datetime):
-    """Fetch OHLCV for one symbol. Returns (symbol, df_or_None)."""
-    # Index symbols (^NSEI, ^NSEMDCP50) don't need .NS suffix
+    """
+    Fetch OHLCV for one symbol via Angel One first, yfinance as fallback.
+    Returns (symbol, df_or_None).
+    """
+    try:
+        from market_data import get_candles
+        days = max(1, (end - start).days + 1)
+        df = get_candles(symbol, interval="1d", days=days)
+        if df is not None and not df.empty and len(df) >= 20:
+            df = df[['Open', 'High', 'Low', 'Close', 'Volume']].dropna()
+            return symbol, df
+    except Exception:
+        pass
+
+    # Hard fallback: yfinance direct (index symbols, etc.)
     ticker_sym = symbol if symbol.startswith('^') else f"{symbol}.NS"
     try:
         df = yf.Ticker(ticker_sym).history(start=start, end=end, interval='1d')
         df = df[['Open', 'High', 'Low', 'Close', 'Volume']].dropna()
-        if not df.empty and len(df) >= 50:   # indexes need fewer bars
+        if not df.empty and len(df) >= 20:
             return symbol, df
     except Exception:
         pass
@@ -31,12 +46,25 @@ def _fetch_single_price(symbol: str, start: datetime, end: datetime):
 
 def get_ohlcv(symbols: list, days: int = 450) -> dict:
     """
-    Fetch OHLCV for all symbols in parallel (5 threads).
-    Returns {symbol: DataFrame}. Symbols with <200 bars are dropped.
+    Fetch OHLCV for all symbols.
+
+    Routes through market_data.get_ohlcv_bulk() which uses:
+      1. Angel One SmartAPI (real-time, accurate)
+      2. yfinance batch download (fallback)
+
+    Returns {symbol: DataFrame}. Symbols with <20 bars are excluded.
     """
+    try:
+        from market_data import get_ohlcv_bulk
+        result = get_ohlcv_bulk(symbols, days=days, interval="1d")
+        # Filter out symbols with too few bars
+        return {s: df for s, df in result.items() if len(df) >= 20}
+    except Exception:
+        pass
+
+    # Hard fallback: direct parallel yfinance (legacy path)
     end   = datetime.today()
     start = end - timedelta(days=days)
-
     results = {}
     with ThreadPoolExecutor(max_workers=5) as ex:
         futures = {ex.submit(_fetch_single_price, s, start, end): s for s in symbols}
@@ -44,7 +72,6 @@ def get_ohlcv(symbols: list, days: int = 450) -> dict:
             sym, df = future.result()
             if df is not None:
                 results[sym] = df
-
     return results
 
 
