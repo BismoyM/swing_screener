@@ -1,0 +1,105 @@
+{
+  "date": "2026-08-06",
+  "states": {
+    "UNIMECH": {
+      "decision": "WAIT",
+      "ics": 60,
+      "changed_at": "2026-08-06T10:30:10"
+    },
+    "DEEPAKNTR": {
+      "decision": "WAIT",
+      "ics": 60,
+      "changed_at": "2026-08-06T10:30:10"
+    },
+    "ASKAUTOLTD": {
+      "decision": "WAIT",
+      "ics": 60,
+      "changed_at": "2026-08-06T10:30:10"
+    },
+    "DALMIASUG": {
+      "decision": "SKIP",
+      "ics": 40,
+      "changed_at": "2026-08-06T09:19:43"
+    },
+    "SAPPHIRE": {
+      "decision": "SKIP",
+      "ics": 40,
+      "changed_at": "2026-08-06T09:19:43"
+    },
+    "PNBHOUSING": {
+      "decision": "SKIP",
+      "ics": 40,
+      "changed_at": "2026-08-06T10:30:10"
+    },
+    "HAPPSTMNDS": {
+      "decision": "SKIP",
+      "ics": 40,
+      "changed_at": "2026-08-06T09:19:43"
+    },
+    "NIACL": {
+      "decision": "SKIP",
+      "ics": 25,
+      "changed_at": "2026-08-06T09:19:43"
+    },
+    "JKPAPER": {
+      "decision": "SKIP",
+      "ics": 15,
+      "changed_at": "2026-08-06T09:19:43"
+    },
+    "SAMBHV": {
+      "decision": "SKIP",
+      "ics": 10,
+      "changed_at": "2026-08-06T09:19:43"
+    },
+    "BLUEDART": {
+      "decision": "SKIP",
+      "ics": 0,
+      "changed_at": "2026-08-06T09:19:43"
+    },
+    "ESCORTS": {
+      "decision": "SKIP",
+      "ics": 0,
+      "changed_at": "2026-08-06T09:19:43"
+    },
+    "SAREGAMA": {
+      "decision": "SKIP",
+      "ics": 0,
+      "changed_at": "2026-08-06T10:30:10"
+    },
+    "INDGN": {
+      "decision": "SKIP",
+      "ics": 0,
+      "changed_at": "2026-08-06T10:30:10"
+    },
+    "PICCADIL": {
+      "decision": "SKIP",
+      "ics": 0,
+      "changed_at": "2026-08-06T09:19:43"
+    },
+    "AFFLE": {
+      "decision": "SKIP",
+      "ics": 0,
+      "changed_at": "2026-08-06T09:19:43"
+    },
+    "BALRAMCHIN": {
+      "decision": "SKIP",
+      "ics": 0,
+      "changed_at": "2026-08-06T09:19:43"
+    },
+    "HSCL": {
+      "decision": "SKIP",
+      "ics": 0,
+      "changed_at": "2026-08-06T10:30:10"
+    },
+    "KROSS": {
+      "decision": "SKIP",
+      "ics": 0,
+      "changed_at": "2026-08-06T10:30:10"
+    },
+    "LTTS": {
+      "decision": "SKIP",
+      "ics": 0,
+      "changed_at": "2026-08-06T09:19:43"
+    }
+  }
+}

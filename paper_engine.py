@@ -75,6 +75,7 @@ SLIPPAGE_PCT: float = 0.001         # 0.1% assumed slippage
 def _connect() -> sqlite3.Connection:
     conn = sqlite3.connect(DB_PATH)
     conn.row_factory = sqlite3.Row
+    conn.execute("PRAGMA busy_timeout=5000")
     conn.execute("PRAGMA journal_mode=WAL")
     conn.execute("PRAGMA foreign_keys=ON")
     return conn
@@ -230,6 +231,15 @@ def _init_db() -> None:
                 decided_at      TEXT,
                 created_at      TEXT    NOT NULL DEFAULT (datetime('now','localtime'))
             );
+
+            CREATE INDEX IF NOT EXISTS idx_positions_status
+                ON positions(status);
+
+            CREATE INDEX IF NOT EXISTS idx_signals_symbol_date
+                ON signals(symbol, signal_date);
+
+            CREATE INDEX IF NOT EXISTS idx_orders_position_id
+                ON orders(position_id);
         """)
         conn.commit()
         _migrate_db(conn)
@@ -264,8 +274,19 @@ def _migrate_db(conn: sqlite3.Connection) -> None:
     conn.commit()
 
 
+_DB_INITIALIZED = False
+
+
+def _ensure_db() -> None:
+    """Call _init_db() exactly once per process lifetime."""
+    global _DB_INITIALIZED
+    if not _DB_INITIALIZED:
+        _init_db()
+        _DB_INITIALIZED = True
+
+
 # Ensure DB exists on import
-_init_db()
+_ensure_db()
 
 
 # ── Live Price ─────────────────────────────────────────────────────────────────
@@ -409,6 +430,13 @@ def open_position(
 
     conn = _connect()
     try:
+        existing = conn.execute(
+            "SELECT id FROM positions WHERE symbol=? AND status='OPEN'", (symbol,)
+        ).fetchone()
+        if existing:
+            print(f"[paper_engine] Position for {symbol} already OPEN (id={existing['id']}), skipping")
+            return None
+
         cur = conn.execute(
             """INSERT INTO positions
                (symbol, entry_date, entry_price, stop_loss, target_1, target_2, target_3,
@@ -435,7 +463,8 @@ def open_position(
         _update_portfolio_cash(conn, -net_cost)
         conn.commit()
 
-        return get_all_positions(1)[0] if True else {}
+        row = conn.execute("SELECT * FROM positions WHERE id=?", (position_id,)).fetchone()
+        return dict(row) if row else {}
     finally:
         conn.close()
 
@@ -672,7 +701,7 @@ def record_signal(
     conn = _connect()
     try:
         cur = conn.execute(
-            """INSERT INTO signals
+            """INSERT OR IGNORE INTO signals
                (symbol, signal_date, score, confidence, grade, entry_low, entry_high,
                 stop_loss, target_1, target_2, atr, rr_ratio, sector, market_regime,
                 setup_type, patterns, action, skip_reason, position_id)

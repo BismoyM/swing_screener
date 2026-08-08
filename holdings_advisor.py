@@ -167,10 +167,13 @@ def _get_indicators_with_snapshot(symbol: str, df=None, nifty_ret=0.0):
         ind['_source'] = 'live'
         return ind
 
-    # ── Path 3: individual download ─────────────────────────────────
+    # ── Path 3: individual download via market_data (Angel One → yfinance) ──────
     try:
-        df2 = yf.Ticker(f"{symbol}.NS").history(period='80d')
-        if not df2.empty:
+        from market_data import get_candles
+        df2 = get_candles(symbol, interval='1d', days=90)
+        if df2 is None or df2.empty:
+            df2 = yf.Ticker(f"{symbol}.NS").history(period='80d')
+        if df2 is not None and not df2.empty:
             ind = _compute_indicators(df2)
             if ind:
                 ind['_source'] = 'live'
@@ -330,35 +333,50 @@ def get_all_holdings_actions(skip_fundamentals=True):
     """
     results = []
 
-    # Fetch Nifty for RS calculation
+    # Fetch Nifty for RS calculation via market_data (Angel One → yfinance)
     try:
-        nifty_df  = yf.Ticker('^NSEI').history(period='80d')
-        nifty_ret = float(nifty_df['Close'].iloc[-1] / nifty_df['Close'].iloc[-21] - 1) * 100 if len(nifty_df) >= 21 else 0.0
+        from market_data import get_candles
+        nifty_df  = get_candles('^NSEI', interval='1d', days=90)
+        if nifty_df is None or nifty_df.empty:
+            nifty_df = yf.Ticker('^NSEI').history(period='80d')
+        nifty_ret = float(nifty_df['Close'].iloc[-1] / nifty_df['Close'].iloc[-21] - 1) * 100 if nifty_df is not None and len(nifty_df) >= 21 else 0.0
     except Exception:
         nifty_ret = 0.0
 
-    # Pre-download batch for any symbols not in a fresh snapshot
-    # (avoids individual 80d calls for holdings that weren't scanned today)
-    tickers = [f"{s}.NS" for s in HOLDINGS]
+    # Batch OHLCV via market_data (Angel One → yfinance fallback)
     try:
-        raw = yf.download(
-            tickers,
-            period="80d",
-            group_by='ticker',
-            auto_adjust=True,
-            progress=False,
-            threads=True,
-        )
+        from market_data import get_ohlcv_bulk
+        batch_data = get_ohlcv_bulk(list(HOLDINGS), days=90, interval='1d')
     except Exception:
-        raw = None
+        batch_data = {}
+
+    # Keep raw yfinance fallback for any symbols market_data couldn't fetch
+    raw = None
+    missing_holdings = [s for s in HOLDINGS if s not in batch_data]
+    if missing_holdings:
+        try:
+            tickers = [f"{s}.NS" for s in missing_holdings]
+            raw = yf.download(
+                tickers,
+                period="80d",
+                group_by='ticker',
+                auto_adjust=True,
+                progress=False,
+                threads=True,
+            )
+        except Exception:
+            raw = None
 
     for symbol in HOLDINGS:
         ticker = f"{symbol}.NS"
-        # Extract df from batch download (used as fallback if snapshot is stale)
-        df = None
-        if raw is not None:
+        # Use market_data batch result first, then yfinance raw fallback
+        df = batch_data.get(symbol)
+        if df is None and raw is not None:
             try:
-                df = raw if len(HOLDINGS) == 1 else raw.get(ticker)
+                df = raw if len(missing_holdings) == 1 else raw.get(ticker)
+                if df is not None and isinstance(df.columns, pd.MultiIndex):
+                    df = df.copy()
+                    df.columns = df.columns.get_level_values(0)
                 if df is not None and df.empty:
                     df = None
             except Exception:

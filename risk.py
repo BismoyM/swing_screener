@@ -23,6 +23,8 @@ def atr_stop(entry: float, atr: float, multiplier: float = 1.5) -> float:
         2.0 = wide stop (small-cap, high-volatility stocks)
         2.5 = very wide (avoid unless position sized down accordingly)
     """
+    if atr is None or atr <= 0:
+        raise ValueError(f"atr_stop called with invalid atr={atr!r} for entry={entry}")
     stop = entry - (atr * multiplier)
     return round(stop, 2)
 
@@ -84,6 +86,8 @@ def calculate_trade(
 
     Returns complete dict, or {} if stop >= entry (invalid).
     """
+    if capital is None or capital <= 0:
+        return {}
     risk_per_share = entry - stop
     if risk_per_share <= 0:
         return {}
@@ -157,6 +161,16 @@ def portfolio_risk_check(positions: list, capital: float) -> dict:
     total_risk     = sum(p.get('risk_amount', 0)    for p in positions)
     n              = len(positions)
     warnings       = []
+
+    if not capital or capital <= 0:
+        return {
+            'total_deployed': round(total_deployed, 0),
+            'total_risk':     round(total_risk, 0),
+            'deployed_pct':   0.0,
+            'risk_pct':       0.0,
+            'n_positions':    n,
+            'warnings':       ['Capital is zero — cannot compute risk percentages'],
+        }
 
     deployed_pct = total_deployed / capital * 100
     risk_pct     = total_risk / capital * 100

@@ -51,9 +51,13 @@ def _fetch_price_yahoo(symbol):
     """Fetch regularMarketPrice from Yahoo Finance REST API. Returns float or None."""
     import urllib.request, json, ssl
     try:
-        ctx = ssl.create_default_context()
-        ctx.check_hostname = False
-        ctx.verify_mode = ssl.CERT_NONE
+        try:
+            import certifi
+            ctx = ssl.create_default_context(cafile=certifi.where())
+        except ImportError:
+            ctx = ssl.create_default_context()
+            ctx.check_hostname = False
+            ctx.verify_mode = ssl.CERT_NONE
         url = f"https://query2.finance.yahoo.com/v8/finance/chart/{symbol}.NS?interval=1d&range=5d"
         req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0", "Accept": "application/json"})
         with urllib.request.urlopen(req, context=ctx, timeout=6) as r:
@@ -77,20 +81,35 @@ def _fetch_price_yfinance(symbol):
 
 
 def _prefetch_prices(symbols):
-    """Fetch live prices for all symbols in parallel. Populates _price_cache."""
+    """
+    Fetch live prices for all symbols in parallel.
+    Priority: Angel One bulk LTP → Yahoo REST per-symbol → yfinance.
+    Populates _price_cache.
+    """
     from concurrent.futures import ThreadPoolExecutor, as_completed
 
-    def _fetch_one(sym):
-        price = _fetch_price_yahoo(sym)
-        if price is None:
-            price = _fetch_price_yfinance(sym)
-        return sym, price
+    # 1. Angel One bulk (fastest — one call covers all symbols)
+    try:
+        from market_data import get_ltp_bulk
+        angel_prices = get_ltp_bulk(symbols)
+        _price_cache.update(angel_prices)
+    except Exception:
+        angel_prices = {}
 
-    with ThreadPoolExecutor(max_workers=10) as pool:
-        futures = {pool.submit(_fetch_one, s): s for s in symbols}
-        for f in as_completed(futures):
-            sym, price = f.result()
-            _price_cache[sym] = price
+    # 2. For any symbols Angel One missed, fall back to Yahoo REST + yfinance
+    remaining = [s for s in symbols if s not in _price_cache]
+    if remaining:
+        def _fetch_one(sym):
+            price = _fetch_price_yahoo(sym)
+            if price is None:
+                price = _fetch_price_yfinance(sym)
+            return sym, price
+
+        with ThreadPoolExecutor(max_workers=10) as pool:
+            futures = {pool.submit(_fetch_one, s): s for s in remaining}
+            for f in as_completed(futures):
+                sym, price = f.result()
+                _price_cache[sym] = price
 
 
 def _symbol_df(symbol):
@@ -99,9 +118,18 @@ def _symbol_df(symbol):
 
 
 def _live_price(symbol):
-    """Return cached price (populated by _prefetch_prices). Falls back to Yahoo REST."""
+    """Return cached price. Priority: cache → Angel One LTP → Yahoo REST → yfinance."""
     if symbol in _price_cache:
         return _price_cache[symbol]
+    # Try Angel One real-time first
+    try:
+        from market_data import get_ltp
+        price = get_ltp(symbol)
+        if price is not None:
+            _price_cache[symbol] = price
+            return price
+    except Exception:
+        pass
     price = _fetch_price_yahoo(symbol)
     if price is None:
         price = _fetch_price_yfinance(symbol)
@@ -169,7 +197,14 @@ def _earnings_days(symbol):
 
 
 def _prev_close(symbol):
-    """Fetch the previous session's closing price."""
+    """Fetch the previous session's closing price. Angel One → yfinance."""
+    try:
+        from market_data import get_candles
+        df = get_candles(symbol, interval='1d', days=5)
+        if df is not None and len(df) >= 2:
+            return float(df['Close'].iloc[-2])
+    except Exception:
+        pass
     try:
         df = yf.Ticker(f"{symbol}.NS").history(period='2d')
         if df is None or len(df) < 2:
@@ -180,7 +215,14 @@ def _prev_close(symbol):
 
 
 def _nifty_now():
-    """Return (current_price, chg_from_prev_close) for Nifty."""
+    """Return (current_price, chg_from_prev_close) for Nifty. Angel One → yfinance."""
+    try:
+        from market_data import get_nifty as _md_nifty
+        nd = _md_nifty()
+        if nd and nd.get('price'):
+            return float(nd['price']), nd.get('pct')
+    except Exception:
+        pass
     try:
         df5  = yf.Ticker('^NSEI').history(period='1d', interval='5m')
         df2  = yf.Ticker('^NSEI').history(period='2d')

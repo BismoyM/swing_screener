@@ -12,6 +12,7 @@ new SIP instalments or lump-sum purchases.
 import urllib.request
 import json
 import logging
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from typing import Optional
 
 logger = logging.getLogger(__name__)
@@ -95,11 +96,15 @@ def _fetch_latest_nav(scheme_code: int) -> tuple:
     # ── Try HTTPS first ────────────────────────────────────────
     https_url = f"https://api.mfapi.in/mf/{scheme_code}/latest"
     try:
-        ctx = ssl.create_default_context()
-        ctx.check_hostname = False
-        ctx.verify_mode = ssl.CERT_NONE
+        try:
+            import certifi
+            ctx = ssl.create_default_context(cafile=certifi.where())
+        except ImportError:
+            ctx = ssl.create_default_context()
+            ctx.check_hostname = False
+            ctx.verify_mode = ssl.CERT_NONE
         req = urllib.request.Request(https_url, headers={"User-Agent": "swing-screener/1.0"})
-        with urllib.request.urlopen(req, context=ctx, timeout=5) as resp:
+        with urllib.request.urlopen(req, context=ctx, timeout=3) as resp:
             return _parse_response(resp.read())
     except Exception:
         pass  # Fall through to HTTP
@@ -108,7 +113,7 @@ def _fetch_latest_nav(scheme_code: int) -> tuple:
     http_url = f"http://api.mfapi.in/mf/{scheme_code}/latest"
     try:
         req = urllib.request.Request(http_url, headers={"User-Agent": "swing-screener/1.0"})
-        with urllib.request.urlopen(req, timeout=8) as resp:
+        with urllib.request.urlopen(req, timeout=4) as resp:
             return _parse_response(resp.read())
     except Exception as e:
         logger.warning("mfapi.in fetch failed for scheme %s (both HTTPS and HTTP): %s", scheme_code, e)
@@ -141,14 +146,25 @@ def get_mf_portfolio() -> dict:
     nav_date   = None
     errors     = []
 
-    for name, meta in MF_HOLDINGS.items():
+    # Fetch all schemes concurrently — worst case 7s total (3+4) instead of 42s sequential
+    items = list(MF_HOLDINGS.items())
+    _nav_cache = {}
+    with ThreadPoolExecutor(max_workers=len(items)) as _ex:
+        _futures = {_ex.submit(_fetch_latest_nav, meta["scheme_code"]): name for name, meta in items}
+        for _fut in as_completed(_futures):
+            try:
+                _nav_cache[_futures[_fut]] = _fut.result()
+            except Exception:
+                _nav_cache[_futures[_fut]] = (None, None)
+
+    for name, meta in items:
         scheme_code    = meta["scheme_code"]
         units          = meta["units"]
         avg_nav        = meta["avg_nav"]
         invested       = meta["invested"]
         fallback_nav   = meta.get("last_known_nav")
 
-        nav, date = _fetch_latest_nav(scheme_code)
+        nav, date = _nav_cache.get(name, (None, None))
 
         nav_stale = False
         if nav is None and fallback_nav is not None:

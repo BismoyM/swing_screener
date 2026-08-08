@@ -329,11 +329,21 @@ def compute_position_size(
     live_price = 0.0
     if sym:
         try:
+            import signal as _signal
             import yfinance as yf
-            _tk = yf.Ticker(f"{sym}.NS")
-            _hist = _tk.history(period="1d", interval="1m")
-            if not _hist.empty:
-                live_price = float(_hist["Close"].iloc[-1])
+
+            def _timeout_handler(signum, frame):
+                raise TimeoutError("yfinance fetch timed out")
+
+            _signal.signal(_signal.SIGALRM, _timeout_handler)
+            _signal.alarm(10)
+            try:
+                _tk = yf.Ticker(f"{sym}.NS")
+                _hist = _tk.history(period="1d", interval="1m")
+                if not _hist.empty:
+                    live_price = float(_hist["Close"].iloc[-1])
+            finally:
+                _signal.alarm(0)
         except Exception:
             pass
     entry = live_price or (opportunity.get("entry_high") or opportunity.get("entry_zone_high")

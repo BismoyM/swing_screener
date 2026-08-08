@@ -82,7 +82,7 @@ SECTOR_MAP = {
     # ── Technology ───────────────────────────────────────────
     'IT': [
         'TCS', 'INFY', 'WIPRO', 'HCLTECH', 'TECHM',
-        'PERSISTENT', 'COFORGE', 'MPHASIS', 'LTIM',
+        'PERSISTENT', 'COFORGE', 'MPHASIS', 'LTIMINDTECH',
         'CYIENT', 'OFSS',
         'NEWGEN',      # enterprise content & process management (BPM/ECM software)
         'NETWEB',      # high-performance computing servers & IT infrastructure
@@ -371,6 +371,7 @@ SECTOR_MAP = {
         'ZFCVINDIA',  # ZF Commercial Vehicle Control — braking systems for CVs
     
         'ARE&M', 'ASKAUTOLTD', 'BANCOINDIA', 'FIEMIND', 'JAMNAAUTO', 'LUMAXTECH', 'SANSERA', 'SHRIPISTON', 'SKFINDIA', 'TMPV', 'VARROC',
+        'AUTOAXLES', 'ALICON', 'AYMSYNTEX',
     ],
 
     # ── Industry & Manufacturing ─────────────────────────────
@@ -488,6 +489,7 @@ SECTOR_MAP = {
         'SANOFI',    # Sanofi Consumer Healthcare India — OTC pharma brands
 
         'ACI', 'AETHER', 'ALKYLAMINE', 'ANURAS', 'BALAMINES', 'CLEAN', 'ELLEN', 'GHCL', 'GNFC', 'GSFC', 'IONEXCHANG', 'LXCHEM', 'NEOGEN', 'NFL', 'PRIVISCL', 'RAIN', 'RALLIS', 'RCF', 'REFEX', 'SHARDACROP', 'SPLPETRO', 'STYRENIX', 'SUDARSCHEM', 'SUDEEPPHRM', 'SWANCORP',
+        'INDORAMA', 'BHAGCHEM', 'ASHOKAMET',
     ],
 
     # ── Real Assets ──────────────────────────────────────────
@@ -648,6 +650,7 @@ SECTOR_MAP = {
         'RTNINDIA',    # RattanIndia Enterprises — EV brand (Revolt) + drones
     
         'ABLBL', 'AVL', 'AWFIS', 'CRIZAC', 'EMIL', 'ENTERO', 'IGIL', 'IXIGO', 'JSLL', 'JUSTDIAL', 'LENSKART', 'MEESHO', 'MMTC', 'MSTCLTD', 'PWL', 'RBA', 'SMARTWORKS', 'VMM', 'WEWORK',
+        'VENTIVE', 'CAPILLARY', 'ONMOBILE',
     ],
 
     # ── REITs & Real Estate InvITs ───────────────────────────
@@ -694,15 +697,6 @@ SECTOR_MAP = {
     ],
 
     # ── Chartink Ascending Triangle additions (2026-07-30) ───
-    'New-Age': [
-        'AMAGI', 'VENTIVE', 'CAPILLARY', 'ONMOBILE',
-    ],
-    'Auto-Ancillary': [
-        'AUTOAXLES', 'ALICON', 'AYMSYNTEX',
-    ],
-    'Chemicals': [
-        'INDORAMA', 'BHAGCHEM', 'ASHOKAMET',
-    ],
     'Textile': [
         'JAYSREETEA', 'SIGIND', 'TFL', 'PAVNAIND',
     ],

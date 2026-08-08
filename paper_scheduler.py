@@ -50,19 +50,28 @@ logging.getLogger("smartConnect").setLevel(logging.CRITICAL)
 
 # ── Market Calendar Helpers ────────────────────────────────────────────────────
 
-NSE_HOLIDAYS_2026 = [
+NSE_HOLIDAYS = [
     "2026-01-26", "2026-02-19", "2026-03-01", "2026-03-25", "2026-04-02",
     "2026-04-10", "2026-04-14", "2026-05-01", "2026-06-19", "2026-08-15",
     "2026-09-05", "2026-10-02", "2026-10-27", "2026-10-28", "2026-11-05",
     "2026-12-25",
 ]
 
+_HOLIDAY_LIST_YEAR = 2026
+if date.today().year > _HOLIDAY_LIST_YEAR:
+    import warnings
+    warnings.warn(
+        f"NSE holiday list only covers {_HOLIDAY_LIST_YEAR}. "
+        f"Update NSE_HOLIDAYS in paper_scheduler.py for {date.today().year}.",
+        UserWarning, stacklevel=2
+    )
+
 
 def _is_market_day(d: date = None) -> bool:
     d = d or date.today()
     if d.weekday() >= 5:  # Saturday/Sunday
         return False
-    return d.isoformat() not in NSE_HOLIDAYS_2026
+    return d.isoformat() not in NSE_HOLIDAYS
 
 
 def _market_open() -> bool:
@@ -71,6 +80,24 @@ def _market_open() -> bool:
         return False
     t = now.hour * 60 + now.minute
     return 555 <= t <= 930  # 9:15 AM to 15:30 PM
+
+
+# ── Regime Cache (avoids re-downloading 300d Nifty on every 5-min monitor run) ─
+
+_regime_cache = {"ts": None, "decision": None}
+_REGIME_TTL = 900  # 15 minutes
+
+
+def _get_cached_regime():
+    import time
+    now = time.time()
+    if _regime_cache["ts"] and (now - _regime_cache["ts"]) < _REGIME_TTL:
+        return _regime_cache["decision"]
+    from decision_engine import get_market_decision
+    decision = get_market_decision()  # real fetch
+    _regime_cache["ts"] = now
+    _regime_cache["decision"] = decision
+    return decision
 
 
 # ── Signal Scan (10:00 AM entry) ───────────────────────────────────────────────
@@ -498,11 +525,9 @@ def run_position_monitor(dry_run: bool = False) -> List[dict]:
         log.info("No open positions to monitor")
         return []
 
-    # Get current regime
+    # Get current regime (cached — avoids re-downloading 300d Nifty every 5 min)
     try:
-        from decision_engine import get_market_decision
-        md = get_market_decision()
-        regime = md.get("regime", "SIDEWAYS")
+        regime = _get_cached_regime().get("regime", "SIDEWAYS")
     except Exception:
         regime = "SIDEWAYS"
 

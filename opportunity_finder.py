@@ -206,7 +206,7 @@ def _compute_indicators(df, nifty_ret_1m=0.0):
         'high':        float(df['High'].iloc[-1])   if not df['High'].empty   else None,
         'low':         float(df['Low'].iloc[-1])    if not df['Low'].empty    else None,
         'close_val':   price,   # alias — 'close' key reserved for series above
-        'volume':      int(df['Volume'].iloc[-1])   if not df['Volume'].empty else None,
+        'volume':      (int(df['Volume'].iloc[-1]) if not df['Volume'].empty and pd.notna(df['Volume'].iloc[-1]) else None),
         # BUG-10 fix: date of last candle
         'data_timestamp': str(close.index[-1].date()) if len(close) > 0 else None,
 
@@ -601,7 +601,13 @@ def get_top_opportunities(n=None, exclude_symbols=None):
     # Batch fetch Nifty for RS calculation + regime classification
     market_regime = 'UNKNOWN'
     try:
-        nifty_df  = yf.Ticker('^NSEI').history(period='300d')
+        try:
+            from market_data import get_candles as _md_get_candles
+            nifty_df = _md_get_candles('^NSEI', interval='1d', days=320)
+            if nifty_df is None or nifty_df.empty:
+                nifty_df = yf.Ticker('^NSEI').history(period='300d')
+        except Exception:
+            nifty_df  = yf.Ticker('^NSEI').history(period='300d')
         nifty_ret = float(nifty_df['Close'].iloc[-1] / nifty_df['Close'].iloc[-21] - 1) * 100 if len(nifty_df) >= 21 else 0.0
 
         # Simple BULL/SIDEWAYS/BEAR from EMA200 + EMA21 + RSI
@@ -620,29 +626,39 @@ def get_top_opportunities(n=None, exclude_symbols=None):
     except Exception:
         nifty_ret = 0.0
 
-    # Batch download all candidates
-    tickers = [f"{s}.NS" for s in candidates]
+    # Batch OHLCV: Angel One first → yfinance fallback
     try:
-        raw = yf.download(
-            tickers,
-            period="80d",
-            group_by='ticker',
-            auto_adjust=True,
-            progress=False,
-            threads=True,
-        )
+        from market_data import get_ohlcv_bulk as _of_bulk
+        batch_data = _of_bulk(candidates, days=90, interval='1d')
     except Exception:
-        raw = None
+        batch_data = {}
+
+    # yfinance fallback for any missing symbols
+    missing_candidates = [s for s in candidates if s not in batch_data]
+    raw = None
+    if missing_candidates:
+        tickers = [f"{s}.NS" for s in missing_candidates]
+        try:
+            raw = yf.download(
+                tickers,
+                period="80d",
+                group_by='ticker',
+                auto_adjust=True,
+                progress=False,
+                threads=True,
+            )
+        except Exception:
+            raw = None
 
     scored = []
 
     for symbol in candidates:
         ticker = f"{symbol}.NS"
-        df     = None
+        df = batch_data.get(symbol)
 
-        if raw is not None:
+        if df is None and raw is not None:
             try:
-                if len(candidates) == 1:
+                if len(missing_candidates) == 1:
                     df = raw
                 else:
                     df = raw[ticker] if ticker in raw else None

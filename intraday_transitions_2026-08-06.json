@@ -1,0 +1,26 @@
+[
+  {
+    "symbol": "UNIMECH",
+    "scan_time": "2026-08-06T10:30:10",
+    "previous_decision": "SKIP",
+    "current_decision": "WAIT",
+    "ics": 60,
+    "reason": "VWAP reclaimed \u00b7 ORB breakout \u00b7 EMA aligned (9>20)"
+  },
+  {
+    "symbol": "DEEPAKNTR",
+    "scan_time": "2026-08-06T10:30:10",
+    "previous_decision": "SKIP",
+    "current_decision": "WAIT",
+    "ics": 60,
+    "reason": "VWAP reclaimed \u00b7 ORB breakout \u00b7 EMA aligned (9>20)"
+  },
+  {
+    "symbol": "ASKAUTOLTD",
+    "scan_time": "2026-08-06T10:30:10",
+    "previous_decision": "SKIP",
+    "current_decision": "WAIT",
+    "ics": 60,
+    "reason": "VWAP reclaimed \u00b7 ORB breakout \u00b7 EMA aligned (9>20)"
+  }
+]

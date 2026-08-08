@@ -7,11 +7,13 @@ Fetches:
     Sector index returns — identifies rotation leaders and laggards
     Breadth score        — composite 0-100
 
+Data source: Angel One SmartAPI (primary) → yfinance (fallback)
 Imported by: morning_brief.py
 Run standalone: python3 breadth.py
 """
 
 import yfinance as yf
+import pandas as pd
 
 
 # NSE sector indices via yfinance
@@ -65,7 +67,7 @@ def get_breadth_data():
     if pos < total * 0.3:
         notes.append("Fewer than 30% of sectors positive — broad market weakness, be defensive")
     if strongest:
-        notes.append(f"Focus swing setups in {strongest} sector — strongest relative strength today")
+        notes.append(f"Focus swing setups in {strongest} sector — strongest 5-day relative strength")
 
     return {
         'vix':              vix,
@@ -87,14 +89,20 @@ def get_breadth_data():
 # ─────────────────────────────────────────────────────────────
 
 def _fetch_vix():
-    """Fetch India VIX. Returns (value, label, description)."""
+    """Fetch India VIX via market_data (Angel One → yfinance fallback). Returns (value, label, description)."""
     try:
-        df = yf.Ticker('^INDIAVIX').history(period='5d')
-        if df.empty:
-            return None, 'UNKNOWN', 'VIX data unavailable'
-        vix = float(df['Close'].iloc[-1])
+        from market_data import get_vix
+        vix = get_vix()
+        if vix is None:
+            raise ValueError("vix unavailable")
     except Exception:
-        return None, 'UNKNOWN', 'VIX data unavailable'
+        try:
+            df = yf.Ticker('^INDIAVIX').history(period='5d')
+            if df.empty:
+                return None, 'UNKNOWN', 'VIX data unavailable'
+            vix = float(df['Close'].iloc[-1])
+        except Exception:
+            return None, 'UNKNOWN', 'VIX data unavailable'
 
     for label, (lo, hi, desc) in VIX_THRESHOLDS.items():
         if lo <= vix < hi:
@@ -105,38 +113,53 @@ def _fetch_vix():
 
 def _fetch_sector_returns():
     """
-    Fetch 1-month returns for each sector index.
+    Fetch 5-day (weekly) returns for each sector index.
+    Uses market_data.get_ohlcv_bulk() (Angel One → yfinance fallback).
     Returns dict {sector_name: return_pct}.
     """
     returns = {}
-    tickers = list(SECTOR_INDICES.values())
+    tickers = list(SECTOR_INDICES.values())   # index tickers like ^CNXIT
 
+    # 1. Try via market_data (Angel One → yfinance fallback)
     try:
-        raw = yf.download(
-            tickers,
-            period="30d",
-            group_by='ticker',
-            auto_adjust=True,
-            progress=False,
-            threads=True,
-        )
+        from market_data import get_ohlcv_bulk
+        data = get_ohlcv_bulk(tickers, days=10, interval="1d")
     except Exception:
-        return returns
+        data = {}
+
+    # 2. For any missing, fallback to direct yfinance batch
+    missing = [t for t in tickers if t not in data]
+    if missing:
+        try:
+            raw = yf.download(
+                missing,
+                period="5d",
+                group_by='ticker',
+                auto_adjust=True,
+                progress=False,
+                threads=True,
+            )
+            single = len(missing) == 1
+            for tkr in missing:
+                try:
+                    df = raw.copy() if single else raw[tkr]
+                    if isinstance(df.columns, pd.MultiIndex):
+                        df.columns = df.columns.get_level_values(0)
+                    if df is not None and not df.empty:
+                        data[tkr] = df
+                except Exception:
+                    pass
+        except Exception:
+            pass
 
     for name, ticker in SECTOR_INDICES.items():
+        df = data.get(ticker)
+        if df is None or df.empty:
+            continue
         try:
-            if len(tickers) == 1:
-                df = raw
-            else:
-                df = raw[ticker]
-
-            if df is None or df.empty:
-                continue
-
             close = df['Close'].dropna()
             if len(close) < 2:
                 continue
-
             ret = float(close.iloc[-1] / close.iloc[0] - 1) * 100
             returns[name] = round(ret, 2)
         except Exception:

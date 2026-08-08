@@ -159,7 +159,13 @@ def _fetch_nifty_benchmark():
     Keys: week_pct, month_pct, ytd_pct, fy_pct, latest_close
     """
     try:
-        df = yf.Ticker('^NSEI').history(period='400d')
+        try:
+            from market_data import get_candles as _md_wk_candles
+            df = _md_wk_candles('^NSEI', interval='1d', days=420)
+            if df is None or df.empty:
+                df = yf.Ticker('^NSEI').history(period='400d')
+        except Exception:
+            df = yf.Ticker('^NSEI').history(period='400d')
         if df.empty or len(df) < 5:
             return None
         close = df['Close'].dropna()

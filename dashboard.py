@@ -108,9 +108,16 @@ st.markdown("""
   --zinc-400:   #8A8AA8;
   --zinc-500:   #6A6A88;
   --zinc-600:   #4A4A68;
+  --gain-bg:     rgba(16, 185, 129, 0.08);
+  --loss-bg:     rgba(239, 68, 68, 0.08);
+  --warn-bg:     rgba(245, 158, 11, 0.08);
+  --info-bg:     rgba(99, 102, 241, 0.08);
+  --accent-muted: rgba(124, 110, 250, 0.15);
+  --border-medium: rgba(255, 255, 255, 0.12);
   --radius-card: 16px;
   --radius-btn:  10px;
   --radius-pill: 9999px;
+  --radius-xl:   16px;
   --font-sans: 'Inter', 'SF Pro Display', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
   --font-mono: 'JetBrains Mono', 'Fira Code', monospace;
   --mono: 'JetBrains Mono', 'Fira Code', monospace;
@@ -919,6 +926,18 @@ def _load_eod():
     return get_eod_data()
 
 
+@st.cache_data(ttl=120, show_spinner=False)
+def _load_live_prices():
+    """Fetch live prices for all open journal trades via exit_signals (2-min TTL)."""
+    from exit_signals import run_exit_signals
+    results = run_exit_signals()
+    return {
+        (e.get("trade") or {}).get("symbol", ""): e.get("price")
+        for e in results
+        if e.get("price") is not None
+    }
+
+
 @st.cache_data(ttl=60, show_spinner=False)
 def _load_crontab():
     import subprocess
@@ -1288,11 +1307,17 @@ try:
         with open(_alert_log) as _af:
             _all_alerts = _json.load(_af)
         _now = _dt.datetime.now()
-        _new_alerts = [
-            a for a in _all_alerts
-            if a.get("tier") in ("CRITICAL", "HIGH")
-            and (_now - _dt.datetime.fromisoformat(a["logged_at"])).total_seconds() < 900
-        ]
+        _new_alerts = []
+        for a in _all_alerts:
+            if a.get("tier") not in ("CRITICAL", "HIGH"):
+                continue
+            logged_at_str = a.get("logged_at", "")
+            try:
+                logged_at = _dt.datetime.fromisoformat(logged_at_str) if logged_at_str else None
+            except (ValueError, TypeError):
+                logged_at = None
+            if logged_at and (_now - logged_at).total_seconds() < 900:
+                _new_alerts.append(a)
         if _new_alerts:
             _n = len(_new_alerts)
             _syms = ", ".join(a["symbol"] for a in _new_alerts[:4])
@@ -1317,9 +1342,9 @@ except Exception:
 
 
 (tab_home, tab_market, tab_screener, tab_entry,
- tab_portfolio, tab_mf, tab_journal, tab_ipo, tab_paper, tab_intraday, tab_alerts, tab_system) = st.tabs(
+ tab_portfolio, tab_mf, tab_journal, tab_ipo, tab_paper, tab_intel, tab_intraday, tab_alerts, tab_system) = st.tabs(
     ["Home", "Market", "Screener", "Entry",
-     "Portfolio", "💼 MF", "Journal", "IPO", "📄 Paper", "⚡ Intraday", "🚨 Alerts", "System"]
+     "Portfolio", "💼 MF", "Journal", "IPO", "📄 Paper", "📊 Intel", "⚡ Intraday", "🚨 Alerts", "System"]
 )
 
 # ════════════════════════════════════════════════════════════════════════════════
@@ -2884,6 +2909,12 @@ with tab_portfolio:
         except Exception as _ee:
             st.warning(f"EOD unavailable: {_ee}")
 
+    # Live price supplement — exit_signals fetches intraday prices (2-min cache)
+    try:
+        _pf_live_prices = _load_live_prices()
+    except Exception:
+        _pf_live_prices = {}
+
     _pf_eod_pos    = _pf_eod.get("positions") or []
     _pf_total_mtm  = float(_pf_eod.get("total_mtm") or 0)
     _pf_mtm_lookup = {p.get("symbol", ""): p for p in _pf_eod_pos}
@@ -3384,6 +3415,16 @@ with tab_portfolio:
 
 # TAB 6 — JOURNAL
 # ════════════════════════════════════════════════════════════════════════════════
+with tab_journal:
+    try:
+        _pf_trades = _load_portfolio() or []
+    except Exception as _jpe:
+        _pf_trades = []
+    try:
+        _pf_holdings_adv = _load_holdings() or []
+    except Exception:
+        _pf_holdings_adv = []
+    _pf_rl, _pf_rr = st.columns([9, 1])
     with _pf_rl:
         _pf_eod_stamp = st.session_state.get("eod_last_loaded")
         if _pf_eod_stamp:
@@ -3397,11 +3438,11 @@ with tab_portfolio:
         if st.button("🔄 EOD", key="btn_eod_refresh_jnl", use_container_width=True,
                      help="Reload closing prices"):
             _load_eod.clear()
-            st.session_state["eod_loaded"] = True
+            st.session_state["journal_eod_loaded"] = True
             st.session_state["eod_last_loaded"] = datetime.datetime.now()
 
     _pf_eod = {}
-    if st.session_state.get("eod_loaded"):
+    if st.session_state.get("journal_eod_loaded"):
         try:
             _pf_eod = _load_eod() or {}
         except Exception as _ee:
@@ -3798,10 +3839,7 @@ with tab_portfolio:
                 _at_cells.append(("Avg R", f"{_at_r:.2f}R", ""))
             st.markdown(kpi_strip(_at_cells), unsafe_allow_html=True)
 
-
-# TAB 6 — JOURNAL
-# ════════════════════════════════════════════════════════════════════════════════
-with tab_journal:
+    # ── Journal trade stats ───────────────────────────────────────────────────
     try:
         stats, all_trades = _load_stats()
     except Exception as e:
@@ -3870,17 +3908,17 @@ with tab_journal:
         fig.add_trace(go.Scatter(
             x=eq_df["Date"], y=eq_df["Cum PnL"],
             mode="lines+markers",
-            line=dict(color="var(--accent)", width=2),
+            line=dict(color="#7C6EFA", width=2),
             marker=dict(
                 size=6,
-                color=["var(--gain)" if p >= 0 else "var(--loss)" for p in eq_df["PnL"]],
-                line=dict(width=1.5, color="var(--bg-base)"),
+                color=["#00D4AA" if p >= 0 else "#FF4757" for p in eq_df["PnL"]],
+                line=dict(width=1.5, color="#05050A"),
             ),
             hovertemplate="%{x}<br><b>₹%{y:,.0f}</b><extra></extra>",
         ))
-        fig.add_hline(y=0, line_dash="dot", line_color="var(--border)", line_width=1)
+        fig.add_hline(y=0, line_dash="dot", line_color="rgba(255,255,255,0.06)", line_width=1)
         _eq_layout = plotly_layout()
-        _eq_layout.update(height=280, yaxis=dict(gridcolor="var(--border)", tickprefix="₹"))
+        _eq_layout.update(height=280, yaxis=dict(gridcolor="rgba(255,255,255,0.06)", tickprefix="₹"))
         fig.update_layout(**_eq_layout)
         st.plotly_chart(fig, use_container_width=True, config={"displayModeBar": False})
     else:
@@ -4440,6 +4478,8 @@ with tab_paper:
     _pp_pnlpct  = float(_pp_state.get("total_pnl_pct") or 0)
     _pp_npos    = int(_pp_state.get("n_positions") or 0)
     _pp_stats   = _pa.get("stats", {})
+    _pp_invested   = max(0.0, _total_val - _pp_cash)
+    _pp_deploy_pct = round(_pp_invested / _total_val * 100) if _total_val > 0 else 0
     _pp_risk    = _pa.get("risk", {})
     _pp_wr      = float(_pp_stats.get("win_rate") or 0)
     _pp_pf      = _pp_stats.get("profit_factor")
@@ -4482,14 +4522,27 @@ with tab_paper:
         {"label": "Open",
          "value": f'{_pp_npos} / {_pp_risk.get("max_positions", 12)}',
          "sub":   f"Heat: {_heat}"},
+        {"label": "Invested",
+         "value": f'&#8377;{_pp_invested:,.0f}',
+         "sub":   f"{_pp_deploy_pct}% deployed"},
         {"label": "Cash",
-         "value": f'&#8377;{_pp_cash:,.0f}'},
+         "value": f'&#8377;{_pp_cash:,.0f}',
+         "sub":   f"{100 - _pp_deploy_pct}% free"},
     ]
+
+    try:
+        from market_data import get_data_source as _gds
+        _pp_src = _gds()
+    except Exception:
+        _pp_src = "yfinance"
+    _pp_src_color = "var(--gain)" if _pp_src == "angel" else "var(--warn)"
+    _pp_src_label = "Angel One" if _pp_src == "angel" else "Yahoo Finance"
 
     st.markdown(glass_panel(
         '<div style="font-size:10px;letter-spacing:.1em;text-transform:uppercase;'
         'color:var(--text-muted);font-family:var(--font-mono);margin-bottom:12px;'
-        'font-weight:600">&#9679; Paper Trading Engine &nbsp;·&nbsp; Virtual &#8377;10,00,000</div>'
+        f'font-weight:600">&#9679; Paper Trading Engine &nbsp;·&nbsp; Virtual &#8377;10,00,000'
+        f' &nbsp;<span style="color:{_pp_src_color}">&#9632; {_pp_src_label}</span></div>'
         + kpi_strip(_pp_hero_cells),
         glow_color=("rgba(0,212,170,.08)" if _pp_pnl >= 0 else "rgba(255,71,87,.08)"),
     ), unsafe_allow_html=True)
@@ -5109,13 +5162,21 @@ with tab_paper:
 
 
 # ════════════════════════════════════════════════════════════════════════════════
-# TAB 9 — INTRADAY ENTRY ASSISTANT
+# TAB 9 — MARKET INTELLIGENCE
+# ════════════════════════════════════════════════════════════════════════════════
+with tab_intel:
+    from tab_market_intel import render_market_intel_tab
+    render_market_intel_tab()
+
+# ════════════════════════════════════════════════════════════════════════════════
+# TAB 10 — INTRADAY ENTRY ASSISTANT
 # ════════════════════════════════════════════════════════════════════════════════
 with tab_intraday:
+    st.session_state["active_tab"] = "Intraday"
     render_intraday_tab()
 
 # ════════════════════════════════════════════════════════════════════════════════
-# TAB 10 — VOLUME SPIKE ALERTS
+# TAB 11 — VOLUME SPIKE ALERTS
 # ════════════════════════════════════════════════════════════════════════════════
 with tab_alerts:
     render_alerts_tab()
@@ -5162,10 +5223,10 @@ with tab_mf:
     spacer(8)
 
     if not _mf_funds:
-        empty_state("No MF holdings data. Check mf_tracker.py configuration.", icon="💼")
+        st.markdown(empty_state("💼", "No MF Holdings", "Check mf_tracker.py configuration."), unsafe_allow_html=True)
     else:
         # ── Fund cards ────────────────────────────────────────────────────────
-        section_header("Fund Holdings")
+        st.markdown(section_header("Fund Holdings"), unsafe_allow_html=True)
         spacer(8)
 
         for _f in _mf_funds:
@@ -5227,7 +5288,7 @@ with tab_mf:
         spacer(16)
 
         # ── Allocation bar chart ───────────────────────────────────────────────
-        section_header("Allocation")
+        st.markdown(section_header("Allocation"), unsafe_allow_html=True)
         spacer(8)
         _alloc_html = ""
         for _f in sorted(_mf_funds, key=lambda x: float(x.get("current_value") or 0), reverse=True):
@@ -5335,7 +5396,7 @@ with tab_system:
 
     with st.container():
         st.markdown('<div class="glass-panel" style="padding:16px 20px;margin-bottom:8px">', unsafe_allow_html=True)
-        kpi_strip([
+        st.markdown(kpi_strip([
             {"label": "SYSTEM",      "value": _sys_overall,        "css": f"c-{'gain' if _sys_overall=='HEALTHY' else 'loss'}"},
             {"label": "READINESS",   "value": _sys_ready_overall,  "css": f"c-{'gain' if _sys_ready_overall=='PASS' else 'warn'}"},
             {"label": "SNAPSHOT",    "value": _sys_freshness,       "css": "c-loss" if _sys_stale else "c-gain"},
@@ -5343,7 +5404,7 @@ with tab_system:
             {"label": "MARKET",      "value": _mkt_txt,             "css": "c-gain" if _sys_mkt_open else "c-loss"},
             {"label": "PAPER P&L",   "value": inr(_sys_paper_pnl),  "css": "c-gain" if _sys_paper_pnl >= 0 else "c-loss"},
             {"label": "STRATEGY",    "value": (_sys_report.get("meta") or {}).get("strategy_version", "v5.4"), "css": "c-dim"},
-        ])
+        ]), unsafe_allow_html=True)
         st.markdown('</div>', unsafe_allow_html=True)
 
     spacer(20)
@@ -5355,7 +5416,7 @@ with tab_system:
     with _lc:
 
         # Today's Market Summary
-        section_header("Today's Market Summary")
+        st.markdown(section_header("Today's Market Summary"), unsafe_allow_html=True)
         spacer(8)
         _reg_clr = regime_css(_sys_regime)
         _nifty_raw = _sys_md.get("nifty_now") if isinstance(_sys_md, dict) else None
@@ -5414,7 +5475,7 @@ with tab_system:
         spacer(8)
 
         # AI Recommendations (top opportunities)
-        section_header("AI Recommendations")
+        st.markdown(section_header("AI Recommendations"), unsafe_allow_html=True)
         spacer(8)
         if _sys_opp:
             for _op in _sys_opp[:3]:
@@ -5432,13 +5493,13 @@ with tab_system:
                 ), unsafe_allow_html=True)
                 spacer(4)
         else:
-            empty_state("No opportunities in snapshot. Run morning scan.", icon="📭")
+            st.markdown(empty_state("📭", "No Opportunities", "No opportunities in snapshot. Run morning scan."), unsafe_allow_html=True)
 
         hr_divider()
         spacer(8)
 
         # Corp Actions
-        section_header("Upcoming Corp Actions")
+        st.markdown(section_header("Upcoming Corp Actions"), unsafe_allow_html=True)
         spacer(8)
         if _sys_corp:
             for _ca in _sys_corp[:5]:
@@ -5464,12 +5525,12 @@ with tab_system:
     with _mc:
 
         # Capital Allocation
-        section_header("Capital Allocation")
+        st.markdown(section_header("Capital Allocation"), unsafe_allow_html=True)
         spacer(8)
         _deployed = float((_sys_cap.get("deployed_pct") or 0) if isinstance(_sys_cap, dict) else 0)
         _avail_slots = int((_sys_cap.get("available_slots") or 0) if isinstance(_sys_cap, dict) else 0)
         _cash_pct = 100.0 - _deployed
-        risk_gauge(_deployed, label="Deployed Capital")
+        st.markdown(risk_gauge(_deployed, label="Deployed Capital"), unsafe_allow_html=True)
         spacer(8)
 
         _cap_rows = [
@@ -5492,7 +5553,7 @@ with tab_system:
         spacer(8)
 
         # Replay / Strategy Summary
-        section_header("Replay Summary (7 days)")
+        st.markdown(section_header("Replay Summary (7 days)"), unsafe_allow_html=True)
         spacer(8)
         _rep_cells = [
             ("WIN RATE",  f"{_sys_replay_wr:.0f}%" if _sys_replay_wr is not None else "—",
@@ -5520,7 +5581,7 @@ with tab_system:
         spacer(8)
 
         # Paper trading KPIs
-        section_header("Paper Engine")
+        st.markdown(section_header("Paper Engine"), unsafe_allow_html=True)
         spacer(8)
         _p_stats = _sys_paper.get("stats") or {}
         _p_pairs = [
@@ -5536,7 +5597,7 @@ with tab_system:
     with _rc:
 
         # Daily Readiness Checklist
-        section_header("Daily Readiness")
+        st.markdown(section_header("Daily Readiness"), unsafe_allow_html=True)
         spacer(8)
         _ready_checks = _sys_ready.get("checks") or []
         if _ready_checks:
@@ -5547,13 +5608,13 @@ with tab_system:
                     _ck.get("detail", ""),
                 )
         else:
-            empty_state("Readiness check unavailable", icon="⚙️")
+            st.markdown(empty_state("⚙️", "Readiness Unavailable", "Readiness check could not be loaded."), unsafe_allow_html=True)
 
         hr_divider()
         spacer(8)
 
         # Platform Health Checks
-        section_header("Platform Health")
+        st.markdown(section_header("Platform Health"), unsafe_allow_html=True)
         spacer(8)
         _health_checks = _sys_health.get("checks") or []
         if _health_checks:
@@ -5575,7 +5636,7 @@ with tab_system:
         spacer(8)
 
         # Cron Schedule
-        section_header("Cron Schedule")
+        st.markdown(section_header("Cron Schedule"), unsafe_allow_html=True)
         spacer(4)
         if _sys_cron:
             for _cl in _sys_cron:
@@ -5595,7 +5656,7 @@ with tab_system:
         spacer(8)
 
         # Snapshot meta
-        section_header("Snapshot Info")
+        st.markdown(section_header("Snapshot Info"), unsafe_allow_html=True)
         spacer(4)
         _snap_pairs = [
             ("Scan Time",   str(_sys_scan_time)),

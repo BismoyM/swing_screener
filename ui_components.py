@@ -502,7 +502,7 @@ def position_card(
     Layout: [score ring] [symbol + badges + sparkline] / [metrics row] / [journey bar] / [AI row]
     """
     pnl_color  = "var(--gain)" if pnl >= 0 else "var(--loss)"
-    pnl_sign   = "+" if pnl >= 0 else ""
+    pnl_sign   = "+" if pnl >= 0 else "-"
     ring_html  = score_ring(max(0, min(100, score)), size=52, label="SCR")
 
     spark_html = ""

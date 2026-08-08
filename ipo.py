@@ -253,7 +253,16 @@ def get_ipo_data():
         resp = requests.get(_IPO_URL, headers=_HEADERS, timeout=15)
         resp.raise_for_status()
     except Exception as e:
-        return {'mainboard': [], 'sme': [], 'recent': [], 'error': str(e)}
+        err_str = str(e)
+        if 'NewConnectionError' in err_str or 'nodename nor servname' in err_str or 'Failed to establish' in err_str:
+            friendly = 'GMP data unavailable — ipowatch.in unreachable (network/DNS issue)'
+        elif 'timeout' in err_str.lower():
+            friendly = 'GMP data unavailable — ipowatch.in timed out'
+        elif 'HTTPError' in err_str or 'status code' in err_str.lower():
+            friendly = 'GMP data unavailable — ipowatch.in returned an error'
+        else:
+            friendly = 'GMP data unavailable — could not fetch IPO data'
+        return {'mainboard': [], 'sme': [], 'recent': [], 'error': friendly}
 
     soup = BeautifulSoup(resp.text, 'html.parser')
     tables = soup.find_all('table')

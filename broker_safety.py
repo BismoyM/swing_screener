@@ -383,9 +383,9 @@ class BrokerSafetyLayer:
         # ── 7. Position Limit ─────────────────────────────────────────────────
         try:
             from paper_risk import PAPER_RULES
-            max_positions = PAPER_RULES.get("max_positions", 12)
+            max_positions = PAPER_RULES.get("max_positions", 5)
         except ImportError:
-            max_positions = 12
+            max_positions = 5
         n_open = portfolio.get("n_positions", 0)
         if n_open >= max_positions:
             failures.append(

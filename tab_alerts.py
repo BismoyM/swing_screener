@@ -66,6 +66,7 @@ def _load_alerts(date_str: str = None) -> list:
         return []
 
 
+@st.cache_data(ttl=60)
 def _load_history(days: int = 5) -> dict:
     """Load last N days of logs. Returns {symbol: [{"date", "tier", "price_chg", "vol_ratio"}]}"""
     history = {}

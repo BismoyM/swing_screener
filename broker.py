@@ -746,6 +746,7 @@ class AngelBroker(BaseBroker):
         jwt = tm.get("angel")
         if jwt:
             smart = SmartConnect(api_key=api_key)
+            smart.setAccessToken(jwt.replace("Bearer ", "").strip())
             self._smart = smart
             self._jwt   = jwt
             return smart, jwt

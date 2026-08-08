@@ -32,7 +32,13 @@ def _fetch_close(symbol):
     """Return (close, day_chg_pct) for a .NS ticker. Returns (None, None) on failure."""
     import math
     try:
-        df = yf.Ticker(f"{symbol}.NS").history(period="5d")
+        try:
+            from market_data import get_candles as _md_candles
+            df = _md_candles(symbol, interval='1d', days=7)
+            if df is None or df.empty:
+                df = yf.Ticker(f"{symbol}.NS").history(period="5d")
+        except Exception:
+            df = yf.Ticker(f"{symbol}.NS").history(period="5d")
         if df is None or df.empty:
             return None, None
         close_ser = df['Close'].dropna()
@@ -51,7 +57,13 @@ def _fetch_close(symbol):
 def _fetch_nifty_eod():
     """Return (close, day_chg_pct, vix) for Nifty."""
     try:
-        nifty_df = yf.Ticker('^NSEI').history(period='2d')
+        try:
+            from market_data import get_candles as _md_candles2
+            nifty_df = _md_candles2('^NSEI', interval='1d', days=5)
+            if nifty_df is None or nifty_df.empty:
+                nifty_df = yf.Ticker('^NSEI').history(period='2d')
+        except Exception:
+            nifty_df = yf.Ticker('^NSEI').history(period='2d')
         if len(nifty_df) < 2:
             return None, None, None
         close  = float(nifty_df['Close'].iloc[-1])
@@ -61,7 +73,13 @@ def _fetch_nifty_eod():
         close = chg = None
 
     try:
-        vix_df = yf.Ticker('^INDIAVIX').history(period='1d')
+        try:
+            from market_data import get_vix as _md_vix
+            import pandas as _eod_pd
+            _vix_val = _md_vix()
+            vix_df = _eod_pd.DataFrame({'Close': [_vix_val]}) if _vix_val else yf.Ticker('^INDIAVIX').history(period='1d')
+        except Exception:
+            vix_df = yf.Ticker('^INDIAVIX').history(period='1d')
         vix    = float(vix_df['Close'].iloc[-1]) if not vix_df.empty else None
     except Exception:
         vix = None

@@ -506,6 +506,9 @@ def send_email(alerts):
                     _time.sleep(10)
         print(f"[alert] Email permanently failed after 3 attempts: {last_err}", file=sys.stderr)
         return False
+    except Exception:
+        print("[alert] Unexpected email error", file=sys.stderr)
+        return False
 
 
 # ── Market hours ───────────────────────────────────────────────────────────────
@@ -557,7 +560,8 @@ def run(force_scan=False, force_full=False):
         print(f"[alert] {suppressed} email alert(s) suppressed by {COOLDOWN_MINS}-min cooldown")
 
     if fresh:
-        send_email(fresh)
+        # Email alerts disabled — signals visible in dashboard only
+        # send_email(fresh)
         now_str = datetime.datetime.now().isoformat(timespec="seconds")
         for a in fresh:
             cooldown[a["ticker"]] = now_str
