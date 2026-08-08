@@ -6,7 +6,7 @@ from __future__ import annotations
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from typing import Dict, List, Optional
 
 import pandas as pd
@@ -58,6 +58,8 @@ class SectorResult:
     return_5d: float
     return_1m: float
     breadth_pct: float
+    breadth_above: int
+    breadth_total: int
     vol_expansion: float
     breakout_pct: float
     trend_label: str
@@ -70,7 +72,9 @@ class SectorResult:
     downloaded_symbols: int
     coverage_pct: float
     coverage_ok: bool
+    coverage_flag: str
     unreliable: bool
+    score_breakdown: Dict[str, float] = field(default_factory=dict)
 
 
 def _safe_float(value, default=0.0):
@@ -150,7 +154,19 @@ def _score_to_trend(score):
 
 
 def _normalize_symbol(symbol):
-    return str(symbol or '').upper().replace('.NS', '').strip()
+    clean = str(symbol or '').upper().strip()
+    for suffix in ('.NS', '.BO'):
+        if clean.endswith(suffix):
+            clean = clean[:-len(suffix)]
+    return clean
+
+
+def _coverage_flag(coverage_pct):
+    if coverage_pct >= 90.0:
+        return '✅'
+    if coverage_pct >= 70.0:
+        return '⚠ Low Confidence'
+    return '❌ Unreliable'
 
 
 def _all_sector_names():
@@ -263,7 +279,7 @@ def _build_stock_leaders(sector_name, frames, nifty_1m_return):
     breadth_pct = round((breadth_hits / float(total_valid)) * 100.0, 1) if total_valid else 0.0
     breakout_pct = round((breakout_hits / float(total_valid)) * 100.0, 1) if total_valid else 0.0
     vol_expansion = round(sum(vol_ratios) / float(len(vol_ratios or [1.0])), 2) if total_valid else 0.0
-    return stock_rows, leaders, emerging, breadth_pct, breakout_pct, vol_expansion
+    return stock_rows, leaders, emerging, breadth_pct, breadth_hits, total_valid, breakout_pct, vol_expansion
 
 
 def compute_sector(sector_name):
@@ -271,9 +287,11 @@ def compute_sector(sector_name):
     total_symbols = len(symbols)
     frames, failed_symbols = _download_symbol_frames(symbols)
     downloaded_symbols = len(frames)
-    coverage_pct = round((downloaded_symbols / float(total_symbols)) * 100.0, 1) if total_symbols else 0.0
-    coverage_ok = total_symbols > 0 and (downloaded_symbols / float(total_symbols)) >= 0.70
-    unreliable = total_symbols > 0 and (downloaded_symbols / float(total_symbols)) < 0.50
+    coverage_ratio = (downloaded_symbols / float(total_symbols)) if total_symbols else 0.0
+    coverage_pct = round(coverage_ratio * 100.0, 1) if total_symbols else 0.0
+    coverage_ok = total_symbols > 0 and coverage_ratio >= 0.90
+    coverage_flag = _coverage_flag(coverage_pct)
+    unreliable = total_symbols > 0 and coverage_ratio < 0.50
 
     nifty_returns = _get_nifty_returns()
     nifty_1m_return = _safe_float(nifty_returns.get('return_1m'), 0.0)
@@ -285,26 +303,36 @@ def compute_sector(sector_name):
     return_1m = _series_return(close, 21) if close is not None else 0.0
     rs_ratio, rs_momentum, quadrant = _compute_rrg_for_sector(close, benchmark_close)
 
-    stock_rows, leaders, emerging, breadth_pct, breakout_pct, vol_expansion = _build_stock_leaders(
+    stock_rows, leaders, emerging, breadth_pct, breadth_above, breadth_total, breakout_pct, vol_expansion = _build_stock_leaders(
         sector_name, frames, nifty_1m_return
     )
 
-    rs_ratio_score = _clip(50.0 + (rs_ratio - 100.0) * 5.0, 0.0, 100.0)
-    rs_momentum_score = _clip(50.0 + (rs_momentum - 100.0) * 5.0, 0.0, 100.0)
+    rs_ratio_score = _clip(50.0 + (_safe_float(rs_ratio, 100.0) - 100.0) * 5.0, 0.0, 100.0)
+    rs_momentum_score = _clip(50.0 + (_safe_float(rs_momentum, 100.0) - 100.0) * 5.0, 0.0, 100.0)
+    vol_score = _vol_ratio_to_score(vol_expansion)
     trend_score = _trend_proxy_score(close) if close is not None and not close.empty else 50.0
-    score = (
-        rs_ratio_score * 0.35 +
-        rs_momentum_score * 0.20 +
-        breadth_pct * 0.20 +
-        _vol_ratio_to_score(vol_expansion) * 0.10 +
-        breakout_pct * 0.10 +
-        trend_score * 0.05
-    )
-    score = round(_clip(score, 0.0, 100.0), 1)
+    score_breakdown = {
+        'rs_ratio': round(rs_ratio_score * 0.35, 1),
+        'rs_momentum': round(rs_momentum_score * 0.20, 1),
+        'breadth': round(breadth_pct * 0.20, 1),
+        'vol': round(vol_score * 0.10, 1),
+        'breakout': round(breakout_pct * 0.10, 1),
+        'trend': round(trend_score * 0.05, 1),
+    }
+    score = round(_clip(sum(score_breakdown.values()), 0.0, 100.0), 1)
     trend_label, trend_icon = _score_to_trend(score)
     if unreliable:
         score = None
         trend_label, trend_icon = 'Unreliable', '⚠️'
+        leaders = []
+        score_breakdown = {
+            'rs_ratio': score_breakdown.get('rs_ratio', 0.0),
+            'rs_momentum': score_breakdown.get('rs_momentum', 0.0),
+            'breadth': score_breakdown.get('breadth', 0.0),
+            'vol': score_breakdown.get('vol', 0.0),
+            'breakout': score_breakdown.get('breakout', 0.0),
+            'trend': score_breakdown.get('trend', 0.0),
+        }
 
     return SectorResult(
         name=sector_name,
@@ -316,6 +344,8 @@ def compute_sector(sector_name):
         return_5d=round(_safe_float(return_5d, 0.0), 2),
         return_1m=round(_safe_float(return_1m, 0.0), 2),
         breadth_pct=round(_safe_float(breadth_pct, 0.0), 1),
+        breadth_above=int(breadth_above),
+        breadth_total=int(breadth_total),
         vol_expansion=round(_safe_float(vol_expansion, 0.0), 2),
         breakout_pct=round(_safe_float(breakout_pct, 0.0), 1),
         trend_label=trend_label,
@@ -328,7 +358,9 @@ def compute_sector(sector_name):
         downloaded_symbols=downloaded_symbols,
         coverage_pct=coverage_pct,
         coverage_ok=coverage_ok,
+        coverage_flag=coverage_flag,
         unreliable=unreliable,
+        score_breakdown=score_breakdown,
     )
 
 
