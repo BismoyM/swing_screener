@@ -56,7 +56,7 @@ _YFINANCE_TICKER_MAP = {
 
 SECTOR_STOCKS = {
     # ASTRALMWV (delisted) → PARAS (Paras Defence); DPWHL (invalid) → BDL (Bharat Dynamics)
-    'Defence':             ['HAL', 'BEL', 'BEML', 'MTAR', 'DATAPATT', 'PARAS', 'APOLLOMICRO', 'COCHINSHIP', 'MAZDOCK', 'BDL'],
+    'Defence':             ['HAL', 'BEL', 'BEML', 'MTAR', 'DATAPATT', 'PARAS', 'APOLLO', 'COCHINSHIP', 'MAZDOCK', 'BDL'],
     # WABCOINDIA (delisted) → RAILTEL
     'Railways':            ['IRFC', 'RVNL', 'TITAGARH', 'TEXRAIL', 'IRCTC', 'IRCON', 'RITES', 'RAILTEL'],
     'IT':                  ['TCS', 'INFY', 'WIPRO', 'HCLTECH', 'TECHM', 'LTIM', 'MPHASIS', 'COFORGE', 'PERSISTENT', 'KPITTECH'],
@@ -64,8 +64,8 @@ SECTOR_STOCKS = {
     'Bank':                ['HDFCBANK', 'ICICIBANK', 'KOTAKBANK', 'SBIN', 'AXISBANK', 'INDUSINDBK', 'FEDERALBNK', 'AUBANK'],
     'Financial Services':  ['BAJFINANCE', 'BAJAJFINSV', 'CHOLAFIN', 'SHRIRAMFIN', 'LICHSGFIN', 'MUTHOOTFIN', 'JIOFIN', 'SBICARD'],
     'Pharma':              ['SUNPHARMA', 'DRREDDY', 'CIPLA', 'DIVISLAB', 'BIOCON', 'ALKEM', 'TORNTPHARM', 'AUROPHARMA'],
-    # NARAYANA (wrong) → NHCARE (Narayana Health correct NSE code)
-    'Healthcare':          ['MAXHEALTH', 'APOLLOHOSP', 'FORTIS', 'ASTERDM', 'NHCARE', 'KIMS', 'MEDANTA'],
+    # NARAYANA (wrong) → NH (Narayana Hrudayalaya correct NSE code)
+    'Healthcare':          ['MAXHEALTH', 'APOLLOHOSP', 'FORTIS', 'ASTERDM', 'NH', 'KIMS', 'MEDANTA'],
     'Metal':               ['TATASTEEL', 'JSWSTEEL', 'HINDALCO', 'VEDL', 'SAIL', 'HINDCOPPER', 'NATIONALUM', 'APLAPOLLO'],
     'FMCG':                ['HINDUNILVR', 'ITC', 'NESTLEIND', 'BRITANNIA', 'DABUR', 'MARICO', 'COLPAL', 'GODREJCP'],
     'Realty':              ['DLF', 'GODREJPROP', 'OBEROIRLTY', 'PRESTIGE', 'BRIGADE', 'PHOENIXLTD', 'MAHLIFE'],
@@ -248,7 +248,7 @@ def _download_batch_symbols(symbols, period='380d'):
     except Exception:
         pass
 
-    # Fallback: yfinance batch — apply ticker overrides for symbols where NSE ≠ Yahoo ticker
+    # Fallback 1: yfinance batch — apply ticker overrides for symbols where NSE ≠ Yahoo ticker
     yf_tickers = [_YFINANCE_TICKER_MAP.get(symbol, symbol) + '.NS' for symbol in symbols]
     try:
         raw = _quiet_download(
@@ -261,20 +261,38 @@ def _download_batch_symbols(symbols, period='380d'):
             threads=True,
         )
     except Exception:
-        return {}
+        raw = None
 
-    single = len(yf_tickers) == 1
     data = {}
-    for yf_ticker, symbol in zip(yf_tickers, symbols):
-        df = _get_frame_from_raw(raw, yf_ticker, single)
-        if df is None or df.empty:
-            continue
+    if raw is not None and not (hasattr(raw, 'empty') and raw.empty):
+        single = len(yf_tickers) == 1
+        for yf_ticker, symbol in zip(yf_tickers, symbols):
+            df = _get_frame_from_raw(raw, yf_ticker, single)
+            if df is None or df.empty:
+                continue
+            try:
+                df = df.dropna(subset=['Close'])
+            except Exception:
+                continue
+            if df is not None and not df.empty:
+                data[symbol] = df
+
+    # Fallback 2: individual Ticker.history() for any symbol not retrieved by batch
+    missing = [s for s in symbols if s not in data]
+    for symbol in missing:
+        yf_ticker = _YFINANCE_TICKER_MAP.get(symbol, symbol) + '.NS'
         try:
-            df = df.dropna(subset=['Close'])
+            with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
+                df = yf.Ticker(yf_ticker).history(period=period, auto_adjust=True)
+            if df is None or df.empty:
+                continue
+            df = _normalize_index(df)
+            df = df.dropna(subset=['Close']) if 'Close' in df.columns else df
+            if not df.empty:
+                data[symbol] = df
         except Exception:
             continue
-        if df is not None and not df.empty:
-            data[symbol] = df
+
     return data
 
 
@@ -542,14 +560,24 @@ def _compute_sector_rows():
             'vol_expansion': 1.0,
             'breakout_pct': 0.0,
             'valid_count': 0,
+            'total_count': 0,
+            'coverage_pct': 0,
+            'coverage_ok': False,
+            'coverage_reliable': False,
         }
 
         breadth_pct = constituent.get('breadth_pct', 50.0)
         vol_expansion = constituent.get('vol_expansion', 1.0)
         breakout_pct = constituent.get('breakout_pct', 0.0)
+        coverage_ok = constituent.get('coverage_ok', True)
+        coverage_reliable = constituent.get('coverage_reliable', True)
+        coverage_pct = constituent.get('coverage_pct', 0)
+        valid_count = constituent.get('valid_count', 0)
+        total_count = constituent.get('total_count', len(sector_symbols))
         trend_strength = _trend_proxy_score(close)
 
-        # Score formula now anchored to RRG data (rs_ratio + rs_momentum = 55% weight)
+        # Score formula: RRG-anchored (rs_ratio + rs_momentum = 55% weight)
+        # Weights: rs_ratio 35% + rs_momentum 20% + breadth 20% + vol 10% + breakout 10% + trend 5% = 100%
         score = (
             rs_ratio_score * 0.35 +
             rs_momentum_score * 0.20 +
@@ -574,6 +602,11 @@ def _compute_sector_rows():
             'rs_ratio': rs_ratio,
             'rs_momentum': rs_momentum,
             'quadrant': quadrant,
+            'coverage_ok': coverage_ok,
+            'coverage_reliable': coverage_reliable,
+            'coverage_pct': coverage_pct,
+            'valid_count': valid_count,
+            'total_count': total_count,
         })
 
     rows.sort(key=lambda item: (item.get('score', 0.0), item.get('rs_ratio', 100.0)), reverse=True)

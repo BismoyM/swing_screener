@@ -29,10 +29,10 @@ _PANEL_CSS = """
 """
 
 
-@st.cache_data(ttl=600, show_spinner=False)
-def _load_scores():
-    from sector_rotation import get_sector_scores
-    return get_sector_scores()
+@st.cache_data(ttl=1200, show_spinner=False)
+def _load_sector_results():
+    from sector_engine import get_cached_results
+    return get_cached_results()
 
 
 @st.cache_data(ttl=600, show_spinner=False)
@@ -41,10 +41,6 @@ def _load_flow():
     return get_rotation_flow(), get_money_flow_summary()
 
 
-@st.cache_data(ttl=600, show_spinner=False)
-def _load_leaders(top_n=6):
-    from sector_leaders import get_all_sector_leaders
-    return get_all_sector_leaders(top_n=top_n)
 
 
 @st.cache_data(ttl=600, show_spinner=False)
@@ -99,7 +95,7 @@ _REGIME_ICON = {
 def _render_market_pulse():
     md     = _load_market_decision() or {}
     brd    = _load_breadth() or {}
-    scores = _load_scores() or []
+    scores = _load_sector_results() or []
 
     raw_action   = (md.get('action') or 'WAIT').upper()
     label, color, bg, border = _ACTION_MAP.get(raw_action, _ACTION_MAP['WAIT'])
@@ -194,6 +190,14 @@ def _pct(value):
         return '<span style="color:{0};font-family:JetBrains Mono,monospace">{1:+.1f}%</span>'.format(color, value)
     except Exception:
         return '<span style="color:#A3A3A3;font-family:JetBrains Mono,monospace">—</span>'
+
+
+def _coverage_cell(row):
+    downloaded = int(row.get('downloaded_symbols') or 0)
+    total = int(row.get('total_symbols') or 0)
+    if row.get('unreliable'):
+        return '<span style="color:#F59E0B">{0}/{1} ⚠ unreliable</span>'.format(downloaded, total)
+    return '<span style="color:#86EFAC">{0}/{1} ✅</span>'.format(downloaded, total)
 
 
 def _badge(text, kind):
@@ -375,8 +379,8 @@ def _pead_class_badge(label):
     return _badge(label or 'Unknown', kind)
 
 
-def _render_sector_rotation_panel(scores, summary, leaders):
-    if not scores:
+def _render_sector_rotation_panel(results, summary):
+    if not results:
         st.info('Market intelligence data unavailable right now.')
         return
 
@@ -388,19 +392,19 @@ def _render_sector_rotation_panel(scores, summary, leaders):
         'Lagging':   '#FF4757',
         'Improving': '#7C6EFA',
     }
-    cols = '48px 130px 180px 60px 60px 60px 80px 76px 84px 90px'
+    cols = '48px 130px 180px 60px 60px 60px 94px 76px 84px 90px'
     table_parts = [
         '<div class="mi-grid">',
         '<div class="mi-header" style="grid-template-columns:{0}">'.format(cols),
         '<div>Rank</div><div>Sector</div><div>Score</div>'
         '<div>1D</div><div>5D</div><div>1M</div>'
-        '<div>Breadth</div><div>Vol Exp</div>'
+        '<div>Coverage</div><div>Vol Exp</div>'
         '<div title="RRG RS Ratio — same data as chart">RS Ratio</div>'
         '<div title="RRG Quadrant — matches chart">Quadrant</div>',
         '</div>'
     ]
     medals = {1: '🥇', 2: '🥈', 3: '🥉'}
-    for row in scores:
+    for row in results:
         rank = row.get('rank', 0)
         top3 = ' top3' if rank <= 3 else ''
         quadrant = row.get('quadrant', 'Lagging')
@@ -420,14 +424,11 @@ def _render_sector_rotation_panel(scores, summary, leaders):
             '</div>'.format(
                 medals.get(rank, rank),
                 row.get('name', '—'),
-                _score_bar(row.get('score', 0)),
+                (_badge('Unreliable', 'amber') if row.get('unreliable') else _score_bar(row.get('score', 0))),
                 _pct(row.get('return_1d')),
                 _pct(row.get('return_5d')),
                 _pct(row.get('return_1m')),
-                ('{0:.0f}%'.format(float(row.get('breadth_pct') or 0))
-                 if row.get('coverage_ok', True)
-                 else '<span title="Low coverage" style="color:#F59E0B">{0:.0f}%⚠</span>'.format(
-                     float(row.get('breadth_pct') or 0))),
+                _coverage_cell(row),
                 float(row.get('vol_expansion') or 0),
                 rs_ratio_colour, rs_ratio,
                 quad_colour, quadrant,
@@ -456,7 +457,7 @@ def _render_sector_rotation_panel(scores, summary, leaders):
 
     st.markdown('<br><div class="mi-title">Sector Breadth</div>', unsafe_allow_html=True)
     breadth_parts = []
-    for row in scores[:5]:
+    for row in results[:5]:
         width = max(0.0, min(100.0, float(row.get('breadth_pct') or 0)))
         breadth_parts.append(
             '<div style="background:#141414;border:1px solid #262626;border-radius:14px;padding:12px;margin-bottom:10px">'
@@ -475,7 +476,7 @@ def _render_sector_rotation_panel(scores, summary, leaders):
     st.markdown(''.join(breadth_parts), unsafe_allow_html=True)
 
     st.markdown('<br><div class="mi-title">Relative Rotation Graph</div>', unsafe_allow_html=True)
-    top_sector = scores[0].get('name', 'IT') if scores else 'IT'
+    top_sector = results[0].get('name', 'IT') if results else 'IT'
     rrg_col1, rrg_col2 = st.columns(2)
     with rrg_col1:
         st.plotly_chart(
@@ -491,10 +492,15 @@ def _render_sector_rotation_panel(scores, summary, leaders):
         )
 
     st.markdown('<br><div class="mi-title">Sector Leaders</div>', unsafe_allow_html=True)
-    for row in scores[:3]:
+    for row in results[:3]:
         sector = row.get('name')
-        with st.expander('{0} {1} · score {2:.0f}'.format(row.get('trend_icon', '→'), sector, float(row.get('score') or 0)), expanded=(row.get('rank') == 1)):
-            st.markdown(_leader_table(leaders.get(sector) or []), unsafe_allow_html=True)
+        label_score = 'unreliable' if row.get('unreliable') else '{0:.0f}'.format(float(row.get('score') or 0))
+        with st.expander('{0} {1} · score {2}'.format(row.get('trend_icon', '→'), sector, label_score), expanded=(row.get('rank') == 1)):
+            leaders = row.get('leaders') or []
+            if leaders:
+                st.markdown(_leader_table(leaders), unsafe_allow_html=True)
+            else:
+                st.markdown('<div class="mi-mini">Downloaded {0}/{1} symbols — insufficient data</div>'.format(int(row.get('downloaded_symbols') or 0), int(row.get('total_symbols') or 0)), unsafe_allow_html=True)
 
 
 def _render_pead_panel(scores):
@@ -576,17 +582,16 @@ def _render_reentry_panel():
 
 def render_market_intel_tab():
     st.markdown(_PANEL_CSS, unsafe_allow_html=True)
-    scores = _load_scores() or []
+    scores = _load_sector_results() or []
     _flow, summary = _load_flow()
-    leaders = _load_leaders(top_n=6) or {}
-
+    
     st.markdown('<div class="mi-wrap">', unsafe_allow_html=True)
     st.markdown('<div class="mi-title">📊 Market Intelligence Engine</div><div class="mi-sub">Sector rotation, breadth, leadership, and earnings-drift setups for NSE swing trading.</div>', unsafe_allow_html=True)
     _render_market_pulse()
 
     _it1, _it2, _it3 = st.tabs(["📊 Sector Rotation", "🧠 PEAD + Momentum", "🔄 Re-entry"])
     with _it1:
-        _render_sector_rotation_panel(scores, summary, leaders)
+        _render_sector_rotation_panel(scores, summary)
     with _it2:
         _render_pead_panel(scores)
     with _it3:
