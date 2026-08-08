@@ -50,6 +50,8 @@ HOLDINGS = [
     "RADICO",     # Radico Khaitan — premium spirits
     "RELIANCE",   # Reliance Industries
     "ANANTRAJ",   # Anant Raj — data centres + realty
+    "SBCL",       # Shivalik Bimetal Controls — bimetals, precision components
+    "TITAN",      # Titan Company — watches, jewellery, eyewear
     # COALINDIA exited 2026-08-03 at ~₹414, -₹50 loss
 ]
 
@@ -70,8 +72,10 @@ HOLDINGS_META = {
     "PARAS":     {"entry_price": 1226.80, "entry_date": "2026-07-13", "shares": 10,  "allocated": 12268.00},
     "RADICO":    {"entry_price": 4032.00, "entry_date": "2026-02-11", "shares": 11,  "allocated": 44352.00},
     "RELIANCE":  {"entry_price": 1294.15, "entry_date": "2026-07-09", "shares": 52,  "allocated": 67295.90},
+    "SBCL":      {"entry_price": 866.00,  "entry_date": "2026-08-07", "shares": 10,  "allocated": 8660.00},
+    "TITAN":     {"entry_price": 4992.60, "entry_date": "2026-08-07", "shares": 1,   "allocated": 4992.60},
     # COALINDIA exited 2026-08-03 at ~₹414 (stop hit), -₹50.34 loss
-    # Total invested = ₹1,85,370.15  (7 holdings)
+    # Total invested = ₹1,99,022.75  (9 holdings)
 }
 
 
@@ -1147,7 +1151,7 @@ def send_telegram(message: str) -> str:
         with urllib.request.urlopen(req, timeout=15) as resp:
             return "sent" if resp.status == 200 else "failed"
     except Exception as e:
-        print(f"Telegram error: {e}")
+        print(f"Telegram error: {str(e).replace(BOT_TOKEN, '[REDACTED]') if BOT_TOKEN else str(e)}")
         return "failed"
 
 
@@ -1631,10 +1635,14 @@ def main():
     now = datetime.now().strftime("%d %b %Y  %I:%M %p")
 
     print(f"Running screener... {datetime.now().strftime('%H:%M:%S')}")
-    result = subprocess.run(
-        [sys.executable, "main.py", "--fast"],
-        capture_output=True, text=True, cwd=script_dir,
-    )
+    try:
+        result = subprocess.run(
+            [sys.executable, "main.py", "--fast"],
+            capture_output=True, text=True, cwd=script_dir, timeout=300,
+        )
+    except subprocess.TimeoutExpired:
+        print("[notify] AppleScript timed out")
+        return False
     output = result.stdout
 
     log_path = os.path.expanduser("~/screener_log.txt")

@@ -58,6 +58,22 @@ def _print_open_summary(trades: list):
     print(f"  Capital at risk : ₹{total_risk:,.0f}  (worst-case if all stops hit)")
 
 
+def _print_pead_section(pead_summary):
+    if not pead_summary:
+        return
+
+    buy_rows = pead_summary.get('top_buys') or []
+    watch_rows = [row for row in (pead_summary.get('rows') or []) if row.get('signal') == 'WATCH']
+    buy_line = ', '.join('{0} ({1})'.format(row.get('symbol', '—'), row.get('pead_class', 'Unknown')) for row in buy_rows[:5]) or 'None'
+    watch_line = ', '.join('{0} ({1})'.format(row.get('symbol', '—'), row.get('pead_class', 'Unknown')) for row in watch_rows[:5]) or 'None'
+
+    print(f"\n{'─' * 72}")
+    print("  🧠 PEAD Watchlist (Earnings + Momentum)")
+    print(f"{'─' * 72}")
+    print(f"  BUY signals : {buy_line}")
+    print(f"  WATCH       : {watch_line}")
+
+
 def _print_rules(drawdown_stats: dict, open_count: int):
     """Print today's trading rules, adjusted for current portfolio state."""
     W = 72
@@ -128,6 +144,8 @@ def run_full_brief():
     from holdings_advisor  import get_all_holdings_actions, print_holdings_panel
     from opportunity_finder import get_top_opportunities, print_opportunities_panel
     from breadth           import get_breadth_data, print_breadth_panel
+    from pead_screener     import get_pead_summary
+    from sector_rotation     import get_money_flow_summary
     from learning          import get_todays_lesson, print_lesson
     from weekly_review     import is_weekend, print_weekly_review
 
@@ -156,10 +174,18 @@ def run_full_brief():
 
     print("  ▸ Market breadth...", end=' ', flush=True)
     breadth_data = get_breadth_data()
+    flow_data = get_money_flow_summary()
     print("done")
 
     print("  ▸ Top swing opportunities...", end=' ', flush=True)
     opportunities = get_top_opportunities(n=None, exclude_symbols=open_symbols)
+    print("done")
+
+    print("  ▸ PEAD watchlist...", end=' ', flush=True)
+    try:
+        pead_summary = get_pead_summary()
+    except Exception:
+        pead_summary = {}
     print("done")
 
     print("  ▸ Exit signals...", end=' ', flush=True)
@@ -196,6 +222,15 @@ def run_full_brief():
 
     # ── Section 5: Market Breadth ─────────────────────────────
     print_breadth_panel(breadth_data)
+
+    print(f"\n{'─' * W}")
+    print("  SECTION 5B — MONEY FLOW")
+    print(f"{'─' * W}")
+    print(f"  Strong Sectors : {', '.join(flow_data.get('strong') or ['None'])}")
+    print(f"  Weak Sectors   : {', '.join(flow_data.get('weak') or ['None'])}")
+    print(f"  Rotating In    : {', '.join(flow_data.get('rotating_in') or ['None'])}")
+    print(f"  Rotating Out   : {', '.join(flow_data.get('rotating_out') or ['None'])}")
+    _print_pead_section(pead_summary)
 
     # ── Section 6: Exit Engine ────────────────────────────────
     print(f"\n{'─' * W}")
@@ -260,6 +295,8 @@ def format_morning_html() -> str:
     except ImportError:
         _holdings_meta = {}
     from breadth  import get_breadth_data
+    from pead_screener import get_pead_summary
+    from sector_rotation import get_money_flow_summary
     from learning import get_todays_lesson
     import plan_engine as _pe
 
@@ -273,6 +310,11 @@ def format_morning_html() -> str:
     exit_results     = run_exit_signals(verbose=False)
     opportunities    = get_top_opportunities(n=None, exclude_symbols=open_symbols)
     breadth_data     = get_breadth_data()
+    flow_data        = get_money_flow_summary()
+    try:
+        pead_summary  = get_pead_summary()
+    except Exception:
+        pead_summary  = {}
     lesson           = get_todays_lesson()
     stats            = get_stats()
     holdings_actions   = get_all_holdings_actions(skip_fundamentals=True)
@@ -293,6 +335,34 @@ def format_morning_html() -> str:
     risk_warnings  = _pe.get_risk_warnings(
         market, open_trades, opportunities, portfolio_health, breadth_data
     )
+
+    flow_html = ""
+    if flow_data:
+        flow_html = f"""
+        <div style="background:white;padding:20px;margin-top:2px">
+          <h3 style="margin:0 0 10px;color:#2c3e50">&#128176; Money Flow</h3>
+          <div style="font-size:13px;color:#555;line-height:1.7">
+            <div><strong>Strong sectors:</strong> {_h.escape(', '.join(flow_data.get('strong') or ['None']))}</div>
+            <div><strong>Weak sectors:</strong> {_h.escape(', '.join(flow_data.get('weak') or ['None']))}</div>
+            <div><strong>Rotating in:</strong> {_h.escape(', '.join(flow_data.get('rotating_in') or ['None']))}</div>
+            <div><strong>Rotating out:</strong> {_h.escape(', '.join(flow_data.get('rotating_out') or ['None']))}</div>
+          </div>
+        </div>"""
+
+    pead_html = ''
+    if pead_summary:
+        buy_rows = pead_summary.get('top_buys') or []
+        watch_rows = [row for row in (pead_summary.get('rows') or []) if row.get('signal') == 'WATCH']
+        buy_line = ', '.join('{0} ({1})'.format(row.get('symbol', '—'), row.get('pead_class', 'Unknown')) for row in buy_rows[:5]) or 'None'
+        watch_line = ', '.join('{0} ({1})'.format(row.get('symbol', '—'), row.get('pead_class', 'Unknown')) for row in watch_rows[:5]) or 'None'
+        pead_html = f"""
+        <div style="background:white;padding:20px;margin-top:2px">
+          <h3 style="margin:0 0 10px;color:#2c3e50">&#129504; PEAD Watchlist (Earnings + Momentum)</h3>
+          <div style="font-size:13px;color:#555;line-height:1.7">
+            <div><strong>BUY signals:</strong> {_h.escape(buy_line)}</div>
+            <div><strong>WATCH:</strong> {_h.escape(watch_line)}</div>
+          </div>
+        </div>"""
 
     # ── Lesson HTML ───────────────────────────────────────────
     lesson_html = ''
@@ -359,6 +429,12 @@ def format_morning_html() -> str:
 
     <!-- SECTION 9: AI COACH -->
     {_pe.format_coach_html(ai_text)}
+
+    <!-- MONEY FLOW -->
+    {flow_html}
+
+    <!-- PEAD WATCHLIST -->
+    {pead_html}
 
     <!-- LESSON -->
     {lesson_html}

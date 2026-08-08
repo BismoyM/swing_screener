@@ -161,6 +161,24 @@ class _AngelDataProvider:
             return False
 
     @classmethod
+    def _invalidate_token(cls) -> None:
+        """Clear stale token so _connect() performs fresh TOTP login next call."""
+        cls._ok    = False
+        cls._jwt   = None
+        cls._smart = None
+        try:
+            import json as _json
+            TOKEN_FILE = os.path.expanduser("~/swing_broker_tokens.json")
+            if os.path.exists(TOKEN_FILE):
+                with open(TOKEN_FILE) as _f:
+                    _data = _json.load(_f)
+                _data.pop("angel", None)
+                with open(TOKEN_FILE, "w") as _f:
+                    _json.dump(_data, _f, indent=2)
+        except Exception:
+            pass
+
+    @classmethod
     def get_ltp(cls, symbol: str) -> Optional[float]:
         """Fetch live price for one NSE equity symbol."""
         if not cls._connect():
@@ -173,9 +191,13 @@ class _AngelDataProvider:
             resp = cls._smart.ltpData("NSE", symbol, token)
             if resp and resp.get("status"):
                 return float(resp["data"]["ltp"])
+            # Token expired mid-session — clear and force fresh login
+            if resp and resp.get("errorCode") in ("AG8001", "AB8050"):
+                logger.info("Angel One token expired — will re-login on next request")
+                cls._invalidate_token()
         except Exception as e:
             logger.debug("Angel LTP failed for %s: %s", symbol, e)
-            cls._ok = False   # force re-connect next time
+            cls._ok = False
         return None
 
     @classmethod
@@ -195,6 +217,9 @@ class _AngelDataProvider:
                     resp = cls._smart.ltpData("NSE", sym, token)
                     if resp and resp.get("status"):
                         result[sym] = float(resp["data"]["ltp"])
+                    elif resp and resp.get("errorCode") in ("AG8001", "AB8050"):
+                        cls._invalidate_token()
+                        break  # stop bulk fetch, re-login on next call
                     time.sleep(0.05)   # 50ms between calls — Angel rate limit
                 except Exception:
                     pass
@@ -214,6 +239,8 @@ class _AngelDataProvider:
             if resp and resp.get("status"):
                 ltp = float(resp["data"]["ltp"])
                 return {"price": ltp, "change": None, "pct": None, "source": "angel"}
+            if resp and resp.get("errorCode") in ("AG8001", "AB8050"):
+                cls._invalidate_token()
         except Exception as e:
             logger.debug("Angel Nifty failed: %s", e)
         return None

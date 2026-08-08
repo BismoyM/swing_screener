@@ -57,6 +57,7 @@ class TokenManager:
     def _save(self) -> None:
         with open(TOKEN_FILE, "w") as f:
             json.dump(self._data, f, indent=2)
+        os.chmod(TOKEN_FILE, 0o600)
 
     def save(self, broker: str, access_token: str, **extra) -> None:
         """Save a new token for the given broker."""

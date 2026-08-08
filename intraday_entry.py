@@ -276,6 +276,8 @@ def _fetch_5m(symbols: list[str]) -> dict[str, pd.DataFrame]:
         try:
             if len(tickers) == 1:
                 df = raw.copy()
+                if isinstance(df.columns, pd.MultiIndex):
+                    df.columns = df.columns.get_level_values(0)
             else:
                 df = raw[ticker].copy() if ticker in raw.columns.get_level_values(0) else pd.DataFrame()
 

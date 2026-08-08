@@ -101,7 +101,7 @@ def add_trade(symbol: str, entry_price: float, stop_loss: float, shares: int,
     with _connect() as conn:
         _init_db(conn)
         cur = conn.execute("""
-            INSERT INTO trades
+            INSERT OR IGNORE INTO trades
                 (symbol, entry_date, entry_price, stop_loss, target_1, target_2, target_3,
                  shares, sector, setup_notes, score, status, setup_type, risk_taken,
                  stage, pattern_name, market_regime, sector_rank)

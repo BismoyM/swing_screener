@@ -183,19 +183,32 @@ def _holiday_status() -> dict:
 
 def _automation_status() -> dict:
     """Check if all automation is in place."""
+    import py_compile
     checks = []
+    has_fail = False
 
-    # intraday_alert.py exists in production
+    # intraday_alert.py exists in production — verify syntax too
     prod_alert = os.path.expanduser("~/Documents/Personal/swing_screener/intraday_alert.py")
     if os.path.exists(prod_alert):
-        checks.append("intraday_alert.py ✓")
+        try:
+            py_compile.compile(prod_alert, doraise=True)
+            checks.append("intraday_alert.py ✓")
+        except py_compile.PyCompileError as e:
+            checks.append(f"intraday_alert.py SYNTAX_ERROR: {e}")
+            has_fail = True
     else:
         checks.append("intraday_alert.py MISSING")
+        has_fail = True
 
-    # install_schedule.py
+    # install_schedule.py — verify syntax too
     sched = os.path.expanduser("~/Documents/Personal/swing_screener/install_schedule.py")
     if os.path.exists(sched):
-        checks.append("install_schedule.py ✓")
+        try:
+            py_compile.compile(sched, doraise=True)
+            checks.append("install_schedule.py ✓")
+        except py_compile.PyCompileError as e:
+            checks.append(f"install_schedule.py SYNTAX_ERROR: {e}")
+            has_fail = True
 
     # Cron tag in crontab
     try:
@@ -207,7 +220,12 @@ def _automation_status() -> dict:
     except Exception:
         checks.append("crontab unreadable")
 
-    status = "PASS" if all("✓" in c for c in checks) else "WARN"
+    if has_fail:
+        status = "FAIL"
+    elif all("✓" in c for c in checks):
+        status = "PASS"
+    else:
+        status = "WARN"
     return _check("automation_status", status, " | ".join(checks))
 
 

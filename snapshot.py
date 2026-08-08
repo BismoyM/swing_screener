@@ -320,6 +320,11 @@ def _write_one(conn: sqlite3.Connection, row: Dict[str, Any], scan_time: str) ->
         "snapshot_status":    row.get("snapshot_status", "ok"),
         "details_json":       json.dumps(details),
     }
+    # Guard: a stop at or above the close price is an invalid setup — mark it so
+    if data.get('stop') and data.get('close') and float(data['stop']) >= float(data['close']):
+        data['recommendation'] = 'SKIP'
+        data['snapshot_status'] = 'invalid_stop'
+
     cols   = ", ".join(data.keys())
     ph     = ", ".join(["?"] * len(data))
     values = [_coerce(v) for v in data.values()]

@@ -16,13 +16,26 @@ lives in its own module (morning_brief, entry_report, eod_report, weekly_review)
 See ADR-011.
 """
 
+import os
 import sys
 import html as _html_mod
+import logging
+import logging.handlers
 from datetime import datetime
 from io import StringIO
 
 from notify import send_email, send_telegram
 import morning_brief
+
+# ── Rotating log handler (caps ~/swing_screener_cron.log at 5 MB × 3 backups) ──
+_LOG_PATH = os.path.expanduser('~/swing_screener_cron.log')
+_rot_handler = logging.handlers.RotatingFileHandler(
+    _LOG_PATH, maxBytes=5_000_000, backupCount=3
+)
+_rot_handler.setFormatter(logging.Formatter('%(message)s'))
+_logger = logging.getLogger('automate')
+_logger.addHandler(_rot_handler)
+_logger.setLevel(logging.INFO)
 import weekly_review
 import entry_report
 import eod_report
@@ -177,16 +190,30 @@ def run_universe() -> None:
         ts2 = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
         print(f'[{ts2}] universe  Done — {len(symbols)} stocks in {elapsed}s')
 
-        import os
-        log_path = os.path.expanduser('~/swing_screener_cron.log')
-        with open(log_path, 'a') as f:
-            f.write(f'[{ts2}] universe  {len(symbols)} stocks  {elapsed}s\n')
+        _univ_msg = f'[{ts2}] universe  {len(symbols)} stocks  {elapsed}s'
+        try:
+            _logger.info(_univ_msg)
+        except Exception:
+            pass
     except Exception as e:
         print(f'[universe] FAILED: {e}')
 
 
 def run_paper_scan() -> None:
     """Paper trading signal scan — Mon-Fri 10:00 AM."""
+    from datetime import date as _date
+    snap_date = None
+    # Get the most recent snapshot date from the DB or cache
+    try:
+        from snapshot import get_all_latest
+        snaps = get_all_latest()
+        if snaps:
+            snap_date = snaps[0].get('scan_date') or snaps[0].get('snapshot_date')
+    except Exception:
+        pass
+    if snap_date and str(snap_date) != str(_date.today()):
+        print(f"[paper_scan] WARNING: snapshot is from {snap_date}, not today. Skipping scan.")
+        return
     import paper_scheduler
     label = _now_label()
     results = paper_scheduler.run_signal_scan()
@@ -295,12 +322,8 @@ def _log(report_type: str, ok_email: bool, ok_tg) -> None:
     tg  = _tg_map.get(ok_tg, 'OK' if ok_tg else 'FAIL') if isinstance(ok_tg, str) else ('OK' if ok_tg else 'FAIL')
     msg = f'[{ts}] {report_type:<8}  email={em}  telegram={tg}'
     print(msg)
-
-    import os
-    log_path = os.path.expanduser('~/swing_screener_cron.log')
     try:
-        with open(log_path, 'a') as f:
-            f.write(msg + '\n')
+        _logger.info(msg)
     except Exception:
         pass
 

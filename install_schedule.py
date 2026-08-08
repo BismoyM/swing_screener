@@ -28,7 +28,7 @@ import sys
 TAG          = '# swing-screener-auto'
 LOG_PATH     = os.path.expanduser('~/swing_screener_cron.log')
 SCRIPT_DIR   = os.path.dirname(os.path.abspath(__file__))
-PYTHON       = '/usr/bin/python3'  # fixed path — sys.executable can point to Xcode Python in cron
+PYTHON       = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'venv', 'bin', 'python3')
 AUTOMATE     = os.path.join(SCRIPT_DIR, 'automate.py')
 
 PAPER_SCHEDULER   = os.path.join(SCRIPT_DIR, 'paper_scheduler.py')
@@ -124,6 +124,7 @@ def _build_intraday_entry_cron_line(cron_expr, tag=INTRADAY_ENTRY_TAG):
     return f'{cron_expr}   {cmd}  {tag}'
 
 
+# WARNING: Running this script overwrites ALL cron jobs. Diff against `crontab -l` first.
 def install():
     """Install or update all cron jobs. Idempotent."""
     existing = _read_crontab()
