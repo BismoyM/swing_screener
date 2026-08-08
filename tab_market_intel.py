@@ -381,30 +381,56 @@ def _render_sector_rotation_panel(scores, summary, leaders):
         return
 
     st.markdown('<div class="mi-title">Sector Leaderboard</div>', unsafe_allow_html=True)
-    cols = '52px 144px 190px 70px 70px 70px 90px 88px 60px'
+    # Quadrant colour mapping — matches RRG chart colours
+    _QUAD_COLOUR = {
+        'Leading':   '#00D4AA',
+        'Weakening': '#F59E0B',
+        'Lagging':   '#FF4757',
+        'Improving': '#7C6EFA',
+    }
+    cols = '48px 130px 180px 60px 60px 60px 80px 76px 84px 90px'
     table_parts = [
         '<div class="mi-grid">',
         '<div class="mi-header" style="grid-template-columns:{0}">'.format(cols),
-        '<div>Rank</div><div>Sector</div><div>Score</div><div>1D</div><div>5D</div><div>1M</div><div>Breadth</div><div>Vol Exp</div><div>Trend</div>',
+        '<div>Rank</div><div>Sector</div><div>Score</div>'
+        '<div>1D</div><div>5D</div><div>1M</div>'
+        '<div>Breadth</div><div>Vol Exp</div>'
+        '<div title="RRG RS Ratio — same data as chart">RS Ratio</div>'
+        '<div title="RRG Quadrant — matches chart">Quadrant</div>',
         '</div>'
     ]
     medals = {1: '🥇', 2: '🥈', 3: '🥉'}
     for row in scores:
         rank = row.get('rank', 0)
         top3 = ' top3' if rank <= 3 else ''
+        quadrant = row.get('quadrant', 'Lagging')
+        quad_colour = _QUAD_COLOUR.get(quadrant, '#A3A3A3')
+        rs_ratio = float(row.get('rs_ratio') or 100.0)
+        rs_ratio_colour = '#00D4AA' if rs_ratio >= 100 else '#FF4757'
         table_parts.append(
             '<div class="mi-row{0}" style="grid-template-columns:{1}">'.format(top3, cols) +
-            '<div>{0}</div><div>{1}</div><div>{2}</div><div>{3}</div><div>{4}</div><div>{5}</div><div>{6:.0f}%</div><div>{7:.2f}x</div><div>{8} {9}</div></div>'.format(
+            '<div>{0}</div>'
+            '<div>{1}</div>'
+            '<div>{2}</div>'
+            '<div>{3}</div><div>{4}</div><div>{5}</div>'
+            '<div>{6}</div>'
+            '<div>{7:.2f}x</div>'
+            '<div style="color:{8};font-weight:600">{9:.1f}</div>'
+            '<div><span style="color:{10};font-size:11px;font-weight:600">{11}</span></div>'
+            '</div>'.format(
                 medals.get(rank, rank),
                 row.get('name', '—'),
                 _score_bar(row.get('score', 0)),
                 _pct(row.get('return_1d')),
                 _pct(row.get('return_5d')),
                 _pct(row.get('return_1m')),
-                float(row.get('breadth_pct') or 0),
+                ('{0:.0f}%'.format(float(row.get('breadth_pct') or 0))
+                 if row.get('coverage_ok', True)
+                 else '<span title="Low coverage" style="color:#F59E0B">{0:.0f}%⚠</span>'.format(
+                     float(row.get('breadth_pct') or 0))),
                 float(row.get('vol_expansion') or 0),
-                row.get('trend_icon', '→'),
-                row.get('trend_label', 'Neutral'),
+                rs_ratio_colour, rs_ratio,
+                quad_colour, quadrant,
             )
         )
     table_parts.append('</div>')

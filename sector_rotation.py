@@ -35,11 +35,11 @@ SECTOR_INDICES = {
 }
 
 SECTOR_BASKETS = {
-    'Defence':             ['HAL', 'BEL', 'BEML', 'MTAR', 'DATAPATT', 'ASTRALMWV', 'COCHINSHIP', 'MAZDOCK'],
+    'Defence':             ['HAL', 'BEL', 'BEML', 'MTAR', 'DATAPATT', 'PARAS', 'COCHINSHIP', 'MAZDOCK'],
     'Railways':            ['IRFC', 'RVNL', 'TITAGARH', 'TEXRAIL', 'IRCTC', 'IRCON', 'RITES'],
     'Oil & Gas':           ['RELIANCE', 'ONGC', 'IOC', 'BPCL', 'HINDPETRO', 'GAIL'],
     'Capital Goods':       ['ABB', 'SIEMENS', 'BHEL', 'CUMMINSIND', 'THERMAX', 'VOLTAMP', 'KEC'],
-    'Infrastructure':      ['LT', 'KEC', 'NBCC', 'KNRCON', 'IRB', 'PNCINFRA', 'GMRPOWER'],
+    'Infrastructure':      ['LT', 'KEC', 'NBCC', 'KNRCON', 'IRB', 'PNCINFRA', 'ASHOKA'],
     'Consumer Durables':   ['VOLTAS', 'WHIRLPOOL', 'HAVELLS', 'DIXON', 'BLUESTARCO', 'CROMPTON'],
     'Commodities':         ['ITC', 'RELIANCE', 'TATASTEEL', 'HINDALCO', 'ONGC', 'UPL'],
     'Services':            ['ADANIPORTS', 'INDIGO', 'ZOMATO', 'IRCTC', 'EIHOTEL', 'ECLERX'],
@@ -47,15 +47,25 @@ SECTOR_BASKETS = {
     'CPSE':                ['ONGC', 'NTPC', 'COALINDIA', 'OIL', 'NHPC', 'NBCC'],
 }
 
+# NSE symbol -> Yahoo Finance ticker when they differ (no .NS suffix here)
+_YFINANCE_TICKER_MAP = {
+    'MTAR':      'MTARTECH',   # NSE: MTAR, Yahoo: MTARTECH
+    'BAJAJ-AUTO': 'BAJAJAUTO', # hyphen breaks some yfinance batch calls
+    'M&M':       'M%26M',      # ampersand in URL; try encoded form
+}
+
 SECTOR_STOCKS = {
-    'Defence':             ['HAL', 'BEL', 'BEML', 'MTAR', 'DATAPATT', 'ASTRALMWV', 'APOLLOMICRO', 'COCHINSHIP', 'MAZDOCK', 'DPWHL'],
-    'Railways':            ['IRFC', 'RVNL', 'TITAGARH', 'TEXRAIL', 'IRCTC', 'IRCON', 'RITES', 'WABCOINDIA'],
+    # ASTRALMWV (delisted) → PARAS (Paras Defence); DPWHL (invalid) → BDL (Bharat Dynamics)
+    'Defence':             ['HAL', 'BEL', 'BEML', 'MTAR', 'DATAPATT', 'PARAS', 'APOLLOMICRO', 'COCHINSHIP', 'MAZDOCK', 'BDL'],
+    # WABCOINDIA (delisted) → RAILTEL
+    'Railways':            ['IRFC', 'RVNL', 'TITAGARH', 'TEXRAIL', 'IRCTC', 'IRCON', 'RITES', 'RAILTEL'],
     'IT':                  ['TCS', 'INFY', 'WIPRO', 'HCLTECH', 'TECHM', 'LTIM', 'MPHASIS', 'COFORGE', 'PERSISTENT', 'KPITTECH'],
     'Auto':                ['MARUTI', 'TVSMOTOR', 'BAJAJ-AUTO', 'HEROMOTOCO', 'M&M', 'EICHERMOT', 'ASHOKLEY', 'BALKRISIND'],
     'Bank':                ['HDFCBANK', 'ICICIBANK', 'KOTAKBANK', 'SBIN', 'AXISBANK', 'INDUSINDBK', 'FEDERALBNK', 'AUBANK'],
     'Financial Services':  ['BAJFINANCE', 'BAJAJFINSV', 'CHOLAFIN', 'SHRIRAMFIN', 'LICHSGFIN', 'MUTHOOTFIN', 'JIOFIN', 'SBICARD'],
     'Pharma':              ['SUNPHARMA', 'DRREDDY', 'CIPLA', 'DIVISLAB', 'BIOCON', 'ALKEM', 'TORNTPHARM', 'AUROPHARMA'],
-    'Healthcare':          ['MAXHEALTH', 'APOLLOHOSP', 'FORTIS', 'ASTERDM', 'NARAYANA', 'KIMS', 'MEDANTA'],
+    # NARAYANA (wrong) → NHCARE (Narayana Health correct NSE code)
+    'Healthcare':          ['MAXHEALTH', 'APOLLOHOSP', 'FORTIS', 'ASTERDM', 'NHCARE', 'KIMS', 'MEDANTA'],
     'Metal':               ['TATASTEEL', 'JSWSTEEL', 'HINDALCO', 'VEDL', 'SAIL', 'HINDCOPPER', 'NATIONALUM', 'APLAPOLLO'],
     'FMCG':                ['HINDUNILVR', 'ITC', 'NESTLEIND', 'BRITANNIA', 'DABUR', 'MARICO', 'COLPAL', 'GODREJCP'],
     'Realty':              ['DLF', 'GODREJPROP', 'OBEROIRLTY', 'PRESTIGE', 'BRIGADE', 'PHOENIXLTD', 'MAHLIFE'],
@@ -63,7 +73,8 @@ SECTOR_STOCKS = {
     'PSU Bank':            ['SBIN', 'BANKBARODA', 'PNB', 'CANBK', 'UNIONBANK', 'INDIANB', 'MAHABANK'],
     'Energy':              ['RELIANCE', 'ONGC', 'NTPC', 'POWERGRID', 'ADANIGREEN', 'TATAPOWER', 'CESC'],
     'Oil & Gas':           ['RELIANCE', 'ONGC', 'IOC', 'BPCL', 'HINDPETRO', 'GAIL', 'OIL'],
-    'Infrastructure':      ['LT', 'KEC', 'NBCC', 'KNRCON', 'IRB', 'PNCINFRA', 'GMRPOWER'],
+    # GMRPOWER (invalid, & in NSE code) → ASHOKA (Ashoka Buildcon)
+    'Infrastructure':      ['LT', 'KEC', 'NBCC', 'KNRCON', 'IRB', 'PNCINFRA', 'ASHOKA'],
     'Media':               ['SUNTV', 'ZEEL', 'NETWORK18', 'PVRINOX', 'SAREGAMA'],
     'Consumer Durables':   ['VOLTAS', 'WHIRLPOOL', 'HAVELLS', 'DIXON', 'BLUESTARCO', 'CROMPTON'],
     'Commodities':         ['ITC', 'RELIANCE', 'TATASTEEL', 'HINDALCO', 'ONGC', 'UPL'],
@@ -237,11 +248,11 @@ def _download_batch_symbols(symbols, period='380d'):
     except Exception:
         pass
 
-    # Fallback: yfinance batch
-    tickers = [symbol + '.NS' for symbol in symbols]
+    # Fallback: yfinance batch — apply ticker overrides for symbols where NSE ≠ Yahoo ticker
+    yf_tickers = [_YFINANCE_TICKER_MAP.get(symbol, symbol) + '.NS' for symbol in symbols]
     try:
         raw = _quiet_download(
-            tickers,
+            yf_tickers,
             period=period,
             interval='1d',
             auto_adjust=True,
@@ -252,10 +263,10 @@ def _download_batch_symbols(symbols, period='380d'):
     except Exception:
         return {}
 
-    single = len(tickers) == 1
+    single = len(yf_tickers) == 1
     data = {}
-    for ticker, symbol in zip(tickers, symbols):
-        df = _get_frame_from_raw(raw, ticker, single)
+    for yf_ticker, symbol in zip(yf_tickers, symbols):
+        df = _get_frame_from_raw(raw, yf_ticker, single)
         if df is None or df.empty:
             continue
         try:
@@ -381,11 +392,21 @@ def _calc_constituent_metrics(symbols):
             'close_frames': data,
         }
 
+    total_symbols = len(symbols)
+    # coverage_ok: ≥50% downloaded — use real breadth (below this use neutral values)
+    coverage_ok = valid >= max(3, int(total_symbols * 0.5))
+    # coverage_reliable: ≥90% downloaded — data is trustworthy for ranking
+    coverage_reliable = valid >= max(1, int(round(total_symbols * 0.9)))
+    coverage_pct = round(valid / float(total_symbols) * 100) if total_symbols else 0
     return {
-        'breadth_pct': round((breadth_hits / float(valid)) * 100.0, 1),
+        'breadth_pct': round((breadth_hits / float(valid)) * 100.0, 1) if coverage_ok else 50.0,
         'vol_expansion': round(sum(vol_ratios) / float(len(vol_ratios or [1.0])), 2),
-        'breakout_pct': round((breakout_hits / float(valid)) * 100.0, 1),
+        'breakout_pct': round((breakout_hits / float(valid)) * 100.0, 1) if coverage_ok else 0.0,
         'valid_count': valid,
+        'total_count': total_symbols,
+        'coverage_pct': coverage_pct,
+        'coverage_ok': coverage_ok,
+        'coverage_reliable': coverage_reliable,
         'close_frames': data,
     }
 
@@ -462,8 +483,35 @@ def _save_history(history):
         pass
 
 
+def _compute_rrg_for_sector(close, benchmark_close, period=14):
+    """
+    Compute RRG rs_ratio and rs_momentum for a single sector series vs benchmark.
+    Returns (rs_ratio_latest, rs_momentum_latest, quadrant) or (100.0, 100.0, 'Lagging').
+    """
+    try:
+        close = _normalize_index(close.dropna())
+        bm = _normalize_index(benchmark_close.dropna())
+        bm = bm.reindex(close.index).dropna()
+        close = close.reindex(bm.index).dropna()
+        if len(close) < period + 2 or len(bm) < period + 2:
+            return 100.0, 100.0, 'Lagging'
+        rs = close / bm
+        rs_mean = rs.rolling(period).mean()
+        rs_ratio = (100.0 * rs / rs_mean.replace(0, float('nan'))).dropna()
+        rs_momentum = (100.0 * rs_ratio / rs_ratio.shift(period).replace(0, float('nan'))).dropna()
+        if rs_ratio.empty or rs_momentum.empty:
+            return 100.0, 100.0, 'Lagging'
+        rr = round(_safe_float(rs_ratio.iloc[-1], 100.0), 2)
+        rm = round(_safe_float(rs_momentum.iloc[-1], 100.0), 2)
+        return rr, rm, _rrg_quadrant(rr, rm)
+    except Exception:
+        return 100.0, 100.0, 'Lagging'
+
+
 def _compute_sector_rows():
     nifty = _get_nifty_returns()
+    benchmark_close = _get_benchmark_close(period='120d')
+
     sector_names = list(SECTOR_INDICES.keys())
     for basket_sector in SECTOR_BASKETS:
         if basket_sector not in sector_names:
@@ -478,7 +526,15 @@ def _compute_sector_rows():
         return_1m = _series_return(close, 21)
         return_5d = _series_return(close, 5)
         return_1d = _series_return(close, 1)
-        rs_score = _clip(50.0 + (return_1m - nifty['return_1m']) * 5.0, 0.0, 100.0)
+
+        # RRG-derived RS scores — these must match the RRG chart exactly
+        rs_ratio, rs_momentum, quadrant = _compute_rrg_for_sector(close, benchmark_close)
+
+        # Convert rs_ratio (centered at 100) to 0-100 score: >100 = good, <100 = weak
+        # rs_ratio 105 → 75, rs_ratio 95 → 25, 100 → 50
+        rs_ratio_score = _clip(50.0 + (rs_ratio - 100.0) * 5.0, 0.0, 100.0)
+        # rs_momentum contribution: >100 = accelerating
+        rs_momentum_score = _clip(50.0 + (rs_momentum - 100.0) * 5.0, 0.0, 100.0)
 
         sector_symbols = SECTOR_STOCKS.get(sector) or SECTOR_BASKETS.get(sector) or []
         constituent = _calc_constituent_metrics(sector_symbols) if sector_symbols else {
@@ -493,13 +549,14 @@ def _compute_sector_rows():
         breakout_pct = constituent.get('breakout_pct', 0.0)
         trend_strength = _trend_proxy_score(close)
 
+        # Score formula now anchored to RRG data (rs_ratio + rs_momentum = 55% weight)
         score = (
-            rs_score * 0.40 +
+            rs_ratio_score * 0.35 +
+            rs_momentum_score * 0.20 +
             breadth_pct * 0.20 +
-            _vol_ratio_to_score(vol_expansion) * 0.15 +
+            _vol_ratio_to_score(vol_expansion) * 0.10 +
             breakout_pct * 0.10 +
-            trend_strength * 0.10 +
-            50.0 * 0.05
+            trend_strength * 0.05
         )
         score = round(_clip(score, 0.0, 100.0), 1)
         trend_label, trend_icon = _score_to_trend(score)
@@ -514,9 +571,12 @@ def _compute_sector_rows():
             'trend_icon': trend_icon,
             'breadth_pct': round(breadth_pct, 1),
             'vol_expansion': round(vol_expansion, 2),
+            'rs_ratio': rs_ratio,
+            'rs_momentum': rs_momentum,
+            'quadrant': quadrant,
         })
 
-    rows.sort(key=lambda item: (item.get('score', 0.0), item.get('return_1m', 0.0)), reverse=True)
+    rows.sort(key=lambda item: (item.get('score', 0.0), item.get('rs_ratio', 100.0)), reverse=True)
     for index, row in enumerate(rows, start=1):
         row['rank'] = index
     return rows

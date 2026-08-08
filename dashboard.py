@@ -2193,7 +2193,7 @@ with tab_screener:
                      else ("rgba(239,68,68,.15)" if _risk_v == "High" else "rgba(245,158,11,.15)"))
             _rclr = "var(--gain)" if _risk_v == "Low" else ("var(--loss)" if _risk_v == "High" else "var(--warn)")
             _ipo_html = ""
-            if _ipo_age is not None and _ipo_age < 90:
+            if _ipo_age is not None and _ipo_age < 75:
                 _ipo_lbl = "🆕" if _ipo_age < 30 else "📅"
                 _ipo_html = (
                     f'<span style="background:rgba(124,110,250,.15);color:#9D90FF;'

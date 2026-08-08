@@ -179,29 +179,28 @@ def check_exit_signal(trade: dict, df) -> dict:
             f"STOP HIT — price ₹{price:.0f} at/below stop ₹{stop:.0f} — exit immediately"
         )
 
-    # Price below EMA21 — trend structure broken
+    # Price below EMA21 — trend structure weakening (WATCH, not immediate exit)
     if ema21 and price < ema21:
-        exit_signals.append(
-            f"Price ₹{price:.0f} crossed BELOW EMA21 ₹{ema21:.0f} — uptrend invalidated"
+        watch_signals.append(
+            f"Price ₹{price:.0f} crossed BELOW EMA21 ₹{ema21:.0f} — monitor closely, stop still valid"
         )
 
     # Severely overbought — protect profits
     if rsi > 80:
-        exit_signals.append(
-            f"RSI {rsi:.0f} — severely overbought, momentum exhaustion likely"
+        watch_signals.append(
+            f"RSI {rsi:.0f} — overbought, consider partial booking"
         )
 
     # MACD histogram turned negative after a profitable run
     if unrealised_pct > 3 and macd_hist_now < 0 and macd_hist_3d > 0:
-        exit_signals.append(
-            f"MACD histogram flipped NEGATIVE while up {unrealised_pct:.1f}% — momentum reversing"
+        watch_signals.append(
+            f"MACD histogram flipped NEGATIVE while up {unrealised_pct:.1f}% — momentum weakening"
         )
 
-    # Time stop — held too long with no movement (capital cost of opportunity)
+    # Time stop — held too long with no movement
     if days_held >= 15 and -2 < unrealised_pct < 3:
-        exit_signals.append(
-            f"Time stop: {days_held} days held with only {unrealised_pct:.1f}% gain "
-            f"— capital tied up unproductively, better opportunities exist"
+        watch_signals.append(
+            f"Time stop: {days_held}d held with only {unrealised_pct:.1f}% gain — review position"
         )
 
     # ── WATCH-LEVEL signals ───────────────────────────────────
