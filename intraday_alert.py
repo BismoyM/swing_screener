@@ -190,6 +190,15 @@ def _load_active():
     try:
         with open(ACTIVE_FILE) as f:
             data = json.load(f)
+        file_date = data.get("date")
+        if file_date:
+            try:
+                age_days = (datetime.date.today() - datetime.date.fromisoformat(file_date)).days
+            except ValueError:
+                age_days = None
+            if age_days is not None and age_days > 2:
+                _save_active(set())
+                return set()
         if data.get("date") == today:
             return set(data.get("tickers", []))
     except Exception:

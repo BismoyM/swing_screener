@@ -322,7 +322,7 @@ def get_live_price(symbol: str) -> Optional[float]:
 def get_portfolio_state() -> Dict:
     """
     Returns current virtual portfolio state.
-    Recomputes equity_value from open positions if live prices are available.
+    Recomputes and persists equity_value / total_value from open positions.
     """
     conn = _connect()
     try:
@@ -330,19 +330,17 @@ def get_portfolio_state() -> Dict:
         state = dict(row) if row else {
             "cash": float(PAPER_CAPITAL), "equity_value": 0.0,
             "total_value": float(PAPER_CAPITAL), "total_pnl": 0.0,
+            "total_pnl_pct": 0.0,
         }
-        # Recompute equity from open positions
-        positions = get_open_positions()
-        equity = sum(
-            (p.get("last_price") or p["entry_price"]) * p["shares_open"]
-            for p in positions
-        )
-        state["equity_value"] = round(equity, 2)
-        state["total_value"] = round(state["cash"] + equity, 2)
-        state["total_pnl"] = round(state["total_value"] - PAPER_CAPITAL, 2)
-        state["total_pnl_pct"] = round(state["total_pnl"] / PAPER_CAPITAL * 100, 2)
+        state.update(_recalculate_portfolio_totals(conn))
+        conn.commit()
+        positions = [
+            dict(r) for r in conn.execute(
+                "SELECT * FROM positions WHERE status='OPEN' ORDER BY entry_date DESC"
+            ).fetchall()
+        ]
         state["n_positions"] = len(positions)
-        state["capital_deployed_pct"] = round(equity / PAPER_CAPITAL * 100, 1)
+        state["capital_deployed_pct"] = round(state["equity_value"] / PAPER_CAPITAL * 100, 1)
         return state
     finally:
         conn.close()
@@ -354,6 +352,35 @@ def _update_portfolio_cash(conn: sqlite3.Connection, cash_delta: float) -> None:
         "UPDATE portfolio SET cash = cash + ?, updated_at = datetime('now','localtime') WHERE id=1",
         (cash_delta,)
     )
+
+
+def _recalculate_portfolio_totals(conn: sqlite3.Connection) -> Dict:
+    """Persist portfolio equity / total / P&L from current open positions."""
+    row = conn.execute("SELECT cash FROM portfolio WHERE id=1").fetchone()
+    cash = float(row["cash"]) if row else float(PAPER_CAPITAL)
+    eq_row = conn.execute(
+        """SELECT COALESCE(SUM(COALESCE(last_price, entry_price) * shares_open), 0) AS equity
+           FROM positions
+           WHERE status='OPEN'"""
+    ).fetchone()
+    equity = float(eq_row["equity"]) if eq_row else 0.0
+    total_value = round(cash + equity, 2)
+    total_pnl = round(total_value - PAPER_CAPITAL, 2)
+    total_pnl_pct = round(total_pnl / PAPER_CAPITAL * 100, 2)
+    conn.execute(
+        """UPDATE portfolio
+           SET equity_value=?, total_value=?, total_pnl=?, total_pnl_pct=?,
+               updated_at=datetime('now','localtime')
+           WHERE id=1""",
+        (round(equity, 2), total_value, total_pnl, total_pnl_pct)
+    )
+    return {
+        "cash": round(cash, 2),
+        "equity_value": round(equity, 2),
+        "total_value": total_value,
+        "total_pnl": total_pnl,
+        "total_pnl_pct": total_pnl_pct,
+    }
 
 
 # ── Positions ──────────────────────────────────────────────────────────────────
@@ -461,6 +488,7 @@ def open_position(
 
         # Deduct from cash
         _update_portfolio_cash(conn, -net_cost)
+        _recalculate_portfolio_totals(conn)
         conn.commit()
 
         row = conn.execute("SELECT * FROM positions WHERE id=?", (position_id,)).fetchone()
@@ -540,6 +568,7 @@ def close_position(
 
         # Add proceeds to cash
         _update_portfolio_cash(conn, proceeds)
+        _recalculate_portfolio_totals(conn)
         conn.commit()
 
         row = conn.execute("SELECT * FROM exits WHERE id=?", (exit_id,)).fetchone()
@@ -630,6 +659,7 @@ def partial_close_position(
 
         # Return cash
         _update_portfolio_cash(conn, proceeds)
+        _recalculate_portfolio_totals(conn)
         conn.commit()
 
         row = conn.execute("SELECT * FROM exits WHERE id=?", (exit_id,)).fetchone()
@@ -668,6 +698,7 @@ def update_position_price(position_id: int, current_price: float) -> None:
                updated_at=datetime('now','localtime') WHERE id=?""",
             (current_price, pnl, pnl_pct, position_id)
         )
+        _recalculate_portfolio_totals(conn)
         conn.commit()
     finally:
         conn.close()
