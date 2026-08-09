@@ -18,6 +18,7 @@ import pandas as pd
 import numpy as np
 from datetime import datetime, timedelta
 import warnings
+from config import MIN_SCORE
 
 warnings.filterwarnings('ignore')
 
@@ -262,9 +263,9 @@ def run(watchlist: list = WATCHLIST, criteria: dict = CRITERIA):
     print(" " * 60, end='\r')   # clear progress line
 
     # Split into tiers
-    qualified  = sorted([r for r in results if passes_hard_filters(r) and r['Score'] >= 60],
+    qualified  = sorted([r for r in results if passes_hard_filters(r) and r['Score'] >= MIN_SCORE],
                         key=lambda x: x['Score'], reverse=True)
-    watchlist_ = sorted([r for r in results if passes_hard_filters(r) and r['Score'] < 60],
+    watchlist_ = sorted([r for r in results if passes_hard_filters(r) and r['Score'] < MIN_SCORE],
                         key=lambda x: x['Score'], reverse=True)
     avoided    = [r for r in results if not passes_hard_filters(r)]
 

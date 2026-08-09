@@ -326,6 +326,15 @@ def get_intraday_signals(top_n: int = 20) -> list[dict]:
     if not candidates:
         return []
 
+    # Market hours gate — only compute intraday signals during NSE session
+    try:
+        from market_status import get_market_status
+        ms = get_market_status()
+        if ms.get("status") not in ("LIVE", "PRE-MARKET", "AFTER-MARKET"):
+            return []
+    except Exception:
+        pass  # if market_status unavailable, allow through
+
     symbols  = [c["symbol"] for c in candidates]
     bars     = _fetch_5m(symbols)
     now_str  = datetime.datetime.now().isoformat(timespec="seconds")
