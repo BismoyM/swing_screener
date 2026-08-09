@@ -14,6 +14,8 @@ import json
 import datetime
 import streamlit as st
 
+from ui_components import empty_state, section_header
+
 _SCREENER_DIR = os.path.join(os.path.dirname(__file__), "..", "swing_screener")
 AUTO_REFRESH_SECONDS = 300  # 5 minutes
 
@@ -126,10 +128,7 @@ def render_intraday_tab():
     # ── Header ────────────────────────────────────────────────────────────────
     col_title, col_meta, col_btn = st.columns([3, 3, 1])
     with col_title:
-        st.markdown(
-            '<div class="section-header">⚡ Intraday Entry Assistant</div>',
-            unsafe_allow_html=True,
-        )
+        st.markdown(section_header("⚡ Intraday Entry Assistant"), unsafe_allow_html=True)
     with col_meta:
         if last:
             secs = int((now - last).total_seconds())
@@ -155,11 +154,11 @@ def render_intraday_tab():
     data = _load_signals()
     if not data:
         st.markdown(
-            '<div style="text-align:center;padding:60px;color:var(--text-muted)">'
-            "<b>No intraday signals yet.</b><br><br>"
-            "Run the engine first:<br>"
-            '<code style="font-size:12px">python3 swing_screener/intraday_entry.py --run</code>'
-            "</div>",
+            empty_state(
+                "⚡",
+                "No intraday signals yet",
+                "Run python3 swing_screener/intraday_entry.py --run first.",
+            ),
             unsafe_allow_html=True,
         )
         return
@@ -173,7 +172,10 @@ def render_intraday_tab():
     gen_str     = _fmt_time(gen_at)
 
     if not candidates:
-        st.info("No candidates found in today's signal file.")
+        st.markdown(
+            empty_state("📭", "No candidates found", "Today's signal file has no intraday candidates yet."),
+            unsafe_allow_html=True,
+        )
         return
 
     # ── Summary KPIs ─────────────────────────────────────────────────────────
@@ -303,10 +305,7 @@ def render_intraday_tab():
     # ── BUY NOW detail expanders ──────────────────────────────────────────────
     if buy_list:
         st.markdown("<br>", unsafe_allow_html=True)
-        st.markdown(
-            '<div class="section-header">🟢 BUY NOW — Detail</div>',
-            unsafe_allow_html=True,
-        )
+        st.markdown(section_header("🟢 BUY NOW — Detail"), unsafe_allow_html=True)
         for cand in buy_list:
             sig      = cand.get("signals", {})
             prev_dec = cand.get("previous_decision")
@@ -384,15 +383,11 @@ def render_intraday_tab():
     # ── State transition history panel ────────────────────────────────────────
     transitions = _load_transitions()
     st.markdown("<br>", unsafe_allow_html=True)
-    st.markdown(
-        '<div class="section-header">🔄 State Transition History</div>',
-        unsafe_allow_html=True,
-    )
+    st.markdown(section_header("🔄 State Transition History"), unsafe_allow_html=True)
 
     if not transitions:
         st.markdown(
-            '<p style="color:var(--text-muted);font-size:12px">'
-            "No transitions yet today — alerts fire only when a symbol changes state.</p>",
+            empty_state("🔄", "No transitions yet today", "Alerts appear once a symbol changes state."),
             unsafe_allow_html=True,
         )
     else:

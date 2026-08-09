@@ -25,6 +25,8 @@ import math
 import datetime
 import streamlit as st
 
+from ui_components import empty_state, section_header
+
 _SCREENER_DIR      = os.path.join(os.path.dirname(__file__), "..", "swing_screener")
 AUTO_REFRESH_SECS  = 300
 MARKET_CLOSE       = datetime.time(15, 20)
@@ -315,10 +317,7 @@ def render_alerts_tab():
     # ── Header ────────────────────────────────────────────────────────────────
     col_title, col_meta, col_btn = st.columns([3, 3, 1])
     with col_title:
-        st.markdown(
-            '<div class="section-header">🚨 Volume Spike Alerts</div>',
-            unsafe_allow_html=True,
-        )
+        st.markdown(section_header("🚨 Volume Spike Alerts"), unsafe_allow_html=True)
     with col_meta:
         log_path = _log_path()
         if os.path.exists(log_path):
@@ -395,12 +394,11 @@ def render_alerts_tab():
     # ── No alerts ─────────────────────────────────────────────────────────────
     if not alerts:
         st.markdown(
-            '<div style="text-align:center;padding:60px;color:var(--text-muted)">'
-            "<b>No alerts logged yet today.</b><br><br>"
-            "Engine runs every 10 min during market hours (9:20–15:20).<br>"
-            '<code style="font-size:12px">python3 swing_screener/intraday_alert.py --scan</code>'
-            " to force a scan now."
-            "</div>",
+            empty_state(
+                "🚨",
+                "No alerts logged yet today",
+                "Engine runs every 10 minutes during market hours, or run python3 swing_screener/intraday_alert.py --scan.",
+            ),
             unsafe_allow_html=True,
         )
         return
@@ -464,8 +462,7 @@ def render_alerts_tab():
 
     if not enriched:
         st.markdown(
-            f'<p style="color:var(--text-muted);font-size:12px">'
-            f'No {tier_filter} / {lifetime_filter} alerts.</p>',
+            empty_state("🔎", "No alerts match the current filters", f"No {tier_filter} / {lifetime_filter} alerts right now."),
             unsafe_allow_html=True,
         )
         return
