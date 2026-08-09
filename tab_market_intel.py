@@ -29,10 +29,10 @@ _PANEL_CSS = """
 """
 
 
-@st.cache_data(ttl=600, show_spinner=False)
-def _load_scores():
-    from sector_rotation import get_sector_scores
-    return get_sector_scores()
+@st.cache_data(ttl=1200, show_spinner=False)
+def _load_sector_results():
+    from sector_engine import get_cached_results
+    return get_cached_results()
 
 
 @st.cache_data(ttl=600, show_spinner=False)
@@ -41,10 +41,6 @@ def _load_flow():
     return get_rotation_flow(), get_money_flow_summary()
 
 
-@st.cache_data(ttl=600, show_spinner=False)
-def _load_leaders(top_n=6):
-    from sector_leaders import get_all_sector_leaders
-    return get_all_sector_leaders(top_n=top_n)
 
 
 @st.cache_data(ttl=600, show_spinner=False)
@@ -99,7 +95,7 @@ _REGIME_ICON = {
 def _render_market_pulse():
     md     = _load_market_decision() or {}
     brd    = _load_breadth() or {}
-    scores = _load_scores() or []
+    scores = _load_sector_results() or []
 
     raw_action   = (md.get('action') or 'WAIT').upper()
     label, color, bg, border = _ACTION_MAP.get(raw_action, _ACTION_MAP['WAIT'])
@@ -176,15 +172,24 @@ def _render_market_pulse():
     st.markdown(pulse_html, unsafe_allow_html=True)
 
 
-def _score_bar(score):
+def _score_bar(score, breakdown=None):
     score = max(0, min(100, int(round(score or 0))))
     filled = max(1, min(20, round(score / 5))) if score > 0 else 0
     empty = 20 - filled
     color = '#22C55E' if score >= 70 else ('#F59E0B' if score >= 55 else '#EF4444')
+    breakdown = breakdown or {}
+    title = 'RS: {0:.1f} | Mom: {1:.1f} | Breadth: {2:.1f} | Vol: {3:.1f} | Break: {4:.1f} | Trend: {5:.1f}'.format(
+        float(breakdown.get('rs_ratio') or 0),
+        float(breakdown.get('rs_momentum') or 0),
+        float(breakdown.get('breadth') or 0),
+        float(breakdown.get('vol') or 0),
+        float(breakdown.get('breakout') or 0),
+        float(breakdown.get('trend') or 0),
+    )
     return (
-        '<span style="color:{0};font-family:JetBrains Mono,monospace">{1}{2}</span> '
-        '<span style="color:{0};font-family:JetBrains Mono,monospace">{3}</span>'
-    ).format(color, '█' * filled, '░' * empty, score)
+        '<span title="{4}"><span style="color:{0};font-family:JetBrains Mono,monospace">{1}{2}</span> '
+        '<span style="color:{0};font-family:JetBrains Mono,monospace">{3}</span></span>'
+    ).format(color, '█' * filled, '░' * empty, score, title)
 
 
 def _pct(value):
@@ -194,6 +199,23 @@ def _pct(value):
         return '<span style="color:{0};font-family:JetBrains Mono,monospace">{1:+.1f}%</span>'.format(color, value)
     except Exception:
         return '<span style="color:#A3A3A3;font-family:JetBrains Mono,monospace">—</span>'
+
+
+def _coverage_cell(row):
+    valid = int(row.get('downloaded_symbols') or 0)
+    total = int(row.get('total_symbols') or 0)
+    flag = row.get('coverage_flag') or '—'
+    color = '#86EFAC' if '✅' in flag else ('#F59E0B' if '⚠' in flag else '#EF4444')
+    short_flag = '✅' if '✅' in flag else ('⚠' if '⚠' in flag else '❌')
+    return '<span style="color:{0}" title="{3}">{1}/{2} {4}</span>'.format(color, valid, total, flag, short_flag)
+
+
+def _breadth_cell(row):
+    above = int(row.get('breadth_above') or 0)
+    total = int(row.get('breadth_total') or 0)
+    pct = float(row.get('breadth_pct') or 0)
+    color = '#22C55E' if pct >= 80 else ('#F59E0B' if pct >= 60 else '#EF4444')
+    return '<span style="color:{0}">{1}/{2} ({3:.0f}%)</span>'.format(color, above, total, pct)
 
 
 def _badge(text, kind):
@@ -375,8 +397,124 @@ def _pead_class_badge(label):
     return _badge(label or 'Unknown', kind)
 
 
-def _render_sector_rotation_panel(scores, summary, leaders):
-    if not scores:
+def _render_sector_detail_panel(row):
+    """Score breakdown and constituent drill-down for one sector."""
+    sector = row.get('name', '—')
+    score = float(row.get('score') or 0)
+
+    # ── Score breakdown ──────────────────────────────────────────────────────
+    rs_ratio        = float(row.get('rs_ratio') or 100)
+    rs_momentum     = float(row.get('rs_momentum') or 100)
+    rs_ratio_score  = float(row.get('rs_ratio_score') or 0)
+    rs_momentum_score = float(row.get('rs_momentum_score') or 0)
+    breadth_pct     = float(row.get('breadth_pct') or 0)
+    vol_expansion   = float(row.get('vol_expansion') or 1)
+    vol_ratio_score = float(row.get('vol_ratio_score') or 0)
+    breakout_pct    = float(row.get('breakout_pct') or 0)
+    trend_strength  = float(row.get('trend_strength') or 50)
+
+    components = [
+        ('RS Ratio',     rs_ratio_score,   35, rs_ratio_score   * 0.35, 'RRG rs_ratio={0:.2f} (100=neutral)'.format(rs_ratio)),
+        ('RS Momentum',  rs_momentum_score, 20, rs_momentum_score * 0.20, 'RRG rs_momentum={0:.2f} (100=neutral)'.format(rs_momentum)),
+        ('Breadth',      breadth_pct,       20, breadth_pct       * 0.20, '{0}/{1} stocks above EMA20'.format(
+            row.get('valid_count', 0), row.get('total_count', 0))),
+        ('Volume',       vol_ratio_score,   10, vol_ratio_score  * 0.10, 'vol_expansion={0:.2f}x (1.0=neutral)'.format(vol_expansion)),
+        ('Breakout',     breakout_pct,      10, breakout_pct     * 0.10, '% stocks within 5% of 52w high'),
+        ('Trend',        trend_strength,     5, trend_strength    * 0.05, 'price trend proxy (slope/vol)'),
+    ]
+
+    cols_w = '130px 80px 60px 90px 1fr'
+    breakdown_html = (
+        '<div class="mi-grid" style="margin-bottom:16px">'
+        '<div class="mi-header" style="grid-template-columns:{0}">'
+        '<div>Component</div><div>Score</div><div>Weight</div><div>Contribution</div><div>Source</div>'
+        '</div>'.format(cols_w)
+    )
+    total_check = 0.0
+    for comp_name, comp_score, weight, contrib, source in components:
+        total_check += contrib
+        bar_w = max(0, min(100, int(comp_score)))
+        bar_color = '#00D4AA' if comp_score >= 60 else ('#F59E0B' if comp_score >= 40 else '#EF4444')
+        breakdown_html += (
+            '<div class="mi-row" style="grid-template-columns:{0}">'
+            '<div style="color:#F5F5F5">{1}</div>'
+            '<div><span style="color:{2};font-family:JetBrains Mono,monospace">{3:.0f}</span></div>'
+            '<div style="color:#A3A3A3">{4}%</div>'
+            '<div style="color:#F5F5F5;font-family:JetBrains Mono,monospace">{5:+.1f}</div>'
+            '<div style="color:#737373;font-size:11px">{6}</div>'
+            '</div>'.format(cols_w, comp_name, bar_color, comp_score, weight, contrib, source)
+        )
+    breakdown_html += (
+        '<div class="mi-row" style="grid-template-columns:{0};border-top:1px solid #333;margin-top:4px">'
+        '<div style="color:#F5F5F5;font-weight:600">Final Score</div>'
+        '<div></div><div style="color:#A3A3A3">100%</div>'
+        '<div style="color:#00D4AA;font-family:JetBrains Mono,monospace;font-weight:600">{1:.1f}</div>'
+        '<div style="color:#737373;font-size:11px">∑ weighted components</div>'
+        '</div></div>'.format(cols_w, score)
+    )
+    st.markdown(breakdown_html, unsafe_allow_html=True)
+
+    # ── Constituent stocks ────────────────────────────────────────────────────
+    stock_details = row.get('stock_details') or []
+    if not stock_details:
+        st.caption('No constituent stock data available.')
+        return
+
+    cols_s = '110px 90px 90px 80px 80px 80px 90px'
+    stocks_html = (
+        '<div class="mi-grid">'
+        '<div class="mi-header" style="grid-template-columns:{0}">'
+        '<div>Symbol</div><div>Close</div><div>EMA20</div>'
+        '<div title="Close >= EMA20">Above EMA</div>'
+        '<div title="5d avg vol / 20d avg vol">Vol Ratio</div>'
+        '<div title="Within 5% of 52-week high">52w High</div>'
+        '<div>Status</div>'
+        '</div>'.format(cols_s)
+    )
+    for sd in stock_details:
+        sym = sd.get('symbol', '—')
+        status = sd.get('status', 'ok')
+        if status != 'ok':
+            label = 'No data' if status == 'no_data' else 'Insufficient'
+            stocks_html += (
+                '<div class="mi-row" style="grid-template-columns:{0}">'
+                '<div style="color:#F5F5F5">{1}</div>'
+                '<div colspan="6" style="color:#EF4444">{2}</div>'
+                '<div>—</div><div>—</div><div>—</div><div>—</div><div>—</div>'
+                '</div>'.format(cols_s, sym, label)
+            )
+            continue
+        close = sd.get('close', 0)
+        ema20 = sd.get('ema20', 0)
+        above = sd.get('above_ema20', False)
+        vr = sd.get('vol_ratio', 1.0)
+        near52 = sd.get('near_52w_high', False)
+        high52 = sd.get('high_52w', 0)
+        above_color = '#22C55E' if above else '#EF4444'
+        vr_color = '#22C55E' if vr >= 1.2 else ('#F59E0B' if vr >= 0.8 else '#EF4444')
+        stocks_html += (
+            '<div class="mi-row" style="grid-template-columns:{0}">'
+            '<div style="color:#F5F5F5;font-weight:600">{1}</div>'
+            '<div style="font-family:JetBrains Mono,monospace">{2:.2f}</div>'
+            '<div style="font-family:JetBrains Mono,monospace">{3:.2f}</div>'
+            '<div style="color:{4}">{5}</div>'
+            '<div style="color:{6};font-family:JetBrains Mono,monospace">{7:.2f}x</div>'
+            '<div>{8}</div>'
+            '<div>{9}</div>'
+            '</div>'.format(
+                cols_s, sym, close, ema20,
+                above_color, 'YES' if above else 'NO',
+                vr_color, vr,
+                '✅ {0:.0f}'.format(high52) if near52 else '—',
+                _badge('EMA+', 'green') if above else _badge('EMA-', 'red'),
+            )
+        )
+    stocks_html += '</div>'
+    st.markdown(stocks_html, unsafe_allow_html=True)
+
+
+def _render_sector_rotation_panel(results, summary):
+    if not results:
         st.info('Market intelligence data unavailable right now.')
         return
 
@@ -388,19 +526,19 @@ def _render_sector_rotation_panel(scores, summary, leaders):
         'Lagging':   '#FF4757',
         'Improving': '#7C6EFA',
     }
-    cols = '48px 130px 180px 60px 60px 60px 80px 76px 84px 90px'
+    cols = '48px 130px 180px 60px 60px 60px 110px 94px 76px 84px 90px'
     table_parts = [
         '<div class="mi-grid">',
         '<div class="mi-header" style="grid-template-columns:{0}">'.format(cols),
         '<div>Rank</div><div>Sector</div><div>Score</div>'
         '<div>1D</div><div>5D</div><div>1M</div>'
-        '<div>Breadth</div><div>Vol Exp</div>'
+        '<div>Breadth</div><div>Coverage</div><div>Vol Exp</div>'
         '<div title="RRG RS Ratio — same data as chart">RS Ratio</div>'
         '<div title="RRG Quadrant — matches chart">Quadrant</div>',
         '</div>'
     ]
     medals = {1: '🥇', 2: '🥈', 3: '🥉'}
-    for row in scores:
+    for row in results:
         rank = row.get('rank', 0)
         top3 = ' top3' if rank <= 3 else ''
         quadrant = row.get('quadrant', 'Lagging')
@@ -414,20 +552,19 @@ def _render_sector_rotation_panel(scores, summary, leaders):
             '<div>{2}</div>'
             '<div>{3}</div><div>{4}</div><div>{5}</div>'
             '<div>{6}</div>'
-            '<div>{7:.2f}x</div>'
-            '<div style="color:{8};font-weight:600">{9:.1f}</div>'
-            '<div><span style="color:{10};font-size:11px;font-weight:600">{11}</span></div>'
+            '<div>{7}</div>'
+            '<div>{8:.2f}x</div>'
+            '<div style="color:{9};font-weight:600">{10:.1f}</div>'
+            '<div><span style="color:{11};font-size:11px;font-weight:600">{12}</span></div>'
             '</div>'.format(
                 medals.get(rank, rank),
                 row.get('name', '—'),
-                _score_bar(row.get('score', 0)),
+                (_badge('Unreliable', 'amber') if row.get('unreliable') else _score_bar(row.get('score', 0), row.get('score_breakdown'))),
                 _pct(row.get('return_1d')),
                 _pct(row.get('return_5d')),
                 _pct(row.get('return_1m')),
-                ('{0:.0f}%'.format(float(row.get('breadth_pct') or 0))
-                 if row.get('coverage_ok', True)
-                 else '<span title="Low coverage" style="color:#F59E0B">{0:.0f}%⚠</span>'.format(
-                     float(row.get('breadth_pct') or 0))),
+                _breadth_cell(row),
+                _coverage_cell(row),
                 float(row.get('vol_expansion') or 0),
                 rs_ratio_colour, rs_ratio,
                 quad_colour, quadrant,
@@ -435,6 +572,20 @@ def _render_sector_rotation_panel(scores, summary, leaders):
         )
     table_parts.append('</div>')
     st.markdown(''.join(table_parts), unsafe_allow_html=True)
+
+    # ── Sector Audit drill-down ────────────────────────────────────────────
+    st.markdown('<br><div class="mi-title">Sector Audit</div>', unsafe_allow_html=True)
+    sector_names = [r.get('name', '') for r in results if r.get('name')]
+    audit_sector = st.selectbox(
+        'Select a sector to inspect every intermediate calculation:',
+        sector_names,
+        index=0,
+        key='sector_audit_select',
+        label_visibility='visible',
+    )
+    audit_row = next((r for r in results if r.get('name') == audit_sector), None)
+    if audit_row:
+        _render_sector_detail_panel(audit_row)
 
     st.markdown('<br><div class="mi-title">Money Flow</div>', unsafe_allow_html=True)
     c1, c2 = st.columns(2)
@@ -456,17 +607,19 @@ def _render_sector_rotation_panel(scores, summary, leaders):
 
     st.markdown('<br><div class="mi-title">Sector Breadth</div>', unsafe_allow_html=True)
     breadth_parts = []
-    for row in scores[:5]:
+    for row in results[:5]:
         width = max(0.0, min(100.0, float(row.get('breadth_pct') or 0)))
         breadth_parts.append(
             '<div style="background:#141414;border:1px solid #262626;border-radius:14px;padding:12px;margin-bottom:10px">'
             '<div style="display:flex;justify-content:space-between;gap:12px;margin-bottom:8px">'
             '<span style="color:#F5F5F5">{0}</span>'
-            '<span class="mi-mini">EMA20 {1:.0f}% · Vol {2:.2f}x</span>'
+            '<span class="mi-mini">EMA20 {1}/{2} ({3:.0f}%) · Vol {4:.2f}x</span>'
             '</div>'
             '<div class="mi-bar-shell"><div class="mi-bar-fill" style="width:{3:.0f}%"></div></div>'
             '</div>'.format(
                 row.get('name', '—'),
+                int(row.get('breadth_above') or 0),
+                int(row.get('breadth_total') or 0),
                 float(row.get('breadth_pct') or 0),
                 float(row.get('vol_expansion') or 0),
                 width,
@@ -475,7 +628,7 @@ def _render_sector_rotation_panel(scores, summary, leaders):
     st.markdown(''.join(breadth_parts), unsafe_allow_html=True)
 
     st.markdown('<br><div class="mi-title">Relative Rotation Graph</div>', unsafe_allow_html=True)
-    top_sector = scores[0].get('name', 'IT') if scores else 'IT'
+    top_sector = results[0].get('name', 'IT') if results else 'IT'
     rrg_col1, rrg_col2 = st.columns(2)
     with rrg_col1:
         st.plotly_chart(
@@ -491,10 +644,24 @@ def _render_sector_rotation_panel(scores, summary, leaders):
         )
 
     st.markdown('<br><div class="mi-title">Sector Leaders</div>', unsafe_allow_html=True)
-    for row in scores[:3]:
+    for row in results[:3]:
         sector = row.get('name')
-        with st.expander('{0} {1} · score {2:.0f}'.format(row.get('trend_icon', '→'), sector, float(row.get('score') or 0)), expanded=(row.get('rank') == 1)):
-            st.markdown(_leader_table(leaders.get(sector) or []), unsafe_allow_html=True)
+        label_score = 'unreliable' if row.get('unreliable') else '{0:.0f}'.format(float(row.get('score') or 0))
+        with st.expander('{0} {1} · score {2} · {3}/{4} {5}'.format(row.get('trend_icon', '→'), sector, label_score, int(row.get('downloaded_symbols') or 0), int(row.get('total_symbols') or 0), row.get('coverage_flag') or '—'), expanded=(row.get('rank') == 1)):
+            leaders = row.get('leaders') or []
+            if leaders:
+                st.markdown(_leader_table(leaders), unsafe_allow_html=True)
+            else:
+                coverage_pct = float(row.get('coverage_pct') or 0)
+                downloaded = int(row.get('downloaded_symbols') or 0)
+                total = int(row.get('total_symbols') or 0)
+                if coverage_pct < 50:
+                    msg = f'❌ Unreliable — only {downloaded}/{total} symbols downloaded'
+                elif coverage_pct < 80:
+                    msg = f'⚠ Downloaded {downloaded}/{total} symbols — insufficient leader data'
+                else:
+                    msg = f'No leader stocks identified (all {downloaded} symbols below threshold)'
+                st.info(msg)
 
 
 def _render_pead_panel(scores):
@@ -576,17 +743,16 @@ def _render_reentry_panel():
 
 def render_market_intel_tab():
     st.markdown(_PANEL_CSS, unsafe_allow_html=True)
-    scores = _load_scores() or []
+    scores = _load_sector_results() or []
     _flow, summary = _load_flow()
-    leaders = _load_leaders(top_n=6) or {}
-
+    
     st.markdown('<div class="mi-wrap">', unsafe_allow_html=True)
     st.markdown('<div class="mi-title">📊 Market Intelligence Engine</div><div class="mi-sub">Sector rotation, breadth, leadership, and earnings-drift setups for NSE swing trading.</div>', unsafe_allow_html=True)
     _render_market_pulse()
 
     _it1, _it2, _it3 = st.tabs(["📊 Sector Rotation", "🧠 PEAD + Momentum", "🔄 Re-entry"])
     with _it1:
-        _render_sector_rotation_panel(scores, summary, leaders)
+        _render_sector_rotation_panel(scores, summary)
     with _it2:
         _render_pead_panel(scores)
     with _it3:
