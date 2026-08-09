@@ -489,6 +489,7 @@ hr { border-color: var(--border) !important; }
 .animated-value { animation: countUp 0.5s ease forwards; }
 @keyframes pulse { 0%,100% { opacity:1; transform: scale(1); } 50% { opacity:0.45; transform: scale(1.25); } }
 .live-dot { width:6px; height:6px; border-radius:50%; background: var(--gain); display:inline-block; animation: pulse 2s infinite; box-shadow:0 0 8px rgba(0,212,170,0.6); }
+.closed-dot { width:6px; height:6px; border-radius:50%; background: var(--text-muted); display:inline-block; }
 @keyframes shimmer { 0% { background-position:-200% 0; } 100% { background-position:200% 0; } }
 .skeleton { background: linear-gradient(90deg, var(--bg-surface) 25%, var(--bg-elevated) 50%, var(--bg-surface) 75%); background-size: 200% 100%; animation: shimmer 1.5s infinite; border-radius: 8px; }
 [data-testid="stCaptionContainer"], .stCaption, small { color: var(--text-muted) !important; }
@@ -900,7 +901,7 @@ def _load_stats():
     from journal import get_stats, get_all_trades
     return get_stats(), get_all_trades(limit=100)
 
-@st.cache_data(ttl=1800, show_spinner=False)  # 30 min — IPO data is slow-moving
+@st.cache_data(ttl=3600, show_spinner=False)  # 60 min — IPO data is slow-moving
 def _load_ipo():
     from ipo import get_ipo_data
     return get_ipo_data()
@@ -920,23 +921,22 @@ def _load_holdings():
     from holdings_advisor import get_all_holdings_actions
     return get_all_holdings_actions(skip_fundamentals=True)
 
-@st.cache_data(ttl=600, show_spinner=False)
+@st.cache_data(ttl=60, show_spinner=False)
 def _load_eod():
     from eod_report import get_eod_data
     return get_eod_data()
 
 
-@st.cache_data(ttl=120, show_spinner=False)
+@st.cache_data(ttl=60, show_spinner=False)
 def _load_live_prices():
-    """Fetch live prices for all open journal trades via exit_signals (2-min TTL)."""
+    """Fetch live prices for all open journal trades via exit_signals (60s TTL)."""
     from exit_signals import run_exit_signals
-    results = run_exit_signals()
+    results = run_exit_signals(verbose=False)
     return {
         (e.get("trade") or {}).get("symbol", ""): e.get("price")
         for e in results
         if e.get("price") is not None
     }
-
 
 @st.cache_data(ttl=60, show_spinner=False)
 def _load_crontab():
@@ -958,7 +958,7 @@ def _load_log_tail(path, n=20):
     except Exception:
         return []
 
-@st.cache_data(ttl=120, show_spinner=False)   # 2 min — entry is time-sensitive
+@st.cache_data(ttl=60, show_spinner=False)   # 60s — entry is time-sensitive
 def _load_entry():
     from journal import get_open_trades
     from entry_report import get_entry_confirmation
@@ -1012,9 +1012,9 @@ def _load_rotation_advice():
     except Exception:
         return [], []
 
-@st.cache_data(ttl=300, show_spinner=False)
+@st.cache_data(ttl=60, show_spinner=False)
 def _load_paper_analytics():
-    """Performance analytics (5 min TTL)."""
+    """Performance analytics (60s TTL)."""
     from paper_analytics import (
         get_performance_stats, get_equity_curve, get_monthly_returns,
         get_sector_performance, get_setup_performance,
@@ -1038,13 +1038,14 @@ def _load_paper_analytics():
 def _load_exit_signals_fresh():
     """
     Fetches exit signals with a short TTL so stale cached prices never
-    trigger false EXIT NOW alerts. Kept separate from _load_home (5-min TTL).
+    trigger false EXIT NOW alerts. Kept on the same 60s cadence as other
+    price-sensitive loaders.
     """
     from exit_signals import run_exit_signals
     return run_exit_signals(verbose=False)
 
 
-@st.cache_data(ttl=300, show_spinner=False)   # 5 min — aligned with market TTL
+@st.cache_data(ttl=60, show_spinner=False)   # 60s — contains plan/summary built from live prices
 def _load_home():
     from concurrent.futures import ThreadPoolExecutor
     from decision_engine import (
@@ -1055,7 +1056,6 @@ def _load_home():
     from breadth import get_breadth_data
     from journal import get_open_trades
     from learning import get_todays_lesson
-    from exit_signals import run_exit_signals
     from drawdown import get_drawdown_stats
     from plan_engine import get_todays_plan, get_risk_warnings
     from journal import get_stats
@@ -1077,7 +1077,7 @@ def _load_home():
         breadth_data = f_breath.result()
         lesson       = f_lesson.result()
 
-    # Exit signals fetched OUTSIDE the 5-min _load_home cache so prices are always fresh
+    # Exit signals stay on the same 60s cadence as the rest of the home snapshot.
     exit_results = _load_exit_signals_fresh()
 
     try:
@@ -1243,6 +1243,13 @@ def _animated_stat_hero(items, height=140):
 
 # ── Title bar ──────────────────────────────────────────────────────────────────
 
+# Determine market status badge — fast (no network, pure datetime + holiday check)
+try:
+    from market_status import get_market_status as _get_market_status
+    _title_badge = (_get_market_status() or {}).get("label") or "⚫ Market Closed"
+except Exception:
+    _title_badge = "⚫ Market Closed"
+
 st.markdown(
     '<div style="display:flex;align-items:center;justify-content:space-between;'
     'flex-wrap:wrap;gap:12px;margin:0 0 18px 0;">'
@@ -1255,7 +1262,7 @@ st.markdown(
     '<div style="display:flex;align-items:center;gap:8px;font-family:var(--font-mono);'
     'font-size:11px;color:var(--text-secondary);background:var(--bg-glass);'
     'border:1px solid var(--border);border-radius:9999px;padding:6px 14px;">'
-    '<span class="live-dot"></span> LIVE · NSE</div>'
+    + _title_badge + '</div>'
     '</div>',
     unsafe_allow_html=True,
 )
@@ -1265,9 +1272,9 @@ st.markdown(
 with st.spinner("Loading market data…"):
     try:
         market, dd, cap_alloc = _load_market()
-    except Exception as e:
+    except Exception:
         market, dd, cap_alloc = {}, {}, {}
-        st.warning(f"Market data unavailable: {e}")
+        st.warning("Market data is temporarily unavailable.")
 
 try:
     open_trades = _load_portfolio()
@@ -1355,19 +1362,19 @@ except Exception:
 (tab_home, tab_market, tab_screener, tab_entry,
  tab_portfolio, tab_mf, tab_journal, tab_ipo, tab_paper, tab_intel, tab_intraday, tab_alerts, tab_system) = st.tabs(
     ["Home", "Market", "Screener", "Entry",
-     "Portfolio", "💼 MF", "Journal", "IPO", "📄 Paper", "📊 Intel", "⚡ Intraday", "🚨 Alerts", "System"]
+     "Portfolio", "MF", "Journal", "IPO", "Paper", "Intel", "Intraday", "Alerts", "System"]
 )
 
 # ════════════════════════════════════════════════════════════════════════════════
 # TAB 1 — HOME  (Sprint 1 premium redesign)
 # ════════════════════════════════════════════════════════════════════════════════
 with tab_home:
-    with st.spinner(""):
+    with st.spinner("Loading home dashboard…"):
         try:
             home = _load_home()
-        except Exception as _he:
+        except Exception:
             home = {}
-            st.error(f"Home data error: {_he}")
+            st.warning("Home data is temporarily unavailable. Retry in a moment.")
 
     plan           = home.get("plan") or {}
     overall_action = plan.get("overall_action") or ""
@@ -1528,7 +1535,10 @@ with tab_home:
             opps = []
 
         if not opps:
-            empty_state("🔍", "No opportunities", "Run morning scan first.")
+            st.markdown(
+                empty_state("🔍", "No opportunities", "Run morning scan first."),
+                unsafe_allow_html=True,
+            )
         else:
             top      = opps[0]
             sym_t    = top.get("symbol", "—")
@@ -1875,7 +1885,10 @@ with tab_home:
   {rows_html}
 </div>''', unsafe_allow_html=True)
             except Exception:
-                empty_state("📊", "Breadth data unavailable", "Check data connection.")
+                st.markdown(
+                    empty_state("📊", "Breadth data unavailable", "Check data connection and retry."),
+                    unsafe_allow_html=True,
+                )
 
     spacer(20)
 
@@ -1971,12 +1984,15 @@ with tab_market:
                 } for h in holdings]
                 try:
                     st.dataframe(pd.DataFrame(h_rows), use_container_width=True, hide_index=True)
-                except Exception as _dfe:
-                    st.warning(f"Table render error: {_dfe}")
+                except Exception:
+                    st.warning("Holdings table could not be rendered right now.")
             else:
-                empty_state("🏦", "No holdings loaded", "Add HOLDINGS to config.py to enable.")
-        except Exception as _he:
-            st.warning(f"Holdings unavailable: {_he}")
+                st.markdown(
+                    empty_state("🏦", "No holdings loaded", "Add HOLDINGS to config.py to enable."),
+                    unsafe_allow_html=True,
+                )
+        except Exception:
+            st.warning("Long-term holdings are temporarily unavailable.")
 
     with col_side:
         st.markdown(section_header("Market Breadth"), unsafe_allow_html=True)
@@ -2009,8 +2025,11 @@ with tab_market:
                 fig.update_traces(marker_line_width=0,
                                   hovertemplate="%{y}<br>%{x:+.2f}%<extra></extra>")
                 st.plotly_chart(fig, use_container_width=True, config={"displayModeBar": False})
-        except Exception as _be:
-            empty_state("📊", "Breadth data unavailable", str(_be))
+        except Exception:
+            st.markdown(
+                empty_state("📊", "Breadth data unavailable", "Market breadth could not be loaded right now."),
+                unsafe_allow_html=True,
+            )
 
         spacer(8)
         st.markdown(section_header("Drawdown"), unsafe_allow_html=True)
@@ -2064,9 +2083,9 @@ with tab_screener:
 
     try:
         opps = _load_opportunities() or []
-    except Exception as e:
+    except Exception:
         opps = []
-        st.error(f"Screener error: {e}")
+        st.warning("Screener data is temporarily unavailable.")
 
     if not opps:
         st.markdown(
@@ -2457,6 +2476,7 @@ with tab_screener:
                                 hovertemplate="₹%{y:,.2f}<extra></extra>",
                             ))
                             _fig2.update_layout(
+                                template="plotly_dark",
                                 height=110, margin=dict(l=0, r=0, t=4, b=0),
                                 paper_bgcolor="rgba(0,0,0,0)", plot_bgcolor="rgba(0,0,0,0)",
                                 xaxis=dict(visible=False), yaxis=dict(visible=False),
@@ -2503,16 +2523,17 @@ def _render_entry_tab():
             entry_data = _load_entry() or {}
         if entry_data and not st.session_state.get("entry_last_refreshed"):
             st.session_state["entry_last_refreshed"] = datetime.datetime.now()
-    except Exception as e:
+    except Exception:
         entry_data = {}
-        st.error(f"Entry confirmation error: {e}")
+        st.warning("Entry confirmation data is temporarily unavailable.")
 
     if not entry_data:
         st.markdown(
-            '<div style="text-align:center;padding:60px;color:var(--text-muted)">'
-            '⏰ Entry data not yet loaded &nbsp;·&nbsp; '
-            'Click Refresh or wait for the 9:50 AM automated report'
-            '</div>',
+            empty_state(
+                "⏰",
+                "Entry data not loaded yet",
+                "Click Refresh or wait for the 9:50 AM automated report.",
+            ),
             unsafe_allow_html=True,
         )
         return
@@ -2897,9 +2918,9 @@ with tab_portfolio:
     # ── Data ─────────────────────────────────────────────────────────────────
     try:
         _pf_trades = _load_portfolio() or []
-    except Exception as _pe:
+    except Exception:
         _pf_trades = []
-        st.error(f"Portfolio load error: {_pe}")
+        st.warning("Portfolio data is temporarily unavailable.")
 
     try:
         _pf_holdings_adv = _load_holdings() or []
@@ -2934,8 +2955,8 @@ with tab_portfolio:
     if st.session_state.get("eod_loaded"):
         try:
             _pf_eod = _load_eod() or {}
-        except Exception as _ee:
-            st.warning(f"EOD unavailable: {_ee}")
+        except Exception:
+            st.warning("EOD data is temporarily unavailable.")
 
     # Live price supplement — exit_signals fetches intraday prices (2-min cache)
     try:
@@ -3063,9 +3084,17 @@ with tab_portfolio:
                     _pt_days = 0
 
                 _eod_pos   = _pf_mtm_lookup.get(_pt_sym, {})
-                _pt_cmp    = float(_eod_pos.get("close") or 0)
-                _pt_mtm    = float(_eod_pos.get("mtm_pnl") or 0)
-                _pt_mtm_p  = float(_eod_pos.get("mtm_pct") or 0)
+                _eod_close = float(_eod_pos.get("close") or 0)
+                _live_px   = _pf_live_prices.get(_pt_sym)
+                # Prefer live price (2-min TTL) over EOD close when available
+                if _live_px:
+                    _pt_cmp   = float(_live_px)
+                    _pt_mtm   = (_pt_cmp - _pt_entry) * _pt_qty if _pt_entry and _pt_qty else 0.0
+                    _pt_mtm_p = (_pt_cmp - _pt_entry) / _pt_entry * 100 if _pt_entry else 0.0
+                else:
+                    _pt_cmp   = _eod_close
+                    _pt_mtm   = float(_eod_pos.get("mtm_pnl") or 0)
+                    _pt_mtm_p = float(_eod_pos.get("mtm_pct") or 0)
                 _pt_near_s = _eod_pos.get("near_stop", False)
                 _pt_near_t = _eod_pos.get("near_target", False)
 
@@ -3473,8 +3502,8 @@ with tab_journal:
     if st.session_state.get("journal_eod_loaded"):
         try:
             _pf_eod = _load_eod() or {}
-        except Exception as _ee:
-            st.error(f"EOD error: {_ee}")
+        except Exception:
+            st.warning("EOD data is temporarily unavailable.")
 
     _pf_eod_pos    = _pf_eod.get("positions") or []
     _pf_total_mtm  = float(_pf_eod.get("total_mtm") or 0)
@@ -3870,9 +3899,9 @@ with tab_journal:
     # ── Journal trade stats ───────────────────────────────────────────────────
     try:
         stats, all_trades = _load_stats()
-    except Exception as e:
+    except Exception:
         stats, all_trades = {}, []
-        st.error(f"Journal load error: {e}")
+        st.warning("Journal stats are temporarily unavailable.")
 
     # ── KPI hero strip ────────────────────────────────────────────────────────
     wr        = stats.get("win_rate_pct", 0) or 0
@@ -3950,8 +3979,10 @@ with tab_journal:
         fig.update_layout(**_eq_layout)
         st.plotly_chart(fig, use_container_width=True, config={"displayModeBar": False})
     else:
-        empty_state("📈", "No closed trades yet",
-                    "Equity curve appears once you close your first trade.")
+        st.markdown(
+            empty_state("📈", "No closed trades yet", "Equity curve appears once you close your first trade."),
+            unsafe_allow_html=True,
+        )
 
     spacer(12)
 
@@ -3974,11 +4005,13 @@ with tab_journal:
             })
         try:
             st.dataframe(pd.DataFrame(log_rows), use_container_width=True, hide_index=True)
-        except Exception as _df_err:
-            st.warning(f"Table render error: {_df_err}")
-            st.json(log_rows[:5])
+        except Exception:
+            st.warning("Trade log could not be rendered right now.")
     else:
-        empty_state("📋", "No trades yet", "Journal populates as you log entries.")
+        st.markdown(
+            empty_state("📋", "No trades yet", "Journal populates as you log entries."),
+            unsafe_allow_html=True,
+        )
 
     # ── Setup breakdown ───────────────────────────────────────────────────────
     breakdown = stats.get("setup_breakdown") or {}
@@ -3996,8 +4029,8 @@ with tab_journal:
             })
         try:
             st.dataframe(pd.DataFrame(bd_rows), use_container_width=True, hide_index=True)
-        except Exception as _df_err:
-            st.warning(f"Table render error: {_df_err}")
+        except Exception:
+            st.warning("Table rendering is temporarily unavailable.")
 
     # ── Streaks ───────────────────────────────────────────────────────────────
     max_win_streak  = stats.get("max_win_streak", 0) or 0
@@ -4025,10 +4058,10 @@ with tab_journal:
     if st.session_state.get("weekly_loaded"):
         try:
             wk = _load_weekly() or {}
-        except Exception as e:
+        except Exception:
             wk = {}
             st.session_state["weekly_loaded"] = False
-            st.warning(f"Weekly stats unavailable: {e}")
+            st.warning("Weekly stats are temporarily unavailable.")
     else:
         wk = {}
 
@@ -4143,9 +4176,9 @@ with tab_ipo:
 
     try:
         ipo_data = _load_ipo() or {}
-    except Exception as e:
+    except Exception:
         ipo_data = {}
-        st.error(f"IPO data unavailable: {e}")
+        st.warning("IPO data is temporarily unavailable.")
 
     mainboard = [i for i in ipo_data.get("mainboard", [])
                  if i.get("status", "").strip().lower() != "closed"]
@@ -4155,7 +4188,10 @@ with tab_ipo:
 
     def _ipo_cards(ipos, label):
         if not ipos:
-            empty_state("📭", f"No {label} IPOs right now", "Check back during open subscription windows.")
+            st.markdown(
+                empty_state("📭", f"No {label} IPOs right now", "Check back during open subscription windows."),
+                unsafe_allow_html=True,
+            )
             return
 
         cards_html = '<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:4px;">'
@@ -4214,7 +4250,10 @@ with tab_ipo:
             section_pill("SME", len(sme))
             _ipo_cards(sme, "SME")
     else:
-        empty_state("🗓️", "No open or upcoming IPOs", "New IPOs will appear here when subscription windows open.")
+        st.markdown(
+            empty_state("🗓️", "No open or upcoming IPOs", "New IPOs will appear here when subscription windows open."),
+            unsafe_allow_html=True,
+        )
 
     if recent:
         spacer(12)
@@ -4377,8 +4416,8 @@ with tab_paper:
                     run_morning_setup()
                     _load_paper_portfolio.clear()
                     st.success("☀️ Morning setup done!")
-                except Exception as _ex:
-                    st.error(f"Morning: {_ex}")
+                except Exception:
+                    st.warning("Morning setup could not be completed.")
             _rerun_needed = True
 
         if _do_scan:
@@ -4394,8 +4433,8 @@ with tab_paper:
                     _load_paper_signals.clear()
                     _nb = sum(1 for r in (_res or []) if r.get("action") == "BUY")
                     st.success(f"🔍 Scan done — {_nb} signal(s) generated.")
-                except Exception as _ex:
-                    st.error(f"Scan: {_ex}")
+                except Exception:
+                    st.warning("Paper scan could not be completed.")
             _rerun_needed = True
 
         if _do_monitor:
@@ -4405,8 +4444,8 @@ with tab_paper:
                     _exits = run_position_monitor()
                     _load_paper_portfolio.clear()
                     st.success(f"📊 Monitor done — {len(_exits) if _exits else 0} exit(s).")
-                except Exception as _ex:
-                    st.error(f"Monitor: {_ex}")
+                except Exception:
+                    st.warning("Paper monitor could not be completed.")
             _rerun_needed = True
 
         if _do_eod:
@@ -4417,8 +4456,8 @@ with tab_paper:
                     _load_paper_portfolio.clear()
                     _load_paper_analytics.clear()
                     st.success("🌙 EOD snapshot saved.")
-                except Exception as _ex:
-                    st.error(f"EOD: {_ex}")
+                except Exception:
+                    st.warning("Paper EOD run could not be completed.")
             _rerun_needed = True
 
         if _rerun_needed:
@@ -4491,9 +4530,9 @@ with tab_paper:
         _pp_state     = _pp.get("state", {})
         _pp_positions = _pp.get("positions", [])
         _pp_exits     = _pp.get("exits", [])
-    except Exception as _ppe:
+    except Exception:
         _pp_state, _pp_positions, _pp_exits = {}, [], []
-        st.warning(f"Paper portfolio unavailable: {_ppe}")
+        st.warning("Paper portfolio data is temporarily unavailable.")
 
     try:
         _pa = _load_paper_analytics()
@@ -4641,8 +4680,7 @@ with tab_paper:
                                 config={"displayModeBar": False})
             else:
                 st.markdown(
-                    '<p style="font-size:11px;color:var(--text-muted);">'
-                    'Monthly data builds after first EOD snapshot.</p>',
+                    empty_state("📅", "No monthly return data yet", "Monthly data builds after the first EOD snapshot."),
                     unsafe_allow_html=True,
                 )
 
@@ -4728,8 +4766,7 @@ with tab_paper:
                     warn_card(str(_al))
             else:
                 st.markdown(
-                    '<p style="font-size:11px;color:var(--text-muted);">'
-                    'No active alerts. All limits within range.</p>',
+                    empty_state("🛡️", "No active alerts", "All paper-trading limits are within range."),
                     unsafe_allow_html=True,
                 )
 
@@ -4949,7 +4986,10 @@ with tab_paper:
                         _sp_css,
                     )
             else:
-                st.caption("No sector data yet.")
+                st.markdown(
+                    empty_state("🏷️", "No sector data yet", "Sector analytics will appear after more closed trades."),
+                    unsafe_allow_html=True,
+                )
 
         with _an_r:
             # Setup performance
@@ -4966,7 +5006,10 @@ with tab_paper:
                         _s2_css,
                     )
             else:
-                st.caption("No setup data yet.")
+                st.markdown(
+                    empty_state("🧩", "No setup data yet", "Setup analytics will appear after more closed trades."),
+                    unsafe_allow_html=True,
+                )
 
             spacer(12)
 
@@ -5043,7 +5086,10 @@ with tab_paper:
             if _sec_exp:
                 st.markdown(sector_bars(_sec_exp), unsafe_allow_html=True)
             else:
-                st.caption("No sector exposure yet.")
+                st.markdown(
+                    empty_state("🧭", "No sector exposure yet", "Open positions are required to calculate exposure."),
+                    unsafe_allow_html=True,
+                )
 
             spacer(12)
             _rk_warns = _rk.get("warnings", [])
@@ -5216,8 +5262,8 @@ with tab_mf:
     _mf = {}
     try:
         _mf = _load_mf() or {}
-    except Exception as _mfe:
-        st.error(f"MF data unavailable: {_mfe}")
+    except Exception:
+        st.warning("Mutual fund data is temporarily unavailable.")
 
     _mf_funds      = _mf.get("funds") or []
     _mf_invested   = float(_mf.get("total_invested") or 0)
@@ -5545,7 +5591,7 @@ with tab_system:
                 spacer(4)
         else:
             st.markdown(
-                '<p style="font-size:12px;color:var(--text-muted)">No upcoming corp actions for open trades.</p>',
+                empty_state("📅", "No upcoming corporate actions", "No open-trade corporate actions are scheduled."),
                 unsafe_allow_html=True,
             )
 
@@ -5676,8 +5722,7 @@ with tab_system:
                 )
         else:
             st.markdown(
-                '<p style="font-size:11px;color:var(--text-muted)">'
-                'No cron jobs. Run <code>python3 install_schedule.py</code></p>',
+                empty_state("⏱️", "No cron jobs installed", "Run python3 install_schedule.py to install schedules."),
                 unsafe_allow_html=True,
             )
 
