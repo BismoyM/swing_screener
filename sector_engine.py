@@ -32,6 +32,10 @@ _CACHE = {
 _CACHE_LOCK = threading.Lock()
 
 
+def _has_results(results):
+    return bool(results)
+
+
 @dataclass
 class StockLeader:
     symbol: str
@@ -385,10 +389,14 @@ def _refresh_cache(max_workers=4):
     results = compute_all_sectors(max_workers=max_workers)
     serializable = [asdict(item) for item in results]
     with _CACHE_LOCK:
-        _CACHE['timestamp'] = time.time()
-        _CACHE['results'] = serializable
+        if _has_results(serializable):
+            _CACHE['timestamp'] = time.time()
+            _CACHE['results'] = serializable
+        elif not _has_results(_CACHE.get('results') or []):
+            _CACHE['timestamp'] = 0.0
+            _CACHE['results'] = []
         _CACHE['refreshing'] = False
-    return serializable
+        return list(_CACHE.get('results') or [])
 
 
 def _background_refresh():
@@ -403,11 +411,12 @@ def get_cached_results():
     now = time.time()
     with _CACHE_LOCK:
         results = list(_CACHE.get('results') or [])
-        age_ok = now - _CACHE.get('timestamp', 0.0) < _CACHE_TTL
+        has_results = _has_results(results)
+        age_ok = has_results and now - _CACHE.get('timestamp', 0.0) < _CACHE_TTL
         refreshing = _CACHE.get('refreshing', False)
-        if results and age_ok:
+        if has_results and age_ok:
             return results
-        if results and not refreshing:
+        if has_results and not refreshing:
             _CACHE['refreshing'] = True
             thread = threading.Thread(target=_background_refresh)
             thread.daemon = True
