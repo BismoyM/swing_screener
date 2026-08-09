@@ -291,6 +291,7 @@ def run_exit_signals(verbose: bool = True) -> list:
         df     = _fetch_data(sym)
         result = check_exit_signal(trade, df)
         result['trade'] = trade
+        result['symbol'] = sym   # top-level key so exit_map lookup never misses
         results.append(result)
 
         if verbose:

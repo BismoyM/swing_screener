@@ -49,14 +49,16 @@ SECTOR_BASKETS = {
 
 # NSE symbol -> Yahoo Finance ticker when they differ (no .NS suffix here)
 _YFINANCE_TICKER_MAP = {
-    'MTAR':      'MTARTECH',   # NSE: MTAR, Yahoo: MTARTECH
-    'BAJAJ-AUTO': 'BAJAJAUTO', # hyphen breaks some yfinance batch calls
-    'M&M':       'M%26M',      # ampersand in URL; try encoded form
+    'MTAR':        'MTARTECH',   # NSE: MTAR, Yahoo: MTARTECH
+    'APOLLO':      'APOLLO',     # NSE: APOLLO, Yahoo: APOLLO (Apollo Micro Systems)
+    'BAJAJ-AUTO':  'BAJAJAUTO',  # hyphen breaks some yfinance batch calls
+    'M&M':         'M%26M',      # ampersand in URL; try encoded form
 }
 
 SECTOR_STOCKS = {
     # ASTRALMWV (delisted) → PARAS (Paras Defence); DPWHL (invalid) → BDL (Bharat Dynamics)
-    'Defence':             ['HAL', 'BEL', 'BEML', 'MTAR', 'DATAPATT', 'PARAS', 'APOLLO', 'COCHINSHIP', 'MAZDOCK', 'BDL'],
+    # DATAPATT not on Yahoo — replaced with GRSE (Garden Reach Shipbuilders)
+    'Defence':             ['HAL', 'BEL', 'BEML', 'MTAR', 'GRSE', 'PARAS', 'APOLLO', 'COCHINSHIP', 'MAZDOCK', 'BDL'],
     # WABCOINDIA (delisted) → RAILTEL
     'Railways':            ['IRFC', 'RVNL', 'TITAGARH', 'TEXRAIL', 'IRCTC', 'IRCON', 'RITES', 'RAILTEL'],
     'IT':                  ['TCS', 'INFY', 'WIPRO', 'HCLTECH', 'TECHM', 'LTIM', 'MPHASIS', 'COFORGE', 'PERSISTENT', 'KPITTECH'],
@@ -238,18 +240,27 @@ def _download_batch_symbols(symbols, period='380d'):
     if not symbols:
         return {}
 
+    data = {}
+    symbols_to_fetch = list(symbols)
+
     try:
         from market_data import get_ohlcv_bulk
         days = int(period.rstrip('d')) if period.endswith('d') else 400
-        result = get_ohlcv_bulk(symbols, days=days, interval='1d')
+        result = get_ohlcv_bulk(symbols_to_fetch, days=days, interval='1d')
         if result:
-            # Normalise index for any returned DataFrames
-            return {s: _normalize_index(df.dropna(subset=['Close'])) for s, df in result.items() if df is not None and not df.empty}
+            for s, df in result.items():
+                if df is not None and not df.empty:
+                    data[s] = _normalize_index(df.dropna(subset=['Close']))
+            # Only use yfinance for symbols Angel One didn't return
+            symbols_to_fetch = [s for s in symbols if s not in data]
     except Exception:
         pass
 
+    if not symbols_to_fetch:
+        return data
+
     # Fallback 1: yfinance batch — apply ticker overrides for symbols where NSE ≠ Yahoo ticker
-    yf_tickers = [_YFINANCE_TICKER_MAP.get(symbol, symbol) + '.NS' for symbol in symbols]
+    yf_tickers = [_YFINANCE_TICKER_MAP.get(symbol, symbol) + '.NS' for symbol in symbols_to_fetch]
     try:
         raw = _quiet_download(
             yf_tickers,
@@ -263,10 +274,9 @@ def _download_batch_symbols(symbols, period='380d'):
     except Exception:
         raw = None
 
-    data = {}
     if raw is not None and not (hasattr(raw, 'empty') and raw.empty):
         single = len(yf_tickers) == 1
-        for yf_ticker, symbol in zip(yf_tickers, symbols):
+        for yf_ticker, symbol in zip(yf_tickers, symbols_to_fetch):
             df = _get_frame_from_raw(raw, yf_ticker, single)
             if df is None or df.empty:
                 continue
@@ -278,7 +288,7 @@ def _download_batch_symbols(symbols, period='380d'):
                 data[symbol] = df
 
     # Fallback 2: individual Ticker.history() for any symbol not retrieved by batch
-    missing = [s for s in symbols if s not in data]
+    missing = [s for s in symbols_to_fetch if s not in data]
     for symbol in missing:
         yf_ticker = _YFINANCE_TICKER_MAP.get(symbol, symbol) + '.NS'
         try:
@@ -377,28 +387,46 @@ def _calc_constituent_metrics(symbols):
     vol_ratios = []
     breakout_hits = 0
     valid = 0
+    stock_details = []
 
     for symbol in symbols:
         df = data.get(symbol)
         if df is None or len(df) < 25:
+            stock_details.append({'symbol': symbol, 'status': 'no_data'})
             continue
         try:
             close = df['Close'].dropna()
             volume = df['Volume'].fillna(0) if 'Volume' in df else pd.Series(dtype='float64')
             if len(close) < 25:
+                stock_details.append({'symbol': symbol, 'status': 'insufficient'})
                 continue
-            ema20 = close.ewm(span=20, adjust=False).mean().iloc[-1]
-            above_ema20 = _safe_float(close.iloc[-1], 0.0) >= _safe_float(ema20, 0.0)
+            last_close = _safe_float(close.iloc[-1], 0.0)
+            ema20 = _safe_float(close.ewm(span=20, adjust=False).mean().iloc[-1], 0.0)
+            above_ema20 = last_close >= ema20
             breadth_hits += 1 if above_ema20 else 0
 
             avg_5 = _safe_float(volume.tail(5).mean(), 0.0)
             avg_20 = _safe_float(volume.tail(20).mean(), 0.0)
-            vol_ratios.append(avg_5 / avg_20 if avg_20 > 0 else 1.0)
+            vr = avg_5 / avg_20 if avg_20 > 0 else 1.0
+            vol_ratios.append(vr)
 
             high_52w = _safe_float(close.tail(252).max(), 0.0)
-            breakout_hits += 1 if high_52w > 0 and _safe_float(close.iloc[-1], 0.0) >= high_52w * 0.95 else 0
+            near_52w = high_52w > 0 and last_close >= high_52w * 0.95
+            breakout_hits += 1 if near_52w else 0
             valid += 1
+
+            stock_details.append({
+                'symbol': symbol,
+                'status': 'ok',
+                'close': round(last_close, 2),
+                'ema20': round(ema20, 2),
+                'above_ema20': above_ema20,
+                'vol_ratio': round(vr, 2),
+                'near_52w_high': near_52w,
+                'high_52w': round(high_52w, 2),
+            })
         except Exception:
+            stock_details.append({'symbol': symbol, 'status': 'error'})
             continue
 
     if valid == 0:
@@ -408,6 +436,7 @@ def _calc_constituent_metrics(symbols):
             'breakout_pct': 0.0,
             'valid_count': 0,
             'close_frames': data,
+            'stock_details': stock_details,
         }
 
     total_symbols = len(symbols)
@@ -426,6 +455,7 @@ def _calc_constituent_metrics(symbols):
         'coverage_ok': coverage_ok,
         'coverage_reliable': coverage_reliable,
         'close_frames': data,
+        'stock_details': stock_details,
     }
 
 
@@ -578,11 +608,12 @@ def _compute_sector_rows():
 
         # Score formula: RRG-anchored (rs_ratio + rs_momentum = 55% weight)
         # Weights: rs_ratio 35% + rs_momentum 20% + breadth 20% + vol 10% + breakout 10% + trend 5% = 100%
+        vol_ratio_score = _vol_ratio_to_score(vol_expansion)
         score = (
             rs_ratio_score * 0.35 +
             rs_momentum_score * 0.20 +
             breadth_pct * 0.20 +
-            _vol_ratio_to_score(vol_expansion) * 0.10 +
+            vol_ratio_score * 0.10 +
             breakout_pct * 0.10 +
             trend_strength * 0.05
         )
@@ -607,6 +638,13 @@ def _compute_sector_rows():
             'coverage_pct': coverage_pct,
             'valid_count': valid_count,
             'total_count': total_count,
+            # Component scores for drill-down transparency
+            'rs_ratio_score': round(rs_ratio_score, 1),
+            'rs_momentum_score': round(rs_momentum_score, 1),
+            'vol_ratio_score': round(vol_ratio_score, 1),
+            'trend_strength': round(trend_strength, 1),
+            'breakout_pct': round(breakout_pct, 1),
+            'stock_details': constituent.get('stock_details', []),
         })
 
     rows.sort(key=lambda item: (item.get('score', 0.0), item.get('rs_ratio', 100.0)), reverse=True)

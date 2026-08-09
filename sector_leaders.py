@@ -8,20 +8,7 @@ from contextlib import redirect_stderr, redirect_stdout
 import pandas as pd
 import yfinance as yf
 
-SECTOR_STOCKS = {
-    'Defence':      ['HAL', 'BEL', 'BEML', 'MTAR', 'DATAPATT', 'ASTRALMWV', 'APOLLOMICRO', 'COCHINSHIP', 'MAZDOCK', 'DPWHL'],
-    'Railways':     ['IRFC', 'RVNL', 'TITAGARH', 'TEXRAIL', 'IRCTC', 'IRCON', 'RITES', 'WABCOINDIA'],
-    'IT':           ['TCS', 'INFY', 'WIPRO', 'HCLTECH', 'TECHM', 'LTIM', 'MPHASIS', 'COFORGE', 'PERSISTENT', 'KPITTECH'],
-    'Auto':         ['MARUTI', 'TVSMOTOR', 'BAJAJ-AUTO', 'HEROMOTOCO', 'M&M', 'EICHERMOT', 'ASHOKLEY', 'BALKRISIND'],
-    'Bank':         ['HDFCBANK', 'ICICIBANK', 'KOTAKBANK', 'SBIN', 'AXISBANK', 'INDUSINDBK', 'FEDERALBNK', 'AUBANK'],
-    'Pharma':       ['SUNPHARMA', 'DRREDDY', 'CIPLA', 'DIVISLAB', 'BIOCON', 'ALKEM', 'TORNTPHARM', 'AUROPHARMA'],
-    'Metal':        ['TATASTEEL', 'JSWSTEEL', 'HINDALCO', 'VEDL', 'SAIL', 'HINDCOPPER', 'NATIONALUM', 'APLAPOLLO'],
-    'FMCG':         ['HINDUNILVR', 'ITC', 'NESTLEIND', 'BRITANNIA', 'DABUR', 'MARICO', 'COLPAL', 'GODREJCP'],
-    'Realty':       ['DLF', 'GODREJPROP', 'OBEROIRLTY', 'PRESTIGE', 'BRIGADE', 'PHOENIXLTD', 'MAHLIFE'],
-    'Capital Goods':['ABB', 'SIEMENS', 'BHEL', 'CUMMINSIND', 'THERMAX', 'KEC', 'VOLTAS', 'HAVELLS'],
-    'PSU Bank':     ['SBIN', 'BANKBARODA', 'PNB', 'CANBK', 'UNIONBANK', 'INDIANB', 'MAHABANK'],
-    'Energy':       ['RELIANCE', 'ONGC', 'NTPC', 'POWERGRID', 'ADANIGREEN', 'TATAPOWER', 'CESC'],
-}
+from sector_rotation import SECTOR_STOCKS as SECTOR_STOCKS, SECTOR_BASKETS
 
 _CACHE_TTL = 600
 _CACHE = {
