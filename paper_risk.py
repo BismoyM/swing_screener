@@ -129,6 +129,18 @@ TEST_MODE_SIDEWAYS_OVERRIDES: Dict = {
 }
 
 
+def _capital_base() -> float:
+    """Configured paper capital base from settings, falling back to PAPER_CAPITAL."""
+    try:
+        from paper_engine import get_setting
+        raw = get_setting("initial_capital")
+        if raw is not None:
+            return float(raw)
+    except Exception:
+        pass
+    return float(PAPER_CAPITAL)
+
+
 def is_test_mode() -> bool:
     """Return True if PAPER_TEST_MODE is active."""
     return PAPER_TEST_MODE
@@ -360,7 +372,8 @@ def compute_position_size(
     rules = get_regime_rules(market_regime)  # regime-aware: SIDEWAYS gets 0.75 mult
 
     # Risk budget = max_risk_pct % of capital (default 1%, configurable)
-    risk_budget = PAPER_CAPITAL * rules["max_risk_pct"] / 100
+    capital_base = _capital_base()
+    risk_budget = capital_base * rules["max_risk_pct"] / 100
     # Apply regime size multiplier (BULL=1.0, SIDEWAYS=0.75, BEAR=0.0)
     size_mult = rules.get("size_mult", 1.0)
     risk_budget *= size_mult
@@ -368,7 +381,7 @@ def compute_position_size(
     shares = max(1, int(risk_budget / risk_per_share))
 
     # Cap at max position size (default 10% of capital)
-    max_position = PAPER_CAPITAL * rules["max_position_pct"] / 100
+    max_position = capital_base * rules["max_position_pct"] / 100
     max_shares_by_value = int(max_position / entry)
     shares = min(shares, max_shares_by_value)
 
@@ -383,7 +396,7 @@ def compute_position_size(
 
     position_value = round(shares * entry, 2)
     actual_risk = round(shares * risk_per_share, 2)
-    risk_pct = round(actual_risk / PAPER_CAPITAL * 100, 2)
+    risk_pct = round(actual_risk / capital_base * 100, 2) if capital_base else 0.0
 
     # Partial exit share plan
     shares_t1 = max(1, int(shares * PAPER_RULES["partial_exit_t1"] / 100))
@@ -572,6 +585,7 @@ def get_sector_exposure() -> Dict[str, float]:
     """
     positions = get_open_positions()
     sector_value: Dict[str, float] = {}
+    capital_base = _capital_base()
 
     for p in positions:
         sector = p.get("sector") or "Unknown"
@@ -580,7 +594,7 @@ def get_sector_exposure() -> Dict[str, float]:
         sector_value[sector] = sector_value.get(sector, 0) + value
 
     return {
-        sector: round(val / PAPER_CAPITAL * 100, 1)
+        sector: round(val / capital_base * 100, 1) if capital_base else 0.0
         for sector, val in sector_value.items()
     }
 
@@ -600,7 +614,8 @@ def get_portfolio_risk_summary() -> Dict:
     )
     deployed = state.get("equity_value", 0)
     cash = state.get("cash", 0)
-    total = state.get("total_value", PAPER_CAPITAL)
+    capital_base = _capital_base()
+    total = state.get("total_value", capital_base)
 
     sector_exp = get_sector_exposure()
     max_sector = max(sector_exp.values()) if sector_exp else 0
@@ -609,17 +624,18 @@ def get_portfolio_risk_summary() -> Dict:
     warnings = []
     if len(positions) >= PAPER_RULES["max_positions"]:
         warnings.append("Portfolio full — no new entries allowed")
-    if total_risk / PAPER_CAPITAL * 100 > 8:
-        warnings.append(f"Total portfolio risk {total_risk / PAPER_CAPITAL * 100:.1f}% (>8%)")
+    risk_pct_total = (total_risk / capital_base * 100) if capital_base else 0.0
+    if risk_pct_total > 8:
+        warnings.append(f"Total portfolio risk {risk_pct_total:.1f}% (>8%)")
     if deployed / total * 100 > 80:
         warnings.append(f"Portfolio {deployed/total*100:.0f}% deployed — low cash buffer")
     if max_sector > PAPER_RULES["max_sector_pct"]:
         warnings.append(f"{max_sector_name} sector at {max_sector:.0f}% (>{PAPER_RULES['max_sector_pct']}%)")
 
     heat = "COOL"
-    if total_risk / PAPER_CAPITAL * 100 > 6 or len(positions) > 8:
+    if risk_pct_total > 6 or len(positions) > 8:
         heat = "WARM"
-    if total_risk / PAPER_CAPITAL * 100 > 9 or len(positions) >= PAPER_RULES["max_positions"]:
+    if risk_pct_total > 9 or len(positions) >= PAPER_RULES["max_positions"]:
         heat = "HOT"
 
     return {
@@ -627,7 +643,7 @@ def get_portfolio_risk_summary() -> Dict:
         "max_positions":     PAPER_RULES["max_positions"],
         "slots_available":   max(0, PAPER_RULES["max_positions"] - len(positions)),
         "total_risk":        round(total_risk, 0),
-        "risk_pct":          round(total_risk / PAPER_CAPITAL * 100, 2),
+        "risk_pct":          round(risk_pct_total, 2),
         "deployed":          round(deployed, 0),
         "deployed_pct":      round(deployed / total * 100, 1),
         "cash":              round(cash, 0),

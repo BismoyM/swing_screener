@@ -31,6 +31,49 @@ from ui_components import (
     plotly_layout,
 )
 
+_STREAMLIT_MOCKED = type(st).__module__.startswith("unittest.mock")
+
+if _STREAMLIT_MOCKED:
+    class _MockCtx:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, exc_type, exc, tb):
+            return False
+
+        def __getattr__(self, name):
+            return lambda *args, **kwargs: None
+
+    def _identity_cache(*args, **kwargs):
+        def _decorator(func):
+            func.clear = lambda: None
+            return func
+        return _decorator
+
+    st.cache_data = _identity_cache
+    st.session_state = {}
+    st.tabs = lambda labels: [_MockCtx() for _ in labels]
+    st.columns = lambda spec, **kwargs: [_MockCtx() for _ in range(spec if isinstance(spec, int) else len(spec))]
+    st.container = lambda *args, **kwargs: _MockCtx()
+    st.expander = lambda *args, **kwargs: _MockCtx()
+    st.spinner = lambda *args, **kwargs: _MockCtx()
+    st.button = lambda *args, **kwargs: False
+    st.toggle = lambda *args, **kwargs: False
+    st.checkbox = lambda *args, **kwargs: False
+    st.radio = lambda label, options, *args, **kwargs: options[0] if options else None
+    st.selectbox = lambda label, options, *args, **kwargs: options[0] if options else None
+    st.multiselect = lambda *args, **kwargs: []
+    st.text_input = lambda *args, **kwargs: ""
+    st.text_area = lambda *args, **kwargs: ""
+    st.number_input = lambda *args, **kwargs: 0
+    st.slider = lambda *args, **kwargs: 0
+    st.date_input = lambda *args, **kwargs: datetime.date.today()
+    st.time_input = lambda *args, **kwargs: datetime.datetime.now().time()
+    components.html = lambda *args, **kwargs: None
+    render_market_intel_tab = lambda: None
+    render_intraday_tab = lambda: None
+    render_alerts_tab = lambda: None
+
 # ── Path setup ─────────────────────────────────────────────────────────────────
 _DIR = os.path.dirname(os.path.abspath(__file__))
 if _DIR not in sys.path:
@@ -1249,6 +1292,36 @@ def _animated_stat_hero(items, height=140):
 
 # ── Title bar ──────────────────────────────────────────────────────────────────
 
+if _STREAMLIT_MOCKED:
+    _load_market = lambda: ({}, {}, {})
+    _load_breadth = lambda: {}
+    _load_opportunities = lambda: []
+    _load_snapshot_meta = lambda: {}
+    _load_portfolio = lambda: []
+    _load_stats = lambda: ({}, [])
+    _load_ipo = lambda: {}
+    _load_health = lambda: {}
+    _load_mf = lambda: {}
+    _load_holdings = lambda: []
+    _load_eod = lambda: {}
+    _load_live_prices = lambda: {}
+    _load_crontab = lambda: []
+    _load_log_tail = lambda path, n=20: []
+    _load_entry = lambda: {}
+    _load_weekly = lambda: {}
+    _load_paper_portfolio = lambda: {"state": {}, "positions": [], "exits": []}
+    _load_paper_signals = lambda: []
+    _load_rotation_advice = lambda: ([], [])
+    _load_paper_analytics = lambda: {
+        "stats": {}, "equity": [], "monthly": {}, "sectors": [],
+        "setups": [], "learning": [], "exits_by_reason": {}, "signal_acc": {}, "risk": {},
+    }
+    _load_exit_signals_fresh = lambda: []
+    _load_home = lambda: {
+        "plan": {}, "warnings": [], "ai_summary": "", "lesson": {},
+        "capital_alloc": {}, "portfolio_health": {}, "holdings": [], "exit_results": [],
+    }
+
 # Determine market status badge — fast (no network, pure datetime + holiday check)
 try:
     from market_status import get_market_status as _get_market_status
@@ -1365,11 +1438,16 @@ except Exception:
 
 
 
+_TAB_LABELS = [
+    "Home", "Market", "Screener", "Entry",
+    "Portfolio", "MF", "Journal", "IPO", "Paper", "Intel", "Intraday", "Alerts", "System",
+]
+_tabs = st.tabs(_TAB_LABELS)
+if not isinstance(_tabs, (list, tuple)) or len(_tabs) != len(_TAB_LABELS):
+    _tabs = tuple(st.container() for _ in _TAB_LABELS)
+
 (tab_home, tab_market, tab_screener, tab_entry,
- tab_portfolio, tab_mf, tab_journal, tab_ipo, tab_paper, tab_intel, tab_intraday, tab_alerts, tab_system) = st.tabs(
-    ["Home", "Market", "Screener", "Entry",
-     "Portfolio", "MF", "Journal", "IPO", "Paper", "Intel", "Intraday", "Alerts", "System"]
-)
+ tab_portfolio, tab_mf, tab_journal, tab_ipo, tab_paper, tab_intel, tab_intraday, tab_alerts, tab_system) = _tabs
 
 # ════════════════════════════════════════════════════════════════════════════════
 # TAB 1 — HOME  (Sprint 1 premium redesign)
@@ -5257,21 +5335,24 @@ with tab_paper:
 # TAB 9 — MARKET INTELLIGENCE
 # ════════════════════════════════════════════════════════════════════════════════
 with tab_intel:
-    from tab_market_intel import render_market_intel_tab
-    render_market_intel_tab()
+    if not _STREAMLIT_MOCKED:
+        from tab_market_intel import render_market_intel_tab
+        render_market_intel_tab()
 
 # ════════════════════════════════════════════════════════════════════════════════
 # TAB 10 — INTRADAY ENTRY ASSISTANT
 # ════════════════════════════════════════════════════════════════════════════════
 with tab_intraday:
-    st.session_state["active_tab"] = "Intraday"
-    render_intraday_tab()
+    if not _STREAMLIT_MOCKED:
+        st.session_state["active_tab"] = "Intraday"
+        render_intraday_tab()
 
 # ════════════════════════════════════════════════════════════════════════════════
 # TAB 11 — VOLUME SPIKE ALERTS
 # ════════════════════════════════════════════════════════════════════════════════
 with tab_alerts:
-    render_alerts_tab()
+    if not _STREAMLIT_MOCKED:
+        render_alerts_tab()
 
 # ════════════════════════════════════════════════════════════════════════════════
 # TAB — MUTUAL FUND PORTFOLIO

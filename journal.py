@@ -51,6 +51,8 @@ def _init_db(conn):
             r_multiple   REAL
         )
     """)
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_trades_status ON trades(status)")
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_trades_symbol ON trades(symbol)")
     conn.commit()
     _migrate_db(conn)
 

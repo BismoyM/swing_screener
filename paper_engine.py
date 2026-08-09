@@ -236,12 +236,25 @@ def _init_db() -> None:
             CREATE INDEX IF NOT EXISTS idx_positions_status
                 ON positions(status);
 
+            CREATE INDEX IF NOT EXISTS idx_positions_symbol
+                ON positions(symbol);
+
             CREATE INDEX IF NOT EXISTS idx_signals_symbol_date
                 ON signals(symbol, signal_date);
 
             CREATE INDEX IF NOT EXISTS idx_orders_position_id
                 ON orders(position_id);
+
+            CREATE INDEX IF NOT EXISTS idx_orders_symbol
+                ON orders(symbol);
+
+            CREATE INDEX IF NOT EXISTS idx_exits_symbol
+                ON exits(symbol);
         """)
+        conn.execute(
+            "INSERT OR IGNORE INTO paper_settings (key, value) VALUES (?, ?)",
+            ("initial_capital", str(PAPER_CAPITAL)),
+        )
         conn.commit()
         _migrate_db(conn)
     finally:
@@ -948,6 +961,10 @@ def reset_portfolio(confirm: bool = False) -> None:
                                  updated_at=datetime('now','localtime')
             WHERE id=1;
         """)
+        conn.execute(
+            "INSERT OR REPLACE INTO paper_settings (key, value, updated_at) VALUES (?,?,datetime('now','localtime'))",
+            ("initial_capital", str(PAPER_CAPITAL))
+        )
         conn.commit()
     finally:
         conn.close()
