@@ -49,6 +49,7 @@ __all__ = [
     "get_position_by_symbol",
     "reset_portfolio",
     "get_live_price",
+    "refresh_open_position_prices",
     "mark_position_stop_updated",
     "update_trade_status",
     "get_bought_today",
@@ -319,6 +320,19 @@ def get_live_price(symbol: str) -> Optional[float]:
 
 # ── Portfolio ──────────────────────────────────────────────────────────────────
 
+def _get_initial_capital(conn: sqlite3.Connection) -> float:
+    """Return configured initial capital, falling back to PAPER_CAPITAL."""
+    try:
+        row = conn.execute(
+            "SELECT value FROM paper_settings WHERE key='initial_capital'"
+        ).fetchone()
+        if row and row[0] is not None:
+            return float(row[0])
+    except Exception:
+        pass
+    return float(PAPER_CAPITAL)
+
+
 def get_portfolio_state() -> Dict:
     """
     Returns current virtual portfolio state.
@@ -340,7 +354,10 @@ def get_portfolio_state() -> Dict:
             ).fetchall()
         ]
         state["n_positions"] = len(positions)
-        state["capital_deployed_pct"] = round(state["equity_value"] / PAPER_CAPITAL * 100, 1)
+        capital_base = _get_initial_capital(conn)
+        state["capital_deployed_pct"] = (
+            round(state["equity_value"] / capital_base * 100, 1) if capital_base else 0.0
+        )
         return state
     finally:
         conn.close()
@@ -364,9 +381,10 @@ def _recalculate_portfolio_totals(conn: sqlite3.Connection) -> Dict:
            WHERE status='OPEN'"""
     ).fetchone()
     equity = float(eq_row["equity"]) if eq_row else 0.0
+    initial_capital = _get_initial_capital(conn)
     total_value = round(cash + equity, 2)
-    total_pnl = round(total_value - PAPER_CAPITAL, 2)
-    total_pnl_pct = round(total_pnl / PAPER_CAPITAL * 100, 2)
+    total_pnl = round(total_value - initial_capital, 2)
+    total_pnl_pct = round(total_pnl / initial_capital * 100, 4) if initial_capital else 0.0
     conn.execute(
         """UPDATE portfolio
            SET equity_value=?, total_value=?, total_pnl=?, total_pnl_pct=?,
@@ -381,6 +399,31 @@ def _recalculate_portfolio_totals(conn: sqlite3.Connection) -> Dict:
         "total_pnl": total_pnl,
         "total_pnl_pct": total_pnl_pct,
     }
+
+
+def refresh_open_position_prices() -> int:
+    """
+    Refresh all open-position prices from the live market-data layer.
+
+    Also persists position_value and portfolio totals so the DB remains in sync
+    even before the scheduler runs again.
+    """
+    positions = get_open_positions()
+    updated = 0
+    for pos in positions:
+        price = get_live_price(pos["symbol"])
+        if price is None:
+            continue
+        update_position_price(pos["id"], float(price))
+        updated += 1
+
+    conn = _connect()
+    try:
+        _recalculate_portfolio_totals(conn)
+        conn.commit()
+    finally:
+        conn.close()
+    return updated
 
 
 # ── Positions ──────────────────────────────────────────────────────────────────
@@ -693,10 +736,12 @@ def update_position_price(position_id: int, current_price: float) -> None:
         shares = pos["shares_open"]
         pnl = round((current_price - entry) * shares, 2)
         pnl_pct = round((current_price - entry) / entry * 100, 2)
+        position_value = round(current_price * shares, 2)
         conn.execute(
             """UPDATE positions SET last_price=?, unrealised_pnl=?, unrealised_pct=?,
+               position_value=?,
                updated_at=datetime('now','localtime') WHERE id=?""",
-            (current_price, pnl, pnl_pct, position_id)
+            (round(current_price, 2), pnl, pnl_pct, position_value, position_id)
         )
         _recalculate_portfolio_totals(conn)
         conn.commit()
