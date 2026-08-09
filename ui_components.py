@@ -909,6 +909,7 @@ def hr_divider() -> None:
 def plotly_layout() -> dict:
     """Return a dark-theme Plotly layout dict aligned with the design-system palette."""
     return dict(
+        template="plotly_dark",
         paper_bgcolor="rgba(0,0,0,0)",
         plot_bgcolor="rgba(0,0,0,0)",
         font=dict(family="JetBrains Mono, monospace", color="#8A8AA8", size=11),

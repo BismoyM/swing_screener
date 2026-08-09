@@ -1,8 +1,11 @@
 #!/usr/bin/env python3
 """tab_market_intel.py — Streamlit presentation for market intelligence."""
 
+import datetime
 import plotly.graph_objects as go
 import streamlit as st
+
+from ui_components import empty_state
 
 _PANEL_CSS = """
 <style>
@@ -29,7 +32,6 @@ _PANEL_CSS = """
 """
 
 
-@st.cache_data(ttl=1200, show_spinner=False)
 def _load_sector_results():
     from sector_engine import get_cached_results
     return get_cached_results()
@@ -130,6 +132,10 @@ def _render_market_pulse():
     nifty_str = '₹{:,.0f}'.format(nifty) if nifty else '—'
     vix_str   = '{:.2f}'.format(vix) if vix else '—'
 
+    # Data-age label — _load_market_decision() TTL is 300 s; show check time so
+    # the trader knows the price is at most 5 minutes old.
+    _pulse_checked = datetime.datetime.now().strftime('%H:%M IST')
+
     pulse_html = (
         '<div style="background:{bg};border:1px solid {border};border-radius:16px;padding:18px 20px;margin-bottom:16px">'
         '<div style="display:flex;align-items:center;gap:16px;flex-wrap:wrap">'
@@ -140,7 +146,8 @@ def _render_market_pulse():
         '<div><span style="color:#A3A3A3;font-size:11px;font-family:JetBrains Mono,monospace">REGIME</span>'
         '<br><span style="color:#F5F5F5;font-weight:700">{regime_icon} {regime}</span></div>'
         '<div><span style="color:#A3A3A3;font-size:11px;font-family:JetBrains Mono,monospace">NIFTY</span>'
-        '<br><span style="color:#F5F5F5;font-weight:700">{nifty}</span></div>'
+        '<br><span style="color:#F5F5F5;font-weight:700">{nifty}</span>'
+        '<br><span style="color:#6B7280;font-size:9px">≤5 min · {checked}</span></div>'
         '<div><span style="color:#A3A3A3;font-size:11px;font-family:JetBrains Mono,monospace">VIX</span>'
         '<br><span style="color:#F5F5F5;font-weight:700">{vix} <span style="color:#A3A3A3;font-weight:400">({vix_lbl})</span></span></div>'
         '<div><span style="color:#A3A3A3;font-size:11px;font-family:JetBrains Mono,monospace">BREADTH</span>'
@@ -156,6 +163,7 @@ def _render_market_pulse():
         nifty=nifty_str, vix=vix_str, vix_lbl=vix_label,
         b_score=b_score, b_lbl=b_label,
         lead=_lead_str, lag=_lag_str,
+        checked=_pulse_checked,
     )
 
     # ── Signal bullets ────────────────────────────────────────────────────────
@@ -268,6 +276,7 @@ def _build_rrg_chart(rrg_data, title='Relative Rotation Graph'):
 
     if not rrg_data:
         fig.update_layout(
+            template='plotly_dark',
             title=dict(text=title, font=dict(size=12, color='#F59E0B'), x=0),
             paper_bgcolor='rgba(0,0,0,0)',
             plot_bgcolor='rgba(20,20,20,1)',
@@ -359,6 +368,7 @@ def _build_rrg_chart(rrg_data, title='Relative Rotation Graph'):
         )
 
     fig.update_layout(
+        template='plotly_dark',
         title=dict(text=title, font=dict(size=12, color='#F59E0B'), x=0),
         paper_bgcolor='rgba(0,0,0,0)',
         plot_bgcolor='rgba(20,20,20,1)',
@@ -457,7 +467,10 @@ def _render_sector_detail_panel(row):
     # ── Constituent stocks ────────────────────────────────────────────────────
     stock_details = row.get('stock_details') or []
     if not stock_details:
-        st.caption('No constituent stock data available.')
+        st.markdown(
+            empty_state("📦", "No constituent stock data", "Constituent details are not available for this sector right now."),
+            unsafe_allow_html=True,
+        )
         return
 
     cols_s = '110px 90px 90px 80px 80px 80px 90px'
@@ -515,7 +528,10 @@ def _render_sector_detail_panel(row):
 
 def _render_sector_rotation_panel(results, summary):
     if not results:
-        st.info('Market intelligence data unavailable right now.')
+        st.markdown(
+            empty_state("📊", "Market intelligence unavailable", "Sector rotation data could not be loaded right now."),
+            unsafe_allow_html=True,
+        )
         return
 
     st.markdown('<div class="mi-title">Sector Leaderboard</div>', unsafe_allow_html=True)
@@ -714,7 +730,10 @@ def _render_pead_panel(scores):
 def _render_reentry_panel():
     rows = _load_reentry() or []
     if not rows:
-        st.info('No re-entry candidates in the last 30 days.')
+        st.markdown(
+            empty_state("♻️", "No re-entry candidates", "No re-entry candidates were found in the last 30 days."),
+            unsafe_allow_html=True,
+        )
         return
     cols = '90px 100px 86px 100px 96px 60px 92px 78px'
     parts = [

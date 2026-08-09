@@ -979,7 +979,13 @@ def _load_weekly():
 @st.cache_data(ttl=30, show_spinner=False)
 def _load_paper_portfolio():
     """Live paper portfolio state — positions + P&L (30s TTL)."""
-    from paper_engine import get_portfolio_state, get_open_positions, get_recent_exits
+    from paper_engine import (
+        get_portfolio_state,
+        get_open_positions,
+        get_recent_exits,
+        refresh_open_position_prices,
+    )
+    refresh_open_position_prices()
     return {
         "state":     get_portfolio_state(),
         "positions": get_open_positions(),
@@ -1528,7 +1534,7 @@ with tab_home:
     opp_col, right_col = st.columns([7, 5], gap="large")
 
     with opp_col:
-        st.markdown('<div class="section-header">Top Opportunity</div>', unsafe_allow_html=True)
+        st.markdown(section_header("Top Opportunity"), unsafe_allow_html=True)
         try:
             opps = _load_opportunities()
         except Exception:
@@ -1769,7 +1775,7 @@ with tab_home:
 
     with right_col:
         if open_trades:
-            st.markdown('<div class="section-header">Open Positions</div>', unsafe_allow_html=True)
+            st.markdown(section_header("Open Positions"), unsafe_allow_html=True)
             exit_map = {}
             for _e in exits:
                 _sk = ((_e.get("symbol") or (_e.get("trade") or {}).get("symbol") or "")).upper()
@@ -1831,7 +1837,7 @@ with tab_home:
 
         else:
             # ── No positions → Advance / Decline breadth widget ──────────
-            st.markdown('<div class="section-header">Market Breadth</div>', unsafe_allow_html=True)
+            st.markdown(section_header("Market Breadth"), unsafe_allow_html=True)
             try:
                 breadth  = _load_breadth()
                 b_score  = float(breadth.get("breadth_score") or 0)
@@ -3505,6 +3511,11 @@ with tab_journal:
         except Exception:
             st.warning("EOD data is temporarily unavailable.")
 
+    try:
+        _pf_live_prices = _load_live_prices()
+    except Exception:
+        _pf_live_prices = {}
+
     _pf_eod_pos    = _pf_eod.get("positions") or []
     _pf_total_mtm  = float(_pf_eod.get("total_mtm") or 0)
     _pf_mtm_lookup = {p.get("symbol", ""): p for p in _pf_eod_pos}
@@ -3605,9 +3616,16 @@ with tab_journal:
 
                 # EOD enrichment
                 _eod_pos   = _pf_mtm_lookup.get(_pt_sym, {})
-                _pt_close  = float(_eod_pos.get("close") or 0)
-                _pt_mtm    = float(_eod_pos.get("mtm_pnl") or 0)
-                _pt_mtm_p  = float(_eod_pos.get("mtm_pct") or 0)
+                _eod_close = float(_eod_pos.get("close") or 0)
+                _live_px   = _pf_live_prices.get(_pt_sym)
+                if _live_px:
+                    _pt_close = float(_live_px)
+                    _pt_mtm   = (_pt_close - _pt_entry) * _pt_qty if _pt_entry and _pt_qty else 0.0
+                    _pt_mtm_p = (_pt_close - _pt_entry) / _pt_entry * 100 if _pt_entry else 0.0
+                else:
+                    _pt_close = _eod_close
+                    _pt_mtm   = float(_eod_pos.get("mtm_pnl") or 0)
+                    _pt_mtm_p = float(_eod_pos.get("mtm_pct") or 0)
                 _pt_near_s = _eod_pos.get("near_stop", False)
                 _pt_near_t = _eod_pos.get("near_target", False)
                 _pt_pct_s  = _eod_pos.get("pct_to_stop")
