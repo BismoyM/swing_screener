@@ -1034,6 +1034,16 @@ def _load_paper_analytics():
     }
 
 
+@st.cache_data(ttl=60, show_spinner=False)   # 60s — exit signals need fresh prices
+def _load_exit_signals_fresh():
+    """
+    Fetches exit signals with a short TTL so stale cached prices never
+    trigger false EXIT NOW alerts. Kept separate from _load_home (5-min TTL).
+    """
+    from exit_signals import run_exit_signals
+    return run_exit_signals(verbose=False)
+
+
 @st.cache_data(ttl=300, show_spinner=False)   # 5 min — aligned with market TTL
 def _load_home():
     from concurrent.futures import ThreadPoolExecutor
@@ -1060,14 +1070,15 @@ def _load_home():
         f_md     = ex.submit(get_market_decision, drawdown_stats=dd)
         f_hold   = ex.submit(get_all_holdings_actions, skip_fundamentals=True)
         f_breath = ex.submit(get_breadth_data)
-        f_exit   = ex.submit(run_exit_signals, verbose=False)
         f_lesson = ex.submit(get_todays_lesson)
 
         md           = f_md.result()
         holdings     = f_hold.result()
         breadth_data = f_breath.result()
-        exit_results = f_exit.result()
         lesson       = f_lesson.result()
+
+    # Exit signals fetched OUTSIDE the 5-min _load_home cache so prices are always fresh
+    exit_results = _load_exit_signals_fresh()
 
     try:
         from notify import HOLDINGS_META as _HM
@@ -1369,7 +1380,7 @@ with tab_home:
     ai_txt         = home.get("ai_summary") or ""
     lesson         = home.get("lesson") or {}
     warnings       = home.get("warnings") or []
-    exits          = home.get("exit_results") or []
+    exits          = _load_exit_signals_fresh()   # always fresh (60s TTL, not 5-min)
 
     # derived values
     cash_avail    = cap.get("cash_available") or 0
@@ -1386,7 +1397,24 @@ with tab_home:
     slots_open    = MAX_POSITIONS - len(open_trades)
 
     # ── Urgent exit alerts ────────────────────────────────────────────
-    urgent_exits = [e for e in exits if (e.get("verdict") or "").upper() in ("EXIT NOW", "EXIT")]
+    # Hard guard: only show EXIT NOW if price is actually at/below stop loss.
+    # This prevents stale-cache false alerts when price data was briefly wrong.
+    def _is_genuine_exit(e):
+        verdict = (e.get("verdict") or "").upper()
+        if verdict not in ("EXIT NOW", "EXIT"):
+            return False
+        price = e.get("price")
+        stop  = (e.get("trade") or {}).get("stop_loss")
+        # If stop is known and price is clearly above it, suppress the alert
+        if price and stop:
+            try:
+                if float(price) > float(stop) * 1.01:   # 1% buffer
+                    return False
+            except (TypeError, ValueError):
+                pass
+        return True
+
+    urgent_exits = [e for e in exits if _is_genuine_exit(e)]
     for e in urgent_exits:
         sym_e = e.get("symbol") or (e.get("trade") or {}).get("symbol") or "?"
         rsn_e = e.get("exit_signals") or []
