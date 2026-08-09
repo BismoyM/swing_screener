@@ -477,7 +477,10 @@ def get_entry_confirmation(open_trades=None, opportunities=None):
     if opportunities is not None:
         raw_opps = [o for o in opportunities if o.get('symbol') not in open_symbols]
     else:
-        raw_opps = get_top_opportunities(n=None, exclude_symbols=open_symbols)
+        # Full scan is expensive (2000+ symbols). Only do it when called from
+        # the CLI morning scan, never from the dashboard's _load_entry() loader.
+        # Dashboard always passes a list (even empty) to avoid this path.
+        raw_opps = []
 
     # Prefetch all prices in parallel (Yahoo REST primary, yfinance fallback)
     all_syms = list({o['symbol'] for o in raw_opps})

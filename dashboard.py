@@ -1001,14 +1001,17 @@ def _load_log_tail(path, n=20):
     except Exception:
         return []
 
-@st.cache_data(ttl=60, show_spinner=False)   # 60s — entry is time-sensitive
+@st.cache_data(ttl=120, show_spinner=False)   # 2 min — entry is time-sensitive but not sub-minute
 def _load_entry():
     from journal import get_open_trades
     from entry_report import get_entry_confirmation
     trades = get_open_trades()
     # Reuse screener cache so entry tab only fetches live prices (fast)
-    # Falls back to full scan if screener cache is empty
-    cached_opps = _load_opportunities() or None
+    # Call underlying function directly — do NOT call _load_opportunities() here
+    # because calling a @st.cache_data fn from inside another @st.cache_data fn
+    # can cause a Streamlit cache lock deadlock.
+    from opportunity_finder import get_top_opportunities_from_snapshot
+    cached_opps = get_top_opportunities_from_snapshot() or []
     return get_entry_confirmation(open_trades=trades, opportunities=cached_opps)
 
 @st.cache_data(ttl=3600, show_spinner=False)
@@ -1035,7 +1038,7 @@ def _load_paper_portfolio():
         "exits":     get_recent_exits(limit=30),
     }
 
-@st.cache_data(ttl=60, show_spinner=False)
+@st.cache_data(ttl=300, show_spinner=False)   # 5 min — signals computed by scheduler, not per-minute
 def _load_paper_signals():
     """Today's signals (60s TTL)."""
     from paper_engine import get_signals_today
@@ -1061,7 +1064,7 @@ def _load_rotation_advice():
     except Exception:
         return [], []
 
-@st.cache_data(ttl=60, show_spinner=False)
+@st.cache_data(ttl=300, show_spinner=False)   # 5 min — analytics don't change per-minute
 def _load_paper_analytics():
     """Performance analytics (60s TTL)."""
     from paper_analytics import (
@@ -1094,7 +1097,7 @@ def _load_exit_signals_fresh():
     return run_exit_signals(verbose=False)
 
 
-@st.cache_data(ttl=60, show_spinner=False)   # 60s — contains plan/summary built from live prices
+@st.cache_data(ttl=300, show_spinner=False)   # 5 min — heavy: market decision, holdings, breadth, AI summary
 def _load_home():
     from concurrent.futures import ThreadPoolExecutor
     from decision_engine import (
@@ -1126,8 +1129,10 @@ def _load_home():
         breadth_data = f_breath.result()
         lesson       = f_lesson.result()
 
-    # Exit signals stay on the same 60s cadence as the rest of the home snapshot.
-    exit_results = _load_exit_signals_fresh()
+    # Exit signals — call underlying function directly to avoid nested st.cache_data
+    # lock deadlock (Streamlit can deadlock if a cached function calls another cached function)
+    from exit_signals import run_exit_signals
+    exit_results = run_exit_signals(verbose=False)
 
     try:
         from notify import HOLDINGS_META as _HM
@@ -5337,7 +5342,15 @@ with tab_paper:
 with tab_intel:
     if not _STREAMLIT_MOCKED:
         from tab_market_intel import render_market_intel_tab
-        render_market_intel_tab()
+        _intel_ready = st.session_state.get("intel_loaded", False)
+        if not _intel_ready:
+            st.info("📊 Click **Load Market Intelligence** to compute sector rotation data (first load ~30s).")
+            if st.button("▶ Load Market Intelligence", key="btn_load_intel"):
+                st.session_state["intel_loaded"] = True
+                st.rerun()
+        else:
+            with st.spinner("Loading sector data…"):
+                render_market_intel_tab()
 
 # ════════════════════════════════════════════════════════════════════════════════
 # TAB 10 — INTRADAY ENTRY ASSISTANT

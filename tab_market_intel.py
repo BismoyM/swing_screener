@@ -32,6 +32,7 @@ _PANEL_CSS = """
 """
 
 
+@st.cache_data(ttl=60, show_spinner=False)  # short TTL — sector_engine owns its own 20-min cache; we just poll it
 def _load_sector_results():
     from sector_engine import get_cached_results
     return get_cached_results()

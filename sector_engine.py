@@ -415,13 +415,11 @@ def get_cached_results():
         age_ok = has_results and now - _CACHE.get('timestamp', 0.0) < _CACHE_TTL
         refreshing = _CACHE.get('refreshing', False)
         if has_results and age_ok:
-            return results
-        if has_results and not refreshing:
+            return results           # fast path — fresh cache
+        if not refreshing:
+            # stale or empty: kick off background refresh, never block the caller
             _CACHE['refreshing'] = True
             thread = threading.Thread(target=_background_refresh)
             thread.daemon = True
             thread.start()
-            return results
-        if not results:
-            _CACHE['refreshing'] = True
-    return _refresh_cache()
+        return results               # [] on cold start; stale data while refreshing
