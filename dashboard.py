@@ -1117,22 +1117,23 @@ def _load_home():
     stats       = get_stats()
     open_trades = get_open_trades()
 
-    # Parallelise the three slow network calls
-    with ThreadPoolExecutor(max_workers=4) as ex:
+    # Parallelise all slow network calls including exit signals
+    from exit_signals import run_exit_signals
+    with ThreadPoolExecutor(max_workers=5) as ex:
         f_md     = ex.submit(get_market_decision, drawdown_stats=dd)
         f_hold   = ex.submit(get_all_holdings_actions, skip_fundamentals=True)
         f_breath = ex.submit(get_breadth_data)
         f_lesson = ex.submit(get_todays_lesson)
+        f_exits  = ex.submit(run_exit_signals, False)
 
-        md           = f_md.result()
-        holdings     = f_hold.result()
-        breadth_data = f_breath.result()
-        lesson       = f_lesson.result()
-
-    # Exit signals — call underlying function directly to avoid nested st.cache_data
-    # lock deadlock (Streamlit can deadlock if a cached function calls another cached function)
-    from exit_signals import run_exit_signals
-    exit_results = run_exit_signals(verbose=False)
+        def _safe(future, default, secs=45):
+            try: return future.result(timeout=secs)
+            except Exception: return default
+        md           = _safe(f_md,     {})
+        holdings     = _safe(f_hold,   [])
+        breadth_data = _safe(f_breath, {})
+        lesson       = _safe(f_lesson, {})
+        exit_results = _safe(f_exits,  [])
 
     try:
         from notify import HOLDINGS_META as _HM
@@ -4275,11 +4276,20 @@ with tab_ipo:
     st.markdown(section_header("IPO Tracker"), unsafe_allow_html=True)
     spacer(4)
 
-    try:
-        ipo_data = _load_ipo() or {}
-    except Exception:
-        ipo_data = {}
-        st.warning("IPO data is temporarily unavailable.")
+    # Lazy-load: IPO scraping is slow (~35s). Gate it behind a button so it never
+    # blocks the initial cold render of the app (same pattern as the Intel tab).
+    ipo_data = {}
+    if st.session_state.get("ipo_loaded"):
+        try:
+            ipo_data = _load_ipo() or {}
+        except Exception:
+            ipo_data = {}
+            st.warning("IPO data is temporarily unavailable.")
+    else:
+        st.info("📈 Click **Load IPO Data** to fetch mainboard/SME IPOs and recent listings (first load ~30s).")
+        if st.button("▶ Load IPO Data", key="btn_load_ipo"):
+            st.session_state["ipo_loaded"] = True
+            st.rerun()
 
     mainboard = [i for i in ipo_data.get("mainboard", [])
                  if i.get("status", "").strip().lower() != "closed"]
@@ -5372,10 +5382,18 @@ with tab_alerts:
 # ════════════════════════════════════════════════════════════════════════════════
 with tab_mf:
     _mf = {}
-    try:
-        _mf = _load_mf() or {}
-    except Exception:
-        st.warning("Mutual fund data is temporarily unavailable.")
+    # Lazy-load: MF NAV fetch (mfapi.in) is slow and prone to network timeouts.
+    # Gate it behind a button so it never blocks the initial cold render.
+    if st.session_state.get("mf_loaded"):
+        try:
+            _mf = _load_mf() or {}
+        except Exception:
+            st.warning("Mutual fund data is temporarily unavailable.")
+    else:
+        st.info("💰 Click **Load Mutual Fund Data** to fetch latest NAVs and portfolio value (first load ~10-30s).")
+        if st.button("▶ Load Mutual Fund Data", key="btn_load_mf"):
+            st.session_state["mf_loaded"] = True
+            st.rerun()
 
     _mf_funds      = _mf.get("funds") or []
     _mf_invested   = float(_mf.get("total_invested") or 0)
