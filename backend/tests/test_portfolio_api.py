@@ -6,7 +6,7 @@ from app.main import app
 @pytest.mark.asyncio
 async def test_portfolio_trades():
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
-        r = await client.get("/api/portfolio/trades")
+        r = await client.get("/api/v1/portfolio/trades")
     assert r.status_code == 200
     assert isinstance(r.json(), list)
 
@@ -14,7 +14,7 @@ async def test_portfolio_trades():
 @pytest.mark.asyncio
 async def test_portfolio_capital():
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
-        r = await client.get("/api/portfolio/capital")
+        r = await client.get("/api/v1/portfolio/capital")
     assert r.status_code == 200
     data = r.json()
     assert "capital" in data
@@ -24,7 +24,7 @@ async def test_portfolio_capital():
 @pytest.mark.asyncio
 async def test_portfolio_holdings():
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
-        r = await client.get("/api/portfolio/holdings")
+        r = await client.get("/api/v1/portfolio/holdings")
     assert r.status_code == 200
     data = r.json()
     assert isinstance(data, list)
@@ -36,7 +36,7 @@ async def test_portfolio_holdings():
 @pytest.mark.asyncio
 async def test_portfolio_drawdown():
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
-        r = await client.get("/api/portfolio/drawdown")
+        r = await client.get("/api/v1/portfolio/drawdown")
     assert r.status_code == 200
     data = r.json()
     assert "drawdown_pct" in data
@@ -46,7 +46,7 @@ async def test_portfolio_drawdown():
 @pytest.mark.asyncio
 async def test_portfolio_summary():
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
-        r = await client.get("/api/portfolio/summary")
+        r = await client.get("/api/v1/portfolio/summary")
     assert r.status_code == 200
     data = r.json()
     assert "live_pnl" in data

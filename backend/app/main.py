@@ -34,7 +34,7 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-API_PREFIX = "/api"
+API_PREFIX = "/api/v1"
 app.include_router(health.router, prefix=API_PREFIX)
 app.include_router(market.router, prefix=API_PREFIX)
 app.include_router(sectors.market_router, prefix=API_PREFIX)

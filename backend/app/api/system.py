@@ -4,7 +4,7 @@ from fastapi import APIRouter
 
 from app.services.system_service import get_system_health
 
-router = APIRouter(prefix='/v1/system', tags=['system'])
+router = APIRouter(prefix='/system', tags=['system'])
 
 
 @router.get('/health')
