@@ -1117,23 +1117,27 @@ def _load_home():
     stats       = get_stats()
     open_trades = get_open_trades()
 
-    # Parallelise all slow network calls including exit signals
+    # Parallelise all slow network calls including exit signals.
+    # IMPORTANT: use shutdown(wait=False) — the `with` form calls shutdown(wait=True)
+    # which blocks until every thread finishes even after we've already timed out.
     from exit_signals import run_exit_signals
-    with ThreadPoolExecutor(max_workers=5) as ex:
-        f_md     = ex.submit(get_market_decision, drawdown_stats=dd)
-        f_hold   = ex.submit(get_all_holdings_actions, skip_fundamentals=True)
-        f_breath = ex.submit(get_breadth_data)
-        f_lesson = ex.submit(get_todays_lesson)
-        f_exits  = ex.submit(run_exit_signals, False)
+    _ex = ThreadPoolExecutor(max_workers=5)
+    f_md     = _ex.submit(get_market_decision, drawdown_stats=dd)
+    f_hold   = _ex.submit(get_all_holdings_actions, skip_fundamentals=True)
+    f_breath = _ex.submit(get_breadth_data)
+    f_lesson = _ex.submit(get_todays_lesson)
+    f_exits  = _ex.submit(run_exit_signals, False)
 
-        def _safe(future, default, secs=45):
-            try: return future.result(timeout=secs)
-            except Exception: return default
-        md           = _safe(f_md,     {})
-        holdings     = _safe(f_hold,   [])
-        breadth_data = _safe(f_breath, {})
-        lesson       = _safe(f_lesson, {})
-        exit_results = _safe(f_exits,  [])
+    def _safe(future, default, secs=45):
+        try: return future.result(timeout=secs)
+        except Exception: return default
+
+    md           = _safe(f_md,     {})
+    holdings     = _safe(f_hold,   [])
+    breadth_data = _safe(f_breath, {})
+    lesson       = _safe(f_lesson, {})
+    exit_results = _safe(f_exits,  [])
+    _ex.shutdown(wait=False)   # release threads without blocking
 
     try:
         from notify import HOLDINGS_META as _HM
@@ -3338,19 +3342,23 @@ with tab_portfolio:
         _closed = [t for t in (_pf_all_trades or [])
                    if t.get("pnl_pct") is not None and t.get("status") == "CLOSED"]
         if _closed:
-            _winners = sorted(_closed, key=lambda x: x.get("pnl_pct", 0), reverse=True)[:5]
-            _losers  = sorted(_closed, key=lambda x: x.get("pnl_pct", 0))[:5]
+            _winners = sorted([t for t in _closed if (t.get("pnl_pct") or 0) > 0],
+                              key=lambda x: x.get("pnl_pct", 0), reverse=True)[:5]
+            _losers  = sorted([t for t in _closed if (t.get("pnl_pct") or 0) < 0],
+                              key=lambda x: x.get("pnl_pct", 0))[:5]
 
-            st.markdown(section_header("Top Winners"), unsafe_allow_html=True)
-            for _w in _winners:
-                signal_row(_w.get("symbol", "—"),
-                           f'+{_w["pnl_pct"]:.1f}%', "c-green")
+            if _winners:
+                st.markdown(section_header("Top Winners"), unsafe_allow_html=True)
+                for _w in _winners:
+                    signal_row(_w.get("symbol", "—"),
+                               f'+{_w["pnl_pct"]:.1f}%', "c-green")
 
-            spacer(8)
-            st.markdown(section_header("Top Losers"), unsafe_allow_html=True)
-            for _l in _losers:
-                signal_row(_l.get("symbol", "—"),
-                           f'{_l["pnl_pct"]:.1f}%', "c-red")
+            if _losers:
+                spacer(8)
+                st.markdown(section_header("Top Losers"), unsafe_allow_html=True)
+                for _l in _losers:
+                    signal_row(_l.get("symbol", "—"),
+                               f'{_l["pnl_pct"]:.1f}%', "c-red")
 
         spacer(12)
 

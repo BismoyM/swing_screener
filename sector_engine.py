@@ -386,6 +386,8 @@ def compute_all_sectors(max_workers=4):
 
 
 def _refresh_cache(max_workers=4):
+    import socket as _socket
+    _socket.setdefaulttimeout(15)   # prevent yfinance hanging indefinitely on stalled HTTP
     results = compute_all_sectors(max_workers=max_workers)
     serializable = [asdict(item) for item in results]
     with _CACHE_LOCK:

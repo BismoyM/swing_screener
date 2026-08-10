@@ -6,6 +6,7 @@ import json
 import os
 import time
 import io
+import threading
 from contextlib import redirect_stderr, redirect_stdout
 
 import pandas as pd
@@ -91,7 +92,13 @@ _CACHE = {
     'timestamp': 0.0,
     'scores': [],
     'flow': {'rising': [], 'falling': [], 'holding': [], 'history': {}},
+    'refreshing': False,
 }
+_CACHE_LOCK = threading.Lock()
+
+_RRG_CACHE = {'data': [], 'timestamp': 0.0, 'refreshing': False}
+_RRG_CACHE_LOCK = threading.Lock()
+_RRG_CACHE_TTL = 600
 
 
 def _clip(value, low, high):
@@ -118,6 +125,11 @@ def _normalize_index(obj):
             obj.index = obj.index.tz_localize(None)
     except Exception:
         pass
+    try:
+        if obj.index.duplicated().any():
+            obj = obj[~obj.index.duplicated(keep='last')]
+    except Exception:
+        pass
     return obj
 
 
@@ -135,11 +147,14 @@ def _get_frame_from_raw(raw, ticker, single):
         if single:
             df = raw.copy()
             if isinstance(df.columns, pd.MultiIndex):
-                df.columns = df.columns.get_level_values(-1)
+                # level 0 = field names (Close/Open/…), level 1 = ticker — always pick field names
+                field_level = 0 if df.columns.get_level_values(0)[0] in ('Close', 'Open', 'High', 'Low', 'Volume') else -1
+                df.columns = df.columns.get_level_values(field_level)
             return _normalize_index(df)
         df = raw[ticker].copy()
         if isinstance(df.columns, pd.MultiIndex):
-            df.columns = df.columns.get_level_values(-1)
+            field_level = 0 if df.columns.get_level_values(0)[0] in ('Close', 'Open', 'High', 'Low', 'Volume') else -1
+            df.columns = df.columns.get_level_values(field_level)
         return _normalize_index(df)
     except Exception:
         return pd.DataFrame()
@@ -157,7 +172,11 @@ def _series_return(series, lookback):
 
 
 def _trend_proxy_score(close):
+    if isinstance(close, pd.DataFrame):
+        close = close.iloc[:, 0] if not close.empty else pd.Series(dtype='float64')
     close = close.dropna()
+    if close.index.duplicated().any():
+        close = close[~close.index.duplicated(keep='last')]
     if len(close) < 20:
         return 50.0
     window = close.tail(20).reset_index(drop=True)
@@ -220,7 +239,8 @@ def _download_single_series(ticker, period='120d'):
         df = _quiet_download(ticker, period=period, interval='1d', auto_adjust=True, progress=False)
         if df is not None and not df.empty:
             if isinstance(df.columns, pd.MultiIndex):
-                df.columns = df.columns.get_level_values(-1)
+                field_level = 0 if df.columns.get_level_values(0)[0] in ('Close', 'Open', 'High', 'Low', 'Volume') else -1
+                df.columns = df.columns.get_level_values(field_level)
             return _normalize_index(df.dropna(subset=['Close']))
     except Exception:
         pass
@@ -683,19 +703,41 @@ def _build_flow(scores):
 
 
 def _refresh_cache():
+    import socket as _socket
+    _socket.setdefaulttimeout(15)
     scores = _compute_sector_rows()
     flow = _build_flow(scores)
-    _CACHE['timestamp'] = time.time()
-    _CACHE['scores'] = scores
-    _CACHE['flow'] = flow
+    with _CACHE_LOCK:
+        if scores:
+            _CACHE['timestamp'] = time.time()
+            _CACHE['scores'] = scores
+            _CACHE['flow'] = flow
+        _CACHE['refreshing'] = False
     return scores, flow
 
 
+def _background_refresh_rotation():
+    try:
+        _refresh_cache()
+    except Exception:
+        with _CACHE_LOCK:
+            _CACHE['refreshing'] = False
+
+
 def _get_cached_state():
-    fresh = time.time() - _CACHE.get('timestamp', 0.0) < _CACHE_TTL
-    if fresh and _CACHE.get('scores'):
-        return _CACHE['scores'], _CACHE['flow']
-    return _refresh_cache()
+    now = time.time()
+    with _CACHE_LOCK:
+        scores = list(_CACHE.get('scores') or [])
+        flow   = _CACHE.get('flow') or {'rising': [], 'falling': [], 'holding': [], 'history': {}}
+        fresh  = bool(scores) and now - _CACHE.get('timestamp', 0.0) < _CACHE_TTL
+        refreshing = _CACHE.get('refreshing', False)
+        if fresh:
+            return scores, flow       # fast path
+        if not refreshing:
+            _CACHE['refreshing'] = True
+            t = threading.Thread(target=_background_refresh_rotation, daemon=True)
+            t.start()
+    return scores, flow               # [] on cold start; stale while refreshing
 
 
 def get_sector_scores():
@@ -723,8 +765,10 @@ def get_money_flow_summary():
     }
 
 
-def get_sector_rrg(tail=6):
-    """Return RRG points for sectors vs Nifty."""
+def _compute_sector_rrg(tail=6):
+    """Blocking download + compute for sector RRG — run in background thread only."""
+    import socket as _socket
+    _socket.setdefaulttimeout(15)
     benchmark = _get_benchmark_close(period='80d')
     if benchmark.empty:
         return []
@@ -749,3 +793,31 @@ def get_sector_rrg(tail=6):
 
     prices = pd.DataFrame(price_map).sort_index()
     return compute_rrg(prices, benchmark, tail=tail)
+
+
+def _background_refresh_rrg():
+    try:
+        data = _compute_sector_rrg()
+        with _RRG_CACHE_LOCK:
+            _RRG_CACHE['data'] = data
+            _RRG_CACHE['timestamp'] = time.time()
+            _RRG_CACHE['refreshing'] = False
+    except Exception:
+        with _RRG_CACHE_LOCK:
+            _RRG_CACHE['refreshing'] = False
+
+
+def get_sector_rrg(tail=6):
+    """Return RRG points for sectors vs Nifty — non-blocking, returns [] on cold start."""
+    now = time.time()
+    with _RRG_CACHE_LOCK:
+        data = list(_RRG_CACHE.get('data') or [])
+        fresh = bool(data) and now - _RRG_CACHE.get('timestamp', 0.0) < _RRG_CACHE_TTL
+        refreshing = _RRG_CACHE.get('refreshing', False)
+        if fresh:
+            return data
+        if not refreshing:
+            _RRG_CACHE['refreshing'] = True
+            t = threading.Thread(target=_background_refresh_rrg, daemon=True)
+            t.start()
+    return data  # [] on cold start; stale while refreshing
