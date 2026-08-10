@@ -32,13 +32,18 @@ _PANEL_CSS = """
 """
 
 
-@st.cache_data(ttl=60, show_spinner=False)  # short TTL — sector_engine owns its own 20-min cache; we just poll it
+@st.cache_data(ttl=300, show_spinner=False)  # sector_engine owns its own 20-min cache; poll every 5 min
 def _load_sector_results():
+    from dataclasses import asdict
     from sector_engine import get_cached_results
-    return get_cached_results()
+    results = get_cached_results()
+    # SectorResult is a dataclass — convert to dicts so render code can use .get()
+    if results and hasattr(results[0], '__dataclass_fields__'):
+        return [asdict(r) for r in results]
+    return results  # already dicts (legacy path)
 
 
-@st.cache_data(ttl=600, show_spinner=False)
+@st.cache_data(ttl=120, show_spinner=False)
 def _load_flow():
     from sector_rotation import get_rotation_flow, get_money_flow_summary
     return get_rotation_flow(), get_money_flow_summary()
@@ -46,7 +51,7 @@ def _load_flow():
 
 
 
-@st.cache_data(ttl=600, show_spinner=False)
+@st.cache_data(ttl=120, show_spinner=False)
 def _load_sector_rrg():
     from sector_rotation import get_sector_rrg
     return get_sector_rrg()
@@ -56,6 +61,12 @@ def _load_sector_rrg():
 def _load_stock_rrg(sector):
     from sector_leaders import get_stock_rrg
     return get_stock_rrg(sector)
+
+
+@st.cache_data(ttl=300, show_spinner=False)
+def _load_sector_leaders_for_tab(sector):
+    from sector_leaders import get_sector_leaders
+    return get_sector_leaders(sector, top_n=8)
 
 
 @st.cache_data(ttl=1800, show_spinner=False)
@@ -665,7 +676,7 @@ def _render_sector_rotation_panel(results, summary):
         sector = row.get('name')
         label_score = 'unreliable' if row.get('unreliable') else '{0:.0f}'.format(float(row.get('score') or 0))
         with st.expander('{0} {1} · score {2} · {3}/{4} {5}'.format(row.get('trend_icon', '→'), sector, label_score, int(row.get('downloaded_symbols') or 0), int(row.get('total_symbols') or 0), row.get('coverage_flag') or '—'), expanded=(row.get('rank') == 1)):
-            leaders = row.get('leaders') or []
+            leaders = row.get('leaders') or _load_sector_leaders_for_tab(sector) or []
             if leaders:
                 st.markdown(_leader_table(leaders), unsafe_allow_html=True)
             else:
