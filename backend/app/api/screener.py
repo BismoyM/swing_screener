@@ -1,7 +1,7 @@
-from fastapi import APIRouter
-from app.services.screener_service import get_opportunities
-from app.schemas.screener import ScreenerResponse, Opportunity
 from datetime import datetime, timezone
+from fastapi import APIRouter
+from app.services.screener_service import get_opportunities, get_snapshot_age
+from app.schemas.screener import ScreenerResponse, Opportunity, SnapshotAge
 
 router = APIRouter(prefix="/screener", tags=["screener"])
 
@@ -20,3 +20,13 @@ async def screener():
         count=len(opps),
         scan_time=datetime.now(timezone.utc).isoformat(),
     )
+
+
+@router.get("/opportunities", response_model=ScreenerResponse)
+async def screener_opportunities():
+    return await screener()
+
+
+@router.get("/snapshot-age", response_model=SnapshotAge)
+async def snapshot_age():
+    return SnapshotAge(**get_snapshot_age())
