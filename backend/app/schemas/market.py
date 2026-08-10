@@ -8,12 +8,9 @@ class MarketStatus(BaseModel):
 
     status: str  # LIVE / PRE-MARKET / AFTER-MARKET / CLOSED / HOLIDAY / WEEKEND
     label: str
-    exchange: str = "NSE"
-    is_trading_hours: bool
-    last_update: Optional[str] = None
-    nifty_price: Optional[float] = None
-    vix: Optional[float] = None
-    regime: Optional[str] = None
+    is_live: bool
+    nifty_ltp: Optional[float] = None
+    nifty_change_pct: Optional[float] = None
 
 
 class MarketQuote(BaseModel):

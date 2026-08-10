@@ -1,7 +1,16 @@
 'use client'
 import useSWR from 'swr'
-const fetcher = (url: string) => fetch(url).then(r => r.json())
+import type { MarketStatus } from '@/lib/types'
+
+const fetcher = async (url: string): Promise<MarketStatus> => {
+  const response = await fetch(url)
+  if (!response.ok) {
+    throw new Error(`HTTP ${response.status}`)
+  }
+  return response.json()
+}
+
 export function useMarketStatus() {
-  const { data, error, isLoading } = useSWR('/api/market/status', fetcher, { refreshInterval: 30000 })
-  return { status: data, isLoading, isError: !!error }
+  const { data, error, isLoading, mutate } = useSWR('/api/market/status', fetcher, { refreshInterval: 30000 })
+  return { status: data, isLoading, isError: !!error, error, retry: () => mutate() }
 }

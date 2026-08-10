@@ -8,9 +8,9 @@ export function MarketStatusWidget() {
   return (
     <div className="flex items-center gap-3">
       <StatusBadge status={status.status ?? 'UNKNOWN'} label={status.label ?? 'Unknown'} />
-      {status.nifty_price && (
+      {status.nifty_ltp && (
         <span className="font-mono text-sm text-text-secondary">
-          NIFTY {status.nifty_price.toLocaleString('en-IN')}
+          NIFTY {status.nifty_ltp.toLocaleString('en-IN')}
         </span>
       )}
     </div>

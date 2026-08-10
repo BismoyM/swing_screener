@@ -17,14 +17,14 @@ async def test_portfolio_capital():
         r = await client.get("/api/portfolio/capital")
     assert r.status_code == 200
     data = r.json()
-    assert "total_capital" in data
-    assert "deployed_pct" in data
+    assert "capital" in data
+    assert "max_positions" in data
 
 
 @pytest.mark.asyncio
 async def test_portfolio_summary():
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
-        r = await client.get("/api/portfolio")
+        r = await client.get("/api/portfolio/summary")
     assert r.status_code == 200
     data = r.json()
-    assert "open_trades_count" in data
+    assert "live_pnl" in data

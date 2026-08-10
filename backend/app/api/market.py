@@ -1,5 +1,6 @@
 from fastapi import APIRouter
-from app.services.market_data_service import get_market_status_data, get_nifty_data, get_quote
+from app.services.market_status_service import get_market_status
+from app.services.market_data_service import get_quote
 from app.schemas.market import MarketStatus, MarketQuote
 
 router = APIRouter(prefix="/market", tags=["market"])
@@ -7,17 +8,7 @@ router = APIRouter(prefix="/market", tags=["market"])
 
 @router.get("/status", response_model=MarketStatus)
 async def market_status():
-    data = get_market_status_data()
-    nifty = get_nifty_data()
-    return MarketStatus(
-        status=data.get("status", "UNKNOWN"),
-        label=data.get("label", "⚫ Unknown"),
-        is_trading_hours=data.get("is_trading_hours", False),
-        last_update=data.get("last_update"),
-        nifty_price=nifty.get("nifty_price"),
-        vix=nifty.get("vix"),
-        regime=nifty.get("regime"),
-    )
+    return MarketStatus(**get_market_status())
 
 
 @router.get("/quote/{symbol}", response_model=MarketQuote)

@@ -6,17 +6,16 @@ from pydantic import BaseModel, ConfigDict
 class OpenTrade(BaseModel):
     model_config = ConfigDict(populate_by_name=True)
 
-    id: int
     symbol: str
+    entry_date: str
     entry_price: float
     stop_loss: float
     target_1: Optional[float] = None
-    target_2: Optional[float] = None
     shares: int
-    current_price: Optional[float] = None
-    mtm: Optional[float] = None
-    mtm_pct: Optional[float] = None
-    verdict: Optional[str] = None
+    current_price: float
+    pnl: float
+    pnl_pct: float
+    status: str
 
 
 class HoldingAction(BaseModel):
@@ -31,10 +30,19 @@ class HoldingAction(BaseModel):
 class CapitalAllocation(BaseModel):
     model_config = ConfigDict(populate_by_name=True)
 
-    total_capital: float
-    cash_available: float
+    capital: float
     deployed: float
-    deployed_pct: float
-    max_risk_per_trade: float
-    max_new_trades: int
-    open_risk_pct: float
+    cash: float
+    open_positions: int
+    max_positions: int
+
+
+class PortfolioSummary(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    live_pnl: float
+    live_pnl_pct: float
+    paper_pnl: float
+    paper_pnl_pct: float
+    holdings_value: float
+    total_deployed: float

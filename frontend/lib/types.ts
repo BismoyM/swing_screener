@@ -3,11 +3,10 @@ export type MarketStatusType = 'LIVE' | 'PRE-MARKET' | 'AFTER-MARKET' | 'CLOSED'
 export interface MarketStatus {
   status: MarketStatusType
   label: string
-  exchange: string
-  is_trading_hours: boolean
-  last_update?: string
+  is_live: boolean
+  nifty_ltp?: number
+  nifty_change_pct?: number
   nifty_price?: number
-  vix?: number
   regime?: string
 }
 
@@ -24,27 +23,31 @@ export interface MarketQuote {
 }
 
 export interface OpenTrade {
-  id: number
   symbol: string
+  entry_date: string
   entry_price: number
   stop_loss: number
   target_1?: number
-  target_2?: number
   shares: number
-  current_price?: number
+  current_price: number
+  pnl: number
+  pnl_pct: number
+  status: string
   mtm?: number
   mtm_pct?: number
   verdict?: string
 }
 
 export interface CapitalAllocation {
-  total_capital: number
-  cash_available: number
+  capital: number
   deployed: number
-  deployed_pct: number
-  max_risk_per_trade: number
-  max_new_trades: number
-  open_risk_pct: number
+  cash: number
+  open_positions: number
+  max_positions: number
+  total_capital?: number
+  cash_available?: number
+  deployed_pct?: number
+  max_new_trades?: number
 }
 
 export interface SectorResult {

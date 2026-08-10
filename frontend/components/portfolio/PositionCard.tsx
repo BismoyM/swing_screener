@@ -12,7 +12,7 @@ export function PositionCard({ trade }: { trade: OpenTrade }) {
         <div><span className="text-text-muted">Entry</span><br /><span className="font-mono">{inr(trade.entry_price)}</span></div>
         <div><span className="text-text-muted">CMP</span><br /><span className="font-mono">{inr(trade.current_price)}</span></div>
         <div><span className="text-text-muted">MTM</span><br />
-          <span className={`font-mono ${gainLossClass(trade.mtm_pct)}`}>{pct(trade.mtm_pct)}</span>
+          <span className={`font-mono ${gainLossClass(trade.mtm_pct ?? trade.pnl_pct)}`}>{pct(trade.mtm_pct ?? trade.pnl_pct)}</span>
         </div>
       </div>
     </div>

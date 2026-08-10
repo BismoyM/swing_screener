@@ -10,7 +10,7 @@ async def test_market_status():
     assert r.status_code == 200
     data = r.json()
     assert "status" in data
-    assert "is_trading_hours" in data
+    assert "is_live" in data
 
 
 @pytest.mark.asyncio

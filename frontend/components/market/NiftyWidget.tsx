@@ -7,10 +7,10 @@ export function NiftyWidget() {
   return (
     <div className="flex items-baseline gap-2">
       <span className="font-mono text-lg font-bold text-text-primary">
-        {status?.nifty_price?.toLocaleString('en-IN') ?? '—'}
+        {(status?.nifty_ltp ?? status?.nifty_price)?.toLocaleString('en-IN') ?? '—'}
       </span>
-      {status?.regime && (
-        <span className="text-xs text-text-muted uppercase">{status.regime}</span>
+      {status?.nifty_change_pct != null && (
+        <span className={`text-xs font-mono ${gainLossClass(status.nifty_change_pct)}`}>{pct(status.nifty_change_pct, 2)}</span>
       )}
     </div>
   )
