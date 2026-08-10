@@ -18,6 +18,28 @@ class OpenTrade(BaseModel):
     status: str
 
 
+class Holding(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    symbol: str
+    entry_price: float
+    shares: int
+    allocated: float
+    current_price: float
+    pnl: float
+    pnl_pct: float
+
+
+class DrawdownStats(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
+    drawdown_pct: float
+    alert_level: str
+    consecutive_losses: int
+    size_multiplier: float
+    effective_risk: float
+
+
 class HoldingAction(BaseModel):
     model_config = ConfigDict(populate_by_name=True)
 

@@ -1,7 +1,21 @@
 from fastapi import APIRouter
 from typing import List
-from app.services.portfolio_service import get_open_trades, get_capital_allocation, get_holding_actions, get_portfolio_summary
-from app.schemas.portfolio import OpenTrade, CapitalAllocation, HoldingAction, PortfolioSummary
+from app.services.portfolio_service import (
+    get_open_trades,
+    get_capital_allocation,
+    get_holding_actions,
+    get_portfolio_summary,
+    get_holdings,
+    get_drawdown_stats,
+)
+from app.schemas.portfolio import (
+    OpenTrade,
+    CapitalAllocation,
+    HoldingAction,
+    PortfolioSummary,
+    Holding,
+    DrawdownStats,
+)
 
 router = APIRouter(prefix="/portfolio", tags=["portfolio"])
 
@@ -14,6 +28,16 @@ async def open_trades():
 @router.get("/capital", response_model=CapitalAllocation)
 async def capital_allocation():
     return CapitalAllocation(**get_capital_allocation())
+
+
+@router.get("/holdings", response_model=List[Holding])
+async def holdings():
+    return [Holding(**item) for item in get_holdings()]
+
+
+@router.get("/drawdown", response_model=DrawdownStats)
+async def drawdown():
+    return DrawdownStats(**get_drawdown_stats())
 
 
 @router.get("/actions", response_model=List[HoldingAction])

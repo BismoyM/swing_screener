@@ -1,6 +1,6 @@
 'use client'
 import useSWR from 'swr'
-import type { CapitalAllocation, OpenTrade } from '@/lib/types'
+import type { CapitalAllocation, DrawdownStats, OpenTrade } from '@/lib/types'
 
 interface PortfolioSummary {
   live_pnl: number
@@ -15,6 +15,7 @@ interface PortfolioData {
   trades: OpenTrade[]
   capital: CapitalAllocation
   summary: PortfolioSummary
+  drawdown: DrawdownStats
 }
 
 const fetcher = async (url: string) => {
@@ -27,14 +28,15 @@ const fetcher = async (url: string) => {
 
 export function usePortfolio() {
   const { data, error, isLoading, mutate } = useSWR<PortfolioData>(
-    '/api/v1/dashboard/portfolio',
+    '/api/v1/portfolio',
     async () => {
-      const [trades, capital, summary] = await Promise.all([
+      const [trades, capital, summary, drawdown] = await Promise.all([
         fetcher('/api/portfolio/trades'),
         fetcher('/api/portfolio/capital'),
         fetcher('/api/portfolio/summary'),
+        fetcher('/api/portfolio/drawdown'),
       ])
-      return { trades, capital, summary }
+      return { trades, capital, summary, drawdown }
     },
     { refreshInterval: 60000 }
   )

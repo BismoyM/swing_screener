@@ -20,13 +20,17 @@ def _safe_import_config():
         return 0.0, 0
 
 
-def _get_holdings_value() -> float:
+def _get_holdings_meta() -> Dict[str, Dict[str, Any]]:
     try:
         from notify import HOLDINGS_META
-        return round(sum(float(item.get("allocated", 0.0)) for item in HOLDINGS_META.values()), 2)
+        return HOLDINGS_META if isinstance(HOLDINGS_META, dict) else {}
     except Exception as e:
         logger.error("holdings import failed: %s", e)
-        return 0.0
+        return {}
+
+
+def _get_holdings_value() -> float:
+    return round(sum(float(item.get("allocated", 0.0)) for item in _get_holdings_meta().values()), 2)
 
 
 def _get_quote_price(symbol: str, fallback: float) -> float:
@@ -97,6 +101,55 @@ def get_capital_allocation() -> Dict[str, Any]:
         "open_positions": len(trades),
         "max_positions": max_positions,
     }
+
+
+def get_holdings() -> List[Dict[str, Any]]:
+    holdings = []
+    for symbol, item in _get_holdings_meta().items():
+        try:
+            entry_price = float(item.get("entry_price") or 0.0)
+            shares = int(item.get("shares") or 0)
+            allocated = float(item.get("allocated") or round(entry_price * shares, 2))
+            current_price = _get_quote_price(symbol, entry_price)
+            current_value = current_price * shares
+            pnl = round(current_value - allocated, 2)
+            pnl_pct = round((pnl / allocated) * 100.0, 2) if allocated else 0.0
+            holdings.append({
+                "symbol": symbol,
+                "entry_price": entry_price,
+                "shares": shares,
+                "allocated": round(allocated, 2),
+                "current_price": round(current_price, 2),
+                "pnl": pnl,
+                "pnl_pct": pnl_pct,
+            })
+        except Exception as e:
+            logger.error("holding parse failed for %s: %s", symbol, e)
+    return holdings
+
+
+def get_drawdown_stats() -> Dict[str, Any]:
+    try:
+        from drawdown import get_drawdown_stats as _get_drawdown_stats
+        raw = _get_drawdown_stats()
+        if not isinstance(raw, dict):
+            raise ValueError("drawdown stats must be dict")
+        return {
+            "drawdown_pct": float(raw.get("drawdown_pct") or 0.0),
+            "alert_level": str(raw.get("alert_level") or "NORMAL"),
+            "consecutive_losses": int(raw.get("consecutive_losses") or 0),
+            "size_multiplier": float(raw.get("size_multiplier") or 1.0),
+            "effective_risk": float(raw.get("effective_risk") or 0.0),
+        }
+    except Exception as e:
+        logger.error("get_drawdown_stats failed: %s", e)
+        return {
+            "drawdown_pct": 0.0,
+            "alert_level": "NORMAL",
+            "consecutive_losses": 0,
+            "size_multiplier": 1.0,
+            "effective_risk": 0.0,
+        }
 
 
 def get_holding_actions() -> List[Dict[str, Any]]:

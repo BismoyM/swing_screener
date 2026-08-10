@@ -22,6 +22,28 @@ async def test_portfolio_capital():
 
 
 @pytest.mark.asyncio
+async def test_portfolio_holdings():
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        r = await client.get("/api/portfolio/holdings")
+    assert r.status_code == 200
+    data = r.json()
+    assert isinstance(data, list)
+    if data:
+        assert "symbol" in data[0]
+        assert "current_price" in data[0]
+
+
+@pytest.mark.asyncio
+async def test_portfolio_drawdown():
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        r = await client.get("/api/portfolio/drawdown")
+    assert r.status_code == 200
+    data = r.json()
+    assert "drawdown_pct" in data
+    assert "effective_risk" in data
+
+
+@pytest.mark.asyncio
 async def test_portfolio_summary():
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
         r = await client.get("/api/portfolio/summary")

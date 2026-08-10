@@ -38,6 +38,50 @@ export interface OpenTrade {
   verdict?: string
 }
 
+export interface Holding {
+  symbol: string
+  entry_price: number
+  shares: number
+  allocated: number
+  current_price: number
+  pnl: number
+  pnl_pct: number
+}
+
+export interface DrawdownStats {
+  drawdown_pct: number
+  alert_level: string
+  consecutive_losses: number
+  size_multiplier: number
+  effective_risk: number
+}
+
+export interface ScreenerOpportunity {
+  symbol: string
+  pattern?: string | null
+  setup_type?: string | null
+  score?: number | null
+  entry?: number | null
+  entry_zone_low?: number | null
+  entry_zone_high?: number | null
+  stop_loss?: number | null
+  stop?: number | null
+  target_1?: number | null
+  target_2?: number | null
+  target_3?: number | null
+  risk_reward?: number | null
+  rr_ratio?: number | null
+  confidence_pct?: number | null
+  sector?: string | null
+  notes?: string | null
+}
+
+export interface SnapshotAge {
+  scan_time?: string | null
+  age_minutes?: number | null
+  symbol_count: number
+}
+
 export interface CapitalAllocation {
   capital: number
   deployed: number
@@ -145,4 +189,22 @@ export interface APIResponse<T> {
   data?: T
   error?: string
   freshness?: DataFreshness
+}
+
+
+export interface HealthCheck {
+  status: string
+  open_trades?: number
+  last_scan?: string | null
+  open_positions?: number
+  value?: string | null
+  is_live?: boolean | null
+  age_minutes?: number
+  error?: string
+}
+
+export interface SystemHealth {
+  overall: string
+  checks: Record<string, HealthCheck>
+  timestamp: string
 }
