@@ -14,9 +14,11 @@ async def test_sectors_list():
 @pytest.mark.asyncio
 async def test_sector_leaders():
     async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
-        r = await client.get("/api/sectors/leaders")
+        r = await client.get("/api/sectors/IT/leaders")
     assert r.status_code == 200
-    assert isinstance(r.json(), list)
+    data = r.json()
+    assert isinstance(data, dict)
+    assert "leaders" in data
 
 
 @pytest.mark.asyncio
