@@ -242,8 +242,8 @@ def get_capital_allocation(market_decision, drawdown_stats, open_trades, holding
         slots_available       : int
         notes                 : list of str
     """
-    deploy_pct    = market_decision['capital_deploy_pct'] / 100.0
-    effective_risk = drawdown_stats['effective_risk']
+    deploy_pct    = market_decision.get('capital_deploy_pct', 100) / 100.0
+    effective_risk = drawdown_stats.get('effective_risk', BASE_RISK)
     open_count    = len(open_trades)
     slots         = max(0, MAX_POS - open_count)
 

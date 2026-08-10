@@ -56,3 +56,15 @@ regime.py: BULL / SIDEWAYS / BEAR based on:
 - Market status: market_status.py (never hardcode)
 - Historical OHLCV: yfinance (via fetch.py)
 - Holdings/Positions: SQLite swing_journal.db
+
+## Holdings (notify.py HOLDINGS_META)
+Key: `allocated` (entry_price × shares) — NOT `invested`
+Total: ₹1,99,023 across 9 stocks (ANANTRAJ, AZAD, BSE, HFCL, PARAS, RADICO, RELIANCE, SBCL, TITAN)
+holdings_deployed = sum(m['allocated'] for m in HOLDINGS_META.values())
+Cash = CAPITAL - live_deployed - holdings_deployed = ₹300,000 - ₹99,469 - ₹199,023 ≈ ₹1,508 free
+
+## Verified Numbers (as of 2026-08-10)
+- Live trades deployed: ₹99,469 (4 positions)
+- MF holdings deployed: ₹1,99,023 (9 holdings)
+- Paper portfolio: ₹9,96,984 total (-₹3,016 P&L)
+- Paper cash: ₹2,52,976 | Paper equity: ₹7,44,008
