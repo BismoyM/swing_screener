@@ -32,7 +32,6 @@ _PANEL_CSS = """
 """
 
 
-@st.cache_data(ttl=300, show_spinner=False)  # sector_engine owns its own 20-min cache; poll every 5 min
 def _load_sector_results():
     from dataclasses import asdict
     from sector_engine import get_cached_results
@@ -43,15 +42,11 @@ def _load_sector_results():
     return results  # already dicts (legacy path)
 
 
-@st.cache_data(ttl=120, show_spinner=False)
 def _load_flow():
     from sector_rotation import get_rotation_flow, get_money_flow_summary
     return get_rotation_flow(), get_money_flow_summary()
 
 
-
-
-@st.cache_data(ttl=120, show_spinner=False)
 def _load_sector_rrg():
     from sector_rotation import get_sector_rrg
     return get_sector_rrg()
@@ -540,10 +535,7 @@ def _render_sector_detail_panel(row):
 
 def _render_sector_rotation_panel(results, summary):
     if not results:
-        st.markdown(
-            empty_state("📊", "Market intelligence unavailable", "Sector rotation data could not be loaded right now."),
-            unsafe_allow_html=True,
-        )
+        st.info("⏳ Sector data is downloading in the background (~90s on first load). Refresh the page in a minute to see results.")
         return
 
     st.markdown('<div class="mi-title">Sector Leaderboard</div>', unsafe_allow_html=True)
