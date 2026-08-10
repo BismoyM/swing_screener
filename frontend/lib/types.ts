@@ -67,6 +67,71 @@ export interface SectorResult {
   leaders: string[]
 }
 
+export interface SectorRotationRow {
+  name: string
+  score?: number | null
+  rs_ratio?: number | null
+  rs_momentum?: number | null
+  breadth?: number | null
+  volume_ratio?: number | null
+  breakout_pct?: number | null
+  trend_1d?: number | null
+  trend_5d?: number | null
+  trend_20d?: number | null
+  rank?: number | null
+  prev_rank?: number | null
+  rank_change?: number | null
+  quadrant?: string | null
+  coverage_flag?: string | null
+}
+
+export interface SectorRotation {
+  sectors: SectorRotationRow[]
+  top_gainers: string[]
+  weak_sectors: string[]
+  last_updated?: string | null
+}
+
+export interface SectorLeader {
+  symbol: string
+  sector: string
+  industry: string
+  sector_rank?: number | null
+  momentum?: number | null
+  rs?: number | null
+  breakout_status: string
+  vol_expansion?: number | null
+  is_new_high: boolean
+  leadership_rank: number
+}
+
+export interface SectorLeaders {
+  sector: string
+  leaders: SectorLeader[]
+  emerging: SectorLeader[]
+  volume_leaders: SectorLeader[]
+}
+
+export interface MarketBreadth {
+  market_regime: string
+  breadth_pct?: number | null
+  stocks_above_50dma?: number | null
+  vix?: number | null
+  vix_label: string
+  distribution_days?: number | null
+  accumulation_days?: number | null
+  institutional_score?: number | null
+}
+
+export interface HeatmapCell {
+  sector: string
+  score?: number | null
+  change_1d?: number | null
+  change_5d?: number | null
+  change_20d?: number | null
+  color: string
+}
+
 export interface DataFreshness {
   source: string
   timestamp?: string
