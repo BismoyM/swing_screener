@@ -157,7 +157,7 @@ def _trend_proxy_score(close):
     close = close.dropna()
     if len(close) < 20:
         return 50.0
-    window = close.tail(20).reset_index(drop=True)
+    window = pd.Series(close.tail(20).to_numpy(dtype='float64', na_value=float('nan')))
     x = pd.Series(range(len(window)), dtype='float64')
     x_mean = _safe_float(x.mean(), 0.0)
     y_mean = _safe_float(window.mean(), 0.0)
