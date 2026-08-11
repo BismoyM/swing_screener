@@ -260,6 +260,14 @@ def run_full_brief():
             drawdown_stats=drawdown_stats,
         )
 
+    # ── Phase 9 Paper Trading ──────────────────────────────────
+    try:
+        from phase9_paper_trading import run_phase9_paper_cycle, format_phase9_section
+        _p9 = run_phase9_paper_cycle()
+        print(format_phase9_section(_p9))
+    except Exception as _e:
+        print(f"\n{'='*60}\nPHASE 9 ERROR: {_e}\nPhase 9 did not run — rest of brief unaffected.\n{'='*60}")
+
     # ── Footer ────────────────────────────────────────────────
     print(f"\n{'═' * W}")
     print(f"  Enter only after 9:45 AM  |  Never average down on a loser")

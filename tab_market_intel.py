@@ -2,7 +2,6 @@
 """tab_market_intel.py — Streamlit presentation for market intelligence."""
 
 import datetime
-import plotly.graph_objects as go
 import streamlit as st
 
 from ui_components import empty_state
@@ -46,16 +45,6 @@ def _load_flow():
     from sector_rotation import get_rotation_flow, get_money_flow_summary
     return get_rotation_flow(), get_money_flow_summary()
 
-
-def _load_sector_rrg():
-    from sector_rotation import get_sector_rrg
-    return get_sector_rrg()
-
-
-@st.cache_data(ttl=600, show_spinner=False)
-def _load_stock_rrg(sector):
-    from sector_leaders import get_stock_rrg
-    return get_stock_rrg(sector)
 
 
 @st.cache_data(ttl=300, show_spinner=False)
@@ -193,9 +182,8 @@ def _score_bar(score, breakdown=None):
     empty = 20 - filled
     color = '#22C55E' if score >= 70 else ('#F59E0B' if score >= 55 else '#EF4444')
     breakdown = breakdown or {}
-    title = 'RS: {0:.1f} | Mom: {1:.1f} | Breadth: {2:.1f} | Vol: {3:.1f} | Break: {4:.1f} | Trend: {5:.1f}'.format(
-        float(breakdown.get('rs_ratio') or 0),
-        float(breakdown.get('rs_momentum') or 0),
+    title = 'Mom: {0:.1f} | Breadth: {1:.1f} | Vol: {2:.1f} | Break: {3:.1f} | Trend: {4:.1f}'.format(
+        float(breakdown.get('momentum') or 0),
         float(breakdown.get('breadth') or 0),
         float(breakdown.get('vol') or 0),
         float(breakdown.get('breakout') or 0),
@@ -278,127 +266,6 @@ def _leader_table(rows):
     return ''.join(parts)
 
 
-def _build_rrg_chart(rrg_data, title='Relative Rotation Graph'):
-    fig = go.Figure()
-
-    if not rrg_data:
-        fig.update_layout(
-            template='plotly_dark',
-            title=dict(text=title, font=dict(size=12, color='#F59E0B'), x=0),
-            paper_bgcolor='rgba(0,0,0,0)',
-            plot_bgcolor='rgba(20,20,20,1)',
-            height=420,
-            margin=dict(l=40, r=20, t=40, b=40),
-            font=dict(color='#A0A0A0'),
-        )
-        fig.add_annotation(
-            text='No RRG data',
-            x=0.5,
-            y=0.5,
-            xref='paper',
-            yref='paper',
-            showarrow=False,
-            font=dict(size=12, color='#A3A3A3', family='JetBrains Mono'),
-        )
-        return fig
-
-    quad_color = {
-        'Leading': '#00D4AA',
-        'Weakening': '#F5B547',
-        'Lagging': '#FF4757',
-        'Improving': '#6495ED',
-    }
-
-    xs = []
-    ys = []
-    for item in rrg_data:
-        xs.append(float(item.get('rs_ratio') or 100))
-        ys.append(float(item.get('rs_momentum') or 100))
-        for point in item.get('trail') or []:
-            xs.append(float(point.get('rs_ratio') or 100))
-            ys.append(float(point.get('rs_momentum') or 100))
-
-    x_min = min(xs + [100]) - 1.5
-    x_max = max(xs + [100]) + 1.5
-    y_min = min(ys + [100]) - 1.5
-    y_max = max(ys + [100]) + 1.5
-
-    fig.add_shape(type='rect', x0=100, y0=100, x1=x_max, y1=y_max, fillcolor='rgba(0,212,170,0.08)', line_width=0)
-    fig.add_shape(type='rect', x0=100, y0=y_min, x1=x_max, y1=100, fillcolor='rgba(255,181,71,0.08)', line_width=0)
-    fig.add_shape(type='rect', x0=x_min, y0=y_min, x1=100, y1=100, fillcolor='rgba(255,71,87,0.08)', line_width=0)
-    fig.add_shape(type='rect', x0=x_min, y0=100, x1=100, y1=y_max, fillcolor='rgba(100,149,237,0.08)', line_width=0)
-    fig.add_hline(y=100, line_dash='dot', line_color='rgba(255,255,255,0.2)', line_width=1)
-    fig.add_vline(x=100, line_dash='dot', line_color='rgba(255,255,255,0.2)', line_width=1)
-
-    for item in rrg_data:
-        sym = item.get('symbol', '—')
-        quad = item.get('quadrant', 'Lagging')
-        color = quad_color.get(quad, '#888888')
-        trail = item.get('trail') or []
-
-        if len(trail) > 1:
-            fig.add_trace(go.Scatter(
-                x=[point.get('rs_ratio') for point in trail],
-                y=[point.get('rs_momentum') for point in trail],
-                mode='lines',
-                line=dict(color=color, width=1.5, dash='dot'),
-                showlegend=False,
-                hoverinfo='skip',
-            ))
-
-        fig.add_trace(go.Scatter(
-            x=[item.get('rs_ratio')],
-            y=[item.get('rs_momentum')],
-            mode='markers+text',
-            marker=dict(color=color, size=10, line=dict(color='white', width=1)),
-            text=[sym],
-            textposition='top center',
-            textfont=dict(size=9, color=color, family='JetBrains Mono'),
-            name=sym,
-            hovertemplate='<b>{0}</b><br>RS Ratio: %{{x:.2f}}<br>Momentum: %{{y:.2f}}<br>{1}<extra></extra>'.format(sym, quad),
-            showlegend=False,
-        ))
-
-    for label, x_pos, y_pos in [
-        ('Leading', x_max - 0.8, y_max - 0.8),
-        ('Weakening', x_max - 0.8, y_min + 0.8),
-        ('Lagging', x_min + 0.8, y_min + 0.8),
-        ('Improving', x_min + 0.8, y_max - 0.8),
-    ]:
-        fig.add_annotation(
-            text=label,
-            x=x_pos,
-            y=y_pos,
-            showarrow=False,
-            font=dict(size=10, color=quad_color[label], family='JetBrains Mono'),
-            opacity=0.6,
-        )
-
-    fig.update_layout(
-        template='plotly_dark',
-        title=dict(text=title, font=dict(size=12, color='#F59E0B'), x=0),
-        paper_bgcolor='rgba(0,0,0,0)',
-        plot_bgcolor='rgba(20,20,20,1)',
-        xaxis=dict(
-            title='RS Ratio',
-            gridcolor='rgba(255,255,255,0.05)',
-            zerolinecolor='rgba(255,255,255,0.1)',
-            range=[x_min, x_max],
-        ),
-        yaxis=dict(
-            title='RS Momentum',
-            gridcolor='rgba(255,255,255,0.05)',
-            zerolinecolor='rgba(255,255,255,0.1)',
-            range=[y_min, y_max],
-        ),
-        showlegend=False,
-        height=420,
-        margin=dict(l=40, r=20, t=40, b=40),
-        font=dict(color='#A0A0A0'),
-    )
-    return fig
-
-
 def _pead_class_badge(label):
     kind = {
         'Strong Growth': 'green',
@@ -420,10 +287,7 @@ def _render_sector_detail_panel(row):
     score = float(row.get('score') or 0)
 
     # ── Score breakdown ──────────────────────────────────────────────────────
-    rs_ratio        = float(row.get('rs_ratio') or 100)
-    rs_momentum     = float(row.get('rs_momentum') or 100)
-    rs_ratio_score  = float(row.get('rs_ratio_score') or 0)
-    rs_momentum_score = float(row.get('rs_momentum_score') or 0)
+    return_score    = float(row.get('return_score') or 0)
     breadth_pct     = float(row.get('breadth_pct') or 0)
     vol_expansion   = float(row.get('vol_expansion') or 1)
     vol_ratio_score = float(row.get('vol_ratio_score') or 0)
@@ -431,13 +295,12 @@ def _render_sector_detail_panel(row):
     trend_strength  = float(row.get('trend_strength') or 50)
 
     components = [
-        ('RS Ratio',     rs_ratio_score,   35, rs_ratio_score   * 0.35, 'RRG rs_ratio={0:.2f} (100=neutral)'.format(rs_ratio)),
-        ('RS Momentum',  rs_momentum_score, 20, rs_momentum_score * 0.20, 'RRG rs_momentum={0:.2f} (100=neutral)'.format(rs_momentum)),
-        ('Breadth',      breadth_pct,       20, breadth_pct       * 0.20, '{0}/{1} stocks above EMA20'.format(
+        ('Momentum',  return_score,    40, return_score    * 0.40, '1D/5D/1M returns weighted 20/30/50%'),
+        ('Breadth',   breadth_pct,     30, breadth_pct     * 0.30, '{0}/{1} stocks above EMA20'.format(
             row.get('valid_count', 0), row.get('total_count', 0))),
-        ('Volume',       vol_ratio_score,   10, vol_ratio_score  * 0.10, 'vol_expansion={0:.2f}x (1.0=neutral)'.format(vol_expansion)),
-        ('Breakout',     breakout_pct,      10, breakout_pct     * 0.10, '% stocks within 5% of 52w high'),
-        ('Trend',        trend_strength,     5, trend_strength    * 0.05, 'price trend proxy (slope/vol)'),
+        ('Volume',    vol_ratio_score, 15, vol_ratio_score * 0.15, 'vol_expansion={0:.2f}x (1.0=neutral)'.format(vol_expansion)),
+        ('Breakout',  breakout_pct,    10, breakout_pct    * 0.10, '% stocks within 5% of 52w high'),
+        ('Trend',     trend_strength,   5, trend_strength  * 0.05, 'price trend proxy (slope/vol)'),
     ]
 
     cols_w = '130px 80px 60px 90px 1fr'
@@ -535,36 +398,23 @@ def _render_sector_detail_panel(row):
 
 def _render_sector_rotation_panel(results, summary):
     if not results:
-        st.info("⏳ Sector data is downloading in the background (~90s on first load). Refresh the page in a minute to see results.")
+        st.info("⏳ Sector data is computing in the background (~45s on first load). Refresh the page in a minute to see results.")
         return
 
     st.markdown('<div class="mi-title">Sector Leaderboard</div>', unsafe_allow_html=True)
-    # Quadrant colour mapping — matches RRG chart colours
-    _QUAD_COLOUR = {
-        'Leading':   '#00D4AA',
-        'Weakening': '#F59E0B',
-        'Lagging':   '#FF4757',
-        'Improving': '#7C6EFA',
-    }
-    cols = '48px 130px 180px 60px 60px 60px 110px 94px 76px 84px 90px'
+    cols = '48px 130px 180px 60px 60px 60px 110px 94px 76px'
     table_parts = [
         '<div class="mi-grid">',
         '<div class="mi-header" style="grid-template-columns:{0}">'.format(cols),
         '<div>Rank</div><div>Sector</div><div>Score</div>'
         '<div>1D</div><div>5D</div><div>1M</div>'
-        '<div>Breadth</div><div>Coverage</div><div>Vol Exp</div>'
-        '<div title="RRG RS Ratio — same data as chart">RS Ratio</div>'
-        '<div title="RRG Quadrant — matches chart">Quadrant</div>',
+        '<div>Breadth</div><div>Coverage</div><div>Vol Exp</div>',
         '</div>'
     ]
     medals = {1: '🥇', 2: '🥈', 3: '🥉'}
     for row in results:
         rank = row.get('rank', 0)
         top3 = ' top3' if rank <= 3 else ''
-        quadrant = row.get('quadrant', 'Lagging')
-        quad_colour = _QUAD_COLOUR.get(quadrant, '#A3A3A3')
-        rs_ratio = float(row.get('rs_ratio') or 100.0)
-        rs_ratio_colour = '#00D4AA' if rs_ratio >= 100 else '#FF4757'
         table_parts.append(
             '<div class="mi-row{0}" style="grid-template-columns:{1}">'.format(top3, cols) +
             '<div>{0}</div>'
@@ -574,8 +424,6 @@ def _render_sector_rotation_panel(results, summary):
             '<div>{6}</div>'
             '<div>{7}</div>'
             '<div>{8:.2f}x</div>'
-            '<div style="color:{9};font-weight:600">{10:.1f}</div>'
-            '<div><span style="color:{11};font-size:11px;font-weight:600">{12}</span></div>'
             '</div>'.format(
                 medals.get(rank, rank),
                 row.get('name', '—'),
@@ -586,8 +434,6 @@ def _render_sector_rotation_panel(results, summary):
                 _breadth_cell(row),
                 _coverage_cell(row),
                 float(row.get('vol_expansion') or 0),
-                rs_ratio_colour, rs_ratio,
-                quad_colour, quadrant,
             )
         )
     table_parts.append('</div>')
@@ -646,22 +492,6 @@ def _render_sector_rotation_panel(results, summary):
             )
         )
     st.markdown(''.join(breadth_parts), unsafe_allow_html=True)
-
-    st.markdown('<br><div class="mi-title">Relative Rotation Graph</div>', unsafe_allow_html=True)
-    top_sector = results[0].get('name', 'IT') if results else 'IT'
-    rrg_col1, rrg_col2 = st.columns(2)
-    with rrg_col1:
-        st.plotly_chart(
-            _build_rrg_chart(_load_sector_rrg() or [], 'Sector RRG vs Nifty'),
-            use_container_width=True,
-            config={'displayModeBar': False},
-        )
-    with rrg_col2:
-        st.plotly_chart(
-            _build_rrg_chart(_load_stock_rrg(top_sector) or [], '{0} Stocks RRG'.format(top_sector)),
-            use_container_width=True,
-            config={'displayModeBar': False},
-        )
 
     st.markdown('<br><div class="mi-title">Sector Leaders</div>', unsafe_allow_html=True)
     for row in results[:3]:
@@ -765,10 +595,15 @@ def _render_reentry_panel():
 
 
 def render_market_intel_tab():
+    import streamlit as st
+    from sector_engine import is_sector_refreshing
     st.markdown(_PANEL_CSS, unsafe_allow_html=True)
     scores = _load_sector_results() or []
     _flow, summary = _load_flow()
-    
+
+    if scores and is_sector_refreshing():
+        st.caption("⏳ Showing cached sector data — fresh data computing in background (~45s). Page will auto-update.")
+
     st.markdown('<div class="mi-wrap">', unsafe_allow_html=True)
     st.markdown('<div class="mi-title">📊 Market Intelligence Engine</div><div class="mi-sub">Sector rotation, breadth, leadership, and earnings-drift setups for NSE swing trading.</div>', unsafe_allow_html=True)
     _render_market_pulse()

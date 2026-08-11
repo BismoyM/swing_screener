@@ -404,29 +404,24 @@ class _YFinanceProvider:
 
     @classmethod
     def get_ltp_bulk(cls, symbols: List[str]) -> Dict[str, float]:
-        """Fetch prices for multiple symbols using Yahoo Finance batch endpoint."""
+        """Fetch prices for multiple symbols via Yahoo Finance v8 chart endpoint.
+
+        The v7/quote batch endpoint now returns 401. Fall back to individual v8
+        chart calls in a small thread pool for acceptable throughput.
+        """
+        from concurrent.futures import ThreadPoolExecutor, as_completed
+
+        def _fetch_one(sym):
+            price = cls.get_ltp(sym)
+            return sym, price
+
         result: Dict[str, float] = {}
-        # Yahoo supports comma-separated symbols in v7/quote
-        chunk_size = 20
-        for i in range(0, len(symbols), chunk_size):
-            chunk = symbols[i:i + chunk_size]
-            tickers = ",".join(f"{s}.NS" for s in chunk)
-            url = (
-                f"https://query2.finance.yahoo.com/v7/finance/quote"
-                f"?symbols={tickers}&fields=regularMarketPrice"
-            )
-            data = cls._fetch_json(url)
-            if not data:
-                continue
-            try:
-                for item in data.get("quoteResponse", {}).get("result", []):
-                    sym_ns = item.get("symbol", "")
-                    sym    = sym_ns.replace(".NS", "")
-                    price  = item.get("regularMarketPrice")
-                    if price:
-                        result[sym] = float(price)
-            except Exception:
-                pass
+        with ThreadPoolExecutor(max_workers=6) as pool:
+            futures = {pool.submit(_fetch_one, s): s for s in symbols}
+            for fut in as_completed(futures):
+                sym, price = fut.result()
+                if price is not None:
+                    result[sym] = price
         return result
 
     @classmethod
@@ -598,10 +593,13 @@ def get_ohlcv_bulk(
     Fetch historical OHLCV for multiple symbols.
 
     Priority:
-      1. Angel One SmartAPI (threaded, ~4 workers)
+      1. Disk cache  — same IST calendar day, zero network requests
+      2. Angel One SmartAPI (threaded, ~4 workers)
          — used when credentials are configured
-      2. yfinance batch download (all symbols in one call)
-         — used as fallback, faster for large universes
+      3. yfinance batch download (with exponential back-off on rate limit)
+         — one request for all missing symbols
+      4. Stale cache — serve from today's partial cache when batch fails
+         — prevents cascading into per-symbol sequential requests
 
     Args:
         symbols:  list of NSE symbols without .NS suffix
@@ -610,26 +608,71 @@ def get_ohlcv_bulk(
 
     Returns:
         {symbol: DataFrame[Open,High,Low,Close,Volume]}
-        Missing / failed symbols are absent from the dict.
+        Missing / permanently unavailable symbols are absent from the dict.
     """
-    import pandas as pd
+    import ohlcv_cache as _oc
 
-    # 1. Try Angel One bulk
-    angel_result = _AngelDataProvider.get_ohlcv_bulk(symbols, days=days, interval=interval)
+    # 0. Skip permanently invalid symbols
+    invalid = _oc.get_invalid_symbols()
+    if invalid:
+        active = [s for s in symbols if s not in invalid]
+        if len(active) < len(symbols):
+            logger.info(
+                "Skipping %d permanently invalid symbol(s): %s…",
+                len(symbols) - len(active),
+                list(invalid.keys())[:5],
+            )
+    else:
+        active = list(symbols)
+
+    # 1. Check today's disk cache
+    cached, missing = _oc.load(active, days, interval)
+    if not missing:
+        logger.info("OHLCV fully served from disk cache: %d symbols", len(cached))
+        return cached
+
+    # 2. Try Angel One for uncached symbols
+    angel_result = _AngelDataProvider.get_ohlcv_bulk(missing, days=days, interval=interval)
     if angel_result:
-        logger.info("OHLCV bulk via Angel One: %d/%d symbols", len(angel_result), len(symbols))
-        # For any symbols that failed on Angel One, fill from yfinance
-        missing = [s for s in symbols if s not in angel_result]
-        if missing:
-            yf_result = _yfinance_bulk(missing, days=days, interval=interval)
-            angel_result.update(yf_result)
-            if yf_result:
-                logger.info("OHLCV bulk yfinance fill-in: %d symbols", len(yf_result))
-        return angel_result
+        logger.info("OHLCV bulk via Angel One: %d/%d missing", len(angel_result), len(missing))
+        remaining = [s for s in missing if s not in angel_result]
+        if remaining:
+            yf_fill = _yfinance_bulk_with_retry(remaining, days=days, interval=interval)
+            angel_result.update(yf_fill)
+        _oc.save(angel_result, days, interval)
+        result = {**cached, **angel_result}
+        logger.info(
+            "OHLCV bulk: %d cache + %d Angel One/yf = %d total",
+            len(cached), len(angel_result), len(result),
+        )
+        return result
 
-    # 2. Angel One not configured / failed — use yfinance batch
-    logger.info("OHLCV bulk via yfinance (Angel One unavailable)")
-    return _yfinance_bulk(symbols, days=days, interval=interval)
+    # 3. Angel One not configured — yfinance batch with back-off
+    logger.info("OHLCV bulk via yfinance with retry (Angel One unavailable)")
+    yf_result = _yfinance_bulk_with_retry(missing, days=days, interval=interval)
+    if yf_result:
+        _oc.save(yf_result, days, interval)
+        result = {**cached, **yf_result}
+        logger.info(
+            "OHLCV bulk: %d cache + %d yfinance = %d total",
+            len(cached), len(yf_result), len(result),
+        )
+        return result
+
+    # 4. Batch failed — serve stale cache to prevent sequential per-symbol fallback
+    if cached:
+        logger.warning(
+            "yfinance batch failed for %d symbols; serving %d from stale/partial cache "
+            "— scanner will have partial data",
+            len(missing), len(cached),
+        )
+        return cached
+
+    logger.error(
+        "OHLCV bulk: no data available (%d requested, batch failed, no cache)",
+        len(active),
+    )
+    return {}
 
 
 def _yfinance_bulk(
@@ -702,8 +745,48 @@ def _yfinance_bulk(
 
         return result
     except Exception as e:
+        _is_rl = (
+            "YFRateLimitError" in type(e).__name__
+            or "Too Many Requests" in str(e)
+            or "Rate limited" in str(e)
+        )
+        if _is_rl:
+            raise
         logger.warning("yfinance bulk failed: %s", e)
         return {}
+
+
+def _yfinance_bulk_with_retry(
+    symbols: List[str],
+    days: int = 380,
+    interval: str = "1d",
+    max_retries: int = 3,
+) -> "Dict[str, pd.DataFrame]":
+    """Wrap _yfinance_bulk with exponential back-off on YFRateLimitError."""
+    delays = [30, 60, 120]
+    for attempt in range(max_retries):
+        try:
+            return _yfinance_bulk(symbols, days=days, interval=interval)
+        except Exception as exc:
+            _is_rl = (
+                "YFRateLimitError" in type(exc).__name__
+                or "Too Many Requests" in str(exc)
+                or "Rate limited" in str(exc)
+            )
+            if _is_rl and attempt < max_retries - 1:
+                delay = delays[attempt]
+                logger.warning(
+                    "yfinance rate-limited; retrying in %ds (attempt %d/%d)",
+                    delay, attempt + 1, max_retries,
+                )
+                time.sleep(delay)
+            else:
+                logger.error(
+                    "yfinance bulk failed after %d attempt(s): %s",
+                    attempt + 1, exc,
+                )
+                return {}
+    return {}
 
 
 # ── MarketDataProvider class (for backwards compat) ────────────────────────────

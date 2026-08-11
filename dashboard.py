@@ -16,6 +16,8 @@ import streamlit.components.v1 as components
 import plotly.express as px
 import plotly.graph_objects as go
 import pandas as pd
+from config import WATCHLIST
+from market_data import get_candles
 from tab_intraday import render_intraday_tab
 from tab_alerts import render_alerts_tab
 from ui_components import (
@@ -1451,13 +1453,15 @@ except Exception:
 _TAB_LABELS = [
     "Home", "Market", "Screener", "Entry",
     "Portfolio", "MF", "Journal", "IPO", "Paper", "Intel", "Intraday", "Alerts", "System",
+    "Research", "Strategy Center",
 ]
 _tabs = st.tabs(_TAB_LABELS)
 if not isinstance(_tabs, (list, tuple)) or len(_tabs) != len(_TAB_LABELS):
     _tabs = tuple(st.container() for _ in _TAB_LABELS)
 
 (tab_home, tab_market, tab_screener, tab_entry,
- tab_portfolio, tab_mf, tab_journal, tab_ipo, tab_paper, tab_intel, tab_intraday, tab_alerts, tab_system) = _tabs
+ tab_portfolio, tab_mf, tab_journal, tab_ipo, tab_paper, tab_intel, tab_intraday, tab_alerts, tab_system,
+ tab_research, tab_strategy) = _tabs
 
 # ════════════════════════════════════════════════════════════════════════════════
 # TAB 1 — HOME  (Sprint 1 premium redesign)
@@ -1498,21 +1502,30 @@ with tab_home:
     slots_open    = MAX_POSITIONS - len(open_trades)
 
     # ── Urgent exit alerts ────────────────────────────────────────────
-    # Hard guard: only show EXIT NOW if price is actually at/below stop loss.
-    # This prevents stale-cache false alerts when price data was briefly wrong.
+    # Hard guard: cross-check EXIT NOW against live LTP to prevent stale-cache
+    # false alerts when OHLCV data was briefly wrong at market open.
+    # Rule: never suppress if live price genuinely ≤ stop × 1.01.
     def _is_genuine_exit(e):
         verdict = (e.get("verdict") or "").upper()
         if verdict not in ("EXIT NOW", "EXIT"):
             return False
-        price = e.get("price")
-        stop  = (e.get("trade") or {}).get("stop_loss")
-        # If stop is known and price is clearly above it, suppress the alert
-        if price and stop:
-            try:
-                if float(price) > float(stop) * 1.01:   # 1% buffer
-                    return False
-            except (TypeError, ValueError):
-                pass
+        stop = None
+        try:
+            stop = float((e.get("trade") or {}).get("stop_loss") or 0) or None
+        except (TypeError, ValueError):
+            pass
+        if not stop:
+            return True  # no stop known — show the alert
+        # Cross-check against live LTP (bypasses the 5-min OHLCV cache)
+        try:
+            from market_data import get_ltp
+            sym   = e.get("symbol") or (e.get("trade") or {}).get("symbol") or ""
+            live  = get_ltp(sym) if sym else None
+            if live and float(live) > stop * 1.01:
+                # Live price is clearly above stop — cached exit was stale/wrong
+                return False
+        except Exception:
+            pass  # if LTP fails, fall through and show alert (conservative)
         return True
 
     urgent_exits = [e for e in exits if _is_genuine_exit(e)]
@@ -5360,15 +5373,7 @@ with tab_paper:
 with tab_intel:
     if not _STREAMLIT_MOCKED:
         from tab_market_intel import render_market_intel_tab
-        _intel_ready = st.session_state.get("intel_loaded", False)
-        if not _intel_ready:
-            st.info("📊 Click **Load Market Intelligence** to compute sector rotation data (first load ~30s).")
-            if st.button("▶ Load Market Intelligence", key="btn_load_intel"):
-                st.session_state["intel_loaded"] = True
-                st.rerun()
-        else:
-            with st.spinner("Loading sector data…"):
-                render_market_intel_tab()
+        render_market_intel_tab()
 
 # ════════════════════════════════════════════════════════════════════════════════
 # TAB 10 — INTRADAY ENTRY ASSISTANT
@@ -5886,3 +5891,213 @@ with tab_system:
             with st.expander("Recent Log", expanded=False):
                 _log_lines = _load_log_tail(_log_path, n=15)
                 st.code("".join(_log_lines), language=None)
+
+
+# ════════════════════════════════════════════════════════════════════════════════
+# TAB 14 — RESEARCH  (Vivek Equity Tool — research only, not connected to trading)
+# ════════════════════════════════════════════════════════════════════════════════
+with tab_research:
+    st.markdown(
+        """
+        <div style="background:#1a1a2e;border:1px solid #f57f17;border-radius:8px;
+                    padding:12px 18px;margin-bottom:16px;">
+          <span style="color:#f57f17;font-weight:700;font-size:14px;">
+            ⚠ Research Strategy — Not Connected to Paper Trading
+          </span><br>
+          <span style="color:#aaa;font-size:12px;">
+            This is a research-only implementation of the Vivek Equity Tool Pine Script.
+            Signals shown here have <b>no effect</b> on live trades, paper trades, or
+            position sizing. Do not act on these signals until backtest comparison is
+            complete.
+          </span>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+
+    try:
+        import sys as _sys
+        _strat_path = os.path.join(os.path.dirname(__file__), "strategy")
+        if _strat_path not in _sys.path:
+            _sys.path.insert(0, os.path.dirname(__file__))
+        from strategy.vivek_equity_tool import get_vivek_state, generate_vivek_signals
+
+        # ── Filters (no manual selection needed — auto-shows all WATCHLIST) ──
+        _veq_col1, _veq_col2, _veq_col3 = st.columns([3, 2, 1])
+        with _veq_col1:
+            _veq_search = st.text_input(
+                "🔍 Filter symbols",
+                value="",
+                placeholder="Type to filter (e.g. HDFC, TATA…)",
+                key="veq_search",
+                label_visibility="collapsed",
+            )
+        with _veq_col2:
+            _veq_sig_filter = st.radio(
+                "Signal",
+                ["All", "BUY / Golden Cross", "SELL / Close"],
+                horizontal=True,
+                key="veq_sig_filter",
+                label_visibility="collapsed",
+            )
+        with _veq_col3:
+            _VEQ_PAGE_SIZE = 20
+            _veq_search_upper = _veq_search.strip().upper()
+            _veq_pool = [s for s in WATCHLIST if _veq_search_upper in s] if _veq_search_upper else WATCHLIST
+            _veq_total_pages = max(1, (len(_veq_pool) + _VEQ_PAGE_SIZE - 1) // _VEQ_PAGE_SIZE)
+            _veq_page = st.number_input(
+                f"Page (1–{_veq_total_pages})",
+                min_value=1, max_value=_veq_total_pages,
+                value=1, step=1, key="veq_page",
+                label_visibility="collapsed",
+            )
+
+        _veq_start = (_veq_page - 1) * _VEQ_PAGE_SIZE
+        _veq_symbols = _veq_pool[_veq_start: _veq_start + _VEQ_PAGE_SIZE]
+
+        st.caption(
+            f"Showing {_veq_start + 1}–{min(_veq_start + _VEQ_PAGE_SIZE, len(_veq_pool))} "
+            f"of {len(_veq_pool)} symbols · Page {int(_veq_page)}/{_veq_total_pages} · "
+            f"Expand a row to see full analysis"
+        )
+
+        for _vsym in _veq_symbols:
+            # Compute signal summary for the expander header (cheap — just latest state)
+            try:
+                _vdf_hdr = get_candles(_vsym, interval="1d", days=60)
+                if _vdf_hdr is not None and len(_vdf_hdr) >= 40:
+                    from market_data import is_market_open as _is_open
+                    if _is_open() and len(_vdf_hdr) > 1:
+                        _vdf_hdr = _vdf_hdr.iloc[:-1]
+                    _vstate_hdr = get_vivek_state(_vdf_hdr)
+                    _sig_hdr    = _vstate_hdr.get("signal", "HOLD")
+                    _trend_hdr  = _vstate_hdr.get("trend", "—")
+                else:
+                    _sig_hdr, _trend_hdr = "HOLD", "—"
+            except Exception:
+                _sig_hdr, _trend_hdr = "HOLD", "—"
+
+            # Apply signal filter
+            if _veq_sig_filter == "BUY / Golden Cross" and _sig_hdr not in ("BUY", "GOLDEN_CROSS"):
+                continue
+            if _veq_sig_filter == "SELL / Close" and _sig_hdr not in ("SELL", "CLOSE", "DEATH_CROSS"):
+                continue
+
+            _hdr_color = {"BUY": "🟢", "GOLDEN_CROSS": "🟢", "SELL": "🔴",
+                          "DEATH_CROSS": "🔴", "CLOSE": "🟡"}.get(_sig_hdr, "⚪")
+            with st.expander(
+                f"{_hdr_color} **{_vsym}** — {_sig_hdr} · Trend: {_trend_hdr}",
+                expanded=False,
+            ):
+                with st.spinner(f"Loading {_vsym}…"):
+                    try:
+                        _vdf = get_candles(_vsym, interval="1d", days=200)
+                        if _vdf is None or len(_vdf) < 40:
+                            st.warning(f"{_vsym}: insufficient data (need ≥40 candles)")
+                        else:
+                            # Drop today's incomplete candle if market is open
+                            from market_data import is_market_open as _is_open
+                            if _is_open() and len(_vdf) > 1:
+                                _vdf = _vdf.iloc[:-1]
+
+                            _vstate = get_vivek_state(_vdf)
+
+                            # ── Indicator strip ───────────────────────────
+                            _trend_color = {
+                                "BULLISH": "#006400",
+                                "BEARISH": "#8B0000",
+                                "NEUTRAL": "#f57f17",
+                            }.get(_vstate.get("trend", "NEUTRAL"), "#808080")
+
+                            _sig_color = {
+                                "BUY":          "#006400",
+                                "SELL":         "#8B0000",
+                                "CLOSE":        "#f57f17",
+                                "GOLDEN_CROSS": "#006400",
+                                "DEATH_CROSS":  "#8B0000",
+                                "HOLD":         "#555",
+                            }.get(_vstate.get("signal", "HOLD"), "#555")
+
+                            def _veq_metric(label, value, color="#ccc"):
+                                return (
+                                    f'<div style="display:inline-block;'
+                                    f'background:#111;border-radius:6px;'
+                                    f'padding:8px 14px;margin:4px;">'
+                                    f'<div style="font-size:10px;color:#888;">{label}</div>'
+                                    f'<div style="font-size:14px;font-weight:700;'
+                                    f'color:{color};">{value}</div></div>'
+                                )
+
+                            def _fmt(v):
+                                return f"₹{v:,.2f}" if v is not None else "—"
+
+                            _row1 = "".join([
+                                _veq_metric("EMA10",         _fmt(_vstate.get("ema10"))),
+                                _veq_metric("EMA20",         _fmt(_vstate.get("ema20"))),
+                                _veq_metric("SMA40",         _fmt(_vstate.get("sma40"))),
+                                _veq_metric("ATR40",         _fmt(_vstate.get("atr40"))),
+                            ])
+                            _row2 = "".join([
+                                _veq_metric("Upper Channel", _fmt(_vstate.get("channel_upper"))),
+                                _veq_metric("Lower Channel", _fmt(_vstate.get("channel_lower"))),
+                                _veq_metric("Trend",
+                                            _vstate.get("trend", "—"), _trend_color),
+                                _veq_metric("EMA Alignment",
+                                            _vstate.get("ema_alignment", "—")),
+                            ])
+                            _row3 = "".join([
+                                _veq_metric("Signal",
+                                            _vstate.get("signal", "HOLD"), _sig_color),
+                                _veq_metric("Golden Cross",
+                                            "YES" if _vstate.get("golden_cross") else "no",
+                                            "#006400" if _vstate.get("golden_cross") else "#555"),
+                                _veq_metric("Death Cross",
+                                            "YES" if _vstate.get("death_cross") else "no",
+                                            "#8B0000" if _vstate.get("death_cross") else "#555"),
+                                _veq_metric("Close Signal",
+                                            "YES" if _vstate.get("close_signal") else "no",
+                                            "#f57f17" if _vstate.get("close_signal") else "#555"),
+                            ])
+                            st.markdown(
+                                f'<div style="flex-wrap:wrap;">{_row1}</div>'
+                                f'<div style="flex-wrap:wrap;">{_row2}</div>'
+                                f'<div style="flex-wrap:wrap;">{_row3}</div>',
+                                unsafe_allow_html=True,
+                            )
+
+                            # ── Recent signals table ──────────────────────
+                            st.markdown(
+                                '<div style="margin-top:12px;font-size:12px;'
+                                'color:#888;">Recent Signals (last 30 candles)</div>',
+                                unsafe_allow_html=True,
+                            )
+                            _vr = generate_vivek_signals(_vdf)
+                            _recent = _vr.tail(30)[
+                                ["VEQ_EMA10", "VEQ_EMA20", "VEQ_SMA40",
+                                 "VEQ_Trend", "VEQ_Signal"]
+                            ].copy()
+                            _recent.index = _recent.index.strftime("%d %b")
+                            _recent.columns = [
+                                "EMA10", "EMA20", "SMA40", "Trend", "Signal"
+                            ]
+                            _recent = _recent[_recent["Signal"] != "HOLD"]
+                            if len(_recent):
+                                st.dataframe(_recent, use_container_width=True)
+                            else:
+                                st.caption("No non-HOLD signals in the last 30 candles.")
+
+                    except Exception as _ve:
+                        st.error(f"{_vsym}: {_ve}")
+
+    except ImportError as _ie:
+        st.error(f"Could not load Vivek strategy module: {_ie}")
+
+# ════════════════════════════════════════════════════════════════════════════════
+# TAB 15 — STRATEGY CENTER  (Dashboard Phase 1 — read-only observability)
+# ════════════════════════════════════════════════════════════════════════════════
+with tab_strategy:
+    try:
+        from strategy_center_ui import render_strategy_center
+        render_strategy_center()
+    except Exception as _sc_err:
+        st.error(f"Strategy Center error: {_sc_err}")

@@ -18,39 +18,39 @@ SECTOR_INDICES = {
     'Financial Services':  '^CNXFIN',
     'FMCG':                '^CNXFMCG',
     'Pharma':              '^CNXPHARMA',
-    'Healthcare':          '^CNXHEALTH',
+    # ^CNXHEALTH not on Yahoo Finance — Healthcare basket used
     'Auto':                '^CNXAUTO',
     'Metal':               '^CNXMETAL',
     'Realty':              '^CNXREALTY',
     'PSU Bank':            '^CNXPSUBANK',
     'Energy':              '^CNXENERGY',
-    'Oil & Gas':           'NIFTYOG.NS',
+    # NIFTYOG.NS ETF delisted — Oil & Gas basket used
     'Media':               '^CNXMEDIA',
-    'Consumer Durables':   '^CNXCONSDURABLES',
-    'Capital Goods':       '^CNXCAP',
+    # ^CNXCONSDURABLES not on Yahoo Finance — Consumer Durables basket used
+    # ^CNXCAP not on Yahoo Finance — Capital Goods basket used
     'Infrastructure':      '^CNXINFRA',
-    'Commodities':         '^CNXCOMMODITY',
+    # ^CNXCOMMODITY not on Yahoo Finance — Commodities basket used
     'Services':            '^CNXSERVICE',
     'PSE':                 '^CNXPSE',
-    'CPSE':                'CPSE.NS',
+    # CPSE.NS ETF delisted — CPSE basket used
 }
 
 SECTOR_BASKETS = {
-    'Defence':             ['HAL', 'BEL', 'BEML', 'MTAR', 'DATAPATT', 'PARAS', 'COCHINSHIP', 'MAZDOCK'],
+    'Defence':             ['HAL', 'BEL', 'BEML', 'MTAR', 'PARAS', 'COCHINSHIP', 'MAZDOCK'],
     'Railways':            ['IRFC', 'RVNL', 'TITAGARH', 'TEXRAIL', 'IRCTC', 'IRCON', 'RITES'],
     'Oil & Gas':           ['RELIANCE', 'ONGC', 'IOC', 'BPCL', 'HINDPETRO', 'GAIL'],
     'Capital Goods':       ['ABB', 'SIEMENS', 'BHEL', 'CUMMINSIND', 'THERMAX', 'VOLTAMP', 'KEC'],
     'Infrastructure':      ['LT', 'KEC', 'NBCC', 'KNRCON', 'IRB', 'PNCINFRA', 'ASHOKA'],
     'Consumer Durables':   ['VOLTAS', 'WHIRLPOOL', 'HAVELLS', 'DIXON', 'BLUESTARCO', 'CROMPTON'],
     'Commodities':         ['ITC', 'RELIANCE', 'TATASTEEL', 'HINDALCO', 'ONGC', 'UPL'],
-    'Services':            ['ADANIPORTS', 'INDIGO', 'ZOMATO', 'IRCTC', 'EIHOTEL', 'ECLERX'],
+    'Services':            ['ADANIPORTS', 'INDIGO', 'IRCTC', 'EIHOTEL', 'ECLERX'],
     'PSE':                 ['ONGC', 'NTPC', 'COALINDIA', 'POWERGRID', 'BEL', 'CONCOR'],
     'CPSE':                ['ONGC', 'NTPC', 'COALINDIA', 'OIL', 'NHPC', 'NBCC'],
 }
 
 # NSE symbol -> Yahoo Finance ticker when they differ (no .NS suffix here)
 _YFINANCE_TICKER_MAP = {
-    'MTAR':        'MTARTECH',   # NSE: MTAR, Yahoo: MTARTECH
+    # MTAR.NS is the correct Yahoo Finance ticker for MTAR Technologies
     'APOLLO':      'APOLLO',     # NSE: APOLLO, Yahoo: APOLLO (Apollo Micro Systems)
     'BAJAJ-AUTO':  'BAJAJAUTO',  # hyphen breaks some yfinance batch calls
     'M&M':         'M%26M',      # ampersand in URL; try encoded form
@@ -81,13 +81,18 @@ SECTOR_STOCKS = {
     'Media':               ['SUNTV', 'ZEEL', 'NETWORK18', 'PVRINOX', 'SAREGAMA'],
     'Consumer Durables':   ['VOLTAS', 'WHIRLPOOL', 'HAVELLS', 'DIXON', 'BLUESTARCO', 'CROMPTON'],
     'Commodities':         ['ITC', 'RELIANCE', 'TATASTEEL', 'HINDALCO', 'ONGC', 'UPL'],
-    'Services':            ['ADANIPORTS', 'INDIGO', 'ZOMATO', 'IRCTC', 'EIHOTEL', 'ECLERX'],
+    'Services':            ['ADANIPORTS', 'INDIGO', 'ETERNAL', 'IRCTC', 'EIHOTEL', 'ECLERX'],
     'PSE':                 ['ONGC', 'NTPC', 'COALINDIA', 'POWERGRID', 'BEL', 'CONCOR'],
     'CPSE':                ['ONGC', 'NTPC', 'COALINDIA', 'OIL', 'NHPC', 'NBCC'],
 }
 
 _HISTORY_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'sector_rotation_history.json')
 _CACHE_TTL = 600
+
+# Short-lived benchmark cache so concurrent sector computations share one ^NSEI download
+_NSEI_CACHE: dict = {'close_120d': None, 'close_80d': None, 'returns': None, 'ts': 0.0}
+_NSEI_CACHE_TTL = 60  # seconds
+_NSEI_LOCK = threading.Lock()
 _CACHE = {
     'timestamp': 0.0,
     'scores': [],
@@ -95,11 +100,6 @@ _CACHE = {
     'refreshing': False,
 }
 _CACHE_LOCK = threading.Lock()
-
-_RRG_CACHE = {'data': [], 'timestamp': 0.0, 'refreshing': False}
-_RRG_CACHE_LOCK = threading.Lock()
-_RRG_CACHE_TTL = 600
-
 
 def _clip(value, low, high):
     if value < low:
@@ -207,16 +207,6 @@ def _score_to_trend(score):
     if score >= 50:
         return 'Neutral', '→'
     return 'Weak', '↓'
-
-
-def _rrg_quadrant(rs_ratio, rs_momentum):
-    if rs_ratio >= 100 and rs_momentum >= 100:
-        return 'Leading'
-    if rs_ratio >= 100 and rs_momentum < 100:
-        return 'Weakening'
-    if rs_ratio < 100 and rs_momentum < 100:
-        return 'Lagging'
-    return 'Improving'
 
 
 def _download_single_series(ticker, period='120d'):
@@ -327,69 +317,26 @@ def _download_batch_symbols(symbols, period='380d'):
 
 
 def compute_rrg(prices, benchmark, period=14, tail=6):
-    """Return RRG points for price columns vs benchmark close series."""
-    results = []
-    if prices is None or prices.empty or benchmark is None or benchmark.dropna().empty:
-        return results
-
-    benchmark = benchmark.dropna()
-    benchmark = _normalize_index(benchmark)
-    for symbol in prices.columns:
-        try:
-            px = _normalize_index(prices[symbol].dropna())
-            if px.empty:
-                continue
-
-            bm = benchmark.reindex(px.index).dropna()
-            px = px.reindex(bm.index).dropna()
-            bm = bm.reindex(px.index).dropna()
-            if px.empty or bm.empty:
-                continue
-
-            rs = px / bm
-            rs_mean = rs.rolling(period).mean()
-            rs_ratio = 100.0 * rs / rs_mean.replace(0, pd.NA)
-            rs_momentum = 100.0 * rs_ratio / rs_ratio.shift(period).replace(0, pd.NA)
-
-            frame = pd.DataFrame({
-                'rs_ratio': rs_ratio,
-                'rs_momentum': rs_momentum,
-            }).dropna()
-            if frame.empty:
-                continue
-
-            trail_points = []
-            for _, row in frame.tail(max(2, int(tail))).iterrows():
-                trail_points.append({
-                    'rs_ratio': round(_safe_float(row['rs_ratio'], 100.0), 2),
-                    'rs_momentum': round(_safe_float(row['rs_momentum'], 100.0), 2),
-                })
-
-            if not trail_points:
-                continue
-
-            latest = trail_points[-1]
-            results.append({
-                'symbol': symbol,
-                'rs_ratio': latest['rs_ratio'],
-                'rs_momentum': latest['rs_momentum'],
-                'trail': trail_points,
-                'quadrant': _rrg_quadrant(latest['rs_ratio'], latest['rs_momentum']),
-            })
-        except Exception:
-            continue
-
-    return results
+    """Stub — RRG chart removed. Returns []."""
+    return []
 
 
 def _get_nifty_returns():
+    now = time.time()
+    with _NSEI_LOCK:
+        if _NSEI_CACHE['returns'] is not None and now - _NSEI_CACHE['ts'] < _NSEI_CACHE_TTL:
+            return dict(_NSEI_CACHE['returns'])
     df = _download_single_series('^NSEI')
     close = df.get('Close') if not df.empty else None
-    return {
+    result = {
         'return_1m': _series_return(close, 21) if close is not None else 0.0,
         'return_5d': _series_return(close, 5) if close is not None else 0.0,
         'return_1d': _series_return(close, 1) if close is not None else 0.0,
     }
+    with _NSEI_LOCK:
+        _NSEI_CACHE['returns'] = dict(result)
+        _NSEI_CACHE['ts'] = now
+    return result
 
 
 def _calc_constituent_metrics(symbols):
@@ -523,10 +470,20 @@ def _get_sector_price_context(sector, period='120d'):
 
 
 def _get_benchmark_close(period='80d'):
+    now = time.time()
+    cache_key = f'close_{period}'
+    with _NSEI_LOCK:
+        cached = _NSEI_CACHE.get(cache_key)
+        if cached is not None and not cached.empty and now - _NSEI_CACHE['ts'] < _NSEI_CACHE_TTL:
+            return cached.copy()
     df = _download_single_series('^NSEI', period=period)
     if df.empty or 'Close' not in df:
         return pd.Series(dtype='float64')
-    return df['Close'].dropna()
+    close = df['Close'].dropna()
+    with _NSEI_LOCK:
+        _NSEI_CACHE[cache_key] = close.copy()
+        _NSEI_CACHE['ts'] = now
+    return close
 
 
 def _load_history():
@@ -551,35 +508,7 @@ def _save_history(history):
         pass
 
 
-def _compute_rrg_for_sector(close, benchmark_close, period=14):
-    """
-    Compute RRG rs_ratio and rs_momentum for a single sector series vs benchmark.
-    Returns (rs_ratio_latest, rs_momentum_latest, quadrant) or (100.0, 100.0, 'Lagging').
-    """
-    try:
-        close = _normalize_index(close.dropna())
-        bm = _normalize_index(benchmark_close.dropna())
-        bm = bm.reindex(close.index).dropna()
-        close = close.reindex(bm.index).dropna()
-        if len(close) < period + 2 or len(bm) < period + 2:
-            return 100.0, 100.0, 'Lagging'
-        rs = close / bm
-        rs_mean = rs.rolling(period).mean()
-        rs_ratio = (100.0 * rs / rs_mean.replace(0, float('nan'))).dropna()
-        rs_momentum = (100.0 * rs_ratio / rs_ratio.shift(period).replace(0, float('nan'))).dropna()
-        if rs_ratio.empty or rs_momentum.empty:
-            return 100.0, 100.0, 'Lagging'
-        rr = round(_safe_float(rs_ratio.iloc[-1], 100.0), 2)
-        rm = round(_safe_float(rs_momentum.iloc[-1], 100.0), 2)
-        return rr, rm, _rrg_quadrant(rr, rm)
-    except Exception:
-        return 100.0, 100.0, 'Lagging'
-
-
 def _compute_sector_rows():
-    nifty = _get_nifty_returns()
-    benchmark_close = _get_benchmark_close(period='120d')
-
     sector_names = list(SECTOR_INDICES.keys())
     for basket_sector in SECTOR_BASKETS:
         if basket_sector not in sector_names:
@@ -595,14 +524,12 @@ def _compute_sector_rows():
         return_5d = _series_return(close, 5)
         return_1d = _series_return(close, 1)
 
-        # RRG-derived RS scores — these must match the RRG chart exactly
-        rs_ratio, rs_momentum, quadrant = _compute_rrg_for_sector(close, benchmark_close)
-
-        # Convert rs_ratio (centered at 100) to 0-100 score: >100 = good, <100 = weak
-        # rs_ratio 105 → 75, rs_ratio 95 → 25, 100 → 50
-        rs_ratio_score = _clip(50.0 + (rs_ratio - 100.0) * 5.0, 0.0, 100.0)
-        # rs_momentum contribution: >100 = accelerating
-        rs_momentum_score = _clip(50.0 + (rs_momentum - 100.0) * 5.0, 0.0, 100.0)
+        # Return-based momentum score — weighted average of 1d/5d/1m returns
+        return_score = (
+            _clip(50.0 + return_1d * 10.0, 0.0, 100.0) * 0.2 +
+            _clip(50.0 + return_5d * 5.0,  0.0, 100.0) * 0.3 +
+            _clip(50.0 + return_1m * 3.0,  0.0, 100.0) * 0.5
+        )
 
         sector_symbols = SECTOR_STOCKS.get(sector) or SECTOR_BASKETS.get(sector) or []
         constituent = _calc_constituent_metrics(sector_symbols) if sector_symbols else {
@@ -626,16 +553,14 @@ def _compute_sector_rows():
         total_count = constituent.get('total_count', len(sector_symbols))
         trend_strength = _trend_proxy_score(close)
 
-        # Score formula: RRG-anchored (rs_ratio + rs_momentum = 55% weight)
-        # Weights: rs_ratio 35% + rs_momentum 20% + breadth 20% + vol 10% + breakout 10% + trend 5% = 100%
+        # Score: momentum 40% + breadth 30% + vol 15% + breakout 10% + trend 5%
         vol_ratio_score = _vol_ratio_to_score(vol_expansion)
         score = (
-            rs_ratio_score * 0.35 +
-            rs_momentum_score * 0.20 +
-            breadth_pct * 0.20 +
-            vol_ratio_score * 0.10 +
-            breakout_pct * 0.10 +
-            trend_strength * 0.05
+            return_score    * 0.40 +
+            breadth_pct     * 0.30 +
+            vol_ratio_score * 0.15 +
+            breakout_pct    * 0.10 +
+            trend_strength  * 0.05
         )
         score = round(_clip(score, 0.0, 100.0), 1)
         trend_label, trend_icon = _score_to_trend(score)
@@ -650,24 +575,19 @@ def _compute_sector_rows():
             'trend_icon': trend_icon,
             'breadth_pct': round(breadth_pct, 1),
             'vol_expansion': round(vol_expansion, 2),
-            'rs_ratio': rs_ratio,
-            'rs_momentum': rs_momentum,
-            'quadrant': quadrant,
             'coverage_ok': coverage_ok,
             'coverage_reliable': coverage_reliable,
             'coverage_pct': coverage_pct,
             'valid_count': valid_count,
             'total_count': total_count,
-            # Component scores for drill-down transparency
-            'rs_ratio_score': round(rs_ratio_score, 1),
-            'rs_momentum_score': round(rs_momentum_score, 1),
+            'return_score': round(return_score, 1),
             'vol_ratio_score': round(vol_ratio_score, 1),
             'trend_strength': round(trend_strength, 1),
             'breakout_pct': round(breakout_pct, 1),
             'stock_details': constituent.get('stock_details', []),
         })
 
-    rows.sort(key=lambda item: (item.get('score', 0.0), item.get('rs_ratio', 100.0)), reverse=True)
+    rows.sort(key=lambda item: item.get('score', 0.0), reverse=True)
     for index, row in enumerate(rows, start=1):
         row['rank'] = index
     return rows
@@ -746,6 +666,10 @@ def get_sector_scores():
     return list(scores)
 
 
+# Backward-compatibility alias — notify.py and other callers use this name
+get_sector_strength = get_sector_scores
+
+
 def get_rotation_flow():
     """Return top-3 rotation changes and score history."""
     _scores, flow = _get_cached_state()
@@ -765,59 +689,6 @@ def get_money_flow_summary():
     }
 
 
-def _compute_sector_rrg(tail=6):
-    """Blocking download + compute for sector RRG — run in background thread only."""
-    import socket as _socket
-    _socket.setdefaulttimeout(15)
-    benchmark = _get_benchmark_close(period='80d')
-    if benchmark.empty:
-        return []
-
-    sector_names = []
-    for sector in list(SECTOR_INDICES.keys()) + list(SECTOR_BASKETS.keys()):
-        if sector not in sector_names:
-            sector_names.append(sector)
-
-    price_map = {}
-    for sector in sector_names:
-        close = _get_sector_price_context(sector, period='80d')
-        if close is None or close.dropna().empty:
-            continue
-        aligned = close.reindex(benchmark.index).dropna()
-        if aligned.empty:
-            continue
-        price_map[sector] = aligned
-
-    if not price_map:
-        return []
-
-    prices = pd.DataFrame(price_map).sort_index()
-    return compute_rrg(prices, benchmark, tail=tail)
-
-
-def _background_refresh_rrg():
-    try:
-        data = _compute_sector_rrg()
-        with _RRG_CACHE_LOCK:
-            _RRG_CACHE['data'] = data
-            _RRG_CACHE['timestamp'] = time.time()
-            _RRG_CACHE['refreshing'] = False
-    except Exception:
-        with _RRG_CACHE_LOCK:
-            _RRG_CACHE['refreshing'] = False
-
-
 def get_sector_rrg(tail=6):
-    """Return RRG points for sectors vs Nifty — non-blocking, returns [] on cold start."""
-    now = time.time()
-    with _RRG_CACHE_LOCK:
-        data = list(_RRG_CACHE.get('data') or [])
-        fresh = bool(data) and now - _RRG_CACHE.get('timestamp', 0.0) < _RRG_CACHE_TTL
-        refreshing = _RRG_CACHE.get('refreshing', False)
-        if fresh:
-            return data
-        if not refreshing:
-            _RRG_CACHE['refreshing'] = True
-            t = threading.Thread(target=_background_refresh_rrg, daemon=True)
-            t.start()
-    return data  # [] on cold start; stale while refreshing
+    """Removed — RRG chart disabled. Returns []."""
+    return []
