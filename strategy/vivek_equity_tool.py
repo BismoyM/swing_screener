@@ -212,7 +212,7 @@ def calculate_vivek_indicators(df: pd.DataFrame) -> pd.DataFrame:
     # CONFIRMED_BUY fires at Junction 2 (Golden Cross) ONLY when Junction 1 already
     # occurred on a PRIOR bar (EMA10 crossed EMA20 before this bar, not same-bar).
     # This prevents same-bar simultaneous alignment from being mislabelled confirmed.
-    j1_ever_prior = result['VEQ_Junction1'].shift(1).fillna(False)
+    j1_ever_prior = result['VEQ_Junction1'].shift(1).fillna(False).infer_objects(copy=False)
     # Carry the J1 "seen" flag forward so any prior bar's J1 qualifies.
     j1_seen_before = j1_ever_prior.cummax().astype(bool)
     result['VEQ_Confirmed_Buy'] = (
