@@ -10,20 +10,25 @@ if _ROOT not in sys.path:
     sys.path.insert(0, _ROOT)
 
 
-def _candles():
+def _candles(n=65):
+    """Return n rows of mock daily OHLCV with a date column (all past dates)."""
+    import numpy as np
+    dates = pd.date_range(end=pd.Timestamp.today() - pd.Timedelta(days=1), periods=n, freq="B")
     return pd.DataFrame(
         {
-            "Open": [100.0, 101.0],
-            "High": [101.0, 102.0],
-            "Low": [99.0, 100.0],
-            "Close": [100.0, 101.0],
-            "Volume": [1000.0, 1200.0],
+            "date": dates.strftime("%Y-%m-%d"),
+            "Open": np.linspace(90.0, 110.0, n),
+            "High": np.linspace(91.0, 111.0, n),
+            "Low": np.linspace(89.0, 109.0, n),
+            "Close": np.linspace(90.0, 110.0, n),
+            "Volume": [1000.0] * n,
         }
     )
 
 
-def _signal_df(sma40=95.0):
-    return pd.DataFrame({"VEQ_SMA40": [sma40]})
+def _signal_df(sma40=95.0, n=65):
+    import numpy as np
+    return pd.DataFrame({"VEQ_SMA40": [sma40] * n})
 
 
 def _state(signal="HOLD", confirmed_buy=False, exit_conservative=False, exit_aggressive=False, has_data=True):
@@ -49,6 +54,7 @@ class TestVivekPaperRunner(unittest.TestCase):
 
         engine = MagicMock()
         engine.get_position_by_symbol.return_value = None
+        engine.get_open_positions.return_value = []
         mock_engine_factory.return_value = engine
         mock_candles.return_value = _candles()
         mock_signals.return_value = _signal_df()
@@ -81,7 +87,7 @@ class TestVivekPaperRunner(unittest.TestCase):
         mock_engine_factory.return_value = engine
         mock_candles.return_value = _candles()
         mock_signals.return_value = _signal_df(95.0)
-        mock_state.return_value = _state(signal="BUY")
+        mock_state.return_value = _state(signal="BUY", confirmed_buy=True)
 
         result = run_vivek_paper_scan(symbols=["INFY"], dry_run=False)
 
@@ -94,7 +100,7 @@ class TestVivekPaperRunner(unittest.TestCase):
         self.assertEqual(kwargs["stop_loss"], 95.0)
         self.assertEqual(kwargs["target_1"], 110.0)
         self.assertEqual(kwargs["target_2"], 115.0)
-        self.assertEqual(kwargs["shares"], 1200)
+        self.assertEqual(kwargs["shares"], 600)  # 1% of ₹300K / ₹5 risk = 600
         self.assertEqual(kwargs["strategy_version"], "vivek_v1")
 
     @patch("vivek_paper_runner._get_paper_engine")
@@ -106,6 +112,7 @@ class TestVivekPaperRunner(unittest.TestCase):
 
         engine = MagicMock()
         engine.get_position_by_symbol.return_value = None
+        engine.get_open_positions.return_value = []
         mock_engine_factory.return_value = engine
         mock_candles.return_value = _candles()
         mock_signals.return_value = _signal_df()
@@ -129,10 +136,11 @@ class TestVivekPaperRunner(unittest.TestCase):
 
         engine = MagicMock()
         engine.get_position_by_symbol.return_value = {"id": 5, "status": "OPEN"}
+        engine.get_open_positions.return_value = []
         mock_engine_factory.return_value = engine
         mock_candles.return_value = _candles()
         mock_signals.return_value = _signal_df()
-        mock_state.return_value = _state(signal="BUY")
+        mock_state.return_value = _state(signal="BUY", confirmed_buy=True)
 
         result = run_vivek_paper_scan(symbols=["SBIN"], dry_run=False)
 
@@ -152,6 +160,7 @@ class TestVivekPaperRunner(unittest.TestCase):
 
         engine = MagicMock()
         engine.get_position_by_symbol.return_value = {"id": 12, "status": "OPEN"}
+        engine.get_open_positions.return_value = []
         mock_engine_factory.return_value = engine
         mock_candles.return_value = _candles()
         mock_signals.return_value = _signal_df()
@@ -171,6 +180,7 @@ class TestVivekPaperRunner(unittest.TestCase):
 
         engine = MagicMock()
         engine.get_position_by_symbol.return_value = None
+        engine.get_open_positions.return_value = []
         mock_engine_factory.return_value = engine
         mock_candles.return_value = _candles()
         mock_signals.return_value = _signal_df()
@@ -188,23 +198,24 @@ class TestVivekPaperRunner(unittest.TestCase):
     @patch("vivek_paper_runner.get_vivek_state")
     @patch("vivek_paper_runner.generate_vivek_signals")
     @patch("vivek_paper_runner.get_candles")
-    def test_two_percent_risk_rule_calculation_is_correct(
+    def test_one_percent_risk_rule_calculation_is_correct(
         self, mock_candles, mock_signals, mock_state, mock_ltp, mock_engine_factory, mock_market_open
     ):
         from vivek_paper_runner import run_vivek_paper_scan
 
         engine = MagicMock()
         engine.get_position_by_symbol.return_value = None
+        engine.get_open_positions.return_value = []
         engine.record_signal.return_value = 1
         mock_engine_factory.return_value = engine
         mock_candles.return_value = _candles()
         mock_signals.return_value = _signal_df(98.0)
-        mock_state.return_value = _state(signal="BUY")
+        mock_state.return_value = _state(signal="BUY", confirmed_buy=True)
 
         run_vivek_paper_scan(symbols=["AXISBANK"], dry_run=False)
 
         kwargs = engine.open_position.call_args.kwargs
-        self.assertEqual(kwargs["shares"], 3000)
+        self.assertEqual(kwargs["shares"], 1500)  # 1% of ₹300K capital / ₹2 risk = 1500
 
     @patch("vivek_paper_runner._is_market_open", return_value=True)
     @patch("vivek_paper_runner._get_paper_engine")
@@ -219,11 +230,12 @@ class TestVivekPaperRunner(unittest.TestCase):
 
         engine = MagicMock()
         engine.get_position_by_symbol.return_value = None
+        engine.get_open_positions.return_value = []
         engine.record_signal.return_value = 1
         mock_engine_factory.return_value = engine
         mock_candles.return_value = _candles()
         mock_signals.return_value = pd.DataFrame({"VEQ_SMA40": [91.0, 96.5]})
-        mock_state.return_value = _state(signal="BUY")
+        mock_state.return_value = _state(signal="BUY", confirmed_buy=True)
 
         run_vivek_paper_scan(symbols=["KOTAKBANK"], dry_run=False)
 
@@ -242,11 +254,12 @@ class TestVivekPaperRunner(unittest.TestCase):
 
         engine = MagicMock()
         engine.get_position_by_symbol.return_value = None
+        engine.get_open_positions.return_value = []
         engine.record_signal.return_value = 1
         mock_engine_factory.return_value = engine
         mock_candles.return_value = _candles()
         mock_signals.return_value = _signal_df(94.0)
-        mock_state.return_value = _state(signal="BUY")
+        mock_state.return_value = _state(signal="BUY", confirmed_buy=True)
 
         run_vivek_paper_scan(symbols=["LT"], dry_run=False)
 
@@ -265,11 +278,12 @@ class TestVivekPaperRunner(unittest.TestCase):
 
         engine = MagicMock()
         engine.get_position_by_symbol.return_value = None
+        engine.get_open_positions.return_value = []
         engine.record_signal.return_value = 1
         mock_engine_factory.return_value = engine
         mock_candles.return_value = _candles()
         mock_signals.return_value = _signal_df(94.0)
-        mock_state.return_value = _state(signal="BUY")
+        mock_state.return_value = _state(signal="BUY", confirmed_buy=True)
 
         run_vivek_paper_scan(symbols=["ITC"], dry_run=False)
 
@@ -311,10 +325,11 @@ class TestVivekPaperRunner(unittest.TestCase):
 
         engine = MagicMock()
         engine.get_position_by_symbol.return_value = None
+        engine.get_open_positions.return_value = []
         mock_engine_factory.return_value = engine
         mock_candles.return_value = _candles()
         mock_signals.return_value = _signal_df()
-        mock_state.return_value = _state(signal="BUY")
+        mock_state.return_value = _state(signal="BUY", confirmed_buy=True)
 
         result = run_vivek_paper_scan(symbols=["TITAN"], dry_run=False)
 

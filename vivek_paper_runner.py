@@ -25,7 +25,10 @@ from strategy.vivek_equity_tool import (
 logger = logging.getLogger(__name__)
 
 VIVEK_STRATEGY_VERSION = "vivek_v1"
-VIVEK_RISK_PCT = 0.02
+VIVEK_RISK_PCT = 0.01           # 1% risk per trade (matches portfolio mandate)
+VIVEK_CANDLE_DAYS = 220         # calendar days — needs 60+ trading days for SMA40/ATR40 warmup
+VIVEK_MIN_CANDLES = 60          # minimum closed bars required before signals are trusted
+VIVEK_MAX_CONCURRENT = 3        # max simultaneous Vivek paper positions
 DEFAULT_SCAN_LIMIT = 100
 ENTRY_START = time(9, 15)
 ENTRY_END = time(15, 30)
@@ -71,8 +74,8 @@ def _resolve_state(state: Dict[str, Any]) -> str:
 
 
 def _is_entry_signal(state: Dict[str, Any], resolved_state: str) -> bool:
-    raw_signal = str((state or {}).get("signal") or SIG_HOLD).upper()
-    return raw_signal == SIG_BUY or resolved_state == SIG_CONFIRMED_BUY
+    # CONFIRMED_BUY only — plain BUY (Junction 1 only) is watch, not action
+    return resolved_state == SIG_CONFIRMED_BUY
 
 
 def _is_exit_signal(resolved_state: str) -> bool:
@@ -156,11 +159,34 @@ def run_vivek_paper_scan(symbols: Optional[Sequence[str]] = None, dry_run: bool 
 
     for symbol in scan_symbols:
         try:
+            # Guard: max concurrent Vivek positions
+            open_positions = engine.get_open_positions()
+            vivek_open = [p for p in open_positions if (p.get("setup_type") == "VIVEK" or
+                          str(p.get("strategy_version") or "").startswith("vivek"))]
+            if len(vivek_open) >= VIVEK_MAX_CONCURRENT:
+                logger.info("SKIP %s: max concurrent Vivek positions (%d) reached", symbol, VIVEK_MAX_CONCURRENT)
+                summary["skipped"].append({"symbol": symbol, "reason": "max_concurrent"})
+                break  # no point scanning more
+
             logger.info("Scanning %s", symbol)
-            candles = get_candles(symbol, days=90)
+            candles = get_candles(symbol, days=VIVEK_CANDLE_DAYS)
             if candles is None or candles.empty:
                 summary["skipped"].append({"symbol": symbol, "reason": "no_candles"})
                 logger.info("SKIP %s: no candles", symbol)
+                continue
+
+            # Strip today's incomplete daily candle — evaluate closed bars only
+            from datetime import date as _date
+            today_str = _date.today().isoformat()
+            if "date" in candles.columns:
+                candles = candles[candles["date"].astype(str) < today_str]
+            elif hasattr(candles.index, "date"):
+                candles = candles[candles.index.date.astype(str) < today_str]
+
+            if len(candles) < VIVEK_MIN_CANDLES:
+                summary["skipped"].append({"symbol": symbol, "reason": "insufficient_history",
+                                           "bars": len(candles)})
+                logger.info("SKIP %s: only %d closed bars (need %d)", symbol, len(candles), VIVEK_MIN_CANDLES)
                 continue
 
             signal_df = generate_vivek_signals(candles)

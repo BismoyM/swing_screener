@@ -191,27 +191,33 @@ def calculate_vivek_indicators(df: pd.DataFrame) -> pd.DataFrame:
     # Golden / Death cross: EMA20 vs SMA40
     ema20_prev = result['VEQ_EMA20'].shift(1)
     sma40_prev = result['VEQ_SMA40'].shift(1)
+    # Pine crossover(a, b) = a > b and a[1] <= b[1]  (strict cross, not touch)
     result['VEQ_Golden_Cross'] = (
-        (result['VEQ_EMA20'] >= result['VEQ_SMA40']) &
-        (ema20_prev < sma40_prev)
+        (result['VEQ_EMA20'] > result['VEQ_SMA40']) &
+        (ema20_prev <= sma40_prev)
     )
     result['VEQ_Death_Cross'] = (
-        (result['VEQ_EMA20'] <= result['VEQ_SMA40']) &
-        (ema20_prev > sma40_prev)
+        (result['VEQ_EMA20'] < result['VEQ_SMA40']) &
+        (ema20_prev >= sma40_prev)
     )
 
-    # Junction 1: EMA10 just crossed above EMA20 (fast momentum flip)
+    # Junction 1: EMA10 crossed above EMA20 (strict Pine crossover semantics)
     ema10_prev = result['VEQ_EMA10'].shift(1)
     result['VEQ_Junction1'] = (
-        (result['VEQ_EMA10'] >= result['VEQ_EMA20']) &
-        (ema10_prev < result['VEQ_EMA20'].shift(1))
+        (result['VEQ_EMA10'] > result['VEQ_EMA20']) &
+        (ema10_prev <= result['VEQ_EMA20'].shift(1))
     )
 
-    # Two-junction confirmed buy (webinar rule):
-    # Golden Cross bar (Junction 2) where EMA10 is already above EMA20 (Junction 1 done)
+    # Two-junction confirmed buy (webinar rule — stateful):
+    # CONFIRMED_BUY fires at Junction 2 (Golden Cross) ONLY when Junction 1 already
+    # occurred on a PRIOR bar (EMA10 crossed EMA20 before this bar, not same-bar).
+    # This prevents same-bar simultaneous alignment from being mislabelled confirmed.
+    j1_ever_prior = result['VEQ_Junction1'].shift(1).fillna(False)
+    # Carry the J1 "seen" flag forward so any prior bar's J1 qualifies.
+    j1_seen_before = j1_ever_prior.cummax().astype(bool)
     result['VEQ_Confirmed_Buy'] = (
         result['VEQ_Golden_Cross'] &
-        (result['VEQ_EMA10'] > result['VEQ_EMA20'])
+        j1_seen_before
     )
 
     # Dual exit modes (price-based — from webinar, not in Pine Script)
