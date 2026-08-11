@@ -493,6 +493,7 @@ def open_position(
     entry_reason: str = None,
     target_3: float = None,
     signal_id: int = None,
+    strategy_version: str = None,
 ) -> Dict:
     """
     Open a new paper position.
@@ -525,12 +526,12 @@ def open_position(
                (symbol, entry_date, entry_price, stop_loss, target_1, target_2, target_3,
                 shares, shares_open, sector, score, confidence, atr, market_regime,
                 setup_type, entry_reason, signal_id, position_value, risk_amount,
-                last_price, unrealised_pnl, unrealised_pct)
-               VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
+                last_price, unrealised_pnl, unrealised_pct, strategy_version)
+               VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)""",
             (symbol, today, exec_price, stop_loss, target_1, target_2, target_3,
              shares, shares, sector, score, confidence, atr, market_regime,
              setup_type, entry_reason, signal_id, exec_value, risk_amount,
-             exec_price, 0.0, 0.0)
+             exec_price, 0.0, 0.0, strategy_version)
         )
         position_id = cur.lastrowid
 
