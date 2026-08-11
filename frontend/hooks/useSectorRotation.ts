@@ -12,7 +12,7 @@ const fetcher = async <T,>(url: string): Promise<T> => {
 
 export function useSectorRotation() {
   const { data, error, isLoading, mutate } = useSWR<SectorRotation>(
-    '/api/sectors/rotation',
+    '/api/v1/sectors/rotation',
     fetcher,
     { refreshInterval: 300000 }
   )
@@ -21,7 +21,7 @@ export function useSectorRotation() {
 
 export function useSectorHeatmap() {
   const { data, error, isLoading, mutate } = useSWR<{ cells: HeatmapCell[] }>(
-    '/api/sectors/heatmap',
+    '/api/v1/sectors/heatmap',
     fetcher,
     { refreshInterval: 300000 }
   )
@@ -29,7 +29,7 @@ export function useSectorHeatmap() {
 }
 
 export function useSectorLeaders(sectorName?: string) {
-  const key = sectorName ? `/api/sectors/${encodeURIComponent(sectorName)}/leaders` : null
+  const key = sectorName ? `/api/v1/sectors/${encodeURIComponent(sectorName)}/leaders` : null
   const { data, error, isLoading, mutate } = useSWR<SectorLeaders>(key, fetcher, { refreshInterval: 300000 })
   return { leaders: data, isLoading, isError: !!error, error, retry: () => mutate() }
 }

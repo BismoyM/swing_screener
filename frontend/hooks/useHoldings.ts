@@ -11,7 +11,7 @@ const fetcher = async (url: string): Promise<Holding[]> => {
 }
 
 export function useHoldings() {
-  const { data, error, isLoading, mutate } = useSWR<Holding[]>('/api/portfolio/holdings', fetcher, {
+  const { data, error, isLoading, mutate } = useSWR<Holding[]>('/api/v1/portfolio/holdings', fetcher, {
     refreshInterval: 300000,
   })
 

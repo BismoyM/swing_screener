@@ -19,12 +19,12 @@ const fetcher = async (url: string) => {
 export function useScreener() {
   const { data: screenerData, error: screenerError, isLoading: screenerLoading, mutate: retryScreener } = useSWR<ScreenerResponse>(
     '/api/v1/screener/opportunities',
-    () => fetcher('/api/screener/opportunities'),
+    () => fetcher('/api/v1/screener/opportunities'),
     { refreshInterval: 120000 }
   )
   const { data: snapshot, error: snapshotError, isLoading: snapshotLoading, mutate: retrySnapshot } = useSWR<SnapshotAge>(
     '/api/v1/screener/snapshot-age',
-    () => fetcher('/api/screener/snapshot-age'),
+    () => fetcher('/api/v1/screener/snapshot-age'),
     { refreshInterval: 120000 }
   )
 

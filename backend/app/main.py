@@ -10,7 +10,7 @@ from app.api import health, market, screener, entry, portfolio, paper, sectors, 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(name)s %(levelname)s %(message)s")
 logger = logging.getLogger(__name__)
 
-CORS_ORIGINS = ["http://localhost:3000", "http://localhost:3001"]
+CORS_ORIGINS = ["http://localhost:3000", "http://localhost:3001", "http://localhost:8052"]
 
 
 @asynccontextmanager

@@ -11,6 +11,6 @@ const fetcher = async (url: string): Promise<MarketStatus> => {
 }
 
 export function useMarketStatus() {
-  const { data, error, isLoading, mutate } = useSWR('/api/market/status', fetcher, { refreshInterval: 30000 })
+  const { data, error, isLoading, mutate } = useSWR('/api/v1/market/status', fetcher, { refreshInterval: 30000 })
   return { status: data, isLoading, isError: !!error, error, retry: () => mutate() }
 }

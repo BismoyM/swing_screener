@@ -11,6 +11,6 @@ const fetcher = async (url: string): Promise<MarketBreadth> => {
 }
 
 export function useMarketBreadth() {
-  const { data, error, isLoading, mutate } = useSWR('/api/market/breadth', fetcher, { refreshInterval: 60000 })
+  const { data, error, isLoading, mutate } = useSWR('/api/v1/market/breadth', fetcher, { refreshInterval: 60000 })
   return { breadth: data, isLoading, isError: !!error, error, retry: () => mutate() }
 }

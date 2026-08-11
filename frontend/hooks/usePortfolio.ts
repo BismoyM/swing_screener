@@ -31,10 +31,10 @@ export function usePortfolio() {
     '/api/v1/portfolio',
     async () => {
       const [trades, capital, summary, drawdown] = await Promise.all([
-        fetcher('/api/portfolio/trades'),
-        fetcher('/api/portfolio/capital'),
-        fetcher('/api/portfolio/summary'),
-        fetcher('/api/portfolio/drawdown'),
+        fetcher('/api/v1/portfolio/trades'),
+        fetcher('/api/v1/portfolio/capital'),
+        fetcher('/api/v1/portfolio/summary'),
+        fetcher('/api/v1/portfolio/drawdown'),
       ])
       return { trades, capital, summary, drawdown }
     },
