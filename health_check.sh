@@ -78,7 +78,11 @@ PY_VER=$(/usr/bin/python3 --version 2>&1 | awk '{print $2}')
 # ── Scheduler ─────────────────────────────────────────────────────────────────
 section "Scheduler"
 
+# pgrep cron may fail on macOS when cron runs as root; fall back to ps
 CRON_PID=$(pgrep cron 2>/dev/null | head -1)
+if [ -z "$CRON_PID" ]; then
+    CRON_PID=$(ps aux | awk '/\/usr\/sbin\/cron/ && !/awk/ {print $2}' | head -1)
+fi
 [ -n "$CRON_PID" ] && pass "Cron daemon: running (PID $CRON_PID)" || crit "Cron daemon: NOT running — all scheduled jobs are dead!"
 
 NJOBS=$(crontab -l 2>/dev/null | grep -c "swing-screener-" || true)

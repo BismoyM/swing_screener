@@ -50,7 +50,6 @@ HOLDINGS = [
     "RADICO",     # Radico Khaitan — premium spirits
     "RELIANCE",   # Reliance Industries
     "ANANTRAJ",   # Anant Raj — data centres + realty
-    "SBCL",       # Shivalik Bimetal Controls — bimetals, precision components
     "TITAN",      # Titan Company — watches, jewellery, eyewear
     # COALINDIA exited 2026-08-03 at ~₹414, -₹50 loss
 ]
@@ -72,10 +71,10 @@ HOLDINGS_META = {
     "PARAS":     {"entry_price": 1226.80, "entry_date": "2026-07-13", "shares": 10,  "allocated": 12268.00},
     "RADICO":    {"entry_price": 4032.00, "entry_date": "2026-02-11", "shares": 11,  "allocated": 44352.00},
     "RELIANCE":  {"entry_price": 1294.15, "entry_date": "2026-07-09", "shares": 52,  "allocated": 67295.90},
-    "SBCL":      {"entry_price": 866.00,  "entry_date": "2026-08-07", "shares": 10,  "allocated": 8660.00},
     "TITAN":     {"entry_price": 4992.60, "entry_date": "2026-08-07", "shares": 1,   "allocated": 4992.60},
     # COALINDIA exited 2026-08-03 at ~₹414 (stop hit), -₹50.34 loss
-    # Total invested = ₹1,99,022.75  (9 holdings)
+    # SBCL exited 2026-08-10 at ₹1,025.05 (+₹1,590.50, +18.4%), RSI 87 overbought
+    # Total invested = ₹1,90,362.75  (8 holdings)
 }
 
 

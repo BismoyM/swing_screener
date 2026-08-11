@@ -3,6 +3,8 @@
 
 from __future__ import annotations
 
+import json
+import os
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -16,20 +18,44 @@ from sector_rotation import (
     SECTOR_INDICES,
     SECTOR_STOCKS,
     _clip,
-    _compute_rrg_for_sector,
-    _get_benchmark_close,
     _get_nifty_returns,
     _get_sector_price_context,
-    _rrg_quadrant,
 )
 
 _CACHE_TTL = 1200
+_DISK_CACHE_PATH = os.path.join(os.path.dirname(__file__), 'sector_cache.json')
 _CACHE = {
     'timestamp': 0.0,
     'results': [],
     'refreshing': False,
 }
 _CACHE_LOCK = threading.Lock()
+
+
+def _read_disk_cache():
+    """Read disk cache file. Returns (results, timestamp) or ([], 0.0) on failure."""
+    try:
+        if not os.path.exists(_DISK_CACHE_PATH):
+            return [], 0.0
+        with open(_DISK_CACHE_PATH, 'r') as f:
+            data = json.load(f)
+        results = data.get('results') or []
+        ts = data.get('timestamp', 0.0)
+        return results, ts
+    except Exception:
+        return [], 0.0
+
+
+def _load_disk_cache():
+    """Load persisted sector results from disk into the in-memory cache."""
+    results, ts = _read_disk_cache()
+    if results:
+        with _CACHE_LOCK:
+            _CACHE['results'] = results
+            _CACHE['timestamp'] = ts
+
+
+_load_disk_cache()
 
 
 def _has_results(results):
@@ -55,9 +81,7 @@ class StockLeader:
 class SectorResult:
     name: str
     score: Optional[float]
-    rs_ratio: float
-    rs_momentum: float
-    quadrant: str
+    return_score: float
     return_1d: float
     return_5d: float
     return_1m: float
@@ -300,28 +324,30 @@ def compute_sector(sector_name):
     nifty_returns = _get_nifty_returns()
     nifty_1m_return = _safe_float(nifty_returns.get('return_1m'), 0.0)
     close = _get_sector_price_context(sector_name, period='120d')
-    benchmark_close = _get_benchmark_close(period='120d')
 
     return_1d = _series_return(close, 1) if close is not None else 0.0
     return_5d = _series_return(close, 5) if close is not None else 0.0
     return_1m = _series_return(close, 21) if close is not None else 0.0
-    rs_ratio, rs_momentum, quadrant = _compute_rrg_for_sector(close, benchmark_close)
+
+    # Return-based momentum score — weighted average of 1d/5d/1m returns
+    return_score = (
+        _clip(50.0 + return_1d * 10.0, 0.0, 100.0) * 0.2 +
+        _clip(50.0 + return_5d * 5.0,  0.0, 100.0) * 0.3 +
+        _clip(50.0 + return_1m * 3.0,  0.0, 100.0) * 0.5
+    )
 
     stock_rows, leaders, emerging, breadth_pct, breadth_above, breadth_total, breakout_pct, vol_expansion = _build_stock_leaders(
         sector_name, frames, nifty_1m_return
     )
 
-    rs_ratio_score = _clip(50.0 + (_safe_float(rs_ratio, 100.0) - 100.0) * 5.0, 0.0, 100.0)
-    rs_momentum_score = _clip(50.0 + (_safe_float(rs_momentum, 100.0) - 100.0) * 5.0, 0.0, 100.0)
     vol_score = _vol_ratio_to_score(vol_expansion)
     trend_score = _trend_proxy_score(close) if close is not None and not close.empty else 50.0
     score_breakdown = {
-        'rs_ratio': round(rs_ratio_score * 0.35, 1),
-        'rs_momentum': round(rs_momentum_score * 0.20, 1),
-        'breadth': round(breadth_pct * 0.20, 1),
-        'vol': round(vol_score * 0.10, 1),
+        'momentum': round(return_score * 0.40, 1),
+        'breadth':  round(breadth_pct  * 0.30, 1),
+        'vol':      round(vol_score    * 0.15, 1),
         'breakout': round(breakout_pct * 0.10, 1),
-        'trend': round(trend_score * 0.05, 1),
+        'trend':    round(trend_score  * 0.05, 1),
     }
     score = round(_clip(sum(score_breakdown.values()), 0.0, 100.0), 1)
     trend_label, trend_icon = _score_to_trend(score)
@@ -329,21 +355,11 @@ def compute_sector(sector_name):
         score = None
         trend_label, trend_icon = 'Unreliable', '⚠️'
         leaders = []
-        score_breakdown = {
-            'rs_ratio': score_breakdown.get('rs_ratio', 0.0),
-            'rs_momentum': score_breakdown.get('rs_momentum', 0.0),
-            'breadth': score_breakdown.get('breadth', 0.0),
-            'vol': score_breakdown.get('vol', 0.0),
-            'breakout': score_breakdown.get('breakout', 0.0),
-            'trend': score_breakdown.get('trend', 0.0),
-        }
 
     return SectorResult(
         name=sector_name,
         score=score,
-        rs_ratio=round(_safe_float(rs_ratio, 100.0), 2),
-        rs_momentum=round(_safe_float(rs_momentum, 100.0), 2),
-        quadrant=quadrant or _rrg_quadrant(rs_ratio, rs_momentum),
+        return_score=round(return_score, 1),
         return_1d=round(_safe_float(return_1d, 0.0), 2),
         return_5d=round(_safe_float(return_5d, 0.0), 2),
         return_1m=round(_safe_float(return_1m, 0.0), 2),
@@ -377,7 +393,7 @@ def compute_all_sectors(max_workers=4):
             results.append(future.result())
     reliable = [r for r in results if r.score is not None]
     unreliable = [r for r in results if r.score is None]
-    reliable.sort(key=lambda item: (item.score, item.rs_ratio), reverse=True)
+    reliable.sort(key=lambda item: (item.score, item.return_score), reverse=True)
     for index, row in enumerate(reliable, start=1):
         row.rank = index
     for row in unreliable:
@@ -385,13 +401,22 @@ def compute_all_sectors(max_workers=4):
     return reliable + sorted(unreliable, key=lambda item: item.name)
 
 
-def _refresh_cache(max_workers=4):
+def _refresh_cache(max_workers=1):
+    # NOTE: do NOT call socket.setdefaulttimeout() here — it is a process-wide side effect
+    # that disrupts Streamlit's WebSocket and all other concurrent network operations.
+    # max_workers=1: concurrent yfinance calls from multiple workers cause 401 crumb errors
     results = compute_all_sectors(max_workers=max_workers)
     serializable = [asdict(item) for item in results]
     with _CACHE_LOCK:
         if _has_results(serializable):
-            _CACHE['timestamp'] = time.time()
+            ts = time.time()
+            _CACHE['timestamp'] = ts
             _CACHE['results'] = serializable
+            try:
+                with open(_DISK_CACHE_PATH, 'w') as f:
+                    json.dump({'timestamp': ts, 'results': serializable}, f)
+            except Exception:
+                pass
         elif not _has_results(_CACHE.get('results') or []):
             _CACHE['timestamp'] = 0.0
             _CACHE['results'] = []
@@ -407,11 +432,28 @@ def _background_refresh():
             _CACHE['refreshing'] = False
 
 
+def is_sector_refreshing():
+    with _CACHE_LOCK:
+        return bool(_CACHE.get('refreshing', False))
+
+
 def get_cached_results():
     now = time.time()
     with _CACHE_LOCK:
         results = list(_CACHE.get('results') or [])
         has_results = _has_results(results)
+
+        # If in-memory cache is empty, try re-reading disk cache.
+        # This covers: (a) first render after process start if disk was stale at import,
+        # (b) disk cache written by another process (e.g. morning cron) after startup.
+        if not has_results:
+            disk_results, disk_ts = _read_disk_cache()
+            if _has_results(disk_results):
+                _CACHE['results'] = disk_results
+                _CACHE['timestamp'] = disk_ts
+                results = disk_results
+                has_results = True
+
         age_ok = has_results and now - _CACHE.get('timestamp', 0.0) < _CACHE_TTL
         refreshing = _CACHE.get('refreshing', False)
         if has_results and age_ok:
