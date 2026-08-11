@@ -262,9 +262,9 @@ def run_full_brief():
 
     # ── Phase 9 Paper Trading ──────────────────────────────────
     try:
-        from phase9_paper_trading import run_phase9_paper_cycle, format_phase9_section
-        _p9 = run_phase9_paper_cycle()
-        print(format_phase9_section(_p9))
+        from phase9_morning_section import get_phase9_morning_data, format_phase9_morning_text
+        _p9 = get_phase9_morning_data()
+        print(format_phase9_morning_text(_p9))
     except Exception as _e:
         print(f"\n{'='*60}\nPHASE 9 ERROR: {_e}\nPhase 9 did not run — rest of brief unaffected.\n{'='*60}")
 
@@ -317,6 +317,17 @@ def format_morning_html() -> str:
     market           = get_market_decision(drawdown_stats=drawdown_stats)
     exit_results     = run_exit_signals(verbose=False)
     opportunities    = get_top_opportunities(n=None, exclude_symbols=open_symbols)
+    format_phase9_morning_html = None
+    try:
+        from phase9_morning_section import (
+            format_phase9_morning_html,
+            get_phase9_morning_data,
+            tag_opportunities,
+        )
+        _p9_data = get_phase9_morning_data()
+        opportunities = tag_opportunities(opportunities, _p9_data)
+    except Exception:
+        _p9_data = {}
     breadth_data     = get_breadth_data()
     flow_data        = get_money_flow_summary()
     try:
@@ -425,6 +436,9 @@ def format_morning_html() -> str:
 
     <!-- SECTION 5: TOP OPPORTUNITIES -->
     {_pe.format_opportunities_html(opportunities, n=5)}
+
+    <!-- PHASE 9: VIVEK + OUR STRATEGY -->
+    {format_phase9_morning_html(_p9_data) if (_p9_data and format_phase9_morning_html) else ''}
 
     <!-- SECTION 6: CAPITAL DEPLOYMENT -->
     {_pe.format_capital_html(capital_alloc, market)}
