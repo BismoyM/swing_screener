@@ -37,3 +37,7 @@ intraday_active.json
 intraday_cooldown.json
 intraday_log_*.json
 intraday_universe.json
+
+# V2 React/FastAPI — paused, lives on feature/v2-react-fastapi branch
+frontend/
+backend/
