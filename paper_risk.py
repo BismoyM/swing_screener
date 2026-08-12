@@ -530,25 +530,24 @@ def check_exit_conditions(
         })
 
     # ── Market Regime deterioration ────────────────────────────────────────────
-    # Auto-exit only if in loss; flag as warning if in profit
-    if market_regime == "BEAR" and not t1_hit:
+    # Variant B (2026-08-12): BEAR regime blocks NEW entries (enforced in
+    # validate_entry Rule 4) but must NOT force-close existing positions.
+    # Existing positions already have stop-loss, target and trailing-stop logic
+    # above — let those mechanisms manage the position.
+    # Study: over 18 months force-close helped 1×, hurt 2×.
+    # See: REGIME_EXIT_IMPACT_REPORT.md
+    if market_regime == "BEAR":
         unrealised_pct = round((current_price - entry) / entry * 100, 2)
-        if unrealised_pct <= 0:
-            exits.append({
-                "type":     "REGIME",
-                "reason":   f"Market turned BEAR and {sym} is at {unrealised_pct:+.1f}%. Original thesis invalidated. Exit.",
-                "shares":   shares_open,
-                "price":    current_price,
-                "priority": 1,
-            })
-        else:
-            exits.append({
-                "type":     "REGIME_WATCH",
-                "reason":   f"Market turned BEAR but {sym} is +{unrealised_pct:.1f}%. Monitor closely.",
-                "shares":   0,
-                "price":    current_price,
-                "priority": 3,
-            })
+        exits.append({
+            "type":     "REGIME_WATCH",
+            "reason":   (
+                f"Market BEAR — {sym} at {unrealised_pct:+.1f}%. "
+                f"No new entries blocked. Stop ₹{stop:.2f} remains active."
+            ),
+            "shares":   0,
+            "price":    current_price,
+            "priority": 3,
+        })
 
     # ── Hard time exit (trading mandate: max 60 days) ─────────────────────────
     time_exit_days = int(rules.get("time_exit_days", 60))
