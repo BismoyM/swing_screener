@@ -20,10 +20,20 @@ Public API
 Run standalone: python3 entry_report.py
 """
 
+import logging
+
 import yfinance as yf
 from datetime import datetime
 
 from opportunity_finder import get_top_opportunities, UNIVERSE as _UNIVERSE
+
+try:
+    from vivek_entry_section import get_vivek_entry_data, format_vivek_text, format_vivek_html
+    _VIVEK_SECTION_AVAILABLE = True
+except Exception:
+    _VIVEK_SECTION_AVAILABLE = False
+
+_log = logging.getLogger(__name__)
 from journal import get_open_trades
 from decision_engine import get_market_decision
 from drawdown import get_drawdown_stats
@@ -656,6 +666,9 @@ def get_entry_confirmation(open_trades=None, opportunities=None):
         'report_confidence': report_confidence,
         'sector_leaders':    sector_leaders,
         'verdict_sentence':  verdict_sentence,
+        'vivek_section': (
+            get_vivek_entry_data() if _VIVEK_SECTION_AVAILABLE else {}
+        ),
     }
 
 
@@ -713,6 +726,15 @@ def format_entry_report(data):
     add('  ENTRY CONFIRMATION REPORT  —  NSE Swing Screener')
     add(f"  Generated: {data.get('generated_at', '—')}")
     add('═' * W)
+
+    # ── STRATEGY SIGNALS (VIVEK PRIMARY) ──────────────────────
+    vivek_sec = data.get('vivek_section') or {}
+    if _VIVEK_SECTION_AVAILABLE and vivek_sec:
+        try:
+            add(format_vivek_text(vivek_sec))
+            _sep()
+        except Exception as _e:
+            _log.warning("vivek_entry_section text render failed: %s", _e)
 
     # ── TRADE DECISION ────────────────────────────────────────
     eff_risk       = drawdown.get('effective_risk') or 3000
@@ -1536,12 +1558,24 @@ def format_entry_html(data):
           </table>
         </div>"""
 
+    # VIVEK strategy signals card (rendered before DECISION CARD)
+    _vivek_html_card = ''
+    if _VIVEK_SECTION_AVAILABLE:
+        try:
+            vivek_sec = data.get('vivek_section') or {}
+            _vivek_html_card = format_vivek_html(vivek_sec)
+        except Exception as _ve:
+            _log.warning("vivek_entry_section HTML render failed: %s", _ve)
+
     return f"""<html><body style="font-family:Arial,sans-serif;max-width:800px;margin:auto;padding:20px;background:#f5f6fa">
 
     <div style="background:#2c3e50;color:white;padding:20px;border-radius:8px 8px 0 0">
       <h2 style="margin:0">&#128203; Entry Confirmation Report</h2>
       <p style="margin:5px 0;opacity:0.8">NSE Swing Screener &nbsp;|&nbsp; {_h.escape(generated_at)}</p>
     </div>
+
+    <!-- VIVEK STRATEGY SIGNALS -->
+    {_vivek_html_card}
 
     <!-- DECISION CARD -->
     <div style="background:{sig_bg};border-left:5px solid {sig_color};padding:20px;margin-top:2px">

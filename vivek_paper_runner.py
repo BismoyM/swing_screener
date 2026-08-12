@@ -34,7 +34,7 @@ ENTRY_START = time(9, 15)
 ENTRY_END = time(15, 30)
 EXIT_SIGNALS = (SIG_CLOSE, SIG_SELL, SIG_EXIT_CONS, SIG_EXIT_AGG)
 CRONTAB_LINE = (
-    "0 10 * * 1-5 cd "
+    "30 9 * * 1-5 cd "
     "/Users/bismoy.maharana/Documents/Personal/swing_screener && "
     "python3 vivek_paper_runner.py >> vivek_paper_runner.log 2>&1"
 )
