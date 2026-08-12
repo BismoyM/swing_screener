@@ -97,6 +97,36 @@ def _symbols(rows: List[dict], key: str = "symbol") -> set:
     return {str(row.get(key, "")).upper() for row in rows if row.get(key)}
 
 
+def tag_opportunities(opportunities: list, p9_data: dict) -> list:
+    """Add Phase 9 strategy tier tags to top opportunities without mutating input."""
+    p9_data = p9_data or {}
+    confluence = {sym.upper() for sym in (p9_data.get("confluence") or []) if sym}
+    vivek_set = _symbols(p9_data.get("vivek_signals") or []) - confluence
+    our_set   = _symbols(p9_data.get("our_crossups") or []) - confluence - vivek_set
+
+    tagged: List[dict] = []
+    for idx, opportunity in enumerate(opportunities or []):
+        row = dict(opportunity)
+        symbol = str(row.get("symbol", "")).upper()
+        if symbol in confluence:
+            tier = "CONFLUENCE"
+        elif symbol in vivek_set:
+            tier = "VIVEK ONLY"
+        elif symbol in our_set:
+            tier = "OUR ONLY"
+        else:
+            tier = None
+        row["strategy_tier"] = tier
+        row["strategy_tag"]  = _TIER_LABELS.get(tier)
+        row["_sort_idx"]     = idx
+        tagged.append(row)
+
+    tagged.sort(key=lambda r: (_TIER_ORDER.get(r.get("strategy_tier"), 3), r["_sort_idx"]))
+    for row in tagged:
+        row.pop("_sort_idx", None)
+    return tagged
+
+
 def get_phase9_morning_data() -> dict:
     """
     Load Phase 9 morning data from phase9.db in read-only mode.
@@ -155,7 +185,47 @@ def get_phase9_morning_data() -> dict:
             conn.close()
 
 
-def tag_opportunities(opportunities: list, p9_data: dict) -> list:
+def get_vivek_primary_action(p9_data: dict) -> dict:
+    """
+    Determine VIVEK's primary trading action for today's morning report.
+
+    Returns:
+        action: 'TRADE' | 'WAIT'
+        reason: 'confirmed_buy' | 'no_confirmed_buy' | 'stale_data' | 'no_data'
+        signals: list of confirmed-buy rows (for TRADE action)
+        stale:   bool — True if data_fresh is False in the run log
+        open_positions: list of existing open VIVEK positions
+    """
+    if not p9_data or p9_data.get('error'):
+        return {
+            'action': 'WAIT', 'reason': 'no_data',
+            'signals': [], 'stale': False, 'open_positions': [],
+        }
+
+    run_log = p9_data.get('run_log') or {}
+    is_stale = not bool(run_log.get('data_fresh', True))
+    vivek_signals = list(p9_data.get('vivek_signals') or [])
+    open_positions = list(p9_data.get('open_positions') or [])
+
+    if is_stale:
+        return {
+            'action': 'WAIT', 'reason': 'stale_data',
+            'signals': vivek_signals, 'stale': True,
+            'open_positions': open_positions,
+        }
+
+    if vivek_signals:
+        return {
+            'action': 'TRADE', 'reason': 'confirmed_buy',
+            'signals': vivek_signals, 'stale': False,
+            'open_positions': open_positions,
+        }
+
+    return {
+        'action': 'WAIT', 'reason': 'no_confirmed_buy',
+        'signals': [], 'stale': False,
+        'open_positions': open_positions,
+    }
     """
     Add Phase 9 strategy tier tags to top opportunities without mutating input.
     """
@@ -189,127 +259,275 @@ def tag_opportunities(opportunities: list, p9_data: dict) -> list:
 
 def format_phase9_morning_html(p9_data: dict) -> str:
     """
-    Build the Phase 9 HTML card for the morning email.
+    Build the Phase 9 HTML section for the morning email.
+
+    Hierarchy displayed:
+      🥇 VIVEK PRIMARY  — CONFIRMED_BUY signals or WAIT
+      ⭐ CONFLUENCE      — symbols both strategies agree on
+      🔬 OUR RESEARCH   — OUR shadow signals (NOT actionable)
     """
-    if not p9_data or p9_data.get("error"):
-        return ""
+    if not p9_data or p9_data.get('error'):
+        return ''
 
-    run_log = p9_data.get("run_log")
-    vivek_signals = p9_data.get("vivek_signals") or []
-    our_crossups = p9_data.get("our_crossups") or []
-    if not run_log and not vivek_signals and not our_crossups and not (p9_data.get("open_positions") or []):
-        return ""
+    vivek_action = get_vivek_primary_action(p9_data)
+    run_log = p9_data.get('run_log') or {}
+    our_crossups = p9_data.get('our_crossups') or []
+    confluence_syms = {sym.upper() for sym in (p9_data.get('confluence') or []) if sym}
 
-    confluence = {sym.upper() for sym in (p9_data.get("confluence") or []) if sym}
-    vivek_only_rows = [row for row in vivek_signals if str(row.get("symbol", "")).upper() not in confluence]
-    our_only_rows = [row for row in our_crossups if str(row.get("symbol", "")).upper() not in confluence]
-
-    def _symbol_line(rows: List[dict], include_score: bool = False) -> str:
-        if not rows:
-            return "none"
-        items = []
-        for row in rows:
-            label = str(row.get("symbol", "—"))
-            if include_score and row.get("our_score") is not None:
-                label = "{0} (score={1:.0f})".format(label, float(row.get("our_score")))
-            items.append(html.escape(label))
-        return ", ".join(items)
-
-    run_ts = _format_time_ist((run_log or {}).get("run_timestamp"))
-    source = html.escape(str((run_log or {}).get("data_source") or "—"))
-    symbols_processed = (run_log or {}).get("symbols_processed") or 0
-    fresh = "Fresh" if (run_log or {}).get("data_fresh") else "Stale"
-    unrealized = _format_pnl((run_log or {}).get("unrealized_pnl"))
-    open_count = len(p9_data.get("open_positions") or [])
-
-    return """
-    <div style="background:white;padding:20px;margin-top:2px">
-      <h3 style="margin:0 0 10px;color:#2c3e50;font-family:Arial,sans-serif">Phase 9 Paper Trading</h3>
-      <div style="font-size:13px;color:#555;line-height:1.7;font-family:Arial,sans-serif">
-        <div><strong>Run status:</strong> {run_ts} &nbsp;&#124;&nbsp; {symbols_processed} symbols &nbsp;&#124;&nbsp; Data: {source} ({fresh})</div>
-        <div style="margin-top:10px;padding:8px 10px;background:#eafaf1;border-left:4px solid #27ae60;border-radius:4px"><strong>CONFLUENCE:</strong> {confluence_line}</div>
-        <div style="margin-top:8px;padding:8px 10px;background:#eef5ff;border-left:4px solid #3498db;border-radius:4px"><strong>VIVEK ONLY:</strong> {vivek_line}</div>
-        <div style="margin-top:8px;padding:8px 10px;background:#f2f4f6;border-left:4px solid #7f8c8d;border-radius:4px"><strong>OUR SHADOW:</strong> {our_line}</div>
-        <div style="margin-top:10px"><strong>Open positions:</strong> {open_count} &nbsp;&#124;&nbsp; <strong>Unrealized P&amp;L:</strong> {unrealized}</div>
-      </div>
-    </div>""".format(
-        run_ts=html.escape(run_ts),
-        symbols_processed=html.escape(str(symbols_processed)),
-        source=source,
-        fresh=html.escape(fresh),
-        confluence_line=html.escape(", ".join(sorted(confluence))) if confluence else "none",
-        vivek_line=_symbol_line(vivek_only_rows),
-        our_line=_symbol_line(our_only_rows, include_score=True),
-        open_count=html.escape(str(open_count)),
-        unrealized=html.escape(unrealized),
+    # ── Metadata row ──────────────────────────────────────────────────────────
+    run_ts = _format_time_ist(run_log.get('run_timestamp'))
+    source = html.escape(str(run_log.get('data_source') or '—'))
+    n_sym  = html.escape(str(run_log.get('symbols_processed') or 0))
+    fresh  = 'Fresh' if run_log.get('data_fresh') else 'Stale'
+    meta_color = '#e74c3c' if fresh == 'Stale' else '#27ae60'
+    meta_line = (
+        f'<span style="color:#7f8c8d;font-size:12px">'
+        f'Run: {html.escape(run_ts)} &nbsp;&#124;&nbsp; {n_sym} symbols '
+        f'&nbsp;&#124;&nbsp; Data: {source} '
+        f'<strong style="color:{meta_color}">({html.escape(fresh)})</strong>'
+        f'</span>'
     )
+
+    # ── Stale data warning ────────────────────────────────────────────────────
+    stale_warning = ''
+    if vivek_action.get('stale'):
+        stale_warning = '''
+        <div style="background:#fdf2e4;border-left:4px solid #e67e22;border-radius:4px;
+                    padding:10px 14px;margin-bottom:12px">
+          <strong style="color:#e67e22">&#9888; DATA STATUS: STALE</strong>
+          <div style="font-size:12px;color:#7f8c8d;margin-top:4px">
+            VIVEK signals are not considered actionable until fresh market data is available.
+          </div>
+        </div>'''
+
+    # ── 1. VIVEK PRIMARY ──────────────────────────────────────────────────────
+    va = vivek_action.get('action', 'WAIT')
+    vivek_signals = vivek_action.get('signals') or []
+    open_positions = vivek_action.get('open_positions') or []
+
+    if va == 'TRADE':
+        action_badge_color = '#1a6e2e'
+        action_badge_bg    = '#d4edda'
+        action_label       = '&#9989; CONFIRMED_BUY'
+        action_sub         = 'Paper position created'
+    elif vivek_action.get('reason') == 'stale_data':
+        action_badge_color = '#e67e22'
+        action_badge_bg    = '#fef9ec'
+        action_label       = '&#9888; STALE DATA'
+        action_sub         = 'Cannot confirm entries'
+    else:
+        action_badge_color = '#7f8c8d'
+        action_badge_bg    = '#f8f9fa'
+        action_label       = '&#9208; WAIT'
+        action_sub         = 'No CONFIRMED_BUY today'
+
+    def _vivek_signal_row(row: dict) -> str:
+        sym = html.escape(str(row.get('symbol', '—')))
+        ts  = _format_time_ist(row.get('signal_timestamp'))
+        pnl = row.get('unrealized_pnl')
+        pnl_s = _format_pnl(pnl) if pnl is not None else '—'
+        return (
+            f'<tr style="border-bottom:1px solid #e9ecef">'
+            f'<td style="padding:5px 8px;font-weight:bold">{sym}</td>'
+            f'<td style="padding:5px 8px;color:#7f8c8d;font-size:11px">{html.escape(ts)}</td>'
+            f'<td style="padding:5px 8px;color:#27ae60;font-size:11px">{html.escape(pnl_s)}</td>'
+            f'</tr>'
+        )
+
+    vivek_signals_html = ''
+    if vivek_signals:
+        rows_html = ''.join(_vivek_signal_row(r) for r in vivek_signals)
+        vivek_signals_html = (
+            f'<table style="font-size:13px;width:100%;border-collapse:collapse;margin-top:6px">'
+            f'<thead><tr style="background:#f0f7f0">'
+            f'<th style="padding:4px 8px;text-align:left;color:#7f8c8d;font-size:10px;text-transform:uppercase">Symbol</th>'
+            f'<th style="padding:4px 8px;text-align:left;color:#7f8c8d;font-size:10px;text-transform:uppercase">Signal time</th>'
+            f'<th style="padding:4px 8px;text-align:left;color:#7f8c8d;font-size:10px;text-transform:uppercase">P&amp;L</th>'
+            f'</tr></thead><tbody>{rows_html}</tbody></table>'
+        )
+    else:
+        vivek_signals_html = '<div style="color:#7f8c8d;font-size:13px;margin-top:4px">None today.</div>'
+
+    open_pos_html = ''
+    if open_positions:
+        rows_html = ''.join(_vivek_signal_row(r) for r in open_positions)
+        open_pos_html = (
+            f'<div style="margin-top:8px;font-size:12px;color:#7f8c8d">Open positions:</div>'
+            f'<table style="font-size:12px;width:100%;border-collapse:collapse">'
+            f'<tbody>{rows_html}</tbody></table>'
+        )
+
+    vivek_section = f'''
+    <div style="background:#f0f7f0;border-left:4px solid #1a6e2e;border-radius:4px;
+                padding:12px 16px;margin-bottom:10px">
+      <div style="font-size:13px;font-weight:700;color:#1a6e2e;margin-bottom:6px">
+        &#127941; VIVEK PRIMARY
+      </div>
+      <div style="display:inline-block;background:{action_badge_bg};color:{action_badge_color};
+                  font-weight:bold;font-size:13px;padding:4px 12px;border-radius:12px;margin-bottom:6px">
+        {action_label}
+      </div>
+      <div style="font-size:11px;color:{action_badge_color};margin-bottom:8px">{action_sub}</div>
+      {vivek_signals_html}
+      {open_pos_html}
+    </div>'''
+
+    # ── 2. CONFLUENCE ─────────────────────────────────────────────────────────
+    confluence_items = sorted(confluence_syms)
+    if confluence_items:
+        conf_list = ', '.join(html.escape(s) for s in confluence_items)
+        confluence_section = f'''
+    <div style="background:#eafaf1;border-left:4px solid #27ae60;border-radius:4px;
+                padding:10px 14px;margin-bottom:10px">
+      <div style="font-size:13px;font-weight:700;color:#155724;margin-bottom:4px">
+        &#11088; CONFLUENCE — VIVEK + OUR agree
+      </div>
+      <div style="font-size:13px;color:#155724">{conf_list}</div>
+    </div>'''
+    else:
+        confluence_section = f'''
+    <div style="background:#f8f9fa;border-left:4px solid #dee2e6;border-radius:4px;
+                padding:8px 14px;margin-bottom:10px">
+      <div style="font-size:12px;color:#7f8c8d">
+        &#11088; CONFLUENCE: <em>none</em>
+      </div>
+    </div>'''
+
+    # ── 3. OUR RESEARCH / SHADOW ──────────────────────────────────────────────
+    our_only_rows = [
+        r for r in our_crossups
+        if str(r.get('symbol', '')).upper() not in confluence_syms
+    ]
+
+    if our_only_rows:
+        our_rows_html = ''.join(
+            f'<tr style="border-bottom:1px solid #f0e9c8">'
+            f'<td style="padding:4px 8px;font-weight:bold">{html.escape(str(r.get("symbol","—")))}</td>'
+            f'<td style="padding:4px 8px;color:#7f8c8d">score={float(r.get("our_score",0)):.0f}</td>'
+            f'<td style="padding:4px 8px;color:#7f8c8d">VIVEK={html.escape(str(r.get("vivek_state","HOLD")))}</td>'
+            f'</tr>'
+            for r in our_only_rows
+        )
+        our_table = (
+            f'<table style="font-size:12px;width:100%;border-collapse:collapse;margin-top:6px">'
+            f'<tbody>{our_rows_html}</tbody></table>'
+        )
+    else:
+        our_table = '<div style="font-size:13px;color:#7f8c8d;margin-top:4px">None today.</div>'
+
+    our_section = f'''
+    <div style="background:#fffde7;border-left:4px solid #f0c030;border-radius:4px;
+                padding:10px 14px;margin-bottom:6px">
+      <div style="font-size:13px;font-weight:700;color:#5a4a00;margin-bottom:2px">
+        &#128300; OUR RESEARCH / SHADOW
+      </div>
+      <div style="font-size:11px;color:#7f8c8d;margin-bottom:6px">
+        &#9888; These are NOT VIVEK-approved entries. Research / shadow only.
+      </div>
+      {our_table}
+    </div>'''
+
+    return f'''
+    <div style="background:white;padding:20px;margin-top:2px">
+      <h3 style="margin:0 0 10px;color:#2c3e50;font-family:Arial,sans-serif">
+        &#128203; Strategy Decision
+      </h3>
+      {meta_line}
+      <div style="margin-top:12px">
+        {stale_warning}
+        {vivek_section}
+        {confluence_section}
+        {our_section}
+      </div>
+    </div>'''
 
 
 def format_phase9_morning_text(p9_data: dict) -> str:
     """
     Render a plain-text Phase 9 block for the CLI morning brief.
+    Hierarchy: VIVEK PRIMARY → CONFLUENCE → OUR RESEARCH / SHADOW
     """
     W = 74
     lines = [
         "═" * W,
-        "  PHASE 9 PAPER TRADING  (Vivek + Our Strategy)",
+        "  STRATEGY DECISION  (VIVEK primary · OUR shadow)",
         "═" * W,
     ]
 
     if not p9_data:
-        lines.extend([
-            "  No Phase 9 data available.",
-            "═" * W,
-        ])
+        lines += ["  No Phase 9 data available.", "═" * W]
         return "\n".join(lines)
 
     if p9_data.get("error"):
-        lines.extend([
-            "  Phase 9 data unavailable: {0}".format(p9_data.get("error")),
-            "═" * W,
-        ])
+        lines += [f"  Phase 9 data unavailable: {p9_data.get('error')}", "═" * W]
         return "\n".join(lines)
 
+    vivek_action = get_vivek_primary_action(p9_data)
     run_log = p9_data.get("run_log") or {}
     confluence = sorted(sym for sym in (p9_data.get("confluence") or []) if sym)
-    vivek_signals = p9_data.get("vivek_signals") or []
+    confluence_set = {s.upper() for s in confluence}
     our_crossups = p9_data.get("our_crossups") or []
-    confluence_set = {sym.upper() for sym in confluence}
-    vivek_only = [
-        str(row.get("symbol", "—"))
-        for row in vivek_signals
-        if str(row.get("symbol", "")).upper() not in confluence_set
+
+    our_only = [
+        "{0} score={1:.0f}".format(
+            str(r.get("symbol", "—")),
+            float(r.get("our_score") or 0),
+        )
+        for r in our_crossups
+        if str(r.get("symbol", "")).upper() not in confluence_set
     ]
-    our_only = []
-    for row in our_crossups:
-        symbol = str(row.get("symbol", "—"))
-        if symbol.upper() in confluence_set:
-            continue
-        score = row.get("our_score")
-        if score is None:
-            our_only.append(symbol)
-        else:
-            our_only.append("{0} (score={1:.0f})".format(symbol, float(score)))
 
-    if run_log or vivek_signals or our_crossups or p9_data.get("open_positions"):
-        lines.append(
-            "  Last run: {0} | {1} symbols | Data: {2}".format(
-                _format_time_ist(run_log.get("run_timestamp")),
-                run_log.get("symbols_processed") or 0,
-                run_log.get("data_source") or "—",
-            )
+    # Run status
+    lines.append(
+        "  Run: {0} | {1} symbols | Data: {2} ({3})".format(
+            _format_time_ist(run_log.get("run_timestamp")),
+            run_log.get("symbols_processed") or 0,
+            run_log.get("data_source") or "—",
+            "Fresh" if run_log.get("data_fresh") else "STALE ⚠",
         )
-        lines.append("  CONFLUENCE (both strategies): {0}".format(", ".join(confluence) or "none"))
-        lines.append("  VIVEK ONLY: {0}".format(", ".join(vivek_only) or "none"))
-        lines.append("  OUR SHADOW:  {0}".format(", ".join(our_only) or "none"))
-        lines.append(
-            "  Open positions: {0} | Unrealized P&L: {1}".format(
-                len(p9_data.get("open_positions") or []),
-                _format_pnl(run_log.get("unrealized_pnl")),
-            )
-        )
+    )
+
+    # Stale warning
+    if vivek_action.get("stale"):
+        lines += [
+            "",
+            "  ⚠  DATA STATUS: STALE",
+            "  VIVEK signals are not considered actionable until fresh data is available.",
+        ]
+
+    # VIVEK PRIMARY
+    lines.append("")
+    lines.append("  🥇  VIVEK PRIMARY")
+    lines.append("  " + "─" * (W - 2))
+    va = vivek_action.get("action", "WAIT")
+    if va == "TRADE":
+        sigs = [str(r.get("symbol", "?")) for r in vivek_action.get("signals") or []]
+        lines.append("  ✅ CONFIRMED_BUY: {0}".format(", ".join(sigs)))
+    elif vivek_action.get("reason") == "stale_data":
+        lines.append("  ⚠  WAIT — data is stale, cannot confirm entries")
     else:
-        lines.append("  No Phase 9 data available.")
+        lines.append("  ⏸  WAIT — no CONFIRMED_BUY today")
 
+    open_pos = vivek_action.get("open_positions") or []
+    if open_pos:
+        lines.append(
+            "  Open positions: {0}".format(
+                ", ".join(str(r.get("symbol", "?")) for r in open_pos)
+            )
+        )
+
+    # CONFLUENCE
+    lines.append("")
+    lines.append("  ⭐  CONFLUENCE — VIVEK + OUR agree")
+    lines.append("  " + "─" * (W - 2))
+    lines.append("  {0}".format(", ".join(confluence) or "none"))
+
+    # OUR RESEARCH
+    lines.append("")
+    lines.append("  🔬  OUR RESEARCH / SHADOW — NOT ACTIONABLE")
+    lines.append("  " + "─" * (W - 2))
+    lines.append("  {0}".format(", ".join(our_only) or "none"))
+
+    lines.append("")
     lines.append("═" * W)
     return "\n".join(lines)

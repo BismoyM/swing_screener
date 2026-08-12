@@ -244,7 +244,7 @@ def test_format_phase9_morning_html_contains_confluence_symbol(sample_p9_data):
 
 def test_format_phase9_morning_text_contains_phase9_header(sample_p9_data):
     text = p9.format_phase9_morning_text(sample_p9_data)
-    assert "PHASE 9 PAPER TRADING" in text
+    assert "STRATEGY DECISION" in text
 
 
 def test_format_phase9_morning_text_handles_empty_data_gracefully():

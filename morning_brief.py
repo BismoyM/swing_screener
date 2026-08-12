@@ -322,12 +322,15 @@ def format_morning_html() -> str:
         from phase9_morning_section import (
             format_phase9_morning_html,
             get_phase9_morning_data,
+            get_vivek_primary_action,
             tag_opportunities,
         )
         _p9_data = get_phase9_morning_data()
         opportunities = tag_opportunities(opportunities, _p9_data)
+        _vivek_action = get_vivek_primary_action(_p9_data)
     except Exception:
         _p9_data = {}
+        _vivek_action = None
     breadth_data     = get_breadth_data()
     flow_data        = get_money_flow_summary()
     try:
@@ -350,6 +353,7 @@ def format_morning_html() -> str:
     plan           = _pe.get_todays_plan(
         market, capital_alloc, open_trades, exit_results,
         opportunities, drawdown_stats, stats, breadth_data,
+        vivek_action=_vivek_action,
     )
     risk_warnings  = _pe.get_risk_warnings(
         market, open_trades, opportunities, portfolio_health, breadth_data
@@ -434,8 +438,11 @@ def format_morning_html() -> str:
     <!-- SECTION 4: HOLDINGS REVIEW -->
     {_pe.format_holdings_html(holdings_actions, _holdings_meta)}
 
-    <!-- SECTION 5: TOP OPPORTUNITIES -->
-    {_pe.format_opportunities_html(opportunities, n=5)}
+    <!-- SECTION 5: TOP OPPORTUNITIES (OUR research when VIVEK has no entry) -->
+    {_pe.format_opportunities_html(
+        opportunities, n=5,
+        our_is_research=bool(_vivek_action and _vivek_action.get('action') == 'WAIT')
+    )}
 
     <!-- PHASE 9: VIVEK + OUR STRATEGY -->
     {format_phase9_morning_html(_p9_data) if (_p9_data and format_phase9_morning_html) else ''}
