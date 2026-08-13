@@ -70,15 +70,49 @@ def _fetch_nifty_regime() -> str:
 
 def _fetch_stock_data(symbol: str):
     """
-    Fetch 80 days of OHLCV and compute EMA21, RSI, ADX, ATR, volume ratio.
+    Fetch OHLCV and compute EMA21, RSI, ADX, ATR, volume ratio.
+    Tries NS then BO suffixes, and escalates period to get sufficient rows.
     Returns dict or None on failure.
     """
-    try:
-        ticker = yf.Ticker(f"{symbol}.NS")
-        df     = ticker.history(period="80d")
-        if df.empty or len(df) < 21:
-            return None
+    import pandas as pd
 
+    def _try_fetch(ticker_str: str):
+        ticker = yf.Ticker(ticker_str)
+        for period in ("80d", "200d", "1y", "2y"):
+            try:
+                df = ticker.history(period=period)
+                if not df.empty and len(df) >= 15:
+                    return df
+            except Exception:
+                continue
+        return None
+
+    df = _try_fetch(f"{symbol}.NS")
+    if df is None:
+        df = _try_fetch(f"{symbol}.BO")
+
+    # Last resort: fast_info for current price only (e.g. GSPL which has broken history)
+    if df is None or len(df) < 2:
+        for suffix in (".NS", ".BO"):
+            try:
+                fi = yf.Ticker(f"{symbol}{suffix}").fast_info
+                price = float(fi.last_price)
+                if price and price > 0:
+                    return {
+                        'price':     price,
+                        'ema21':     None,
+                        'ema50':     None,
+                        'rsi':       None,
+                        'adx':       None,
+                        'atr':       None,
+                        'vol_ratio': None,
+                        'limited_data': True,
+                    }
+            except Exception:
+                continue
+        return None
+
+    try:
         close = df['Close']
         high  = df['High']
         low   = df['Low']
@@ -100,23 +134,20 @@ def _fetch_stock_data(symbol: str):
         ], axis=1).max(axis=1)
         atr = float(tr.rolling(14).mean().iloc[-1])
 
-        # ADX(14) — identical formula to opportunity_finder._compute_indicators()
-        # Two Wilder rules: (1) cross-filter DM so only the dominant direction counts,
-        # (2) normalise by ATR mean (not sum) to keep DI scale consistent.
+        # ADX(14)
         hi_shift  = high.shift(1)
         lo_shift  = low.shift(1)
         up_move   = high - hi_shift
         dn_move   = lo_shift - low
         plus_dm   = up_move.clip(lower=0).where(up_move > dn_move, 0)
         minus_dm  = dn_move.clip(lower=0).where(dn_move > up_move, 0)
-        atr14     = tr.rolling(14).mean()                              # mean, not sum
+        atr14     = tr.rolling(14).mean()
         plus_di   = (plus_dm.rolling(14).mean() / atr14).fillna(0) * 100
         minus_di  = (minus_dm.rolling(14).mean() / atr14).fillna(0) * 100
         dx        = ((plus_di - minus_di).abs() / (plus_di + minus_di + 1e-9)) * 100
         adx       = float(dx.rolling(14).mean().iloc[-1])
 
-        # Volume ratio — uses 3-day avg / 20-day avg to match opportunity_finder.py scoring
-        # (single-bar / 20d would give false FAIL during partial trading sessions)
+        # Volume ratio
         vol_ratio = float(df['Volume'].tail(3).mean()) / float(df['Volume'].tail(20).mean())
 
         price = float(close.iloc[-1])

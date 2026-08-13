@@ -96,6 +96,11 @@ def _check_one(symbol, regime, open_trades, drawdown):
     if stock is None:
         warns += 4
         notes.append('No price data')
+    elif stock.get('limited_data'):
+        # Price available via fast_info but history too short for indicators
+        price = stock['price']
+        warns += 3
+        notes.append('Limited history — RSI/ADX/Vol unavailable')
     else:
         price     = stock['price']
         ema21     = stock['ema21']
