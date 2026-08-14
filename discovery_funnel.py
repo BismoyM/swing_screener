@@ -409,6 +409,51 @@ def run_discovery_snapshot(
     return candidates
 
 
+def enrich_shortlist(top_n: int = 150, max_workers: int = 4,
+                     persist: bool = True) -> List[DiscoveryCandidate]:
+    """Deep-enrich the top-N of the snapshot queue with per-company fundamentals.
+
+    Replaces the noisy quarterly-growth signal with real 5y CAGR, and applies
+    Gate 6 (red flags: pledging / fast-rising debt / promoter exit) which the
+    snapshot path cannot evaluate. Requires an authenticated screener session
+    (cookie) so the fetches don't get rate-limited. Re-ranks by the deep
+    discovery_score and overwrites discovery_queue.json.
+    """
+    q = load_queue()
+    cands = q.get("candidates", [])
+    if not cands:
+        logger.error("enrich: no snapshot queue — run --snapshot first")
+        return []
+    syms = [c["symbol"] for c in cands[:top_n]]
+    logger.info("enrich: deep-fetching %d shortlist symbols (workers=%d)…",
+                len(syms), max_workers)
+    t0 = time.time()
+    enriched: List[DiscoveryCandidate] = []
+    done = 0
+    with ThreadPoolExecutor(max_workers=max_workers) as ex:
+        futures = {ex.submit(_evaluate, s): s for s in syms}
+        for fut in as_completed(futures):
+            done += 1
+            try:
+                cand = fut.result()
+            except Exception:
+                cand = None
+            if cand is not None:
+                enriched.append(cand)
+            if done % 25 == 0:
+                logger.info("enrich: %d/%d deep-fetched, %d passed full gates",
+                            done, len(syms), len(enriched))
+
+    enriched.sort(key=lambda c: c.discovery_score, reverse=True)
+    elapsed = time.time() - t0
+    logger.info("enrich: %d/%d passed full gates (incl Gate 6) in %.0fs",
+                len(enriched), len(syms), elapsed)
+    if persist:
+        _save_queue(enriched, len(syms), elapsed)
+    return enriched
+
+
+def _evaluate(symbol: str) -> Optional[DiscoveryCandidate]:
     """Run all gates on one symbol. Returns a candidate or None (rejected)."""
     try:
         from screener_in import get_multibagger_score
@@ -599,11 +644,15 @@ if __name__ == "__main__":
                     help="scan full universe (~28 min first run)")
     ap.add_argument("--snapshot", action="store_true",
                     help="full-universe fast path via bulk screen snapshot (no scraping)")
+    ap.add_argument("--enrich", type=int, default=None, metavar="N",
+                    help="deep-enrich top-N of the snapshot queue (real 5y CAGR + Gate 6)")
     ap.add_argument("--workers", type=int, default=3)
     ap.add_argument("--show", type=int, default=30, help="rows to print")
     args = ap.parse_args()
 
-    if args.snapshot:
+    if args.enrich:
+        cands = enrich_shortlist(top_n=args.enrich, max_workers=args.workers)
+    elif args.snapshot:
         cands = run_discovery_snapshot()
     else:
         lim = None if args.full else (args.limit or 30)

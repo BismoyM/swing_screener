@@ -102,7 +102,31 @@ def _get_session() -> requests.Session:
             'Accept': 'text/html,application/xhtml+xml',
             'Referer': 'https://www.screener.in',
         })
+        _attach_cookie(_SESSION)
     return _SESSION
+
+
+def _attach_cookie(session) -> bool:
+    """Authenticate the session with a screener.in login cookie if available.
+
+    Logged-in requests get far higher rate limits, so deep per-company
+    enrichment of a shortlist becomes reliable. Cookie is read from
+    data/imports/screener_cookie.txt (git-ignored) or SCREENER_SESSIONID.
+    Never logged or printed.
+    """
+    import os
+    sid = os.environ.get("SCREENER_SESSIONID")
+    if not sid:
+        cookie_file = Path(__file__).parent / "data" / "imports" / "screener_cookie.txt"
+        if cookie_file.exists():
+            raw = cookie_file.read_text().strip()
+            m = re.search(r"sessionid=([^;\s]+)", raw)
+            sid = m.group(1) if m else (raw or None)
+    if sid:
+        session.cookies.set("sessionid", sid, domain=".screener.in")
+        return True
+    return False
+
 
 
 def _parse_num(s: str):
@@ -420,8 +444,8 @@ def fetch_company_extended(symbol: str, force_refresh: bool = False) -> dict:
         suffix = f'/{mode}/' if mode else '/'
         url = f'https://www.screener.in/company/{sym}{suffix}'
         try:
-            resp = session.get(url, timeout=15)
-            if resp.status_code == 200:
+            resp = _http_get_with_retry(session, url, timeout=15)
+            if resp is not None and resp.status_code == 200:
                 html = resp.text
                 break
         except Exception as exc:

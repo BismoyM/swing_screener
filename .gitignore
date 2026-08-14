@@ -64,6 +64,8 @@ discovery_queue.json
 .jobs_cache.json
 MULTIBAGGER_BACKTEST.csv
 MULTIBAGGER_BACKTEST_REPORT.md
+MULTIBAGGER_BACKTEST*.md
+MULTIBAGGER_BACKTEST*.csv
 
 # Screener.in session cookie + bulk imports (NEVER commit secrets/data)
 data/imports/

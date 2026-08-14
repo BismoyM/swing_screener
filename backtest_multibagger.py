@@ -1,5 +1,10 @@
 """
-Multibagger Backtest — Stage 1 Discovery Funnel walk-forward (approximate).
+Multibagger Backtest — Stage 1 Discovery Funnel: historical comparison (DIAGNOSTIC).
+
+⚠️ APPROXIMATE, LOOK-AHEAD CONTAMINATED — NOT a point-in-time backtest.
+Basket membership uses today's financials, so this cannot establish that the
+funnel would have selected these stocks in 2021-2023. It is a research/diagnostic
+experiment, not a validated production component. Do not tune thresholds on it.
 
 Answers: "For each of the past 4-5 years, if we picked the funnel's stocks,
 how many became multibaggers (2x / 3x / 5x), and did the fundamental-quality
@@ -277,7 +282,17 @@ def _fmt_x(v):
 
 def build_report(years, q_stats, c_stats, bench, meta) -> str:
     L = []
-    L.append("# MULTIBAGGER BACKTEST — Discovery Funnel walk-forward (approximate)\n")
+    L.append("# MULTIBAGGER BACKTEST — Historical funnel comparison (DIAGNOSTIC)\n")
+    L.append("> ⚠️ **Approximate, look-ahead contaminated — NOT a point-in-time backtest.**\n"
+             ">\n"
+             "> Basket membership is chosen with **today's** financials, so this experiment "
+             "**cannot** establish that the funnel would have selected these stocks in "
+             "2021–2023. Treat the Q−C gap as a *research signal that the gate logic may "
+             "carry selection information* — **not** as a validated edge. Do **not** tune "
+             "thresholds or promote the funnel on the basis of these numbers. The real "
+             "validation (point-in-time universe → point-in-time fundamentals → funnel → "
+             "forward outcomes) is blocked until Screener.in API / CMIE / NSE point-in-time "
+             "data exists.\n")
     L.append(f"_Generated: {datetime.now():%Y-%m-%d %H:%M}_\n")
     L.append(f"- Quality basket (funnel picks): **{meta['n_quality']}** symbols "
              f"(fundamental filter = LOOK-AHEAD)")
