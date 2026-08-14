@@ -1,14 +1,26 @@
 # ─────────────────────────────────────────────────────────────
 # screener_in.py — scrape screener.in for Indian stock fundamentals
-# Provides: quarterly P&L, promoter holding, ROCE, market cap
+# Provides: quarterly P&L, promoter holding, ROCE, market cap,
+#           5y growth CAGR, debt trend, cash flow, FCF, multibagger score
 # No API key needed — public HTML scraping
+# Cache TTL: 6 hours
 # ─────────────────────────────────────────────────────────────
 
+import json
+import logging
 import re
 import time
 import requests
 import concurrent.futures
+from pathlib import Path
+from typing import Dict, List, Optional
 from bs4 import BeautifulSoup
+
+logger = logging.getLogger(__name__)
+
+_CACHE_DIR = Path(__file__).parent / ".screener_cache"
+_CACHE_TTL = 6 * 3600
+_CACHE_DIR.mkdir(exist_ok=True)
 
 _SESSION = None
 
@@ -242,3 +254,355 @@ def fetch_batch(symbols: list, max_workers: int = 4) -> dict:
             results[sym] = data
 
     return results
+
+
+# ─── cache helpers ────────────────────────────────────────────────────────────
+def _cache_path(symbol: str) -> Path:
+    return _CACHE_DIR / f"{symbol.upper()}.json"
+
+def _load_cache(symbol: str) -> Optional[dict]:
+    p = _cache_path(symbol)
+    try:
+        if p.exists():
+            payload = json.loads(p.read_text())
+            if time.time() - payload.get("_ts", 0) < _CACHE_TTL:
+                return payload
+    except Exception:
+        pass
+    return None
+
+def _save_cache(symbol: str, data: dict) -> None:
+    try:
+        data = {**data, "_ts": time.time()}
+        _cache_path(symbol).write_text(json.dumps(data, default=str))
+    except Exception:
+        pass
+
+
+# ─── extended parsers ─────────────────────────────────────────────────────────
+def _parse_table_rows(section_id: str, soup) -> Dict[str, List[Optional[float]]]:
+    """Generic multi-year table parser → {row_label: [val, val, ...]}."""
+    sec = soup.find(id=section_id) or soup.find('section', id=section_id)
+    if not sec:
+        return {}
+    rows = sec.find_all('tr')
+    result: Dict[str, List[Optional[float]]] = {}
+    for row in rows[1:]:  # skip header
+        cells = row.find_all(['th', 'td'])
+        if not cells:
+            continue
+        label = re.sub(r'\s+', ' ', cells[0].get_text(' ', strip=True)
+                       .replace('+', '').replace('\xa0', ' ')).strip()
+        vals = [_parse_num(c.get_text(strip=True)) for c in cells[1:]]
+        if label:
+            result[label] = vals
+    return result
+
+def _parse_table_years(section_id: str, soup) -> List[str]:
+    sec = soup.find(id=section_id) or soup.find('section', id=section_id)
+    if not sec:
+        return []
+    header = sec.find('tr')
+    if not header:
+        return []
+    return [th.text.strip() for th in header.find_all(['th', 'td'])[1:]]
+
+def _growth_pct(vals: List[Optional[float]]) -> Optional[float]:
+    v = [x for x in vals if x is not None and x != 0]
+    if len(v) < 2:
+        return None
+    try:
+        return round((v[-1] / v[0] - 1) * 100, 1)
+    except ZeroDivisionError:
+        return None
+
+def _yoy_pct(vals: List[Optional[float]]) -> Optional[float]:
+    v = [x for x in vals if x is not None]
+    if len(v) < 2:
+        return None
+    try:
+        return round((v[-1] / v[-2] - 1) * 100, 1)
+    except ZeroDivisionError:
+        return None
+
+
+def fetch_company_extended(symbol: str, force_refresh: bool = False) -> dict:
+    """
+    Enhanced fetch_company() with:
+    - 6h cache
+    - 5-year Sales / PAT CAGR
+    - Debt trend (borrowings YoY)
+    - Cash flow (CFO) and Free Cash Flow
+    - ROE history
+    - Promoter holding trend (4Q change)
+    - Pros / Cons from analysis section
+
+    Returns merged dict compatible with existing fetch_company() callers.
+    Never raises — returns {'symbol': symbol, 'error': '...'} on failure.
+    """
+    sym = symbol.upper()
+
+    if not force_refresh:
+        cached = _load_cache(sym)
+        if cached:
+            return cached
+
+    session = _get_session()
+    html = None
+    for mode in ('consolidated', ''):
+        suffix = f'/{mode}/' if mode else '/'
+        url = f'https://www.screener.in/company/{sym}{suffix}'
+        try:
+            resp = session.get(url, timeout=15)
+            if resp.status_code == 200:
+                html = resp.text
+                break
+        except Exception as exc:
+            logger.debug("screener_in fetch error %s: %s", sym, exc)
+
+    if not html:
+        return {'symbol': sym, 'error': 'fetch_failed', 'quarterly': []}
+
+    try:
+        soup = BeautifulSoup(html, 'html.parser')
+
+        # existing parsers
+        meta         = _parse_meta(soup)
+        quarterly    = _parse_quarterly(soup)
+        shareholding = _parse_shareholding(soup)
+        roce         = _parse_roce(soup)
+        annual       = _parse_annual(soup)
+
+        promoter_pct   = shareholding.get('promoter_pct') or meta.get('promoter_pct')
+
+        # extended: multi-year tables
+        N = 5  # last 5 years
+        pl_rows    = _parse_table_rows('profit-loss', soup)
+        bs_rows    = _parse_table_rows('balance-sheet', soup)
+        cf_rows    = _parse_table_rows('cash-flow', soup)
+        ratio_rows = _parse_table_rows('ratios', soup)
+        sh_rows    = _parse_table_rows('shareholding', soup)
+        pl_years   = _parse_table_years('profit-loss', soup)
+
+        sales_hist  = pl_rows.get('Sales', [])
+        pat_hist    = pl_rows.get('Net Profit', [])
+        opm_hist    = pl_rows.get('OPM %', [])
+        borrow_hist = bs_rows.get('Borrowings', [])
+        cfo_hist    = cf_rows.get('Cash from Operating Activity', [])
+        cfi_hist    = cf_rows.get('Cash from Investing Activity', [])
+        roe_hist    = ratio_rows.get('Return on Equity', [])
+        roce_hist   = ratio_rows.get('Return on Capital Employed', [])
+        promo_hist  = sh_rows.get('Promoters', [])
+
+        # FCF = CFO + Capex (capex is negative in CFA)
+        fcf_hist: List[Optional[float]] = []
+        for o, i in zip(cfo_hist, cfi_hist):
+            fcf_hist.append(round(o + i, 1) if (o is not None and i is not None) else None)
+
+        # Growth metrics
+        sales_growth_5y  = _growth_pct(sales_hist[-N:])
+        pat_growth_5y    = _growth_pct(pat_hist[-N:])
+        sales_growth_yoy = _yoy_pct(sales_hist)
+        pat_growth_yoy   = _yoy_pct(pat_hist)
+        debt_yoy         = _yoy_pct(borrow_hist[-N:])
+
+        if debt_yoy is not None:
+            debt_signal = ("REDUCING_FAST" if debt_yoy < -10
+                           else "REDUCING"       if debt_yoy < 0
+                           else "INCREASING_FAST" if debt_yoy > 20
+                           else "STABLE")
+        else:
+            debt_signal = "UNKNOWN"
+
+        # Positive FCF streak
+        fcf_streak = 0
+        for v in reversed(fcf_hist[-N:]):
+            if v is not None and v > 0:
+                fcf_streak += 1
+            else:
+                break
+
+        # Promoter 4Q change
+        promo_change_4q = None
+        if len(promo_hist) >= 4 and promo_hist[-1] is not None and promo_hist[-4] is not None:
+            promo_change_4q = round(promo_hist[-1] - promo_hist[-4], 2)
+
+        # Pledging
+        pledging_row = sh_rows.get('Pledged percentage', sh_rows.get('Pledge percentage', []))
+        pledging_pct = pledging_row[-1] if pledging_row else None
+
+        # Latest ratios
+        roce_latest = roce_hist[-1] if roce_hist else roce
+        roe_latest  = roe_hist[-1]  if roe_hist  else None
+        opm_latest  = opm_hist[-1]  if opm_hist  else None
+
+        # Pros / Cons
+        pros: List[str] = []
+        cons: List[str] = []
+        analysis = soup.find(id='analysis')
+        if analysis:
+            for ul in analysis.find_all('ul'):
+                prev = ul.find_previous_sibling()
+                label = (prev.text.strip().lower() if prev else '')
+                for li in ul.find_all('li'):
+                    txt = li.get_text(strip=True)
+                    if 'pro' in label:
+                        pros.append(txt)
+                    elif 'con' in label:
+                        cons.append(txt)
+
+        result = {
+            # backward-compat fields
+            'symbol':          sym,
+            'quarterly':       quarterly,
+            'annual':          annual,
+            'promoter_pct':    promoter_pct,
+            'promoter_trend':  meta.get('promoter_trend', 'STABLE'),
+            'fii_pct':         shareholding.get('fii_pct'),
+            'dii_pct':         shareholding.get('dii_pct'),
+            'roce':            roce_latest,
+            'market_cap_cr':   meta.get('market_cap_cr'),
+            'pb':              meta.get('pb'),
+            # new extended fields
+            'roe':             roe_latest,
+            'opm_pct':         opm_latest,
+            'sales_growth_5y': sales_growth_5y,
+            'pat_growth_5y':   pat_growth_5y,
+            'sales_growth_yoy': sales_growth_yoy,
+            'pat_growth_yoy':   pat_growth_yoy,
+            'debt_signal':     debt_signal,
+            'debt_yoy_pct':    debt_yoy,
+            'borrowings_cr':   borrow_hist[-1] if borrow_hist else None,
+            'cfo_cr':          cfo_hist[-1]  if cfo_hist  else None,
+            'fcf_cr':          fcf_hist[-1]  if fcf_hist  else None,
+            'positive_fcf_streak_yrs': fcf_streak,
+            'promoter_change_4q': promo_change_4q,
+            'pledging_pct':    pledging_pct,
+            'years_5y':        pl_years[-N:],
+            'sales_5y':        sales_hist[-N:],
+            'pat_5y':          pat_hist[-N:],
+            'opm_5y':          opm_hist[-N:],
+            'cfo_5y':          cfo_hist[-N:],
+            'fcf_5y':          fcf_hist[-N:],
+            'borrowings_5y':   borrow_hist[-N:],
+            'roce_5y':         roce_hist[-N:],
+            'roe_5y':          roe_hist[-N:],
+            'pros':            pros,
+            'cons':            cons,
+        }
+        _save_cache(sym, result)
+        return result
+
+    except Exception as exc:
+        logger.warning("screener_in parse error %s: %s", sym, exc)
+        return {'symbol': sym, 'error': str(exc), 'quarterly': []}
+
+
+def get_multibagger_score(symbol: str) -> dict:
+    """Compute a Multibagger Radar score (0–100) from Screener.in fundamentals.
+
+    Scoring:
+        ROCE >= 20%                15 pts  quality
+        ROE  >= 15%                10 pts  quality
+        Sales CAGR 5y >= 15%       15 pts  growth
+        PAT CAGR 5y  >= 15%        15 pts  growth
+        Debt signal REDUCING       10 pts  balance sheet
+        Positive FCF streak >= 3y  10 pts  cash generation
+        Promoter holding >= 50%    10 pts  skin in game
+        Promoter holding rising     5 pts  conviction
+        OPM >= 15%                 10 pts  margin quality
+
+    Returns:
+        {symbol, score, grade, signals, flags, fundamentals}
+    """
+    data = fetch_company_extended(symbol)
+    if data.get('error'):
+        return {'symbol': symbol, 'score': 0, 'grade': 'D',
+                'signals': {}, 'flags': ['data unavailable'], 'fundamentals': data}
+
+    pts: List[int] = []
+    signals: Dict[str, tuple] = {}
+    flags:   List[str]        = []
+
+    def _chk(metric, value, max_pts, ok):
+        earned = max_pts if ok else 0
+        pts.append(earned)
+        signals[metric] = (value, earned)
+
+    _chk("ROCE ≥ 20%",            data.get('roce'),            15,
+         data.get('roce') is not None and data['roce'] >= 20)
+    _chk("ROE ≥ 15%",             data.get('roe'),             10,
+         data.get('roe') is not None and data['roe'] >= 15)
+    _chk("Sales CAGR 5y ≥ 15%",   data.get('sales_growth_5y'), 15,
+         data.get('sales_growth_5y') is not None and data['sales_growth_5y'] >= 15)
+    _chk("PAT CAGR 5y ≥ 15%",     data.get('pat_growth_5y'),   15,
+         data.get('pat_growth_5y') is not None and data['pat_growth_5y'] >= 15)
+    _chk("Debt reducing",          data.get('debt_signal'),     10,
+         data.get('debt_signal') in ('REDUCING', 'REDUCING_FAST'))
+    _chk("FCF positive ≥ 3y",      data.get('positive_fcf_streak_yrs', 0), 10,
+         data.get('positive_fcf_streak_yrs', 0) >= 3)
+    _chk("Promoter ≥ 50%",         data.get('promoter_pct'),   10,
+         data.get('promoter_pct') is not None and data['promoter_pct'] >= 50)
+    _chk("Promoter increasing",    data.get('promoter_change_4q'), 5,
+         data.get('promoter_change_4q') is not None and data['promoter_change_4q'] > 0)
+    _chk("OPM ≥ 15%",              data.get('opm_pct'),         10,
+         data.get('opm_pct') is not None and data['opm_pct'] >= 15)
+
+    score = sum(pts)
+
+    # Red flags
+    pl = data.get('pledging_pct')
+    if pl is not None and pl > 10:
+        flags.append(f"⚠️ High pledging: {pl}%")
+    if data.get('debt_signal') == 'INCREASING_FAST':
+        flags.append("⚠️ Debt increasing fast")
+    promo = data.get('promoter_pct')
+    if promo is not None and promo < 30:
+        flags.append(f"⚠️ Low promoter holding: {promo}%")
+    pchg = data.get('promoter_change_4q')
+    if pchg is not None and pchg < -2:
+        flags.append(f"⚠️ Promoter selling: {pchg:+.1f}% in 4Q")
+    opm = data.get('opm_pct')
+    if opm is not None and opm < 10:
+        flags.append(f"⚠️ Thin margins: OPM {opm}%")
+    pg = data.get('pat_growth_5y')
+    if pg is not None and pg < 0:
+        flags.append(f"⚠️ PAT declining 5y: {pg}%")
+
+    grade = "A" if score >= 75 else "B" if score >= 55 else "C" if score >= 35 else "D"
+
+    return {
+        'symbol':       symbol.upper(),
+        'score':        score,
+        'grade':        grade,
+        'signals':      signals,
+        'flags':        flags,
+        'fundamentals': data,
+    }
+
+
+if __name__ == "__main__":
+    import sys
+    sym = sys.argv[1] if len(sys.argv) > 1 else "BRITANNIA"
+    result = get_multibagger_score(sym)
+    f = result['fundamentals']
+    print(f"\n{'='*60}")
+    print(f"  {sym}  —  Multibagger Score: {result['score']}/100  [{result['grade']}]")
+    print(f"{'='*60}")
+    print(f"  ROCE: {f.get('roce')}%   ROE: {f.get('roe')}%   OPM: {f.get('opm_pct')}%")
+    print(f"  Sales CAGR 5y: {f.get('sales_growth_5y')}%   PAT CAGR 5y: {f.get('pat_growth_5y')}%")
+    print(f"  Promoter: {f.get('promoter_pct')}%   Pledging: {f.get('pledging_pct')}%")
+    print(f"  Debt signal: {f.get('debt_signal')}   FCF streak: {f.get('positive_fcf_streak_yrs')}y")
+    print()
+    print("  Signals:")
+    for metric, (val, pts_) in result['signals'].items():
+        mark = "✅" if pts_ > 0 else "❌"
+        print(f"    {mark} {metric:<32} {str(val):<10}  +{pts_}pts")
+    if result['flags']:
+        print("\n  Red Flags:")
+        for fl in result['flags']:
+            print(f"    {fl}")
+    if f.get('pros'):
+        print("\n  Screener Pros:")
+        for p in f['pros'][:3]:
+            print(f"    • {p[:90]}")
