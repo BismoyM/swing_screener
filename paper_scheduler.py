@@ -55,9 +55,24 @@ NSE_HOLIDAYS = [
     "2026-04-10", "2026-04-14", "2026-05-01", "2026-06-19", "2026-08-15",
     "2026-09-05", "2026-10-02", "2026-10-27", "2026-10-28", "2026-11-05",
     "2026-12-25",
+
+    # 2027 — PROVISIONAL. Replace with NSE official list when published (Oct/Nov 2026).
+    # Source: estimated from fixed-date holidays + approximate lunar calendar.
+    "2027-01-26",  # Republic Day
+    "2027-03-22",  # Holi
+    "2027-04-02",  # Good Friday
+    "2027-04-14",  # Dr. Ambedkar Jayanti
+    "2027-05-01",  # Maharashtra Day / Labour Day
+    "2027-06-29",  # Bakr-Id (Eid-ul-Adha) — approximate
+    "2027-08-25",  # Ganesh Chaturthi
+    "2027-10-22",  # Dussehra / Vijayadashami
+    "2027-11-05",  # Guru Nanak Jayanti
+    "2027-11-11",  # Diwali — Lakshmi Puja
+    "2027-11-12",  # Diwali — Balipratipada
+    "2027-12-25",  # Christmas
 ]
 
-_HOLIDAY_LIST_YEAR = 2026
+_HOLIDAY_LIST_YEAR = 2027
 if date.today().year > _HOLIDAY_LIST_YEAR:
     import warnings
     warnings.warn(
