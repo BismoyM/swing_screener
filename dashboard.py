@@ -9,6 +9,7 @@ Run:  python3 -m streamlit run dashboard.py --browser.gatherUsageStats false
 
 import os
 import sys
+import html
 import datetime
 
 import streamlit as st
@@ -67,6 +68,8 @@ if _STREAMLIT_MOCKED:
     st.multiselect = lambda *args, **kwargs: []
     st.text_input = lambda *args, **kwargs: ""
     st.text_area = lambda *args, **kwargs: ""
+    st.file_uploader = lambda *args, **kwargs: None
+    st.rerun = lambda *args, **kwargs: None
     st.number_input = lambda *args, **kwargs: 0
     st.slider = lambda *args, **kwargs: 0
     st.date_input = lambda *args, **kwargs: datetime.date.today()
@@ -946,6 +949,11 @@ def _load_stats():
     from journal import get_stats, get_all_trades
     return get_stats(), get_all_trades(limit=100)
 
+@st.cache_data(ttl=60, show_spinner=False)
+def _load_real_trades():
+    from broker_import import get_real_trades
+    return get_real_trades()
+
 @st.cache_data(ttl=3600, show_spinner=False)  # 60 min — IPO data is slow-moving
 def _load_ipo():
     from ipo import get_ipo_data
@@ -1301,6 +1309,89 @@ def _animated_stat_hero(items, height=140):
     components.html(html, height=height)
 
 
+def _fmt_real_trade_money(value, signed=False):
+    if value is None:
+        return "—"
+    value = float(value)
+    sign = "+" if signed and value >= 0 else ""
+    return "{0}₹{1:,.2f}".format(sign, value)
+
+
+def _fmt_real_trade_pct(value):
+    if value is None:
+        return "—"
+    value = float(value)
+    sign = "+" if value >= 0 else ""
+    return "{0}{1:.2f}%".format(sign, value)
+
+
+def _status_badge_for_real_trade(trade):
+    _status = str(trade.get("status") or "").upper()
+    _pnl = trade.get("pnl")
+    if _status == "OPEN":
+        return status_badge("OPEN", "#33BBFF")
+    if _pnl is not None and float(_pnl) < 0:
+        return status_badge("CLOSED", "#FF4757")
+    return status_badge("CLOSED", "#00D4AA")
+
+
+def _real_trades_table_html(trades):
+    _headers = [
+        "Symbol", "Entry Date", "Entry Price", "Exit Date", "Exit Price",
+        "Shares", "P&amp;L", "P&amp;L%", "Status",
+    ]
+    _head_cells = "".join(
+        '<th style="padding:12px 14px;text-align:left;border-bottom:1px solid var(--border);'
+        'color:var(--text-muted);font-size:10px;letter-spacing:.08em;text-transform:uppercase;">'
+        + _header + '</th>'
+        for _header in _headers
+    )
+    _rows = []
+    for trade in trades:
+        _pnl = trade.get("pnl")
+        _pnl_pct = trade.get("pnl_pct")
+        _pnl_color = "var(--gain)" if (_pnl or 0) >= 0 else "var(--loss)"
+        _rows.append(
+            '<tr>'
+            '<td style="padding:12px 14px;border-bottom:1px solid var(--border);font-weight:700;'
+            'color:var(--text-primary);">{symbol}</td>'
+            '<td style="padding:12px 14px;border-bottom:1px solid var(--border);'
+            'color:var(--text-secondary);">{entry_date}</td>'
+            '<td style="padding:12px 14px;border-bottom:1px solid var(--border);'
+            'color:var(--text-primary);">{entry_price}</td>'
+            '<td style="padding:12px 14px;border-bottom:1px solid var(--border);'
+            'color:var(--text-secondary);">{exit_date}</td>'
+            '<td style="padding:12px 14px;border-bottom:1px solid var(--border);'
+            'color:var(--text-primary);">{exit_price}</td>'
+            '<td style="padding:12px 14px;border-bottom:1px solid var(--border);'
+            'color:var(--text-primary);">{shares}</td>'
+            '<td style="padding:12px 14px;border-bottom:1px solid var(--border);'
+            'color:{pnl_color};font-weight:700;">{pnl}</td>'
+            '<td style="padding:12px 14px;border-bottom:1px solid var(--border);'
+            'color:{pnl_color};font-weight:700;">{pnl_pct}</td>'
+            '<td style="padding:12px 14px;border-bottom:1px solid var(--border);">{status}</td>'
+            '</tr>'.format(
+                symbol=html.escape(str(trade.get("symbol") or "—")),
+                entry_date=html.escape(str(trade.get("entry_date") or "—")),
+                entry_price=html.escape(_fmt_real_trade_money(trade.get("entry_price"))),
+                exit_date=html.escape(str(trade.get("exit_date") or "—")),
+                exit_price=html.escape(_fmt_real_trade_money(trade.get("exit_price"))),
+                shares=html.escape(str(int(trade.get("shares") or 0))),
+                pnl_color=_pnl_color,
+                pnl=html.escape(_fmt_real_trade_money(_pnl, signed=True)),
+                pnl_pct=html.escape(_fmt_real_trade_pct(_pnl_pct)),
+                status=_status_badge_for_real_trade(trade),
+            )
+        )
+    return (
+        '<div style="overflow-x:auto;border:1px solid var(--border);border-radius:16px;'
+        'background:var(--bg-surface);">'
+        '<table style="width:100%;border-collapse:collapse;'
+        'font-family:var(--font-mono),monospace;font-size:12px;">'
+        '<thead><tr>{0}</tr></thead><tbody>{1}</tbody></table></div>'
+    ).format(_head_cells, "".join(_rows))
+
+
 
 # ── Title bar ──────────────────────────────────────────────────────────────────
 
@@ -1311,6 +1402,7 @@ if _STREAMLIT_MOCKED:
     _load_snapshot_meta = lambda: {}
     _load_portfolio = lambda: []
     _load_stats = lambda: ({}, [])
+    _load_real_trades = lambda: []
     _load_ipo = lambda: {}
     _load_health = lambda: {}
     _load_mf = lambda: {}
@@ -3592,6 +3684,137 @@ with tab_journal:
         _pf_holdings_adv = _load_holdings() or []
     except Exception:
         _pf_holdings_adv = []
+
+    _broker_import_result = st.session_state.get("broker_import_result") or {}
+    with st.expander("📥 Import Real Broker Trades", expanded=False):
+        if _broker_import_result:
+            st.success(
+                "{0} trades imported, {1} skipped".format(
+                    _broker_import_result.get("imported", 0),
+                    _broker_import_result.get("skipped", 0),
+                )
+            )
+            for _err in (_broker_import_result.get("errors") or [])[:10]:
+                st.warning(_err)
+
+        uploaded = st.file_uploader(
+            "Upload broker tradebook CSV",
+            type=["csv"],
+            key="broker_csv_upload",
+        )
+
+        if uploaded is not None:
+            try:
+                from broker_import import (
+                    detect_broker, parse_trades, match_trades, import_to_journal,
+                    get_parse_errors, get_match_errors,
+                )
+
+                uploaded.seek(0)
+                _broker_df = pd.read_csv(uploaded)
+                _broker_detected = detect_broker(_broker_df)
+                _broker_trades = parse_trades(_broker_df)
+                _broker_matched = match_trades(_broker_trades)
+
+                st.markdown(
+                    alert_row(
+                        "Detected Broker",
+                        (_broker_detected or "generic").replace("_", " ").upper(),
+                        "info",
+                    ),
+                    unsafe_allow_html=True,
+                )
+
+                _parse_errors = get_parse_errors()
+                _match_errors = get_match_errors()
+                if _parse_errors:
+                    st.warning(
+                        "{0} CSV rows were skipped during parsing.".format(len(_parse_errors))
+                    )
+                if _match_errors:
+                    st.warning(
+                        "{0} unmatched SELL rows were skipped during FIFO matching.".format(len(_match_errors))
+                    )
+
+                if _broker_trades:
+                    st.markdown(section_header("Parsed Rows Preview", count=min(len(_broker_trades), 10)), unsafe_allow_html=True)
+                    _parsed_preview = pd.DataFrame(_broker_trades[:10]).rename(columns={
+                        "symbol": "Symbol",
+                        "trade_date": "Trade Date",
+                        "trade_type": "Type",
+                        "quantity": "Qty",
+                        "price": "Price",
+                        "exchange": "Exchange",
+                        "broker": "Broker",
+                        "raw_row": "CSV Row",
+                    })
+                    st.dataframe(_parsed_preview, use_container_width=True, hide_index=True)
+                else:
+                    st.info("No valid trade rows were parsed from this CSV.")
+
+                if _broker_matched:
+                    st.markdown(section_header("Matched Trades", count=len(_broker_matched)), unsafe_allow_html=True)
+                    _matched_df = pd.DataFrame(_broker_matched).rename(columns={
+                        "symbol": "Symbol",
+                        "entry_date": "Entry Date",
+                        "entry_price": "Entry Price",
+                        "exit_date": "Exit Date",
+                        "exit_price": "Exit Price",
+                        "shares": "Shares",
+                        "pnl": "P&L",
+                        "pnl_pct": "P&L%",
+                        "status": "Status",
+                        "broker": "Broker",
+                    })
+                    st.dataframe(_matched_df, use_container_width=True, hide_index=True)
+
+                    if st.button("Import Real Trades", key="btn_import_broker_trades", type="primary", use_container_width=True):
+                        _import_result = import_to_journal(_broker_matched)
+                        st.session_state["broker_import_result"] = _import_result
+                        _load_stats.clear()
+                        _load_portfolio.clear()
+                        _load_real_trades.clear()
+                        _load_eod.clear()
+                        st.rerun()
+                elif _broker_trades:
+                    st.info("No BUY/SELL pairs were available to import yet.")
+            except ValueError as _broker_err:
+                st.error(str(_broker_err))
+            except Exception as _broker_err:
+                st.error("Broker CSV preview failed: {0}".format(_broker_err))
+
+    try:
+        _real_trades = _load_real_trades() or []
+    except Exception:
+        _real_trades = []
+        st.warning("Real trades are temporarily unavailable.")
+
+    st.markdown(section_header("Real Trades", count=len(_real_trades)), unsafe_allow_html=True)
+    if _real_trades:
+        _real_closed = [
+            _rt for _rt in _real_trades
+            if _rt.get("status") == "CLOSED" and _rt.get("pnl") is not None
+        ]
+        _real_wins = [
+            _rt for _rt in _real_closed
+            if float(_rt.get("pnl") or 0) > 0
+        ]
+        _real_total_pnl = round(sum(float(_rt.get("pnl") or 0) for _rt in _real_closed), 2)
+        _real_win_rate = (len(_real_wins) / len(_real_closed) * 100) if _real_closed else None
+        _real_pnl_color = "var(--gain)" if _real_total_pnl >= 0 else "var(--loss)"
+
+        st.markdown(kpi_strip([
+            ("Total Trades", str(len(_real_trades)), "Imported broker trades"),
+            ("Win Rate", "{0:.1f}%".format(_real_win_rate) if _real_win_rate is not None else "—", "Closed trades only"),
+            ("Total P&L", '<span style="color:{0}">{1}</span>'.format(_real_pnl_color, _fmt_real_trade_money(_real_total_pnl, signed=True)), "Closed trades only"),
+        ]), unsafe_allow_html=True)
+        spacer(8)
+        st.markdown(_real_trades_table_html(_real_trades), unsafe_allow_html=True)
+    else:
+        st.info("No real trades imported yet. Upload your broker CSV above.")
+
+    spacer(12)
+
     _pf_rl, _pf_rr = st.columns([9, 1])
     with _pf_rl:
         _pf_eod_stamp = st.session_state.get("eod_last_loaded")
