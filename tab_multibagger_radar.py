@@ -184,11 +184,13 @@ def _score_bar(label: str, score: int, color: str = "#2196F3") -> None:
     st.markdown(
         f"""
         <div style="margin-bottom:8px">
-          <div style="display:flex;justify-content:space-between;font-size:12px;color:var(--text-color,#ccc);margin-bottom:2px">
+          <div style="display:flex;justify-content:space-between;font-size:12px;
+                      color:var(--text-color,#ccc);margin-bottom:2px">
             <span>{label}</span><span><b>{pct}</b>/100</span>
           </div>
-          <div style="background:#3a3a3a;border-radius:4px;height:8px;overflow:hidden">
-            <div style="background:{color};width:{pct}%;height:8px;border-radius:4px;transition:width 0.3s"></div>
+          <div style="background:rgba(255,255,255,0.07);border-radius:4px;height:8px;overflow:hidden">
+            <div style="background:{color};width:{pct}%;height:8px;border-radius:4px;
+                        transition:width 0.3s"></div>
           </div>
         </div>
         """,
@@ -197,12 +199,18 @@ def _score_bar(label: str, score: int, color: str = "#2196F3") -> None:
 
 
 def _metric_card(label: str, value: str, note: str = "") -> None:
-    note_html = f'<div style="font-size:10px;color:#999;margin-top:2px">{note}</div>' if note else ""
+    note_html = (
+        f'<div style="font-size:10px;color:#777;margin-top:2px">{note}</div>'
+        if note else ""
+    )
     st.markdown(
         f"""
-        <div style="border:1px solid #333;border-radius:6px;padding:8px 12px;margin-bottom:6px">
-          <div style="font-size:10px;color:#888;text-transform:uppercase;letter-spacing:0.5px">{label}</div>
-          <div style="font-size:16px;font-weight:600;color:var(--text-color,#eee);margin-top:2px">{value}</div>
+        <div style="border:1px solid rgba(255,255,255,0.08);border-radius:6px;
+                    padding:8px 12px;margin-bottom:6px;background:rgba(255,255,255,0.02)">
+          <div style="font-size:10px;color:#666;text-transform:uppercase;
+                      letter-spacing:0.5px">{label}</div>
+          <div style="font-size:16px;font-weight:600;color:var(--text-color,#eee);
+                      margin-top:2px">{value}</div>
           {note_html}
         </div>
         """,
@@ -212,8 +220,9 @@ def _metric_card(label: str, value: str, note: str = "") -> None:
 
 def _section_header(title: str, icon: str = "") -> None:
     st.markdown(
-        f'<div style="border-left:3px solid #2196F3;padding-left:10px;margin:18px 0 10px 0;'
-        f'font-size:14px;font-weight:700;letter-spacing:0.5px;text-transform:uppercase;color:#ccc">'
+        f'<div style="border-left:3px solid #2196F3;padding-left:10px;'
+        f'margin:18px 0 10px 0;font-size:13px;font-weight:700;letter-spacing:0.8px;'
+        f'text-transform:uppercase;color:#aaa">'
         f'{icon + " " if icon else ""}{title}</div>',
         unsafe_allow_html=True,
     )
@@ -221,8 +230,9 @@ def _section_header(title: str, icon: str = "") -> None:
 
 def _badge(text: str, color: str = "#555") -> str:
     return (
-        f'<span style="display:inline-block;padding:2px 8px;border-radius:12px;'
-        f'font-size:10px;font-weight:600;background:{color};color:#fff;margin-right:4px">'
+        f'<span style="display:inline-block;padding:3px 9px;border-radius:12px;'
+        f'font-size:10px;font-weight:600;background:{color};color:#fff;'
+        f'margin-right:4px;margin-bottom:3px;white-space:nowrap">'
         f'{text}</span>'
     )
 
@@ -230,7 +240,7 @@ def _badge(text: str, color: str = "#555") -> str:
 # ── Sub-section: WHAT IS CHANGING? ───────────────────────────────────────────
 
 def _render_what_is_changing(p: dict) -> None:
-    _section_header("WHAT IS CHANGING?", "")
+    _section_header("WHAT IS CHANGING?")
 
     signals = p.get("active_transformations", [])
     financial = [s for s in signals if s.get("evidence_quality") == "DERIVED"
@@ -248,21 +258,27 @@ def _render_what_is_changing(p: dict) -> None:
             st.markdown(
                 f"""
                 <div style="border:1px solid {eq_color}33;border-left:3px solid {eq_color};
-                     border-radius:4px;padding:8px 12px;margin-bottom:6px">
-                  <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">
-                    <span style="font-size:13px;font-weight:600;color:#eee">{sig.get('label','')}</span>
+                     border-radius:4px;padding:8px 12px;margin-bottom:6px;
+                     background:rgba(255,255,255,0.02)">
+                  <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;
+                              flex-wrap:wrap">
+                    <span style="font-size:13px;font-weight:600;color:#eee">
+                      {sig.get('label','')}
+                    </span>
                     {_badge(eq_label, eq_color)}
                     {_badge(conf) if conf else ''}
                   </div>
                   <div style="font-size:12px;color:#aaa">{sig.get('metric','')}</div>
-                  <div style="font-size:10px;color:#666;margin-top:2px">Source: {sig.get('source','')}</div>
+                  <div style="font-size:10px;color:#555;margin-top:2px">
+                    Source: {sig.get('source','')}
+                  </div>
                 </div>
                 """,
                 unsafe_allow_html=True,
             )
     else:
         st.markdown(
-            '<div style="color:#888;font-size:12px;padding:8px 0">'
+            '<div style="color:#666;font-size:12px;padding:8px 0">'
             'No measurable financial transformation detected. '
             'Revenue, earnings, and margin data did not meet thresholds.</div>',
             unsafe_allow_html=True,
@@ -276,9 +292,13 @@ def _render_what_is_changing(p: dict) -> None:
             st.markdown(
                 f"""
                 <div style="border:1px solid {eq_color}33;border-left:3px solid {eq_color};
-                     border-radius:4px;padding:8px 12px;margin-bottom:6px">
-                  <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">
-                    <span style="font-size:13px;font-weight:600;color:#eee">{sig.get('label','')}</span>
+                     border-radius:4px;padding:8px 12px;margin-bottom:6px;
+                     background:rgba(255,255,255,0.02)">
+                  <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px;
+                              flex-wrap:wrap">
+                    <span style="font-size:13px;font-weight:600;color:#eee">
+                      {sig.get('label','')}
+                    </span>
                     {_badge('SECTOR THEME', eq_color)}
                   </div>
                   <div style="font-size:12px;color:#aaa">{sig.get('metric','')}</div>
@@ -304,7 +324,7 @@ def _render_what_is_changing(p: dict) -> None:
 # ── Sub-section: BUSINESS QUALITY ────────────────────────────────────────────
 
 def _render_business_quality(p: dict) -> None:
-    _section_header("BUSINESS QUALITY", "")
+    _section_header("BUSINESS QUALITY")
     c1, c2, c3 = st.columns(3)
 
     with c1:
@@ -322,13 +342,14 @@ def _render_business_quality(p: dict) -> None:
                      "Free Cash Flow (Operating CF − Capex)")
 
     with c3:
-        _metric_card("EBITDA Margin", _fmt_optional(p.get("ebitda_margin_latest_pct"), suffix="%"),
+        _metric_card("EBITDA Margin",
+                     _fmt_optional(p.get("ebitda_margin_latest_pct"), suffix="%"),
                      "Latest annual EBITDA margin")
         pe = p.get("pe_trailing")
         pe_note = "Valuation data available" if pe else "P/E not available from yfinance"
         _metric_card("P/E (trailing)", _fmt_optional(pe, fmt="{:.1f}x"), pe_note)
 
-    # Trend charts (text-only)
+    # Trend (text table)
     rev_t = p.get("revenue_trend")
     ebt_t = p.get("ebitda_trend")
     pat_t = p.get("pat_trend")
@@ -338,22 +359,21 @@ def _render_business_quality(p: dict) -> None:
         for trend in [rev_t, ebt_t, pat_t]:
             if trend is None:
                 continue
-            years = trend.get("years", [])
+            years  = trend.get("years", [])
             values = trend.get("values", [])
-            rates = trend.get("growth_rates", [])
+            rates  = trend.get("growth_rates", [])
             if not years or not values:
                 continue
             rows = []
             for i, yr in enumerate(years):
                 v = values[i] if i < len(values) else None
-                r = rates[i] if i < len(rates) else None
+                r = rates[i]  if i < len(rates)  else None
                 v_str = "₹{:.0f}Cr".format(v / 1e7) if v is not None else "N/A"
                 r_str = "{:+.1f}%".format(r) if r is not None else "—"
                 rows.append(f"{yr}: {v_str} ({r_str})")
-            accel = trend.get("is_accelerating", False)
-            accel_label = " — ACCELERATING" if accel else ""
+            accel_label = " — ACCELERATING" if trend.get("is_accelerating") else ""
             st.markdown(
-                f"<div style='font-size:12px;color:#aaa;padding:4px 0'>"
+                f"<div style='font-size:12px;color:#888;padding:4px 0'>"
                 f"<b>{trend.get('metric_name','')}</b>{accel_label}: "
                 f"{' | '.join(rows)}</div>",
                 unsafe_allow_html=True,
@@ -363,7 +383,7 @@ def _render_business_quality(p: dict) -> None:
 # ── Sub-section: MARKET CONFIRMATION ─────────────────────────────────────────
 
 def _render_market_confirmation(p: dict) -> None:
-    _section_header("MARKET CONFIRMATION", "")
+    _section_header("MARKET CONFIRMATION")
 
     st.info(
         "Context Only — NOT part of Business Transformation or Earnings score. "
@@ -397,9 +417,9 @@ def _render_market_confirmation(p: dict) -> None:
 
     vivek_gc = p.get("vivek_golden_cross")
     vivek_ea = p.get("vivek_ema_alignment") or "N/A"
-    gc_str = "Yes" if vivek_gc is True else ("No" if vivek_gc is False else "N/A")
+    gc_str   = "Yes" if vivek_gc is True else ("No" if vivek_gc is False else "N/A")
     st.markdown(
-        f'<div style="font-size:11px;color:#666;padding:4px 0">'
+        f'<div style="font-size:11px;color:#555;padding:4px 0">'
         f'VIVEK: Golden Cross = {gc_str} | EMA Alignment = {vivek_ea}'
         f' &nbsp;·&nbsp; <i>Context Only — not used in business score</i></div>',
         unsafe_allow_html=True,
@@ -409,7 +429,7 @@ def _render_market_confirmation(p: dict) -> None:
 # ── Pillar score bar chart ────────────────────────────────────────────────────
 
 def _render_pillar_scores(p: dict) -> None:
-    _section_header("SIX PILLAR SCORES", "")
+    _section_header("SIX PILLAR SCORES")
 
     colors = {
         "score_business_transformation": "#2196F3",
@@ -421,9 +441,9 @@ def _render_pillar_scores(p: dict) -> None:
     }
 
     for key, label in _PILLAR_LABELS.items():
-        score = p.get(key, 0)
+        score   = p.get(key, 0)
         display = score
-        note = ""
+        note    = ""
         if key == "score_risk":
             display = 100 - score
             note = f"(Risk score {score} → inverted contribution {display})"
@@ -439,15 +459,29 @@ def _render_radar_table(candidates: list) -> None:
         st.info("No candidates loaded. Run a scan or check data availability.")
         return
 
-    # Filter controls
-    col1, col2, col3 = st.columns(3)
+    # ── Filter controls (4 columns) ───────────────────────────────────────
+    col1, col2, col3, col4 = st.columns([2, 3, 3, 2])
     with col1:
         min_score = st.slider("Min Radar Score", 0, 100, 30, key="radar_min_score")
     with col2:
         classifications = list(_CLASSIFICATION_COLOR.keys())
-        sel_class = st.multiselect("Classifications", classifications,
-                                   default=classifications, key="radar_class_filter")
+        sel_class = st.multiselect(
+            "Classifications", classifications,
+            default=classifications, key="radar_class_filter",
+        )
     with col3:
+        all_themes = sorted(set(
+            sig.get("label", "")
+            for c in candidates
+            for sig in c.get("active_transformations", [])
+            if sig.get("evidence_quality") == "SECTOR_CLASSIFIED" and sig.get("label")
+        ))
+        sel_themes = st.multiselect(
+            "Sector Theme", all_themes,
+            default=[], key="radar_theme_filter",
+            placeholder="All themes shown",
+        )
+    with col4:
         sort_by = st.selectbox("Sort by", [
             "multibagger_radar_score",
             "score_business_transformation",
@@ -455,11 +489,22 @@ def _render_radar_table(candidates: list) -> None:
             "score_market_attention",
         ], key="radar_sort")
 
+    # ── Apply filters ─────────────────────────────────────────────────────
+    def _matches_theme(c: dict) -> bool:
+        if not sel_themes:
+            return True
+        return any(
+            sig.get("label") in sel_themes
+            for sig in c.get("active_transformations", [])
+            if sig.get("evidence_quality") == "SECTOR_CLASSIFIED"
+        )
+
     filtered = [
         c for c in candidates
         if c.get("multibagger_radar_score", 0) >= min_score
         and c.get("radar_classification") in sel_class
         and not c.get("_error")
+        and _matches_theme(c)
     ]
     filtered.sort(key=lambda x: x.get(sort_by, 0), reverse=True)
 
@@ -467,70 +512,116 @@ def _render_radar_table(candidates: list) -> None:
         st.info("No candidates match the current filters.")
         return
 
-    st.markdown(f"**{len(filtered)} companies** | RESEARCH ONLY — NOT A TRADING SIGNAL")
-    st.divider()
+    st.markdown(
+        f'<div style="font-size:11px;color:#666;margin-bottom:10px;letter-spacing:0.3px">'
+        f'<b style="color:#aaa">{len(filtered)}</b> companies &nbsp;·&nbsp;'
+        f' RESEARCH ONLY — NOT A TRADING SIGNAL'
+        f'</div>',
+        unsafe_allow_html=True,
+    )
 
+    # ── Ranked cards ──────────────────────────────────────────────────────
     for rank, c in enumerate(filtered, 1):
-        cl = c.get("radar_classification", "INSUFFICIENT_DATA")
+        cl       = c.get("radar_classification", "INSUFFICIENT_DATA")
         cl_color = _CLASSIFICATION_COLOR.get(cl, "#555")
-        cl_icon = _CLASSIFICATION_ICON.get(cl, cl)
+        cl_icon  = _CLASSIFICATION_ICON.get(cl, cl)
 
-        col_r, col_info, col_scores = st.columns([1, 5, 4])
-        with col_r:
-            st.markdown(
-                f'<div style="font-size:20px;font-weight:700;color:#555;text-align:center;'
-                f'padding-top:12px">#{rank}</div>',
-                unsafe_allow_html=True,
-            )
-        with col_info:
-            st.markdown(
-                f'<div style="font-size:15px;font-weight:700">{c.get("symbol","")} '
-                f'— {c.get("company_name","")}</div>'
-                f'<div style="font-size:12px;color:#888">'
-                f'{c.get("sector","")} · {c.get("industry","")}'
-                f' · MCap ₹{_fmt_optional(c.get("market_cap_cr"), fmt="{:.0f}")}Cr</div>'
-                f'<div style="margin-top:4px">'
-                f'{_badge(cl_icon, cl_color)}'
-                f'{_badge("Transformations: " + str(c.get("transformation_count",0)))}'
-                f'</div>',
-                unsafe_allow_html=True,
-            )
-            theme = c.get("primary_theme")
-            if theme:
-                st.markdown(
-                    f'<div style="font-size:11px;color:#888;margin-top:2px">'
-                    f'Theme: {theme}</div>',
-                    unsafe_allow_html=True,
-                )
-        with col_scores:
-            radar_score = c.get("multibagger_radar_score", 0)
-            bt_score = c.get("score_business_transformation", 0)
-            ei_score = c.get("score_earnings_inflection", 0)
-            ma_score = c.get("score_market_attention", 0)
-            st.markdown(
-                f'<div style="display:flex;gap:8px;flex-wrap:wrap;padding-top:8px">'
-                f'<div style="text-align:center">'
-                f'<div style="font-size:22px;font-weight:800;color:{cl_color}">{radar_score}</div>'
-                f'<div style="font-size:9px;color:#888">RADAR</div></div>'
-                f'<div style="text-align:center">'
-                f'<div style="font-size:16px;font-weight:600;color:#2196F3">{bt_score}</div>'
-                f'<div style="font-size:9px;color:#888">BIZ</div></div>'
-                f'<div style="text-align:center">'
-                f'<div style="font-size:16px;font-weight:600;color:#4CAF50">{ei_score}</div>'
-                f'<div style="font-size:9px;color:#888">EARN</div></div>'
-                f'<div style="text-align:center">'
-                f'<div style="font-size:16px;font-weight:600;color:#00BCD4">{ma_score}</div>'
-                f'<div style="font-size:9px;color:#888">ATTN</div></div>'
-                f'</div>',
-                unsafe_allow_html=True,
-            )
+        radar_score = c.get("multibagger_radar_score", 0)
+        bt_score    = c.get("score_business_transformation", 0)
+        ei_score    = c.get("score_earnings_inflection", 0)
+        ma_score    = c.get("score_market_attention", 0)
+        risk_score  = c.get("score_risk", 0)
 
-        # Why on radar
-        why = c.get("why_on_radar", "")
-        if why:
-            st.markdown(f'<div style="font-size:12px;color:#888;padding:4px 0 8px 0">{why}</div>',
-                        unsafe_allow_html=True)
-        st.divider()
+        # Build transformation pill HTML
+        signals       = c.get("active_transformations", [])
+        financial_sigs = [s for s in signals
+                          if s.get("evidence_quality") == "DERIVED"
+                          and s.get("direction") == "POSITIVE"]
+        sector_sigs   = [s for s in signals
+                         if s.get("evidence_quality") == "SECTOR_CLASSIFIED"]
+
+        pill_html = ""
+        for s in financial_sigs:
+            pill_html += _badge(s.get("label", ""), "#1565C0")
+        for s in sector_sigs:
+            pill_html += _badge(s.get("label", ""), "#BF360C")
+
+        why     = c.get("why_on_radar", "")
+        why_html = (
+            f'<div style="font-size:11px;color:#666;margin-top:8px;line-height:1.5">'
+            f'{why}</div>'
+        ) if why else ""
+
+        mcap_str = _fmt_optional(c.get("market_cap_cr"), fmt="₹{{:.0f}}Cr", na="MCap N/A")
+        # Use standard format (no double-brace issue)
+        mcap_val = c.get("market_cap_cr")
+        mcap_str = ("₹{:.0f}Cr".format(mcap_val) if mcap_val is not None else "MCap N/A")
+
+        st.markdown(
+            f'<div style="background:rgba(255,255,255,0.025);'
+            f'border:1px solid rgba(255,255,255,0.07);border-left:4px solid {cl_color};'
+            f'border-radius:8px;padding:14px 16px;margin-bottom:8px">'
+
+            # row: left block + right score block
+            f'<div style="display:flex;align-items:flex-start;'
+            f'justify-content:space-between;gap:16px">'
+
+            # LEFT: rank + company + pills + why
+            f'<div style="flex:1;min-width:0">'
+            f'<div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap">'
+            f'<span style="font-size:22px;font-weight:800;color:#444">#{rank}</span>'
+            f'<span style="font-size:15px;font-weight:700;color:var(--text-color,#eee)">'
+            f'{c.get("symbol","")} — {c.get("company_name","")}</span>'
+            f'</div>'
+            f'<div style="font-size:11px;color:#555;margin-top:2px">'
+            f'{c.get("sector","")} · {mcap_str}'
+            f'</div>'
+            f'<div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:4px;align-items:center">'
+            f'<span style="background:{cl_color};color:#fff;padding:3px 10px;'
+            f'border-radius:12px;font-size:10px;font-weight:700;letter-spacing:0.5px">'
+            f'{cl_icon}</span>'
+            f'{pill_html}'
+            f'</div>'
+            f'{why_html}'
+            f'</div>'
+
+            # RIGHT: RADAR score + sub-scores
+            f'<div style="display:flex;flex-direction:column;align-items:center;'
+            f'gap:10px;min-width:120px;flex-shrink:0">'
+            f'<div style="text-align:center">'
+            f'<div style="font-size:42px;font-weight:900;color:{cl_color};line-height:1">'
+            f'{radar_score}</div>'
+            f'<div style="font-size:8px;letter-spacing:2px;color:#555;font-weight:600">'
+            f'RADAR</div>'
+            f'</div>'
+            f'<div style="display:flex;gap:10px">'
+
+            f'<div style="text-align:center">'
+            f'<div style="font-size:17px;font-weight:700;color:#2196F3">{bt_score}</div>'
+            f'<div style="font-size:8px;color:#444;letter-spacing:1px">BUSI</div>'
+            f'</div>'
+
+            f'<div style="text-align:center">'
+            f'<div style="font-size:17px;font-weight:700;color:#4CAF50">{ei_score}</div>'
+            f'<div style="font-size:8px;color:#444;letter-spacing:1px">EARN</div>'
+            f'</div>'
+
+            f'<div style="text-align:center">'
+            f'<div style="font-size:17px;font-weight:700;color:#00BCD4">{ma_score}</div>'
+            f'<div style="font-size:8px;color:#444;letter-spacing:1px">ATTN</div>'
+            f'</div>'
+
+            f'<div style="text-align:center">'
+            f'<div style="font-size:17px;font-weight:700;color:#F44336">{risk_score}</div>'
+            f'<div style="font-size:8px;color:#444;letter-spacing:1px">RISK</div>'
+            f'</div>'
+
+            f'</div>'  # sub-scores row
+            f'</div>'  # RIGHT block
+            f'</div>'  # main flex row
+            f'</div>',  # card
+            unsafe_allow_html=True,
+        )
 
 
 # ── Company Deep Dive view ────────────────────────────────────────────────────
@@ -541,9 +632,10 @@ def _render_company_deep_dive(candidates: list) -> None:
         st.info("No candidates loaded. Use the Radar Table tab to run a scan first.")
         return
 
-    # Also allow manual symbol entry
-    manual = st.text_input("Type any NSE symbol for deep dive:", key="radar_manual_symbol",
-                           placeholder="e.g. TATAPOWER").strip().upper()
+    manual = st.text_input(
+        "Type any NSE symbol for deep dive:", key="radar_manual_symbol",
+        placeholder="e.g. TATAPOWER",
+    ).strip().upper()
     if manual:
         symbols = [manual] + [s for s in symbols if s != manual]
 
@@ -558,30 +650,53 @@ def _render_company_deep_dive(candidates: list) -> None:
         st.error(f"Could not load profile for {selected}. Data may be unavailable.")
         return
 
-    # Header
-    cl = p.get("radar_classification", "INSUFFICIENT_DATA")
+    cl       = p.get("radar_classification", "INSUFFICIENT_DATA")
     cl_color = _CLASSIFICATION_COLOR.get(cl, "#555")
-    cl_icon = _CLASSIFICATION_ICON.get(cl, cl)
+    cl_icon  = _CLASSIFICATION_ICON.get(cl, cl)
     radar_score = p.get("multibagger_radar_score", 0)
 
+    # ── Polished header card ──────────────────────────────────────────────
+    mcap_val = p.get("market_cap_cr")
+    mcap_str = "₹{:.0f}Cr".format(mcap_val) if mcap_val is not None else "N/A"
+
     st.markdown(
-        f'<div style="display:flex;align-items:center;gap:16px;padding:12px 0">'
-        f'<div style="font-size:32px;font-weight:800;color:{cl_color}">{radar_score}</div>'
-        f'<div>'
-        f'<div style="font-size:18px;font-weight:700">{p.get("symbol","")} — {p.get("company_name","")}</div>'
-        f'<div style="font-size:12px;color:#888">'
-        f'{p.get("sector","")} · MCap ₹{_fmt_optional(p.get("market_cap_cr"),fmt="{:.0f}")}Cr'
-        f' · {_badge(cl_icon, cl_color)}'
-        f'</div></div></div>',
+        f'<div style="background:rgba(255,255,255,0.025);'
+        f'border:1px solid rgba(255,255,255,0.08);border-left:5px solid {cl_color};'
+        f'border-radius:8px;padding:16px 20px;margin-bottom:12px">'
+        f'<div style="display:flex;align-items:center;gap:20px">'
+
+        # Score block
+        f'<div style="text-align:center;min-width:72px">'
+        f'<div style="font-size:46px;font-weight:900;color:{cl_color};line-height:1">'
+        f'{radar_score}</div>'
+        f'<div style="font-size:8px;letter-spacing:2px;color:#555;font-weight:600">'
+        f'RADAR</div>'
+        f'</div>'
+
+        # Company info
+        f'<div style="flex:1">'
+        f'<div style="font-size:19px;font-weight:700;color:var(--text-color,#eee);'
+        f'line-height:1.2">'
+        f'{p.get("symbol","")} &nbsp;—&nbsp; {p.get("company_name","")}</div>'
+        f'<div style="font-size:12px;color:#555;margin-top:4px">'
+        f'{p.get("sector","")} · {mcap_str}</div>'
+        f'<div style="margin-top:8px">'
+        f'<span style="background:{cl_color};color:#fff;padding:4px 12px;'
+        f'border-radius:12px;font-size:11px;font-weight:700;letter-spacing:0.5px">'
+        f'{cl_icon}</span>'
+        f'</div>'
+        f'</div>'
+
+        f'</div></div>',
         unsafe_allow_html=True,
     )
 
-    # Data completeness
+    # Data completeness indicator
     dc = p.get("data_completeness_pct", 0)
     dc_color = "#F44336" if dc < 40 else ("#FF9800" if dc < 70 else "#4CAF50")
     st.markdown(
-        f'<div style="font-size:11px;color:{dc_color}">'
-        f'Data completeness: {dc}% · Updated: {p.get("data_timestamp","")}'
+        f'<div style="font-size:11px;color:{dc_color};margin-bottom:6px">'
+        f'Data completeness: {dc}% &nbsp;·&nbsp; Updated: {p.get("data_timestamp","—")}'
         f'</div>',
         unsafe_allow_html=True,
     )
@@ -590,7 +705,8 @@ def _render_company_deep_dive(candidates: list) -> None:
     why = p.get("why_on_radar", "")
     if why:
         st.markdown(
-            f'<div style="background:#1a2a3a;border-left:3px solid #2196F3;padding:10px 14px;'
+            f'<div style="background:rgba(33,150,243,0.08);'
+            f'border-left:3px solid #2196F3;padding:10px 14px;'
             f'border-radius:4px;font-size:13px;color:#ccc;margin:10px 0">{why}</div>',
             unsafe_allow_html=True,
         )
@@ -604,23 +720,24 @@ def _render_company_deep_dive(candidates: list) -> None:
     _render_pillar_scores(p)
 
     # Top risks
-    _section_header("TOP RISKS", "")
     risks = p.get("top_risks", [])
-    for risk in risks:
-        st.markdown(
-            f'<div style="border-left:3px solid #F44336;padding:4px 10px;margin-bottom:4px;'
-            f'font-size:12px;color:#aaa">{risk}</div>',
-            unsafe_allow_html=True,
-        )
+    if risks:
+        _section_header("TOP RISKS")
+        for risk in risks:
+            st.markdown(
+                f'<div style="border-left:3px solid #F44336;padding:4px 10px;'
+                f'margin-bottom:4px;font-size:12px;color:#aaa">{risk}</div>',
+                unsafe_allow_html=True,
+            )
 
     # What must happen
     wm = p.get("what_must_happen", [])
     if wm:
-        _section_header("WHAT MUST HAPPEN NEXT", "")
-        for m in wm:
+        _section_header("WHAT MUST HAPPEN NEXT")
+        for milestone in wm:
             st.markdown(
-                f'<div style="border-left:3px solid #4CAF50;padding:4px 10px;margin-bottom:4px;'
-                f'font-size:12px;color:#aaa">{m}</div>',
+                f'<div style="border-left:3px solid #4CAF50;padding:4px 10px;'
+                f'margin-bottom:4px;font-size:12px;color:#aaa">{milestone}</div>',
                 unsafe_allow_html=True,
             )
 
@@ -692,11 +809,12 @@ def _render_themes_view(candidates: list) -> None:
     )
 
     # Count companies per theme
-    theme_counts = {}
+    theme_counts: dict = {}
     for c in candidates:
         for sig in c.get("active_transformations", []):
             if sig.get("evidence_quality") == "SECTOR_CLASSIFIED":
-                theme_counts[sig.get("type", "")] = theme_counts.get(sig.get("type", ""), 0) + 1
+                t = sig.get("type", "")
+                theme_counts[t] = theme_counts.get(t, 0) + 1
 
     for theme_type, description in _THEME_DESCRIPTIONS.items():
         count = theme_counts.get(theme_type, 0)
@@ -768,24 +886,37 @@ def render_multibagger_radar_tab() -> None:
         "they are shown for context only and do not drive transformation scores."
     )
 
-    st.markdown("## NEXT MULTIBAGGER RADAR")
+    # ── Header ─────────────────────────────────────────────────────────────
     st.markdown(
-        "Identifies companies undergoing **measurable business transformations** before "
-        "full price impact. Three sections: **WHAT IS CHANGING?** (financial data) · "
-        "**BUSINESS QUALITY** · **MARKET CONFIRMATION** (context only)."
+        '<div style="font-size:22px;font-weight:800;letter-spacing:1px;'
+        'color:var(--text-color,#eee);margin-bottom:2px">NEXT MULTIBAGGER RADAR</div>',
+        unsafe_allow_html=True,
+    )
+    st.markdown(
+        '<div style="font-size:12px;color:#666;margin-bottom:14px">'
+        'Identifies companies undergoing <b style="color:#aaa">measurable business transformations</b> '
+        'before full price impact. &nbsp;'
+        'Three sections: <b style="color:#aaa">WHAT IS CHANGING?</b> (financial) &nbsp;·&nbsp; '
+        '<b style="color:#aaa">BUSINESS QUALITY</b> &nbsp;·&nbsp; '
+        '<b style="color:#aaa">MARKET CONFIRMATION</b> (context only).'
+        '</div>',
+        unsafe_allow_html=True,
     )
 
-    # Controls
-    col_scan, col_refresh = st.columns([4, 1])
-    with col_scan:
-        st.markdown("Universe: top opportunities · up to 80 stocks · 3h cache")
+    # Refresh control
+    col_info, col_refresh = st.columns([5, 1])
+    with col_info:
+        st.markdown(
+            '<div style="font-size:11px;color:#555">Universe: top opportunities · up to 80 stocks · 3h cache</div>',
+            unsafe_allow_html=True,
+        )
     with col_refresh:
         if st.button("Refresh Scan", key="radar_refresh"):
             _load_radar_candidates.clear()
             _load_company_profile.clear()
             st.rerun()
 
-    # Load candidates
+    # ── Load candidates ─────────────────────────────────────────────────────
     with st.spinner("Loading Multibagger Radar universe…"):
         raw_candidates = _load_radar_candidates()
 
@@ -795,16 +926,54 @@ def render_multibagger_radar_tab() -> None:
         return
 
     valid_candidates = [c for c in raw_candidates if not c.get("_error")]
+
+    # ── Summary bar ─────────────────────────────────────────────────────────
+    if valid_candidates:
+        avg_dc           = sum(c.get("data_completeness_pct", 0) for c in valid_candidates) / len(valid_candidates)
+        strong_transforms = sum(1 for c in valid_candidates if c.get("score_business_transformation", 0) >= 50)
+        undiscovered     = sum(1 for c in valid_candidates if c.get("radar_classification") == "EARLY_TRANSFORMATION")
+        last_updated     = valid_candidates[0].get("data_timestamp", "—")
+    else:
+        avg_dc            = 0
+        strong_transforms = 0
+        undiscovered      = 0
+        last_updated      = "—"
+
     st.markdown(
-        f'<div style="font-size:12px;color:#888;margin-bottom:12px">'
-        f'{len(valid_candidates)} companies scanned · '
-        f'{sum(1 for c in valid_candidates if c.get("radar_classification") == "EARLY_TRANSFORMATION")} undiscovered · '
-        f'{sum(1 for c in valid_candidates if c.get("score_business_transformation", 0) >= 50)} with transformation signal'
+        f'<div style="background:rgba(255,255,255,0.025);'
+        f'border:1px solid rgba(255,255,255,0.06);border-radius:6px;'
+        f'padding:10px 16px;margin-bottom:14px;'
+        f'display:flex;gap:24px;flex-wrap:wrap;align-items:center">'
+
+        f'<div>'
+        f'<span style="font-size:20px;font-weight:800;color:var(--text-color,#eee)">'
+        f'{len(valid_candidates)}</span>'
+        f'<span style="font-size:10px;color:#555;letter-spacing:1px"> SCANNED</span>'
+        f'</div>'
+
+        f'<div>'
+        f'<span style="font-size:20px;font-weight:800;color:#4CAF50">{strong_transforms}</span>'
+        f'<span style="font-size:10px;color:#555;letter-spacing:1px"> STRONG SIGNALS</span>'
+        f'</div>'
+
+        f'<div>'
+        f'<span style="font-size:20px;font-weight:800;color:#2196F3">{undiscovered}</span>'
+        f'<span style="font-size:10px;color:#555;letter-spacing:1px"> UNDISCOVERED</span>'
+        f'</div>'
+
+        f'<div>'
+        f'<span style="font-size:20px;font-weight:800;color:var(--text-color,#eee)">'
+        f'{avg_dc:.0f}%</span>'
+        f'<span style="font-size:10px;color:#555;letter-spacing:1px"> AVG DATA</span>'
+        f'</div>'
+
+        f'<div style="flex:1"></div>'
+        f'<div style="font-size:10px;color:#444">Updated: {last_updated}</div>'
         f'</div>',
         unsafe_allow_html=True,
     )
 
-    # Sub-tabs
+    # ── Sub-tabs ─────────────────────────────────────────────────────────────
     sub_tabs = st.tabs(["Radar Table", "Company Deep Dive", "Themes", "Case Studies"])
 
     with sub_tabs[0]:
