@@ -56,3 +56,4 @@ sector_cache.json
 # SQLite WAL / SHM files
 *.db-shm
 *.db-wal
+ohlcv_cache/
