@@ -62,3 +62,5 @@ ohlcv_cache/
 .screener_cache/
 discovery_queue.json
 .jobs_cache.json
+MULTIBAGGER_BACKTEST.csv
+MULTIBAGGER_BACKTEST_REPORT.md

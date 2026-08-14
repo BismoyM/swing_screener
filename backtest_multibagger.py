@@ -1,0 +1,379 @@
+"""
+Multibagger Backtest — Stage 1 Discovery Funnel walk-forward (approximate).
+
+Answers: "For each of the past 4-5 years, if we picked the funnel's stocks,
+how many became multibaggers (2x / 3x / 5x), and did the fundamental-quality
+filter beat a naive small/mid-cap basket?"
+
+────────────────────────────────────────────────────────────────────────────
+HONESTY / BIAS LABELS  (read before trusting any number)
+────────────────────────────────────────────────────────────────────────────
+POINT-IN-TIME (clean, no look-ahead):
+  • Prices & forward returns          — yfinance adjusted close.
+  • Market cap at formation year Y    — shares back-derived from current
+                                        mcap, re-priced with price(Y).
+  • Size gate (₹200Cr–₹75,000Cr)      — applied on mcap(Y).
+
+LOOK-AHEAD (explicitly biased, labeled in output):
+  • Fundamental-QUALITY membership uses TODAY's financials (screener.in
+    scraper cannot give reliable point-in-time fundamentals — see
+    MULTIBAGGER_TWO_STAGE_ARCHITECTURE.md: true point-in-time walk-forward
+    is blocked until Screener.in API / CMIE Prowess data exists).
+
+SURVIVORSHIP:
+  • Universe = today's listed set. Delisted / failed names are absent →
+    hit-rates are upward-biased. The CONTROL group shares this bias, so the
+    QUALITY-vs-CONTROL *delta* is the meaningful signal, not the absolute.
+
+WHAT IS AND ISN'T PROVEN:
+  • Proven cleanly     : forward multibagger rate of a given basket.
+  • Proven w/ caveats  : quality-filter edge = QUALITY hit-rate − CONTROL.
+  • NOT proven         : that the funnel, run with only-then-known
+                         fundamentals, would have produced this exact basket.
+────────────────────────────────────────────────────────────────────────────
+
+Usage:
+    python3 backtest_multibagger.py                 # quality queue vs sampled control
+    python3 backtest_multibagger.py --control-full  # control = whole universe (slow)
+    python3 backtest_multibagger.py --years 2021 2022 2023 2024
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import logging
+import math
+import random
+import warnings
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from dataclasses import dataclass, field
+from datetime import datetime
+from pathlib import Path
+from typing import Dict, List, Optional, Tuple
+
+warnings.filterwarnings("ignore")
+log = logging.getLogger("backtest")
+
+# Reuse the funnel's size band so the historical size gate matches production.
+try:
+    from discovery_funnel import MIN_MARKET_CAP_CR, MAX_MARKET_CAP_CR
+except Exception:  # pragma: no cover
+    MIN_MARKET_CAP_CR, MAX_MARKET_CAP_CR = 200.0, 75_000.0
+
+DEFAULT_YEARS = [2021, 2022, 2023, 2024]
+FWD_HORIZON_YEARS = 2                     # fixed-horizon forward window
+BENCHMARKS = {"Nifty50": "^NSEI", "NiftyMidcap50": "^NSEMDCP50"}
+MULTIBAGGER_TIERS = (2.0, 3.0, 5.0)
+CONTROL_SAMPLE = 250                      # universe sample size for control
+QUEUE_FILE = Path("discovery_queue.json")
+OUT_CSV = Path("MULTIBAGGER_BACKTEST.csv")
+OUT_MD = Path("MULTIBAGGER_BACKTEST_REPORT.md")
+
+
+# ── price / market-cap data (yfinance, reliable) ───────────────────────────
+def _yf():
+    import yfinance as yf
+    return yf
+
+
+@dataclass
+class PriceHistory:
+    symbol: str
+    monthly: object = None                # pandas Series close indexed by month
+    mcap_now_cr: Optional[float] = None
+    price_now: Optional[float] = None
+    listed_from: Optional[datetime] = None
+
+    def close_on_or_after(self, dt: datetime) -> Optional[Tuple[datetime, float]]:
+        if self.monthly is None or len(self.monthly) == 0:
+            return None
+        s = self.monthly[self.monthly.index >= dt]
+        if len(s) == 0:
+            return None
+        # require the found bar to be within ~4 months of the target
+        idx = s.index[0]
+        if (idx.year - dt.year) * 12 + (idx.month - dt.month) > 4:
+            return None
+        v = float(s.iloc[0])
+        return (idx.to_pydatetime(), v) if not math.isnan(v) and v > 0 else None
+
+    def shares_out(self) -> Optional[float]:
+        if self.mcap_now_cr and self.price_now and self.price_now > 0:
+            # shares (in crore) = mcap_cr / price
+            return self.mcap_now_cr / self.price_now
+        return None
+
+    def mcap_cr_at(self, price: float) -> Optional[float]:
+        sh = self.shares_out()
+        return sh * price if sh else None
+
+
+def _fetch_history(symbol: str) -> Optional[PriceHistory]:
+    yf = _yf()
+    tk = f"{symbol}.NS"
+    try:
+        t = yf.Ticker(tk)
+        hist = t.history(period="max", interval="1mo", auto_adjust=True)
+        if hist is None or len(hist) == 0:
+            return None
+        close = hist["Close"].dropna()
+        if len(close) == 0:
+            return None
+        if getattr(close.index, "tz", None) is not None:
+            close.index = close.index.tz_localize(None)   # normalize to tz-naive
+        ph = PriceHistory(symbol=symbol, monthly=close)
+        ph.listed_from = close.index.min().to_pydatetime()
+        ph.price_now = float(close.iloc[-1])
+        try:
+            fi = t.fast_info
+            mc = getattr(fi, "market_cap", None) or fi.get("market_cap")  # type: ignore
+            if mc:
+                ph.mcap_now_cr = float(mc) / 1e7   # rupees → crore
+        except Exception:
+            pass
+        return ph
+    except Exception as e:
+        log.debug("history fail %s: %s", symbol, e)
+        return None
+
+
+def load_histories(symbols: List[str], workers: int = 8) -> Dict[str, PriceHistory]:
+    out: Dict[str, PriceHistory] = {}
+    with ThreadPoolExecutor(max_workers=workers) as ex:
+        futs = {ex.submit(_fetch_history, s): s for s in symbols}
+        done = 0
+        for f in as_completed(futs):
+            done += 1
+            ph = f.result()
+            if ph:
+                out[ph.symbol] = ph
+            if done % 50 == 0:
+                log.info("  prices %d/%d", done, len(symbols))
+    return out
+
+
+def _benchmark_returns(years: List[int]) -> Dict[str, Dict[int, dict]]:
+    """Per benchmark, per formation year: {ret_2y, ret_todate}."""
+    res: Dict[str, Dict[int, dict]] = {}
+    for name, tk in BENCHMARKS.items():
+        ph = _fetch_history(tk.replace(".NS", "")) if tk.endswith(".NS") else None
+        if ph is None:
+            yf = _yf()
+            try:
+                h = yf.Ticker(tk).history(period="max", interval="1mo", auto_adjust=True)
+                close = h["Close"].dropna()
+                if getattr(close.index, "tz", None) is not None:
+                    close.index = close.index.tz_localize(None)
+                ph = PriceHistory(symbol=tk, monthly=close, price_now=float(close.iloc[-1]))
+            except Exception:
+                continue
+        res[name] = {}
+        for y in years:
+            p0 = ph.close_on_or_after(datetime(y, 1, 1))
+            if not p0:
+                continue
+            r_now = ph.price_now / p0[1] if ph.price_now else None
+            p2 = ph.close_on_or_after(datetime(y + FWD_HORIZON_YEARS, 1, 1))
+            r_2y = (p2[1] / p0[1]) if p2 else None
+            res[name][y] = {"ret_2y": r_2y, "ret_todate": r_now}
+    return res
+
+
+# ── candidate sets ─────────────────────────────────────────────────────────
+def quality_symbols() -> List[str]:
+    """Funnel's fundamental-quality picks (LOOK-AHEAD on fundamentals)."""
+    if QUEUE_FILE.exists():
+        try:
+            data = json.loads(QUEUE_FILE.read_text())
+            rows = data.get("candidates", data if isinstance(data, list) else [])
+            syms = [r["symbol"] for r in rows if isinstance(r, dict) and r.get("symbol")]
+            if syms:
+                return syms
+        except Exception:
+            pass
+    # Fallback: score the universe live (slow, needs warm screener cache).
+    from screener_in import get_multibagger_score
+    import universe as _u
+    syms = []
+    for s in _u.get_universe():
+        try:
+            r = get_multibagger_score(s)
+            if r.get("grade") in ("A", "B"):
+                syms.append(s)
+        except Exception:
+            continue
+    return syms
+
+
+def control_symbols(sample: Optional[int]) -> List[str]:
+    import universe as _u
+    uni = list(_u.get_universe())
+    if sample and sample < len(uni):
+        rnd = random.Random(42)
+        return rnd.sample(uni, sample)
+    return uni
+
+
+# ── evaluation ─────────────────────────────────────────────────────────────
+@dataclass
+class YearStat:
+    year: int
+    n_eligible: int = 0
+    rets_todate: List[float] = field(default_factory=list)
+    rets_2y: List[float] = field(default_factory=list)
+
+    def _rate(self, rets: List[float], tier: float) -> Optional[float]:
+        if not rets:
+            return None
+        return 100.0 * sum(1 for r in rets if r >= tier) / len(rets)
+
+    def summary(self) -> dict:
+        def med(xs):
+            if not xs:
+                return None
+            xs = sorted(xs)
+            n = len(xs)
+            return xs[n // 2] if n % 2 else (xs[n // 2 - 1] + xs[n // 2]) / 2
+        d = {"year": self.year, "n": self.n_eligible,
+             "median_todate": med(self.rets_todate), "median_2y": med(self.rets_2y)}
+        for t in MULTIBAGGER_TIERS:
+            d[f"pct_{int(t)}x_todate"] = self._rate(self.rets_todate, t)
+            d[f"pct_{int(t)}x_2y"] = self._rate(self.rets_2y, t)
+        return d
+
+
+def evaluate_group(histories: Dict[str, PriceHistory], years: List[int]) -> Dict[int, YearStat]:
+    stats = {y: YearStat(year=y) for y in years}
+    for sym, ph in histories.items():
+        for y in years:
+            p0 = ph.close_on_or_after(datetime(y, 1, 1))
+            if not p0:
+                continue                      # not listed by year Y
+            mcap_y = ph.mcap_cr_at(p0[1])
+            if mcap_y is None or not (MIN_MARKET_CAP_CR <= mcap_y <= MAX_MARKET_CAP_CR):
+                continue                      # POINT-IN-TIME size gate
+            st = stats[y]
+            st.n_eligible += 1
+            if ph.price_now:
+                st.rets_todate.append(ph.price_now / p0[1])
+            p2 = ph.close_on_or_after(datetime(y + FWD_HORIZON_YEARS, 1, 1))
+            if p2:
+                st.rets_2y.append(p2[1] / p0[1])
+    return stats
+
+
+# ── report ─────────────────────────────────────────────────────────────────
+def _fmt_pct(v):
+    return f"{v:4.0f}%" if isinstance(v, (int, float)) else "  — "
+
+
+def _fmt_x(v):
+    return f"{v:4.2f}x" if isinstance(v, (int, float)) else "  —  "
+
+
+def build_report(years, q_stats, c_stats, bench, meta) -> str:
+    L = []
+    L.append("# MULTIBAGGER BACKTEST — Discovery Funnel walk-forward (approximate)\n")
+    L.append(f"_Generated: {datetime.now():%Y-%m-%d %H:%M}_\n")
+    L.append(f"- Quality basket (funnel picks): **{meta['n_quality']}** symbols "
+             f"(fundamental filter = LOOK-AHEAD)")
+    L.append(f"- Control basket (universe sample): **{meta['n_control']}** symbols")
+    L.append(f"- Forward horizon: **{FWD_HORIZON_YEARS}y** + to-date; "
+             f"size gate ₹{MIN_MARKET_CAP_CR:,.0f}–₹{MAX_MARKET_CAP_CR:,.0f} Cr (point-in-time)\n")
+
+    L.append("## Multibagger hit-rate by formation year\n")
+    L.append("Q = funnel quality basket · C = control (naive size-band basket). "
+             "Higher Q−C = the fundamental filter added edge.\n")
+    for horizon, key in (("TO-DATE", "todate"), (f"{FWD_HORIZON_YEARS}-YEAR", "2y")):
+        L.append(f"### {horizon} returns\n")
+        L.append("| Year | Q n | Q ≥2x | Q ≥3x | Q ≥5x | Q med | C n | C ≥2x | C ≥3x | C ≥5x | C med | "
+                 + " | ".join(bench.keys()) + " |")
+        L.append("|---|--:|--:|--:|--:|--:|--:|--:|--:|--:|--:|" + "--:|" * len(bench))
+        for y in years:
+            qs = q_stats[y].summary(); cs = c_stats[y].summary()
+            row = [str(y), str(qs["n"]),
+                   _fmt_pct(qs[f"pct_2x_{key}"]), _fmt_pct(qs[f"pct_3x_{key}"]),
+                   _fmt_pct(qs[f"pct_5x_{key}"]), _fmt_x(qs[f"median_{key}"]),
+                   str(cs["n"]),
+                   _fmt_pct(cs[f"pct_2x_{key}"]), _fmt_pct(cs[f"pct_3x_{key}"]),
+                   _fmt_pct(cs[f"pct_5x_{key}"]), _fmt_x(cs[f"median_{key}"])]
+            for bname in bench:
+                bv = bench[bname].get(y, {}).get(f"ret_{key}")
+                row.append(_fmt_x(bv))
+            L.append("| " + " | ".join(row) + " |")
+        L.append("")
+
+    L.append("## How to read this\n")
+    L.append("- **Q−C edge**: if the quality basket's ≥2x/≥3x rate exceeds the control "
+             "and the benchmark multiple, the funnel's fundamental gates added value.")
+    L.append("- **Absolute rates are survivorship-inflated** — trust the *delta*, not the level.\n")
+    L.append("## Bias labels (must-read)\n")
+    L.append("- **Point-in-time (clean):** prices, forward returns, market-cap & size gate at year Y.")
+    L.append("- **Look-ahead (biased):** fundamental-quality membership uses today's financials.")
+    L.append("- **Survivorship:** universe = today's listed set; delisted names absent (both baskets).")
+    L.append("- **Not proven:** that the funnel with only-then-known fundamentals yields this basket.")
+    L.append("- True point-in-time walk-forward is blocked until Screener.in API / CMIE Prowess "
+             "data exists (see MULTIBAGGER_TWO_STAGE_ARCHITECTURE.md).\n")
+    return "\n".join(L)
+
+
+def write_csv(years, q_stats, c_stats):
+    import csv
+    with OUT_CSV.open("w", newline="") as fh:
+        w = csv.writer(fh)
+        head = ["group", "year", "n", "median_todate", "median_2y"]
+        for t in MULTIBAGGER_TIERS:
+            head += [f"pct_{int(t)}x_todate", f"pct_{int(t)}x_2y"]
+        w.writerow(head)
+        for label, stats in (("quality", q_stats), ("control", c_stats)):
+            for y in years:
+                s = stats[y].summary()
+                row = [label, y, s["n"], s["median_todate"], s["median_2y"]]
+                for t in MULTIBAGGER_TIERS:
+                    row += [s[f"pct_{int(t)}x_todate"], s[f"pct_{int(t)}x_2y"]]
+                w.writerow(row)
+
+
+# ── main ───────────────────────────────────────────────────────────────────
+def run(years: List[int], control_sample: Optional[int], workers: int) -> str:
+    log.info("Loading quality basket (funnel picks)…")
+    q_syms = quality_symbols()
+    log.info("  quality symbols: %d", len(q_syms))
+    c_syms = control_symbols(control_sample)
+    log.info("  control symbols: %d", len(c_syms))
+
+    all_syms = sorted(set(q_syms) | set(c_syms))
+    log.info("Fetching price history for %d unique symbols…", len(all_syms))
+    hist = load_histories(all_syms, workers=workers)
+    log.info("  histories fetched: %d", len(hist))
+
+    q_hist = {s: hist[s] for s in q_syms if s in hist}
+    c_hist = {s: hist[s] for s in c_syms if s in hist}
+
+    log.info("Fetching benchmark returns…")
+    bench = _benchmark_returns(years)
+
+    q_stats = evaluate_group(q_hist, years)
+    c_stats = evaluate_group(c_hist, years)
+
+    meta = {"n_quality": len(q_hist), "n_control": len(c_hist)}
+    report = build_report(years, q_stats, c_stats, bench, meta)
+    OUT_MD.write_text(report)
+    write_csv(years, q_stats, c_stats)
+    return report
+
+
+if __name__ == "__main__":
+    logging.basicConfig(level=logging.INFO, format="%(message)s")
+    ap = argparse.ArgumentParser(description="Multibagger backtest (approximate walk-forward)")
+    ap.add_argument("--years", type=int, nargs="+", default=DEFAULT_YEARS)
+    ap.add_argument("--control-full", action="store_true",
+                    help="control = whole universe (slow)")
+    ap.add_argument("--control-sample", type=int, default=CONTROL_SAMPLE)
+    ap.add_argument("--workers", type=int, default=8)
+    args = ap.parse_args()
+
+    sample = None if args.control_full else args.control_sample
+    rep = run(args.years, sample, args.workers)
+    print("\n" + rep)
+    print(f"\nWrote {OUT_MD} and {OUT_CSV}")
