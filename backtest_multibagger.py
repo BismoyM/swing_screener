@@ -180,15 +180,19 @@ def _benchmark_returns(years: List[int]) -> Dict[str, Dict[int, dict]]:
 
 
 # ── candidate sets ─────────────────────────────────────────────────────────
-def quality_symbols() -> List[str]:
-    """Funnel's fundamental-quality picks (LOOK-AHEAD on fundamentals)."""
+def quality_symbols(top_n: Optional[int] = None) -> List[str]:
+    """Funnel's fundamental-quality picks (LOOK-AHEAD on fundamentals).
+
+    Queue is ranked by discovery_score desc; take the top_n slice so the
+    basket reflects the funnel's *best* picks, not the whole wide net.
+    """
     if QUEUE_FILE.exists():
         try:
             data = json.loads(QUEUE_FILE.read_text())
             rows = data.get("candidates", data if isinstance(data, list) else [])
             syms = [r["symbol"] for r in rows if isinstance(r, dict) and r.get("symbol")]
             if syms:
-                return syms
+                return syms[:top_n] if top_n else syms
         except Exception:
             pass
     # Fallback: score the universe live (slow, needs warm screener cache).
@@ -202,7 +206,7 @@ def quality_symbols() -> List[str]:
                 syms.append(s)
         except Exception:
             continue
-    return syms
+    return syms[:top_n] if top_n else syms
 
 
 def control_symbols(sample: Optional[int]) -> List[str]:
@@ -335,10 +339,11 @@ def write_csv(years, q_stats, c_stats):
 
 
 # ── main ───────────────────────────────────────────────────────────────────
-def run(years: List[int], control_sample: Optional[int], workers: int) -> str:
+def run(years: List[int], control_sample: Optional[int], workers: int,
+        top_n: Optional[int] = None) -> str:
     log.info("Loading quality basket (funnel picks)…")
-    q_syms = quality_symbols()
-    log.info("  quality symbols: %d", len(q_syms))
+    q_syms = quality_symbols(top_n=top_n)
+    log.info("  quality symbols: %d (top_n=%s)", len(q_syms), top_n)
     c_syms = control_symbols(control_sample)
     log.info("  control symbols: %d", len(c_syms))
 
@@ -370,10 +375,12 @@ if __name__ == "__main__":
     ap.add_argument("--control-full", action="store_true",
                     help="control = whole universe (slow)")
     ap.add_argument("--control-sample", type=int, default=CONTROL_SAMPLE)
+    ap.add_argument("--top-n", type=int, default=150,
+                    help="use top-N ranked funnel picks as the quality basket")
     ap.add_argument("--workers", type=int, default=8)
     args = ap.parse_args()
 
     sample = None if args.control_full else args.control_sample
-    rep = run(args.years, sample, args.workers)
+    rep = run(args.years, sample, args.workers, top_n=args.top_n)
     print("\n" + rep)
     print(f"\nWrote {OUT_MD} and {OUT_CSV}")

@@ -154,6 +154,9 @@ class DiscoveryCandidate:
     pledging_pct:      Optional[float] = None
     pe:                Optional[float] = None
     flags:             List[str] = field(default_factory=list)
+    source:            str = "deep"          # "deep" (per-company) | "snapshot"
+    qtr_sales_var:     Optional[float] = None
+    qtr_profit_var:    Optional[float] = None
 
 
 # ── Gate 3: signal detection ──────────────────────────────────────────────────
@@ -241,7 +244,171 @@ def _discovery_score(f: dict, fired: List[str], market_cap_cr: Optional[float]) 
     return round(score, 1)
 
 
-def _evaluate(symbol: str) -> Optional[DiscoveryCandidate]:
+# ── snapshot fast-path (bulk screen data, full universe, no scraping) ──────────
+# Uses screener_bulk.load_snapshot() fields: market_cap_cr, pe, roce,
+# qtr_sales_var, qtr_profit_var. Shallower than the deep per-company path
+# (no 5y CAGR / promoter / debt-trend), but COMPLETE and UNBIASED across the
+# whole universe. Gate 6 red-flags cannot be evaluated here (no promoter/debt/
+# pledging in the screen) — those are checked later when the shortlist is
+# deep-enriched. Quarterly YoY growth is used as the Gate-3 signal proxy.
+def _snapshot_signals(row: dict) -> List[str]:
+    fired: List[str] = []
+    qsv = row.get("qtr_sales_var")
+    qpv = row.get("qtr_profit_var")
+    roce = row.get("roce")
+    if qsv is not None and qsv >= 15:
+        fired.append("REVENUE_ACCELERATION")
+    if qpv is not None and qpv >= 20:
+        fired.append("EARNINGS_ACCELERATION")
+    if roce is not None and roce >= 20:
+        fired.append("HIGH_RETURNS")
+    return fired
+
+
+def _discovery_score_snapshot(row: dict, fired: List[str]) -> float:
+    """Triage score from snapshot fields only (0-100). Ordering, not conviction.
+
+        rev (qtr sales var)  x 0.30
+        earn (qtr profit var) x 0.25
+        size (smaller = more room) x 0.20
+        valuation (cheaper PE) x 0.15
+        quality (ROCE)        x 0.10
+    """
+    def _clamp(v):
+        return max(0.0, min(100.0, v))
+
+    qsv = row.get("qtr_sales_var")
+    rev_pts = _clamp((qsv / 40.0) * 100) if qsv is not None else 0.0
+    if "REVENUE_ACCELERATION" in fired:
+        rev_pts = min(100.0, rev_pts + 15)
+
+    qpv = row.get("qtr_profit_var")
+    earn_pts = _clamp((qpv / 50.0) * 100) if qpv is not None else 0.0
+    if "EARNINGS_ACCELERATION" in fired:
+        earn_pts = min(100.0, earn_pts + 15)
+
+    mcap = row.get("market_cap_cr")
+    size_pts = 0.0
+    if mcap is not None and mcap > 0:
+        if mcap <= MIN_MARKET_CAP_CR:
+            size_pts = 100.0
+        elif mcap >= MAX_MARKET_CAP_CR:
+            size_pts = 0.0
+        else:
+            frac = (mcap - MIN_MARKET_CAP_CR) / (MAX_MARKET_CAP_CR - MIN_MARKET_CAP_CR)
+            size_pts = (1 - frac) * 100
+
+    pe = row.get("pe")
+    val_pts = 50.0
+    if pe is not None and pe > 0:
+        if pe <= 15:
+            val_pts = 100.0
+        elif pe >= 80:
+            val_pts = 0.0
+        else:
+            val_pts = (1 - (pe - 15) / (80 - 15)) * 100
+
+    roce = row.get("roce")
+    roce_pts = _clamp((roce / 30.0) * 100) if roce is not None else 0.0
+
+    score = (rev_pts * 0.30 + earn_pts * 0.25 + size_pts * 0.20 +
+             val_pts * 0.15 + roce_pts * 0.10)
+    return round(score, 1)
+
+
+def _evaluate_from_snapshot(symbol: str, row: dict) -> Optional[DiscoveryCandidate]:
+    """Apply Gates 2-5 using bulk snapshot fields only. Gate 6 deferred."""
+    sector = _sector_for(symbol)
+    btype = _business_type(symbol, sector)
+
+    # Gate 2: size
+    mcap = row.get("market_cap_cr")
+    if mcap is None or mcap < MIN_MARKET_CAP_CR or mcap > MAX_MARKET_CAP_CR:
+        return None
+
+    # Gate 3: >=1 financial signal (quarterly-growth proxy)
+    fired = _snapshot_signals(row)
+    if not fired:
+        return None
+
+    # Gate 4: cyclical filter (CYCLICAL + no growth signal -> drop)
+    if btype == "CYCLICAL" and not (GROWTH_SIGNALS & set(fired)):
+        return None
+
+    # Gate 5: valuation sanity (negative PE = loss-making -> drop; PE > MAX -> drop)
+    pe = row.get("pe")
+    if pe is not None and (pe <= 0 or pe > MAX_PE):
+        return None
+
+    # Gate 6 (red flags) not evaluable from snapshot — deferred to deep-enrich.
+    score = _discovery_score_snapshot(row, fired)
+    return DiscoveryCandidate(
+        symbol=symbol,
+        sector=sector,
+        business_type=btype,
+        market_cap_cr=mcap,
+        discovery_score=score,
+        signals=fired,
+        multibagger_score=0,
+        roce=row.get("roce"),
+        pe=pe,
+        qtr_sales_var=row.get("qtr_sales_var"),
+        qtr_profit_var=row.get("qtr_profit_var"),
+        source="snapshot",
+    )
+
+
+def run_discovery_snapshot(
+    universe: Optional[List[str]] = None,
+    persist: bool = True,
+) -> List[DiscoveryCandidate]:
+    """Full-universe Discovery Funnel using the bulk screen snapshot (no scraping).
+
+    Requires data/imports/screener_universe.json (built by screener_bulk.py).
+    Evaluates every universe symbol present in the snapshot instantly.
+    """
+    try:
+        from screener_bulk import load_snapshot
+        snap = load_snapshot()
+    except Exception as exc:
+        logger.error("discovery: snapshot load failed: %s", exc)
+        return []
+    if not snap:
+        logger.error("discovery: snapshot empty — run screener_bulk.py first")
+        return []
+
+    if universe is None:
+        try:
+            import universe as _u
+            universe = _u.get_universe()
+        except Exception as exc:
+            logger.error("discovery: universe load failed: %s", exc)
+            return []
+
+    logger.info("discovery(snapshot): evaluating %d universe symbols against "
+                "%d-company snapshot", len(universe), len(snap))
+    t0 = time.time()
+    candidates: List[DiscoveryCandidate] = []
+    matched = 0
+    for sym in universe:
+        row = snap.get(sym) or snap.get(sym.upper())
+        if not row:
+            continue
+        matched += 1
+        cand = _evaluate_from_snapshot(sym, row)
+        if cand is not None:
+            candidates.append(cand)
+
+    candidates.sort(key=lambda c: c.discovery_score, reverse=True)
+    elapsed = time.time() - t0
+    logger.info("discovery(snapshot): %d/%d symbols in snapshot, %d passed gates "
+                "in %.1fs", matched, len(universe), len(candidates), elapsed)
+
+    if persist:
+        _save_queue(candidates, len(universe), elapsed)
+    return candidates
+
+
     """Run all gates on one symbol. Returns a candidate or None (rejected)."""
     try:
         from screener_in import get_multibagger_score
@@ -430,12 +597,17 @@ if __name__ == "__main__":
                     help="cap symbols scanned (quick test)")
     ap.add_argument("--full", action="store_true",
                     help="scan full universe (~28 min first run)")
+    ap.add_argument("--snapshot", action="store_true",
+                    help="full-universe fast path via bulk screen snapshot (no scraping)")
     ap.add_argument("--workers", type=int, default=3)
     ap.add_argument("--show", type=int, default=30, help="rows to print")
     args = ap.parse_args()
 
-    lim = None if args.full else (args.limit or 30)
-    cands = run_discovery(limit=lim, max_workers=args.workers)
+    if args.snapshot:
+        cands = run_discovery_snapshot()
+    else:
+        lim = None if args.full else (args.limit or 30)
+        cands = run_discovery(limit=lim, max_workers=args.workers)
 
     print(f"\n{'='*80}")
     print(f"  DISCOVERY FUNNEL — {len(cands)} companies passed all gates")

@@ -10,6 +10,8 @@ import json
 import logging
 import re
 import time
+import random
+import threading
 import requests
 import concurrent.futures
 from pathlib import Path
@@ -22,7 +24,72 @@ _CACHE_DIR = Path(__file__).parent / ".screener_cache"
 _CACHE_TTL = 6 * 3600
 _CACHE_DIR.mkdir(exist_ok=True)
 
+# ─── resilience / polite-crawl config ─────────────────────────────────────────
+_MAX_RETRIES      = 4
+_BACKOFF_BASE     = 1.5      # seconds; grows 1.5, 3, 6, 12…
+_BACKOFF_CAP      = 25.0
+_RETRYABLE_STATUS = {429, 500, 502, 503, 504}
+_REQUEST_DELAY    = 0.4      # base polite delay between requests
+_rate_lock        = threading.Lock()
+_cooldown_until   = 0.0      # global: when hard rate-limited, ALL threads pause
+
 _SESSION = None
+
+
+def _respect_cooldown() -> None:
+    """Block while a global rate-limit cooldown is active (shared across threads)."""
+    while True:
+        with _rate_lock:
+            wait = _cooldown_until - time.time()
+        if wait <= 0:
+            return
+        time.sleep(min(wait, 5.0))
+
+
+def _trigger_cooldown(seconds: float) -> None:
+    """Ask every worker to slow down after a hard rate-limit (429)."""
+    global _cooldown_until
+    with _rate_lock:
+        _cooldown_until = max(_cooldown_until, time.time() + seconds)
+
+
+def _http_get_with_retry(session, url, timeout: int = 15):
+    """GET with exponential backoff + jitter on transient errors / rate-limits.
+
+    Retries 429/5xx and connection drops (the failures that truncated the
+    full-universe scan). 404 and other 4xx return immediately so the caller
+    can try the standalone URL. Raises the last exception if all retries fail.
+    """
+    last_exc = None
+    for attempt in range(_MAX_RETRIES):
+        _respect_cooldown()
+        try:
+            resp = session.get(url, timeout=timeout)
+            if resp.status_code == 200:
+                return resp
+            if resp.status_code in _RETRYABLE_STATUS:
+                ra = resp.headers.get("Retry-After")
+                delay = (float(ra) if ra and ra.isdigit()
+                         else min(_BACKOFF_CAP, _BACKOFF_BASE * (2 ** attempt)))
+                delay += random.uniform(0, max(0.5, delay * 0.3))  # jitter
+                if resp.status_code == 429:
+                    _trigger_cooldown(delay)   # global slow-down on hard limit
+                logger.debug("retry %s (%s) attempt %d, sleeping %.1fs",
+                             url, resp.status_code, attempt + 1, delay)
+                time.sleep(delay)
+                continue
+            return resp   # non-retryable status (e.g. 404) — let caller decide
+        except requests.RequestException as exc:
+            last_exc = exc
+            delay = min(_BACKOFF_CAP, _BACKOFF_BASE * (2 ** attempt))
+            delay += random.uniform(0, max(0.5, delay * 0.3))
+            logger.debug("retry %s (conn err %s) attempt %d, sleeping %.1fs",
+                         url, exc.__class__.__name__, attempt + 1, delay)
+            time.sleep(delay)
+    if last_exc:
+        raise last_exc
+    return None
+
 
 def _get_session() -> requests.Session:
     global _SESSION
