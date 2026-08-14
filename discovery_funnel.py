@@ -1,0 +1,454 @@
+"""discovery_funnel.py — Stage 1 of the Multibagger Two-Stage Architecture.
+
+Fully automated. No human judgment. Surfaces companies that deserve a closer
+human look — outputs a RESEARCH QUEUE, not a buy list.
+
+Pipeline (per MULTIBAGGER_TWO_STAGE_ARCHITECTURE.md):
+
+    FULL UNIVERSE (universe.get_universe() — Gate 1 already applied:
+                   EQ series, listing age >=12m, liquidity)
+        |
+        v  Gate 2  — size (market cap Rs 200Cr – Rs 75,000Cr)
+        v  Gate 3  — >=1 financial signal fired
+        v  Gate 4  — cyclical filter (CYCLICAL + no rev/earn signal -> drop)
+        v  Gate 5  — valuation sanity (PE < 200)
+        v  Gate 6  — red-flag exclusion (pledging, fast debt, promoter selling)
+        |
+        v  discovery_score -> rank
+        |
+    RESEARCH QUEUE (30–100 companies) -> feeds Stage 2 (Conviction V2)
+
+Data layer: screener_in.py (primary fundamentals). yfinance is price/pre-filter
+only — its fundamentals are unreliable for Indian mid-caps.
+
+Fundamentals come from screener_in.get_multibagger_score(), which already
+computes the 8 signals + red flags. This module orchestrates the gates and
+ranking on top of that.
+
+Usage:
+    from discovery_funnel import run_discovery, load_queue
+    queue = run_discovery(limit=50)          # scan (respects 6h screener cache)
+    queue = load_queue()                      # read last persisted queue instantly
+
+CLI:
+    python3 discovery_funnel.py --limit 30    # quick test on 30 stocks
+    python3 discovery_funnel.py --full        # full universe (~28 min first run)
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+import time
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from dataclasses import dataclass, asdict, field
+from datetime import datetime
+from pathlib import Path
+from typing import Dict, List, Optional
+
+logger = logging.getLogger(__name__)
+
+_QUEUE_FILE = Path(__file__).parent / "discovery_queue.json"
+
+# ── Gate 2: size bounds (Rs crore) ────────────────────────────────────────────
+MIN_MARKET_CAP_CR = 200        # below: data coverage + liquidity risk
+MAX_MARKET_CAP_CR = 75_000     # above: re-rating room compressed
+
+# ── Gate 5: valuation ceiling ─────────────────────────────────────────────────
+MAX_PE = 200
+
+# ── Gate 6: red-flag thresholds ───────────────────────────────────────────────
+MAX_PLEDGING_PCT       = 25.0
+MAX_PROMOTER_DROP_4Q   = -6.0   # only egregious promoter EXIT excludes; moderate
+                                # dilution (QIP/OFS funding capex) is common in
+                                # structural-growth names and must NOT auto-reject
+
+# ── financial signal labels (Gate 3) ──────────────────────────────────────────
+GROWTH_SIGNALS = {"REVENUE_ACCELERATION", "EARNINGS_ACCELERATION"}
+
+# ── cyclical classification (Gate 4) ──────────────────────────────────────────
+# Sectors whose earnings are primarily commodity-cycle driven.
+_CYCLICAL_SECTORS = {
+    "Metals", "Oil-Gas", "Chemicals", "Infra-Cement", "Textiles", "Textile",
+    "Power-Renewables",
+}
+
+
+def _business_type(symbol: str, sector: str) -> str:
+    """Return CYCLICAL | STRUCTURAL | MIXED | UNKNOWN.
+
+    Manual override table (walkforward_validation.BUSINESS_TYPE) wins;
+    otherwise fall back to sector-based cyclical detection.
+    """
+    try:
+        from walkforward_validation import BUSINESS_TYPE
+        if symbol in BUSINESS_TYPE:
+            return BUSINESS_TYPE[symbol]
+    except Exception:
+        pass
+    if sector in _CYCLICAL_SECTORS:
+        return "CYCLICAL"
+    return "UNKNOWN"
+
+
+_SECTOR_LOOKUP: Optional[Dict[str, str]] = None
+
+
+def _sector_for(symbol: str) -> str:
+    """Reverse-lookup a symbol's sector from SECTOR_MAP. 'Unknown' if absent."""
+    global _SECTOR_LOOKUP
+    if _SECTOR_LOOKUP is None:
+        _SECTOR_LOOKUP = {}
+        try:
+            from config import SECTOR_MAP
+            for sec, syms in SECTOR_MAP.items():
+                for s in syms:
+                    _SECTOR_LOOKUP[s] = sec
+        except Exception:
+            _SECTOR_LOOKUP = {}
+    return _SECTOR_LOOKUP.get(symbol, "Unknown")
+
+
+def _fmt(v, na="—") -> str:
+    return f"{v:.1f}" if isinstance(v, (int, float)) else na
+
+
+def _yf_market_cap_cr(symbol: str) -> Optional[float]:
+    """Fallback market cap (Rs crore) from yfinance when screener HTML is blank.
+
+    Per architecture: yfinance is the price/market-cap fallback layer.
+    """
+    try:
+        import yfinance as yf
+        for suffix in (".NS", ".BO"):
+            try:
+                fi = yf.Ticker(symbol + suffix).fast_info
+                mc = fi.get("market_cap") if hasattr(fi, "get") else getattr(fi, "market_cap", None)
+                if mc:
+                    return round(mc / 1e7, 0)   # rupees -> crore
+            except Exception:
+                continue
+    except Exception:
+        pass
+    return None
+
+
+# ── result model ──────────────────────────────────────────────────────────────
+@dataclass
+class DiscoveryCandidate:
+    symbol:            str
+    sector:            str
+    business_type:     str
+    market_cap_cr:     Optional[float]
+    discovery_score:   float
+    signals:           List[str]           # which financial signals fired
+    multibagger_score: int                 # screener_in 0-100 (informational)
+    roce:              Optional[float] = None
+    roe:               Optional[float] = None
+    sales_growth_5y:   Optional[float] = None
+    pat_growth_5y:     Optional[float] = None
+    opm_pct:           Optional[float] = None
+    debt_signal:       Optional[str]   = None
+    promoter_pct:      Optional[float] = None
+    promoter_change_4q: Optional[float] = None
+    pledging_pct:      Optional[float] = None
+    pe:                Optional[float] = None
+    flags:             List[str] = field(default_factory=list)
+
+
+# ── Gate 3: signal detection ──────────────────────────────────────────────────
+def _fired_signals(f: dict) -> List[str]:
+    """Determine which Gate-3 financial signals fired from screener_in data."""
+    fired = []
+    sg5, sgy = f.get("sales_growth_5y"), f.get("sales_growth_yoy")
+    pg5, pgy = f.get("pat_growth_5y"),   f.get("pat_growth_yoy")
+
+    if (sg5 is not None and sg5 >= 15) or (sgy is not None and sgy >= 15):
+        fired.append("REVENUE_ACCELERATION")
+    if (pg5 is not None and pg5 >= 20) or (pgy is not None and pgy >= 20):
+        fired.append("EARNINGS_ACCELERATION")
+
+    opm5 = [x for x in (f.get("opm_5y") or []) if x is not None]
+    if len(opm5) >= 2 and (opm5[-1] - opm5[0]) >= 2:
+        fired.append("MARGIN_EXPANSION")
+
+    sales5 = [x for x in (f.get("sales_5y") or []) if x is not None]
+    pat5   = [x for x in (f.get("pat_5y") or []) if x is not None]
+    if len(sales5) >= 2 and len(pat5) >= 2 and sales5[0] and pat5[0]:
+        sg = sales5[-1] / sales5[0] - 1
+        pg = pat5[-1] / pat5[0] - 1
+        if pg > sg > 0:
+            fired.append("OPERATING_LEVERAGE")
+
+    if f.get("debt_signal") in ("REDUCING", "REDUCING_FAST"):
+        fired.append("DEBT_REDUCTION")
+
+    pc = f.get("promoter_change_4q")
+    if pc is not None and pc > 0:
+        fired.append("PROMOTER_ACCUMULATION")
+
+    roce = f.get("roce")
+    if roce is not None and roce >= 20:
+        fired.append("HIGH_RETURNS")
+
+    if (f.get("positive_fcf_streak_yrs") or 0) >= 3:
+        fired.append("CASH_GENERATIVE")
+
+    return fired
+
+
+def _discovery_score(f: dict, fired: List[str], market_cap_cr: Optional[float]) -> float:
+    """Cheap triage score (0-100) for ranking the research queue only.
+
+    NOT conviction. Only orders research priority.
+
+        rev_signal   x 0.35   growth magnitude + acceleration
+        earn_signal  x 0.30   earnings momentum / turnaround
+        size         x 0.20   smaller mcap = more room
+        valuation    x 0.15   cheaper (lower PE) = higher
+    """
+    sg = f.get("sales_growth_5y")
+    rev_pts = max(0.0, min(100.0, (sg / 30.0) * 100)) if sg is not None else 0.0
+    if "REVENUE_ACCELERATION" in fired:
+        rev_pts = min(100.0, rev_pts + 20)
+
+    pg = f.get("pat_growth_5y")
+    earn_pts = max(0.0, min(100.0, (pg / 35.0) * 100)) if pg is not None else 0.0
+    if "EARNINGS_ACCELERATION" in fired:
+        earn_pts = min(100.0, earn_pts + 20)
+
+    size_pts = 0.0
+    if market_cap_cr is not None and market_cap_cr > 0:
+        if market_cap_cr <= MIN_MARKET_CAP_CR:
+            size_pts = 100.0
+        elif market_cap_cr >= MAX_MARKET_CAP_CR:
+            size_pts = 0.0
+        else:
+            frac = (market_cap_cr - MIN_MARKET_CAP_CR) / (MAX_MARKET_CAP_CR - MIN_MARKET_CAP_CR)
+            size_pts = (1 - frac) * 100
+
+    pe = f.get("pe")
+    val_pts = 50.0
+    if pe is not None and pe > 0:
+        if pe <= 15:
+            val_pts = 100.0
+        elif pe >= 80:
+            val_pts = 0.0
+        else:
+            val_pts = (1 - (pe - 15) / (80 - 15)) * 100
+
+    score = rev_pts * 0.35 + earn_pts * 0.30 + size_pts * 0.20 + val_pts * 0.15
+    return round(score, 1)
+
+
+def _evaluate(symbol: str) -> Optional[DiscoveryCandidate]:
+    """Run all gates on one symbol. Returns a candidate or None (rejected)."""
+    try:
+        from screener_in import get_multibagger_score
+        result = get_multibagger_score(symbol)
+    except Exception as exc:
+        logger.debug("discovery: score error %s: %s", symbol, exc)
+        return None
+
+    f = result.get("fundamentals", {})
+    if f.get("error"):
+        return None
+
+    sector = _sector_for(symbol)
+    btype  = _business_type(symbol, sector)
+
+    # Gate 2: size
+    mcap = f.get("market_cap_cr")
+    if mcap is None:
+        mcap = _yf_market_cap_cr(symbol)   # yfinance price/mcap fallback
+    if mcap is None or mcap < MIN_MARKET_CAP_CR or mcap > MAX_MARKET_CAP_CR:
+        return None
+
+    # Gate 3: >=1 financial signal
+    fired = _fired_signals(f)
+    if not fired:
+        return None
+
+    # Gate 4: cyclical filter
+    if btype == "CYCLICAL" and not (GROWTH_SIGNALS & set(fired)):
+        return None
+
+    # Gate 5: valuation sanity
+    pe = f.get("pe")
+    if pe is not None and pe > MAX_PE:
+        return None
+
+    # Gate 6: red-flag exclusion
+    pledging = f.get("pledging_pct")
+    if pledging is not None and pledging > MAX_PLEDGING_PCT:
+        return None
+    if f.get("debt_signal") == "INCREASING_FAST" and not (GROWTH_SIGNALS & set(fired)):
+        return None
+    pc = f.get("promoter_change_4q")
+    if pc is not None and pc < MAX_PROMOTER_DROP_4Q:
+        return None
+
+    # passed -> build candidate
+    score = _discovery_score(f, fired, mcap)
+    return DiscoveryCandidate(
+        symbol=symbol,
+        sector=sector,
+        business_type=btype,
+        market_cap_cr=mcap,
+        discovery_score=score,
+        signals=fired,
+        multibagger_score=result.get("score", 0),
+        roce=f.get("roce"),
+        roe=f.get("roe"),
+        sales_growth_5y=f.get("sales_growth_5y"),
+        pat_growth_5y=f.get("pat_growth_5y"),
+        opm_pct=f.get("opm_pct"),
+        debt_signal=f.get("debt_signal"),
+        promoter_pct=f.get("promoter_pct"),
+        promoter_change_4q=pc,
+        pledging_pct=pledging,
+        pe=pe,
+        flags=result.get("flags", []),
+    )
+
+
+# ── public API ────────────────────────────────────────────────────────────────
+def run_discovery(
+    universe: Optional[List[str]] = None,
+    limit: Optional[int] = None,
+    max_workers: int = 3,
+    persist: bool = True,
+) -> List[DiscoveryCandidate]:
+    """Run the Discovery Funnel over *universe*.
+
+    Args:
+        universe:    list of NSE symbols. Defaults to universe.get_universe()
+                     (Gate 1 already applied: EQ, listing age, liquidity).
+        limit:       cap the number of symbols scanned (for quick tests).
+        max_workers: parallel screener_in fetches (keep low — polite scraping).
+        persist:     write the ranked queue to discovery_queue.json.
+
+    Returns:
+        List[DiscoveryCandidate] ranked by discovery_score descending.
+    """
+    if universe is None:
+        try:
+            import universe as _u
+            universe = _u.get_universe()
+        except Exception as exc:
+            logger.error("discovery: universe load failed: %s", exc)
+            return []
+
+    if limit:
+        universe = universe[:limit]
+
+    logger.info("discovery: scanning %d symbols (workers=%d)", len(universe), max_workers)
+    t0 = time.time()
+
+    candidates: List[DiscoveryCandidate] = []
+    scanned = passed = 0
+
+    with ThreadPoolExecutor(max_workers=max_workers) as ex:
+        futures = {ex.submit(_evaluate, s): s for s in universe}
+        for fut in as_completed(futures):
+            scanned += 1
+            try:
+                cand = fut.result()
+            except Exception:
+                cand = None
+            if cand is not None:
+                candidates.append(cand)
+                passed += 1
+            if scanned % 50 == 0:
+                logger.info("discovery: %d/%d scanned, %d passed",
+                            scanned, len(universe), passed)
+
+    candidates.sort(key=lambda c: c.discovery_score, reverse=True)
+
+    elapsed = time.time() - t0
+    logger.info("discovery: done — %d/%d passed all gates in %.0fs",
+                len(candidates), len(universe), elapsed)
+
+    if persist:
+        _save_queue(candidates, len(universe), elapsed)
+
+    return candidates
+
+
+def _save_queue(candidates: List[DiscoveryCandidate], universe_size: int,
+                elapsed: float) -> None:
+    try:
+        payload = {
+            "built_at":      datetime.now().isoformat(),
+            "universe_size": universe_size,
+            "passed":        len(candidates),
+            "elapsed_sec":   round(elapsed, 1),
+            "candidates":    [asdict(c) for c in candidates],
+        }
+        _QUEUE_FILE.write_text(json.dumps(payload, indent=2, default=str))
+        logger.info("discovery: persisted %d candidates -> %s",
+                    len(candidates), _QUEUE_FILE.name)
+    except Exception as exc:
+        logger.warning("discovery: persist failed: %s", exc)
+
+
+def load_queue() -> dict:
+    """Read the last persisted research queue instantly (no scraping).
+
+    Returns:
+        {built_at, universe_size, passed, elapsed_sec, candidates: [dict, ...]}
+        or {} if no queue has been built yet.
+    """
+    try:
+        if _QUEUE_FILE.exists():
+            return json.loads(_QUEUE_FILE.read_text())
+    except Exception:
+        pass
+    return {}
+
+
+def get_research_queue_symbols(top_n: int = 100) -> List[str]:
+    """Return just the ranked symbols from the last persisted queue.
+
+    Intended to feed Stage 2:
+        from services.multibagger_service import get_radar_candidates
+        universe = get_research_queue_symbols(top_n=100)
+        profiles = get_radar_candidates(universe=universe)
+    """
+    q = load_queue()
+    syms = [c["symbol"] for c in q.get("candidates", [])]
+    return syms[:top_n]
+
+
+# ── CLI ───────────────────────────────────────────────────────────────────────
+if __name__ == "__main__":
+    import argparse
+    logging.basicConfig(level=logging.INFO, format="%(message)s")
+
+    ap = argparse.ArgumentParser(description="Multibagger Discovery Funnel (Stage 1)")
+    ap.add_argument("--limit", type=int, default=None,
+                    help="cap symbols scanned (quick test)")
+    ap.add_argument("--full", action="store_true",
+                    help="scan full universe (~28 min first run)")
+    ap.add_argument("--workers", type=int, default=3)
+    ap.add_argument("--show", type=int, default=30, help="rows to print")
+    args = ap.parse_args()
+
+    lim = None if args.full else (args.limit or 30)
+    cands = run_discovery(limit=lim, max_workers=args.workers)
+
+    print(f"\n{'='*80}")
+    print(f"  DISCOVERY FUNNEL — {len(cands)} companies passed all gates")
+    print(f"{'='*80}")
+    print(f"  {'#':>2}  {'SYMBOL':<12} {'SCORE':>6}  {'MCAP Cr':>9}  {'ROCE':>5} "
+          f"{'Sal5y':>6} {'PAT5y':>6}  {'TYPE':<10} SIGNALS")
+    print(f"  {'-'*76}")
+    for i, c in enumerate(cands[:args.show], 1):
+        sig = ",".join(s.split("_")[0][:4] for s in c.signals[:4])
+        print(f"  {i:>2}  {c.symbol:<12} {c.discovery_score:>6.1f}  "
+              f"{(c.market_cap_cr or 0):>9,.0f}  "
+              f"{_fmt(c.roce):>5} {_fmt(c.sales_growth_5y):>6} "
+              f"{_fmt(c.pat_growth_5y):>6}  {c.business_type:<10} {sig}")
+    print()
+    print(f"  Research queue -> feed top-N to Stage 2 (Conviction V2).")
+    print(f"  Persisted to: discovery_queue.json")

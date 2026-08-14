@@ -373,6 +373,18 @@ def fetch_company_extended(symbol: str, force_refresh: bool = False) -> dict:
         roce         = _parse_roce(soup)
         annual       = _parse_annual(soup)
 
+        # top-ratios snapshot (PE, market cap, book value) — more reliable than meta
+        top_ratios = {}
+        top = soup.find(id='top-ratios')
+        if top:
+            for li in top.find_all('li'):
+                nm = li.find('span', class_='name')
+                vl = li.find('span', class_='number')
+                if nm and vl:
+                    top_ratios[nm.text.strip()] = _parse_num(vl.text)
+        pe_val       = top_ratios.get('Stock P/E')
+        mcap_top     = top_ratios.get('Market Cap')
+
         promoter_pct   = shareholding.get('promoter_pct') or meta.get('promoter_pct')
 
         # extended: multi-year tables
@@ -461,8 +473,9 @@ def fetch_company_extended(symbol: str, force_refresh: bool = False) -> dict:
             'fii_pct':         shareholding.get('fii_pct'),
             'dii_pct':         shareholding.get('dii_pct'),
             'roce':            roce_latest,
-            'market_cap_cr':   meta.get('market_cap_cr'),
+            'market_cap_cr':   meta.get('market_cap_cr') or mcap_top,
             'pb':              meta.get('pb'),
+            'pe':              pe_val,
             # new extended fields
             'roe':             roe_latest,
             'opm_pct':         opm_latest,

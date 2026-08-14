@@ -57,3 +57,8 @@ sector_cache.json
 *.db-shm
 *.db-wal
 ohlcv_cache/
+
+# Discovery funnel + scraper transient artifacts
+.screener_cache/
+discovery_queue.json
+.jobs_cache.json

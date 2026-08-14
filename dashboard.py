@@ -4520,20 +4520,13 @@ with tab_ipo:
     st.markdown(section_header("IPO Tracker"), unsafe_allow_html=True)
     spacer(4)
 
-    # Lazy-load: IPO scraping is slow (~35s). Gate it behind a button so it never
-    # blocks the initial cold render of the app (same pattern as the Intel tab).
     ipo_data = {}
-    if st.session_state.get("ipo_loaded"):
+    with st.spinner("Loading IPO data… (first load ~30s)"):
         try:
             ipo_data = _load_ipo() or {}
         except Exception:
             ipo_data = {}
             st.warning("IPO data is temporarily unavailable.")
-    else:
-        st.info("📈 Click **Load IPO Data** to fetch mainboard/SME IPOs and recent listings (first load ~30s).")
-        if st.button("▶ Load IPO Data", key="btn_load_ipo"):
-            st.session_state["ipo_loaded"] = True
-            st.rerun()
 
     mainboard = [i for i in ipo_data.get("mainboard", [])
                  if i.get("status", "").strip().lower() != "closed"]
@@ -5618,18 +5611,11 @@ with tab_alerts:
 # ════════════════════════════════════════════════════════════════════════════════
 with tab_mf:
     _mf = {}
-    # Lazy-load: MF NAV fetch (mfapi.in) is slow and prone to network timeouts.
-    # Gate it behind a button so it never blocks the initial cold render.
-    if st.session_state.get("mf_loaded"):
+    with st.spinner("Loading mutual fund NAVs… (first load ~15s)"):
         try:
             _mf = _load_mf() or {}
         except Exception:
             st.warning("Mutual fund data is temporarily unavailable.")
-    else:
-        st.info("💰 Click **Load Mutual Fund Data** to fetch latest NAVs and portfolio value (first load ~10-30s).")
-        if st.button("▶ Load Mutual Fund Data", key="btn_load_mf"):
-            st.session_state["mf_loaded"] = True
-            st.rerun()
 
     _mf_funds      = _mf.get("funds") or []
     _mf_invested   = float(_mf.get("total_invested") or 0)
