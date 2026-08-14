@@ -34,6 +34,13 @@ from journal import get_open_trades
 from drawdown import get_drawdown_stats
 from config import CAPITAL, MAX_POSITIONS
 
+# ── optional API clients (graceful if not installed/configured) ─────────────
+try:
+    from news_client import get_stock_news, news_sentiment_summary as _news_summary
+    _NEWS_AVAILABLE = True
+except ImportError:
+    _NEWS_AVAILABLE = False
+
 # ── Config ─────────────────────────────────────────────────────
 MAX_POS   = MAX_POSITIONS
 BASE_RISK = int(CAPITAL * 0.01)  # 1% risk per trade
@@ -110,7 +117,16 @@ def _fetch_stock_data(symbol: str):
                     }
             except Exception:
                 continue
-        return None
+
+        # Marketstack fallback (uses MARKETSTACK_KEY from credentials.py)
+        try:
+            from marketstack_client import get_ohlcv_fallback as _mstack
+            df = _mstack(symbol, days=120)
+        except ImportError:
+            df = None
+
+        if df is None:
+            return None
 
     try:
         close = df['Close']
@@ -360,6 +376,17 @@ def run_pretrade_check(symbol: str,
     else:
         print("no data — verify manually")
 
+    # News sentiment (optional — needs GNEWS_API_KEY or NEWSAPI_KEY)
+    news_data = None
+    if _NEWS_AVAILABLE:
+        print(f"  Checking recent news...", end=' ', flush=True)
+        try:
+            articles = get_stock_news(symbol, max_results=5)
+            news_data = _news_summary(articles)
+            print(f"{news_data['count']} articles ({news_data['flag']})")
+        except Exception:
+            print("skipped")
+
     open_trades = get_open_trades()
     drawdown    = get_drawdown_stats()
 
@@ -424,6 +451,17 @@ def run_pretrade_check(symbol: str,
     else:
         checks.append((WARN_ICON,
             f"Earnings data unavailable for {symbol} — verify NSEIndia calendar manually", 'warn'))
+
+    # ── Check 4a: News sentiment ────────────────────────────────
+    if news_data is not None:
+        if news_data['flag'] == 'CAUTION':
+            headlines = "  |  ".join(news_data['headlines'][:2])
+            checks.append((WARN_ICON,
+                f"News: {news_data['negative']} negative article(s) in last 24h — {headlines}", 'warn'))
+        elif news_data['count'] > 0:
+            checks.append((PASS_ICON,
+                f"News: {news_data['count']} article(s), no major negative flags", 'pass'))
+        # count==0: no news = don't add a check (neutral, not actionable)
 
     # ── Checks 5–8: Technical (require stock data) ───────────────
     if stock is None:
