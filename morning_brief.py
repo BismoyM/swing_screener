@@ -192,6 +192,15 @@ def run_full_brief():
     exit_results = run_exit_signals(verbose=False)
     print("done")
 
+    print("  ▸ Macro context (USD/INR, MF flows)...", end=' ', flush=True)
+    _macro_brief = {}
+    try:
+        from external_apis import get_macro_context as _get_macro_brief
+        _macro_brief = _get_macro_brief()
+    except Exception:
+        pass
+    print(_macro_brief.get("summary_line", "unavailable"))
+
     try:
         from notify import HOLDINGS_META as _hm_brief
     except ImportError:
@@ -348,6 +357,14 @@ def format_morning_html() -> str:
     ai_text          = build_ai_summary(market, holdings_actions, exit_results,
                                         capital_alloc, breadth_data)
 
+    # ── Macro context (USD/INR + MF flows, free APIs, non-blocking) ──────────
+    _macro = {}
+    try:
+        from external_apis import get_macro_context as _get_macro
+        _macro = _get_macro()
+    except Exception:
+        pass
+
     # ── plan_engine synthesis ─────────────────────────────────
     position_data  = _pe.build_position_data(exit_results)
     plan           = _pe.get_todays_plan(
@@ -369,6 +386,42 @@ def format_morning_html() -> str:
             <div><strong>Weak sectors:</strong> {_h.escape(', '.join(flow_data.get('weak') or ['None']))}</div>
             <div><strong>Rotating in:</strong> {_h.escape(', '.join(flow_data.get('rotating_in') or ['None']))}</div>
             <div><strong>Rotating out:</strong> {_h.escape(', '.join(flow_data.get('rotating_out') or ['None']))}</div>
+          </div>
+        </div>"""
+
+    # ── Macro context card (USD/INR + MF flows) ───────────────
+    macro_html = ""
+    if _macro and _macro.get("usd_inr", {}).get("rate"):
+        fx   = _macro["usd_inr"]
+        mf   = _macro.get("mf_flows", {})
+        sig  = _macro.get("overall_signal", "NEUTRAL")
+        sig_colors = {"BULLISH": "#27ae60", "BEARISH": "#e74c3c", "NEUTRAL": "#7f8c8d", "MIXED": "#f39c12"}
+        sig_color  = sig_colors.get(sig, "#7f8c8d")
+        mf_rows = "".join(
+            f'<div style="display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid #eee">'
+            f'<span>{_h.escape(f["name"][:38])}</span>'
+            f'<span style="color:{"#27ae60" if f["change_pct"] >= 0 else "#e74c3c"};font-weight:bold">'
+            f'{"+" if f["change_pct"] >= 0 else ""}{f["change_pct"]:.2f}%</span></div>'
+            for f in mf.get("funds", [])
+        )
+        macro_html = f"""
+        <div style="background:white;padding:20px;margin-top:2px">
+          <h3 style="margin:0 0 10px;color:#2c3e50">&#127758; Macro Context</h3>
+          <div style="display:flex;gap:20px;flex-wrap:wrap">
+            <div style="flex:1;min-width:180px;background:#f8f9fa;border-radius:6px;padding:12px">
+              <div style="font-size:11px;color:#888;margin-bottom:4px">USD / INR</div>
+              <div style="font-size:22px;font-weight:bold;color:#2c3e50">{_h.escape(fx['label'])}</div>
+              <div style="font-size:12px;color:{'#e74c3c' if fx['signal']=='WEAK_INR' else '#27ae60' if fx['signal']=='STRONG_INR' else '#7f8c8d'};margin-top:4px">
+                {_h.escape(fx['note'])}
+              </div>
+            </div>
+            <div style="flex:2;min-width:240px">
+              <div style="font-size:11px;color:#888;margin-bottom:6px">EQUITY MF NAV (5-day change)</div>
+              <div style="font-size:13px">{mf_rows if mf_rows else '<span style="color:#aaa">Data unavailable</span>'}</div>
+              <div style="margin-top:8px;font-size:12px;color:{sig_color};font-weight:bold">
+                {sig} &#8212; {_h.escape(mf.get('note', ''))}
+              </div>
+            </div>
           </div>
         </div>"""
 
@@ -461,6 +514,9 @@ def format_morning_html() -> str:
 
     <!-- MONEY FLOW -->
     {flow_html}
+
+    <!-- MACRO CONTEXT (USD/INR + MF Flows) -->
+    {macro_html}
 
     <!-- PEAD WATCHLIST -->
     {pead_html}

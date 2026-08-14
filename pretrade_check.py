@@ -125,6 +125,22 @@ def _fetch_stock_data(symbol: str):
         except ImportError:
             df = None
 
+        # Twelve Data fallback (uses TWELVEDATA_KEY — better NSE coverage)
+        if df is None:
+            try:
+                from external_apis import get_twelvedata_ohlcv as _td
+                df = _td(symbol, outputsize=120)
+            except Exception:
+                df = None
+
+        # Alpha Vantage fallback (uses ALPHAVANTAGE_KEY — via BSE code)
+        if df is None:
+            try:
+                from external_apis import get_alphavantage_ohlcv as _av
+                df = _av(symbol)
+            except Exception:
+                df = None
+
         if df is None:
             return None
 
@@ -284,25 +300,35 @@ def _check_earnings(symbol: str, days_ahead: int = 10):
     """
     Return (days, has_data) tuple.
       days     : int days to next earnings if within days_ahead, else None
-      has_data : True if yfinance returned a populated calendar; False if absent/empty
-    Distinguishes "no upcoming earnings" from "no calendar data at all" so the
-    caller can show a manual-verify warning for small-caps with no yfinance coverage.
+      has_data : True if calendar data was found; False if absent/empty
+    Tries yfinance first, then Finnhub (FINNHUB_KEY in credentials.py) as fallback.
     """
     try:
         cal = yf.Ticker(f"{symbol}.NS").calendar
-        if not cal or 'Earnings Date' not in cal:
-            return None, False
-        ed = cal['Earnings Date']
-        if isinstance(ed, (list, tuple)) and ed:
-            ed = ed[0]
-        if hasattr(ed, 'date'):
-            ed = ed.date()
-        elif hasattr(ed, 'to_pydatetime'):
-            ed = ed.to_pydatetime().date()
-        days = (ed - date.today()).days
-        return (days if 0 <= days <= days_ahead else None), True
+        if cal and 'Earnings Date' in cal:
+            ed = cal['Earnings Date']
+            if isinstance(ed, (list, tuple)) and ed:
+                ed = ed[0]
+            if hasattr(ed, 'date'):
+                ed = ed.date()
+            elif hasattr(ed, 'to_pydatetime'):
+                ed = ed.to_pydatetime().date()
+            days = (ed - date.today()).days
+            return (days if 0 <= days <= days_ahead else None), True
     except Exception:
-        return None, False
+        pass
+
+    # Finnhub fallback (needs FINNHUB_KEY)
+    try:
+        from external_apis import get_finnhub_earnings
+        result = get_finnhub_earnings(symbol)
+        if result:
+            days = result["days_away"]
+            return (days if 0 <= days <= days_ahead else None), True
+    except Exception:
+        pass
+
+    return None, False
 
 
 def _sector_of(symbol: str) -> str:
