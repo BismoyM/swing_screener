@@ -200,74 +200,33 @@ def get_fii_dii() -> dict:
 
     Returns: {'fii_net': float, 'dii_net': float, 'market_mood': str, 'date': str}
     Returns empty-safe dict on failure (screener continues without this data).
+
+    Delegates to nse_data.get_fii_dii() — single HTTP implementation.
     """
     FALLBACK = {'fii_net': 0.0, 'dii_net': 0.0, 'market_mood': 'unknown', 'date': '—'}
-
     try:
-        session = requests.Session()
-        headers = {
-            'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)',
-            'Accept':     'application/json, text/plain, */*',
-            'Referer':    'https://www.nseindia.com',
+        from nse_data import get_fii_dii as _nse_fii_dii
+        d = _nse_fii_dii()
+        if not d.get('available'):
+            return FALLBACK
+        # Map nse_data signal → legacy market_mood string callers expect
+        _signal_map = {
+            'BOTH_BUYING':    'bullish',
+            'FII_BUYING':     'FII buying / DII selling',
+            'DII_SUPPORTING': 'FII selling / DII buying',
+            'BOTH_SELLING':   'bearish',
+            'FII_SELLING':    'FII selling / DII buying',
+            'MIXED':          'mixed',
         }
-        # Must visit NSE homepage first to get session cookies
-        session.get('https://www.nseindia.com', headers=headers, timeout=8)
-        time.sleep(1.0)
-
-        resp = session.get(
-            'https://www.nseindia.com/api/fiidiiTradeReact',
-            headers=headers,
-            timeout=8,
-        )
-
-        if resp.status_code != 200:
-            return FALLBACK
-
-        data = resp.json()
-        if not data:
-            return FALLBACK
-
-        def _f(val):
-            try:
-                return float(str(val).replace(',', ''))
-            except (ValueError, TypeError):
-                return None
-
-        fii_net  = None
-        dii_net  = None
-        date_str = '—'
-
-        for row in data:
-            cat = str(row.get('category', '')).upper()
-            if not date_str or date_str == '—':
-                date_str = row.get('date', row.get('tradeDate', '—'))
-            # Prefer netValue; fall back to buy - sell arithmetic
-            net = _f(row.get('netValue'))
-            if net is None:
-                buy  = _f(row.get('buyValue'))  or 0.0
-                sell = _f(row.get('sellValue')) or 0.0
-                net  = buy - sell
-            if 'FII' in cat or 'FPI' in cat:
-                fii_net = net
-            elif 'DII' in cat:
-                dii_net = net
-
-        fii_net = fii_net if fii_net is not None else 0.0
-        dii_net = dii_net if dii_net is not None else 0.0
-
-        if fii_net == 0 and dii_net == 0:
-            # Dump first record keys for debugging (silent in production)
-            mood = 'data parsed (values unavailable)'
-        elif fii_net > 0 and dii_net > 0:
-            mood = 'bullish'
-        elif fii_net < 0 and dii_net < 0:
-            mood = 'bearish'
-        elif fii_net > 0:
-            mood = 'FII buying / DII selling'
-        else:
-            mood = 'FII selling / DII buying'
-
-        return {'fii_net': fii_net, 'dii_net': dii_net, 'market_mood': mood, 'date': date_str}
+        mood = _signal_map.get(d.get('signal', ''), d.get('signal', 'unknown').lower())
+        return {
+            'fii_net':     d['fii_net'],
+            'dii_net':     d['dii_net'],
+            'market_mood': mood,
+            'date':        d.get('date', '—'),
+        }
+    except Exception:
+        return FALLBACK
 
     except Exception:
         return FALLBACK

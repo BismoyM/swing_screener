@@ -100,12 +100,32 @@ def _save_cache(data: list) -> None:
 # ── NSE fetch ─────────────────────────────────────────────────────────────────
 
 def _fetch_url(url: str, timeout: int = 10) -> Optional[list]:
-    """Fetch JSON from url, return list or None on failure."""
+    """Fetch JSON from url, return list or None on failure.
+
+    Uses nse_data session (cookie-primed) for NSE endpoints;
+    falls back to plain urllib for BSE and other URLs.
+    """
+    if "nseindia.com" in url:
+        # Use the shared nse_data session which handles cookie priming
+        try:
+            from nse_data import _get_session
+            r = _get_session().get(url, timeout=timeout)
+            if r.status_code != 200:
+                return None
+            raw = r.json()
+            if isinstance(raw, list):
+                return raw
+            if isinstance(raw, dict) and "data" in raw:
+                return raw["data"]
+            return None
+        except Exception:
+            return None
+
+    # Non-NSE URLs (BSE fallback): plain urllib
     try:
         req = urllib.request.Request(url, headers=_HEADERS)
         with urllib.request.urlopen(req, timeout=timeout) as r:
             raw = json.loads(r.read().decode())
-        # NSE returns {"data": [...]} or directly a list
         if isinstance(raw, list):
             return raw
         if isinstance(raw, dict) and "data" in raw:

@@ -42,19 +42,29 @@ def get_news_sentiment(symbol: str) -> dict:
         pos       - count of positive keyword matches
         neg       - count of negative keyword matches
     """
+    _NEUTRAL = {'label': 'Neutral', 'reason': '', 'headlines': [], 'pos': 0, 'neg': 0}
     try:
-        query = urllib.parse.quote(symbol + ' NSE India stock')
-        url = (f'https://news.google.com/rss/search'
-               f'?q={query}&hl=en-IN&gl=IN&ceid=IN:en')
-        req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0'})
-        with urllib.request.urlopen(req, timeout=5) as resp:
-            root = ET.fromstring(resp.read())
+        # Delegate HTTP fetch to news_client (GNews → NewsAPI → Google RSS chain)
+        try:
+            from news_client import get_stock_news as _get_news
+            articles = _get_news(symbol, max_results=6)
+            headlines = [a.title for a in articles if a.title]
+        except ImportError:
+            # news_client not available — fall back to direct RSS
+            query = urllib.parse.quote(symbol + ' NSE India stock')
+            url = (f'https://news.google.com/rss/search'
+                   f'?q={query}&hl=en-IN&gl=IN&ceid=IN:en')
+            req = urllib.request.Request(url, headers={'User-Agent': 'Mozilla/5.0'})
+            with urllib.request.urlopen(req, timeout=5) as resp:
+                root = ET.fromstring(resp.read())
+            headlines = []
+            for item in root.findall('.//item')[:6]:
+                t = item.find('title')
+                if t is not None and t.text:
+                    headlines.append(_html_mod.unescape(t.text))
 
-        headlines = []
-        for item in root.findall('.//item')[:6]:
-            t = item.find('title')
-            if t is not None and t.text:
-                headlines.append(_html_mod.unescape(t.text))
+        if not headlines:
+            return _NEUTRAL
 
         pos = neg = 0
         pos_reason = neg_reason = None
@@ -95,4 +105,4 @@ def get_news_sentiment(symbol: str) -> dict:
         }
 
     except Exception:
-        return {'label': 'Neutral', 'reason': '', 'headlines': [], 'pos': 0, 'neg': 0}
+        return _NEUTRAL

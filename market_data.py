@@ -550,7 +550,26 @@ def get_candles(
     if df is not None and not df.empty:
         return df
 
-    # 2. Fallback: yfinance
+    # 2. Try existing OHLCV cache (today's bulk download)
+    try:
+        import ohlcv_cache
+        cached, _ = ohlcv_cache.load([symbol], days=days, interval=interval)
+        if symbol in cached and not cached[symbol].empty:
+            return cached[symbol]
+    except Exception:
+        pass
+
+    # 3. Try Marketstack (NSE XNSE exchange fallback)
+    if interval == "1d":
+        try:
+            from marketstack_client import get_ohlcv_fallback as _ms_ohlcv
+            df_ms = _ms_ohlcv(symbol, days=days)
+            if df_ms is not None and not df_ms.empty:
+                return df_ms
+        except Exception:
+            pass
+
+    # 4. Fallback: yfinance
     return _yfinance_candles(symbol, interval=interval, days=days)
 
 

@@ -1,10 +1,11 @@
 """news_client.py — NSE-aware news fetcher for pretrade checks.
 
 Tries sources in order:
-  1. GNews API  (GNEWS_API_KEY in credentials.py)
-  2. NewsAPI    (NEWSAPI_KEY in credentials.py)
-  3. Google News RSS  (no key, free, rate-limited)
-  4. Returns []  (graceful degradation)
+  1. MarketAux  (MARKETAUX_KEY in credentials.py — best tagged India news)
+  2. GNews API  (GNEWS_API_KEY in credentials.py)
+  3. NewsAPI    (NEWSAPI_KEY in credentials.py)
+  4. Google News RSS  (no key, free, rate-limited)
+  5. Returns []  (graceful degradation)
 
 Usage:
     from news_client import get_stock_news, news_sentiment_summary
@@ -43,6 +44,37 @@ class NewsArticle:
     url: str
     published_at: Optional[str]  # ISO-8601 string or None
     source: str                  # "gnews" | "newsapi" | "rss"
+
+
+# ── MarketAux (primary — best India/NSE tagging) ─────────────────────────────
+def _fetch_marketaux(query: str, max_results: int = 5) -> List[NewsArticle]:
+    key = _cred("MARKETAUX_KEY")
+    if not key:
+        return []
+    url = "https://api.marketaux.com/v1/news/all"
+    try:
+        r = requests.get(url, params={
+            "search": query,
+            "language": "en",
+            "limit": max_results,
+            "api_token": key,
+        }, timeout=8)
+        if r.status_code != 200:
+            logger.debug("MarketAux HTTP %s", r.status_code)
+            return []
+        articles = []
+        for a in r.json().get("data", []):
+            articles.append(NewsArticle(
+                title=a.get("title", ""),
+                description=a.get("description", "") or "",
+                url=a.get("url", ""),
+                published_at=a.get("published_at"),
+                source="marketaux",
+            ))
+        return articles
+    except Exception as exc:
+        logger.debug("MarketAux error: %s", exc)
+        return []
 
 
 # ── GNews ─────────────────────────────────────────────────────────────────────
@@ -148,6 +180,10 @@ def get_stock_news(symbol: str, max_results: int = 5) -> List[NewsArticle]:
     Falls through GNews → NewsAPI → RSS → [] gracefully.
     """
     query = f"{symbol} NSE"
+
+    articles = _fetch_marketaux(query, max_results)
+    if articles:
+        return articles
 
     articles = _fetch_gnews(query, max_results)
     if articles:
