@@ -41,3 +41,18 @@ intraday_universe.json
 # V2 React/FastAPI — paused, lives on feature/v2-react-fastapi branch
 frontend/
 backend/
+
+# Runtime intraday artifacts
+intraday_signals_*.json
+intraday_state_*.json
+intraday_transitions_*.json
+
+# OHLCV binary cache
+ohlcv_cache/*.pkl
+
+# Sector live cache
+sector_cache.json
+
+# SQLite WAL / SHM files
+*.db-shm
+*.db-wal

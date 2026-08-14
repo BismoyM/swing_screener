@@ -76,10 +76,17 @@ _SETUP_PROB = {
 # ── core synthesis ──────────────────────────────────────────────────────────
 
 def get_todays_plan(market_decision, capital_alloc, open_trades, exit_results,
-                    opportunities, drawdown_stats, journal_stats, breadth_data=None):
+                    opportunities, drawdown_stats, journal_stats, breadth_data=None,
+                    vivek_action=None):
     """
     Synthesise all morning data into the 7-answer TODAY'S PLAN dict.
     Pure function — no I/O, no network.
+
+    vivek_action: optional dict from phase9_morning_section.get_vivek_primary_action().
+        When supplied it overrides the Overall Action label:
+        - action='TRADE'  → shows VIVEK CONFIRMED_BUY alongside market signal
+        - action='WAIT', reason='stale_data' → ⚠ DATA STALE warning
+        - action='WAIT'   → ⏸ WAIT — NO VIVEK ENTRY TODAY
     """
     regime     = market_decision.get('regime', 'UNKNOWN')
     action     = market_decision.get('action', 'CAUTIOUS')
@@ -119,6 +126,29 @@ def get_todays_plan(market_decision, capital_alloc, open_trades, exit_results,
         overall_action = '&#10004; Deploy Capital'
         action_color   = '#27ae60'
         action_bg      = '#f0faf3'
+
+    # ── VIVEK override (must come after market signal, can only tighten) ──────
+    # VIVEK is the primary trading engine. If it has no confirmed entry today,
+    # the Overall Action reflects that — regardless of OUR market regime.
+    if vivek_action:
+        va = vivek_action.get('action', 'WAIT')
+        reason = vivek_action.get('reason', '')
+        if va == 'WAIT':
+            if reason == 'stale_data':
+                overall_action = '&#9888;&#65039; DATA STALE — verify before trading'
+                action_color   = '#e67e22'
+                action_bg      = '#fef9ec'
+            else:
+                overall_action = '&#9208;&#65039; WAIT — NO VIVEK ENTRY TODAY'
+                action_color   = '#7f8c8d'
+                action_bg      = '#f8f9fa'
+        elif va == 'TRADE':
+            syms = ', '.join(
+                str(s.get('symbol', '')) for s in vivek_action.get('signals', [])
+            ) or '?'
+            overall_action = '&#9989; VIVEK CONFIRMED_BUY — {0}'.format(syms)
+            action_color   = '#1a6e2e'
+            action_bg      = '#d4edda'
 
     nifty_price = market_decision.get('nifty_price')
     vix         = market_decision.get('vix')
@@ -540,19 +570,36 @@ def format_positions_html(position_data):
     </div>"""
 
 
-def format_opportunities_html(opportunities, n=5):
-    """Section 5 — Today's Best Opportunities. Compact decision table, no indicator duplication.
+def format_opportunities_html(opportunities, n=5, our_is_research=False):
+    """Section 5 — Today's Best Opportunities (or OUR Research when VIVEK has no entry).
 
-    Full analysis lives in the NSE Screener. This section answers one question:
-    'Which of today's setups should I act on, and exactly how?'
+    our_is_research=True: relabels section as 'OUR RESEARCH — NOT ACTIONABLE' and
+    adds a warning that these are shadow signals, not VIVEK-approved entries.
     """
     shown  = (opportunities or [])[:n]
     total  = len(opportunities) if opportunities else 0
 
+    section_title = (
+        '&#128300; OUR RESEARCH &#8212; NOT ACTIONABLE'
+        if our_is_research else
+        '&#127919; Today&#8217;s Best Opportunities'
+    )
+    research_warning = ''
+    if our_is_research:
+        research_warning = """
+          <div style="background:#fff3cd;border-left:4px solid #e67e22;border-radius:4px;
+                      padding:10px 14px;margin-bottom:12px;font-size:13px;color:#856404">
+            &#9888; These are <strong>OUR SHADOW signals only</strong>.
+            VIVEK has no CONFIRMED_BUY today.
+            Do <strong>not</strong> use these as trade entries.
+            OUR is in research/shadow mode &#8212; not the primary trading engine.
+          </div>"""
+
     if not shown:
-        return """
+        return f"""
         <div style="background:white;padding:20px;margin-top:2px">
-          <h3 style="margin:0 0 12px;color:#2c3e50">&#127919; Today&#8217;s Best Opportunities</h3>
+          <h3 style="margin:0 0 12px;color:#2c3e50">{section_title}</h3>
+          {research_warning}
           <p style="color:#7f8c8d;font-style:italic">No qualifying setups this morning. Check the NSE Screener for full universe.</p>
         </div>"""
 
@@ -620,7 +667,8 @@ def format_opportunities_html(opportunities, n=5):
 
     return f"""
     <div style="background:white;padding:20px;margin-top:2px">
-      <h3 style="margin:0 0 12px;color:#2c3e50">&#127919; Today&#8217;s Best Opportunities</h3>
+      <h3 style="margin:0 0 12px;color:#2c3e50">{section_title}</h3>
+      {research_warning}
       <div style="overflow-x:auto">
         <table style="width:100%;border-collapse:collapse;font-size:13px">
           <thead>
