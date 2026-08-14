@@ -545,17 +545,36 @@ def get_candles(
     Returns:
         DataFrame[Open, High, Low, Close, Volume], or None on failure.
     """
+    df, _source = get_candles_with_source(symbol, interval=interval, days=days)
+    return df
+
+
+def get_candles_with_source(
+    symbol: str,
+    interval: str = "1d",
+    days: int = 200,
+) -> "tuple":
+    """
+    Identical priority/behaviour to get_candles(), but also returns which
+    provider supplied the data — for backtest/report provenance labelling.
+
+    Returns (DataFrame|None, source) where source is one of:
+        'angel' | 'ohlcv_cache' | 'marketstack' | 'yfinance' | 'none'.
+
+    This does NOT change get_candles() behaviour; get_candles() delegates here
+    and drops the source label.
+    """
     # 1. Try Angel One (real-time, accurate)
     df = _AngelDataProvider.get_candles(symbol, interval=interval, days=days)
     if df is not None and not df.empty:
-        return df
+        return df, "angel"
 
     # 2. Try existing OHLCV cache (today's bulk download)
     try:
         import ohlcv_cache
         cached, _ = ohlcv_cache.load([symbol], days=days, interval=interval)
         if symbol in cached and not cached[symbol].empty:
-            return cached[symbol]
+            return cached[symbol], "ohlcv_cache"
     except Exception:
         pass
 
@@ -565,12 +584,13 @@ def get_candles(
             from marketstack_client import get_ohlcv_fallback as _ms_ohlcv
             df_ms = _ms_ohlcv(symbol, days=days)
             if df_ms is not None and not df_ms.empty:
-                return df_ms
+                return df_ms, "marketstack"
         except Exception:
             pass
 
     # 4. Fallback: yfinance
-    return _yfinance_candles(symbol, interval=interval, days=days)
+    df = _yfinance_candles(symbol, interval=interval, days=days)
+    return (df, "yfinance") if (df is not None and not df.empty) else (None, "none")
 
 
 def _yfinance_candles(

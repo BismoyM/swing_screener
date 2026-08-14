@@ -75,19 +75,73 @@ OUT_CSV = Path("MULTIBAGGER_BACKTEST.csv")
 OUT_MD = Path("MULTIBAGGER_BACKTEST_REPORT.md")
 
 
-# ── price / market-cap data (yfinance, reliable) ───────────────────────────
+# ── price / market-cap data ────────────────────────────────────────────────
+# Canonical provider: Angel One via market_data.get_candles_with_source
+#   (Angel One → OHLCV cache → Marketstack → yfinance fallback).
+# Market-cap "now" snapshot: screener.in fundamentals → yfinance fast_info.
+# Provenance is tracked in _PROV and surfaced in the report.
+_MAX_HIST_DAYS = 3000          # ~8y — Angel One ONE_DAY practical cap; covers 2018→now
+_PROV = {"price": {}, "mcap": {}}
+_SNAPSHOT_CACHE = {"loaded": False, "companies": {}}
+
+
+def _reset_provenance() -> None:
+    _PROV["price"] = {}
+    _PROV["mcap"] = {}
+
+
+def _bump(kind: str, source: str) -> None:
+    _PROV[kind][source] = _PROV[kind].get(source, 0) + 1
+
+
 def _yf():
     import yfinance as yf
     return yf
 
 
+def _screener_snapshot() -> dict:
+    if not _SNAPSHOT_CACHE["loaded"]:
+        _SNAPSHOT_CACHE["loaded"] = True
+        try:
+            import screener_bulk
+            snap = screener_bulk.load_snapshot() or {}
+            # load_snapshot() already returns the companies dict {symbol: {...}}
+            _SNAPSHOT_CACHE["companies"] = snap if isinstance(snap, dict) else {}
+        except Exception:
+            _SNAPSHOT_CACHE["companies"] = {}
+    return _SNAPSHOT_CACHE["companies"]
+
+
+def _mcap_now_cr(symbol: str, price_now: Optional[float]) -> Tuple[Optional[float], str]:
+    """Market cap 'now' in crore. Prefer screener fundamentals; fall back to
+    yfinance fast_info. Returns (mcap_cr, source)."""
+    comp = _screener_snapshot().get(symbol)
+    if comp and comp.get("market_cap_cr"):
+        try:
+            return float(comp["market_cap_cr"]), "screener"
+        except Exception:
+            pass
+    try:
+        fi = _yf().Ticker(f"{symbol}.NS").fast_info
+        mc = getattr(fi, "market_cap", None)
+        if mc is None and hasattr(fi, "get"):
+            mc = fi.get("market_cap")
+        if mc:
+            return float(mc) / 1e7, "yfinance"
+    except Exception:
+        pass
+    return None, "none"
+
+
 @dataclass
 class PriceHistory:
     symbol: str
-    monthly: object = None                # pandas Series close indexed by month
+    monthly: object = None                # pandas Series close indexed by month-end
     mcap_now_cr: Optional[float] = None
     price_now: Optional[float] = None
     listed_from: Optional[datetime] = None
+    price_source: str = "none"            # provenance: angel/ohlcv_cache/marketstack/yfinance
+    mcap_source: str = "none"             # provenance: screener/yfinance
 
     def close_on_or_after(self, dt: datetime) -> Optional[Tuple[datetime, float]]:
         if self.monthly is None or len(self.monthly) == 0:
@@ -113,29 +167,43 @@ class PriceHistory:
         return sh * price if sh else None
 
 
+def _to_monthly(close) -> object:
+    """Resample a daily close Series to month-end last close (version-stable)."""
+    import pandas as pd
+    if getattr(close.index, "tz", None) is not None:
+        close = close.copy()
+        close.index = close.index.tz_localize(None)
+    per = close.index.to_period("M")
+    monthly = close.groupby(per).last()
+    monthly.index = monthly.index.to_timestamp(how="end").normalize()
+    return monthly.dropna()
+
+
 def _fetch_history(symbol: str) -> Optional[PriceHistory]:
-    yf = _yf()
-    tk = f"{symbol}.NS"
+    """Monthly close history via the canonical market_data abstraction
+    (Angel One primary, yfinance fallback). Records price + mcap provenance."""
+    from market_data import get_candles_with_source
+    is_index = symbol.startswith("^")
     try:
-        t = yf.Ticker(tk)
-        hist = t.history(period="max", interval="1mo", auto_adjust=True)
-        if hist is None or len(hist) == 0:
+        df, source = get_candles_with_source(symbol, interval="1d", days=_MAX_HIST_DAYS)
+        if df is None or df.empty or "Close" not in df:
+            _bump("price", "none")
             return None
-        close = hist["Close"].dropna()
+        close = df["Close"].dropna()
         if len(close) == 0:
             return None
-        if getattr(close.index, "tz", None) is not None:
-            close.index = close.index.tz_localize(None)   # normalize to tz-naive
-        ph = PriceHistory(symbol=symbol, monthly=close)
-        ph.listed_from = close.index.min().to_pydatetime()
-        ph.price_now = float(close.iloc[-1])
-        try:
-            fi = t.fast_info
-            mc = getattr(fi, "market_cap", None) or fi.get("market_cap")  # type: ignore
-            if mc:
-                ph.mcap_now_cr = float(mc) / 1e7   # rupees → crore
-        except Exception:
-            pass
+        monthly = _to_monthly(close)
+        if len(monthly) == 0:
+            return None
+        _bump("price", source)
+        ph = PriceHistory(symbol=symbol, monthly=monthly, price_source=source)
+        ph.listed_from = monthly.index.min().to_pydatetime()
+        ph.price_now = float(monthly.iloc[-1])
+        if not is_index:
+            mc, msrc = _mcap_now_cr(symbol, ph.price_now)
+            ph.mcap_now_cr = mc
+            ph.mcap_source = msrc
+            _bump("mcap", msrc)
         return ph
     except Exception as e:
         log.debug("history fail %s: %s", symbol, e)
@@ -158,20 +226,15 @@ def load_histories(symbols: List[str], workers: int = 8) -> Dict[str, PriceHisto
 
 
 def _benchmark_returns(years: List[int]) -> Dict[str, Dict[int, dict]]:
-    """Per benchmark, per formation year: {ret_2y, ret_todate}."""
+    """Per benchmark, per formation year: {ret_2y, ret_todate}.
+    Benchmarks route through the same canonical abstraction (indices fall back
+    to yfinance since Angel has no equity token for them)."""
     res: Dict[str, Dict[int, dict]] = {}
     for name, tk in BENCHMARKS.items():
-        ph = _fetch_history(tk.replace(".NS", "")) if tk.endswith(".NS") else None
+        sym = tk[:-3] if tk.endswith(".NS") else tk
+        ph = _fetch_history(sym)
         if ph is None:
-            yf = _yf()
-            try:
-                h = yf.Ticker(tk).history(period="max", interval="1mo", auto_adjust=True)
-                close = h["Close"].dropna()
-                if getattr(close.index, "tz", None) is not None:
-                    close.index = close.index.tz_localize(None)
-                ph = PriceHistory(symbol=tk, monthly=close, price_now=float(close.iloc[-1]))
-            except Exception:
-                continue
+            continue
         res[name] = {}
         for y in years:
             p0 = ph.close_on_or_after(datetime(y, 1, 1))
@@ -326,6 +389,21 @@ def build_report(years, q_stats, c_stats, bench, meta) -> str:
     L.append("- **Q−C edge**: if the quality basket's ≥2x/≥3x rate exceeds the control "
              "and the benchmark multiple, the funnel's fundamental gates added value.")
     L.append("- **Absolute rates are survivorship-inflated** — trust the *delta*, not the level.\n")
+
+    # Data provenance (which provider supplied each field)
+    pp = meta.get("prov_price", {}) or {}
+    pm = meta.get("prov_mcap", {}) or {}
+    def _prov_str(d):
+        return ", ".join(f"{k}={v}" for k, v in sorted(d.items(), key=lambda x: -x[1])) or "n/a"
+    L.append("## Data provenance\n")
+    L.append("- **Prices / returns (canonical = Angel One):** " + _prov_str(pp)
+             + "  — via market_data.get_candles_with_source "
+               "(Angel One → OHLCV cache → Marketstack → yfinance fallback).")
+    L.append("- **Market-cap 'now' snapshot:** " + _prov_str(pm)
+             + "  — screener.in fundamentals preferred, yfinance fast_info fallback.")
+    L.append("- **Fundamentals (funnel membership):** screener.in only "
+             "(Angel One does NOT provide fundamentals).\n")
+
     L.append("## Bias labels (must-read)\n")
     L.append("- **Point-in-time (clean):** prices, forward returns, market-cap & size gate at year Y.")
     L.append("- **Look-ahead (biased):** fundamental-quality membership uses today's financials.")
@@ -356,6 +434,7 @@ def write_csv(years, q_stats, c_stats):
 # ── main ───────────────────────────────────────────────────────────────────
 def run(years: List[int], control_sample: Optional[int], workers: int,
         top_n: Optional[int] = None) -> str:
+    _reset_provenance()
     log.info("Loading quality basket (funnel picks)…")
     q_syms = quality_symbols(top_n=top_n)
     log.info("  quality symbols: %d (top_n=%s)", len(q_syms), top_n)
@@ -376,7 +455,8 @@ def run(years: List[int], control_sample: Optional[int], workers: int,
     q_stats = evaluate_group(q_hist, years)
     c_stats = evaluate_group(c_hist, years)
 
-    meta = {"n_quality": len(q_hist), "n_control": len(c_hist)}
+    meta = {"n_quality": len(q_hist), "n_control": len(c_hist),
+            "prov_price": dict(_PROV["price"]), "prov_mcap": dict(_PROV["mcap"])}
     report = build_report(years, q_stats, c_stats, bench, meta)
     OUT_MD.write_text(report)
     write_csv(years, q_stats, c_stats)
