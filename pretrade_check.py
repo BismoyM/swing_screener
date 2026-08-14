@@ -413,6 +413,26 @@ def run_pretrade_check(symbol: str,
         except Exception:
             print("skipped")
 
+    # NSE corporate actions (ex-dividend/split/bonus warning)
+    corp_action = None
+    print(f"  Checking corporate actions...", end=' ', flush=True)
+    try:
+        from nse_data import get_corp_action_warning as _ca_warn
+        corp_action = _ca_warn(symbol, days_ahead=10)
+        print(f"{corp_action['action_type']} in {corp_action['days_away']}d" if corp_action else "none")
+    except Exception:
+        print("skipped")
+
+    # NSE block deals (smart money activity)
+    block_deals = []
+    print(f"  Checking block deals...", end=' ', flush=True)
+    try:
+        from nse_data import get_block_deals as _get_bd
+        block_deals = _get_bd(symbol=symbol)
+        print(f"{len(block_deals)} deal(s)" if block_deals else "none today")
+    except Exception:
+        print("skipped")
+
     open_trades = get_open_trades()
     drawdown    = get_drawdown_stats()
 
@@ -487,7 +507,31 @@ def run_pretrade_check(symbol: str,
         elif news_data['count'] > 0:
             checks.append((PASS_ICON,
                 f"News: {news_data['count']} article(s), no major negative flags", 'pass'))
-        # count==0: no news = don't add a check (neutral, not actionable)
+
+    # ── Check 4b: Corporate action warning ─────────────────────
+    if corp_action is not None:
+        atype = corp_action['action_type']
+        days_away = corp_action['days_away']
+        subject = corp_action['subject'][:60]
+        if days_away <= 3:
+            checks.append((FAIL_ICON,
+                f"Ex-{atype} in {days_away} day(s) — {subject}. Stop-loss invalid post ex-date, skip entry", 'fail'))
+        else:
+            checks.append((WARN_ICON,
+                f"Ex-{atype} in {days_away} day(s) — {subject}. Review stop after ex-date", 'warn'))
+
+    # ── Check 4c: Block deal activity ──────────────────────────
+    if block_deals:
+        buy_deals  = [d for d in block_deals if d['deal_type'].upper() == 'BUY']
+        sell_deals = [d for d in block_deals if d['deal_type'].upper() == 'SELL']
+        if buy_deals:
+            total_buy = sum(d['value_cr'] for d in buy_deals)
+            checks.append((PASS_ICON,
+                f"Block deal: institutional BUY ₹{total_buy:.1f}Cr today — smart money confirmation", 'pass'))
+        if sell_deals:
+            total_sell = sum(d['value_cr'] for d in sell_deals)
+            checks.append((WARN_ICON,
+                f"Block deal: institutional SELL ₹{total_sell:.1f}Cr today — check thesis", 'warn'))
 
     # ── Checks 5–8: Technical (require stock data) ───────────────
     if stock is None:

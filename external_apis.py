@@ -248,7 +248,7 @@ def get_finnhub_earnings(symbol: str) -> Optional[dict]:
         r = requests.get(
             "https://finnhub.io/api/v1/calendar/earnings",
             params={
-                "symbol": f"NSE:{symbol}",
+                "symbol": f"{symbol}.NS",
                 "from": str(today),
                 "to": str(to_date),
                 "token": key,

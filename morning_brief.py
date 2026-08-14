@@ -201,6 +201,19 @@ def run_full_brief():
         pass
     print(_macro_brief.get("summary_line", "unavailable"))
 
+    print("  ▸ NSE institutional (FII/DII)...", end=' ', flush=True)
+    _nse_brief = {}
+    try:
+        from nse_data import get_fii_dii as _get_fd
+        _fd_brief = _get_fd()
+        _nse_brief = _fd_brief
+        if _fd_brief.get("available"):
+            print(f"FII ₹{_fd_brief['fii_net']:+,.0f}Cr | DII ₹{_fd_brief['dii_net']:+,.0f}Cr ({_fd_brief['signal']})")
+        else:
+            print("unavailable")
+    except Exception:
+        print("skipped")
+
     try:
         from notify import HOLDINGS_META as _hm_brief
     except ImportError:
@@ -365,6 +378,14 @@ def format_morning_html() -> str:
     except Exception:
         pass
 
+    # ── NSE institutional data (FII/DII, block deals, corp actions) ──────────
+    _nse = {}
+    try:
+        from nse_data import get_nse_context as _get_nse
+        _nse = _get_nse()
+    except Exception:
+        pass
+
     # ── plan_engine synthesis ─────────────────────────────────
     position_data  = _pe.build_position_data(exit_results)
     plan           = _pe.get_todays_plan(
@@ -423,6 +444,60 @@ def format_morning_html() -> str:
               </div>
             </div>
           </div>
+        </div>"""
+
+    # ── NSE FII/DII + Block Deals + Corp Actions card ─────────
+    nse_html = ""
+    _fd = _nse.get("fii_dii", {})
+    if _fd.get("available"):
+        fii_color = "#27ae60" if _fd["fii_net"] >= 0 else "#e74c3c"
+        dii_color = "#27ae60" if _fd["dii_net"] >= 0 else "#e74c3c"
+        sig_label = _fd.get("signal", "").replace("_", " ")
+
+        # Block deals rows
+        bd_rows = ""
+        for bd in _nse.get("block_deals", [])[:5]:
+            bd_color = "#27ae60" if bd["deal_type"].upper() == "BUY" else "#e74c3c"
+            bd_rows += (
+                f'<div style="font-size:12px;padding:3px 0;border-bottom:1px solid #eee">'
+                f'<span style="font-weight:bold">{_h.escape(bd["symbol"])}</span> '
+                f'<span style="color:{bd_color}">{_h.escape(bd["deal_type"])}</span> '
+                f'{bd["quantity"]:,.0f} shares @ ₹{bd["price"]:,.0f} '
+                f'(₹{bd["value_cr"]:.1f}Cr) — {_h.escape(bd["client"][:30])}</div>'
+            )
+
+        # Corp action warnings
+        ca_rows = ""
+        for ca in _nse.get("corp_actions_today", [])[:5]:
+            ca_rows += (
+                f'<div style="font-size:12px;padding:3px 0;border-bottom:1px solid #eee;color:#e67e22">'
+                f'⚠️ <strong>{_h.escape(ca["symbol"])}</strong> '
+                f'{_h.escape(ca["action_type"])} ex-date {_h.escape(ca["ex_date"])} '
+                f'({ca["days_away"]}d) — {_h.escape(ca["subject"][:50])}</div>'
+            )
+
+        nse_html = f"""
+        <div style="background:white;padding:20px;margin-top:2px">
+          <h3 style="margin:0 0 12px;color:#2c3e50">🏦 NSE Institutional Data ({_h.escape(_fd.get("date",""))})</h3>
+          <div style="display:flex;gap:16px;flex-wrap:wrap;margin-bottom:12px">
+            <div style="flex:1;min-width:150px;background:#f8f9fa;border-radius:6px;padding:12px;text-align:center">
+              <div style="font-size:11px;color:#888">FII/FPI Net</div>
+              <div style="font-size:20px;font-weight:bold;color:{fii_color}">₹{_fd["fii_net"]:+,.0f}Cr</div>
+              <div style="font-size:11px;color:#888">B:{_fd["fii_buy"]:,.0f} S:{_fd["fii_sell"]:,.0f}</div>
+            </div>
+            <div style="flex:1;min-width:150px;background:#f8f9fa;border-radius:6px;padding:12px;text-align:center">
+              <div style="font-size:11px;color:#888">DII Net</div>
+              <div style="font-size:20px;font-weight:bold;color:{dii_color}">₹{_fd["dii_net"]:+,.0f}Cr</div>
+              <div style="font-size:11px;color:#888">B:{_fd["dii_buy"]:,.0f} S:{_fd["dii_sell"]:,.0f}</div>
+            </div>
+            <div style="flex:2;min-width:200px;background:#f8f9fa;border-radius:6px;padding:12px">
+              <div style="font-size:11px;color:#888;margin-bottom:4px">Signal</div>
+              <div style="font-size:14px;font-weight:bold;color:#2c3e50">{_h.escape(sig_label)}</div>
+              <div style="font-size:12px;color:#555;margin-top:4px">{_h.escape(_fd.get("note",""))}</div>
+            </div>
+          </div>
+          {f'<div style="margin-bottom:8px"><strong style="font-size:12px;color:#888">BLOCK DEALS</strong>{bd_rows}</div>' if bd_rows else ''}
+          {f'<div><strong style="font-size:12px;color:#888">CORPORATE ACTION ALERTS</strong>{ca_rows}</div>' if ca_rows else ''}
         </div>"""
 
     pead_html = ''
@@ -517,6 +592,9 @@ def format_morning_html() -> str:
 
     <!-- MACRO CONTEXT (USD/INR + MF Flows) -->
     {macro_html}
+
+    <!-- NSE INSTITUTIONAL (FII/DII + Block Deals + Corp Actions) -->
+    {nse_html}
 
     <!-- PEAD WATCHLIST -->
     {pead_html}
