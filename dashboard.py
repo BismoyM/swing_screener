@@ -1453,7 +1453,7 @@ except Exception:
 _TAB_LABELS = [
     "Home", "Market", "Screener", "Entry",
     "Portfolio", "MF", "Journal", "IPO", "Paper", "Intel", "Intraday", "Alerts", "System",
-    "Research", "Strategy Center",
+    "Research", "Strategy Center", "Radar",
 ]
 _tabs = st.tabs(_TAB_LABELS)
 if not isinstance(_tabs, (list, tuple)) or len(_tabs) != len(_TAB_LABELS):
@@ -1461,7 +1461,7 @@ if not isinstance(_tabs, (list, tuple)) or len(_tabs) != len(_TAB_LABELS):
 
 (tab_home, tab_market, tab_screener, tab_entry,
  tab_portfolio, tab_mf, tab_journal, tab_ipo, tab_paper, tab_intel, tab_intraday, tab_alerts, tab_system,
- tab_research, tab_strategy) = _tabs
+ tab_research, tab_strategy, tab_radar) = _tabs
 
 # ════════════════════════════════════════════════════════════════════════════════
 # TAB 1 — HOME  (Sprint 1 premium redesign)
@@ -5912,3 +5912,13 @@ with tab_strategy:
         render_strategy_center()
     except Exception as _sc_err:
         st.error(f"Strategy Center error: {_sc_err}")
+
+# ════════════════════════════════════════════════════════════════════════════════
+# TAB 16 — MULTIBAGGER RADAR  (Research only — NOT a buy recommendation)
+# ════════════════════════════════════════════════════════════════════════════════
+with tab_radar:
+    try:
+        from tab_multibagger_radar import render_multibagger_radar_tab
+        render_multibagger_radar_tab()
+    except Exception as _radar_err:
+        st.error(f"Multibagger Radar error: {_radar_err}")
