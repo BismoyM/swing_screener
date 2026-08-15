@@ -226,6 +226,16 @@ def run_full_brief():
     ai_summary_text  = build_ai_summary(
         market_decision, holdings_actions, exit_results, capital_alloc, breadth_data
     )
+    # Optional: phrase the rule-based executive summary more naturally via NVIDIA
+    # NIM. Fact-preserving (no new numbers) and fail-safe — if NIM is unavailable
+    # or errors, the original rule-based summary is used unchanged.
+    try:
+        import ai_insights
+        _polished = ai_insights.executive_summary(ai_summary_text)
+        if _polished:
+            ai_summary_text = _polished
+    except Exception:
+        pass
 
     # ── Journal summary line ─────────────────────────────────
     _print_journal_summary()

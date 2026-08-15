@@ -130,6 +130,7 @@ def simple_rows(result: PortfolioFilterResult) -> List[Dict]:
             "symbol":     cand.symbol,
             "theme":      _theme_label(p),
             "thesis":     _one_line(getattr(p, "why_on_radar", None)),
+            "thesis_source": "template",
             "conviction": _conviction_label(p),
             "main_risk":  _main_risk(p),
             "score":      int(getattr(p, "multibagger_radar_score", 0) or 0),
@@ -140,6 +141,84 @@ def simple_rows(result: PortfolioFilterResult) -> List[Dict]:
     return rows
 
 
+def _candidate_facts(profile) -> Dict:
+    """Collect ONLY already-computed facts about a candidate, for AI grounding.
+
+    No score value is included (the narrator must not quote it); we pass the
+    templated evidence and risks so the model can only rephrase real findings.
+    """
+    def g(attr, default=None):
+        return getattr(profile, attr, default)
+
+    trans: List[str] = []
+    for t in (g("active_transformations", None) or []):
+        if str(getattr(t, "direction", "") or "").upper() != "POSITIVE":
+            continue
+        text = getattr(t, "narrative", None) or getattr(t, "label", None) or getattr(t, "kind", None)
+        if text:
+            trans.append(_one_line(text, 120))
+
+    sector = g("sector") or ""
+    return {
+        "theme":           _theme_label(profile),
+        "sector":          str(sector).replace("_", " ").title() if sector else "",
+        "company":         g("company_name", "") or "",
+        "classification":  str(g("radar_classification", "") or "").replace("_", " ").title(),
+        "evidence":        _one_line(g("why_on_radar", None), 240),
+        "transformations": trans[:4],
+        "risks":           [_one_line(r, 120) for r in (g("top_risks", None) or [])[:3]],
+        "market_cap_cr":   g("market_cap_cr", None),
+    }
+
+
+def apply_ai_narration(result: PortfolioFilterResult, rows: List[Dict],
+                       notes: List[str]) -> int:
+    """Optionally rewrite each row's thesis + main_risk with NVIDIA NIM.
+
+    Grounded in ``_candidate_facts`` (no invented data) and fail-safe: on any
+    error, or if NIM is unavailable, rows keep their templated text. NEVER
+    touches the conviction score, ranking, or shortlist membership. Returns the
+    number of rows narrated by AI.
+    """
+    if not rows:
+        return 0
+    try:
+        import ai_insights
+    except Exception:
+        return 0
+    if not ai_insights.available():
+        return 0
+
+    cards: List[Dict] = []
+    for cand in result.shortlist:
+        facts = _candidate_facts(cand.profile)
+        facts["symbol"] = cand.symbol
+        cards.append(facts)
+
+    try:
+        narrated = ai_insights.narrate_candidates(cards, fast=True)
+    except Exception as e:
+        notes.append("AI narration skipped ({}).".format(e))
+        return 0
+
+    n_ai = 0
+    for r in rows:
+        got = narrated.get(str(r["symbol"]).upper())
+        if not got:
+            continue
+        if got.get("thesis"):
+            r["thesis"] = _one_line(got["thesis"])
+        if got.get("main_risk"):
+            r["main_risk"] = _one_line(got["main_risk"])
+        r["thesis_source"] = "ai"
+        n_ai += 1
+    if n_ai:
+        notes.append(
+            "Thesis/risk for {} candidate(s) phrased by NVIDIA NIM — grounded in "
+            "computed facts; conviction scoring unchanged.".format(n_ai))
+    return n_ai
+
+
 # ── Orchestrator ────────────────────────────────────────────────────────────────
 def run_pipeline(
     discovery_top_n: int = 100,
@@ -148,6 +227,7 @@ def run_pipeline(
     shortlist_max: int = 7,
     max_workers: int = 3,
     symbols: Optional[List[str]] = None,
+    use_ai: Optional[bool] = None,
 ) -> PipelineResult:
     """Run Stage 1 -> Stage 2 -> Stage 3 and assemble the simple shortlist.
 
@@ -185,6 +265,12 @@ def run_pipeline(
     result = portfolio_stage(profiles, shortlist_min=shortlist_min,
                              shortlist_max=shortlist_max)
     rows = simple_rows(result)
+
+    # Optional AI narration of thesis/main-risk (behind the scenes; never alters
+    # score/rank). None or True => use NIM if reachable; False => stay templated.
+    if use_ai is not False:
+        apply_ai_narration(result, rows, notes)
+
     if len(rows) < shortlist_min:
         notes.append("Only {} candidate(s) cleared the portfolio filter "
                      "(target was {}).".format(len(rows), shortlist_min))
@@ -265,6 +351,8 @@ if __name__ == "__main__":
     ap.add_argument("--min", type=int, default=5, help="min shortlist size (default 5)")
     ap.add_argument("--max", type=int, default=7, help="max shortlist size (default 7)")
     ap.add_argument("--workers", type=int, default=3)
+    ap.add_argument("--no-ai", dest="use_ai", action="store_false", default=None,
+                    help="disable NVIDIA NIM narration; use templated thesis/risk")
     ap.add_argument("--json", action="store_true", help="emit JSON instead of text")
     args = ap.parse_args()
 
@@ -274,6 +362,7 @@ if __name__ == "__main__":
         shortlist_min=args.min,
         shortlist_max=args.max,
         max_workers=args.workers,
+        use_ai=args.use_ai,
     )
 
     if args.json:
