@@ -452,6 +452,95 @@ def _render_pillar_scores(p: dict) -> None:
         _score_bar(f"{label} {note}", display, colors.get(key, "#555"))
 
 
+# ── Watchlist helpers (Phase C) ──────────────────────────────────────────────
+
+_THEME_DISPLAY: dict = {
+    "Revenue Acceleration": "Revenue Growth",
+    "Earnings Acceleration": "Earnings Growth",
+    "Margin Expansion": "Margin Improvement",
+    "Operating Leverage": "Operational Efficiency",
+    "Turnaround": "Business Turnaround",
+    "Debt Reduction": "Deleveraging",
+    "ROCE Improvement": "Capital Efficiency",
+    "Defence Indigenisation": "Defence",
+    "Renewable Energy": "Solar / Renewable",
+    "Power Transmission": "Power Infrastructure",
+    "Government Capex Tailwind": "Govt Capex",
+    "Semiconductor Expansion": "Semiconductor",
+    "AI Infrastructure": "AI / Data Centre",
+    "Data Center Expansion": "Data Centre",
+    "Telecom Capex": "Telecom",
+    "Network Infrastructure": "Network Infra",
+}
+
+
+def _theme_label(c: dict) -> str:
+    primary = c.get("primary_theme") or ""
+    label = _THEME_DISPLAY.get(primary, primary)
+    if label:
+        return label
+    for sig in c.get("active_transformations", []):
+        if sig.get("evidence_quality") == "SECTOR_CLASSIFIED" and sig.get("label"):
+            return _THEME_DISPLAY.get(sig["label"], sig["label"])
+    return c.get("sector", "General")
+
+
+def _confidence_label(c: dict) -> tuple:
+    cl    = c.get("radar_classification", "")
+    score = c.get("multibagger_radar_score", 0)
+    if cl == "EARLY_TRANSFORMATION" and score >= 60:
+        return ("HIGH", "#4CAF50")
+    if cl == "ACCELERATING" and score >= 55:
+        return ("HIGH", "#4CAF50")
+    if cl == "SCALING" and score >= 60:
+        return ("MEDIUM-HIGH", "#8BC34A")
+    if cl in ("EARLY_TRANSFORMATION", "ACCELERATING") and score >= 45:
+        return ("MEDIUM", "#FF9800")
+    if cl == "HIGH_RISK":
+        return ("LOW", "#F44336")
+    if cl == "INSUFFICIENT_DATA":
+        return ("LOW", "#F44336")
+    if score >= 55:
+        return ("MEDIUM", "#FF9800")
+    return ("LOW", "#F44336")
+
+
+def _potential_stars(score: int) -> str:
+    if score >= 75:
+        return "⭐⭐⭐⭐⭐"
+    if score >= 60:
+        return "⭐⭐⭐⭐"
+    if score >= 45:
+        return "⭐⭐⭐"
+    if score >= 30:
+        return "⭐⭐"
+    return "⭐"
+
+
+def _short_risk(c: dict) -> str:
+    risks = c.get("top_risks", [])
+    if not risks:
+        return "HIGH RISK" if c.get("score_risk", 0) > 70 else "UNKNOWN"
+    raw = (risks[0] or "").lower()
+    if any(k in raw for k in ("valuation", "p/e", "overvalued", "expensive")):
+        return "HIGH VALUATION"
+    if "debt" in raw:
+        return "HIGH DEBT"
+    if "margin" in raw and any(k in raw for k in ("compress", "pressure", "declin")):
+        return "MARGIN PRESSURE"
+    if "execution" in raw:
+        return "EXECUTION"
+    if "liquid" in raw:
+        return "LOW LIQUIDITY"
+    if "competit" in raw:
+        return "COMPETITION"
+    if any(k in raw for k in ("regulation", "policy", "government")):
+        return "POLICY RISK"
+    if any(k in raw for k in ("commodity", "raw material", "input cost")):
+        return "INPUT COST"
+    return (risks[0][:25]).upper()
+
+
 # ── Radar Table view ─────────────────────────────────────────────────────────
 
 def _render_radar_table(candidates: list) -> None:
@@ -459,169 +548,106 @@ def _render_radar_table(candidates: list) -> None:
         st.info("No candidates loaded. Run a scan or check data availability.")
         return
 
-    # ── Filter controls (4 columns) ───────────────────────────────────────
-    col1, col2, col3, col4 = st.columns([2, 3, 3, 2])
-    with col1:
-        min_score = st.slider("Min Radar Score", 0, 100, 30, key="radar_min_score")
-    with col2:
-        classifications = list(_CLASSIFICATION_COLOR.keys())
-        sel_class = st.multiselect(
-            "Classifications", classifications,
-            default=classifications, key="radar_class_filter",
-        )
-    with col3:
-        all_themes = sorted(set(
-            sig.get("label", "")
-            for c in candidates
-            for sig in c.get("active_transformations", [])
-            if sig.get("evidence_quality") == "SECTOR_CLASSIFIED" and sig.get("label")
-        ))
-        sel_themes = st.multiselect(
-            "Sector Theme", all_themes,
-            default=[], key="radar_theme_filter",
-            placeholder="All themes shown",
-        )
-    with col4:
-        sort_by = st.selectbox("Sort by", [
-            "multibagger_radar_score",
-            "score_business_transformation",
-            "score_earnings_inflection",
-            "score_market_attention",
-        ], key="radar_sort")
+    top_n_opt = st.selectbox("Show", ["Top 5", "Top 10", "Top 20", "All"], index=1, key="radar_top_n")
+    top_n = {"Top 5": 5, "Top 10": 10, "Top 20": 20}.get(top_n_opt, len(candidates)) if top_n_opt else 10
 
-    # ── Apply filters ─────────────────────────────────────────────────────
-    def _matches_theme(c: dict) -> bool:
-        if not sel_themes:
-            return True
-        return any(
-            sig.get("label") in sel_themes
-            for sig in c.get("active_transformations", [])
-            if sig.get("evidence_quality") == "SECTOR_CLASSIFIED"
-        )
-
-    filtered = [
-        c for c in candidates
-        if c.get("multibagger_radar_score", 0) >= min_score
-        and c.get("radar_classification") in sel_class
-        and not c.get("_error")
-        and _matches_theme(c)
-    ]
-    filtered.sort(key=lambda x: x.get(sort_by, 0), reverse=True)
-
+    filtered = [c for c in candidates if not c.get("_error")][:top_n]
     if not filtered:
         st.info("No candidates match the current filters.")
         return
 
     st.markdown(
-        f'<div style="font-size:11px;color:#666;margin-bottom:10px;letter-spacing:0.3px">'
-        f'<b style="color:#aaa">{len(filtered)}</b> companies &nbsp;·&nbsp;'
-        f' RESEARCH ONLY — NOT A TRADING SIGNAL'
-        f'</div>',
+        '<div style="font-size:11px;color:#666;margin-bottom:14px;letter-spacing:0.3px">'
+        'Research candidates — not guaranteed multibaggers. &nbsp;'
+        '<b style="color:#888">RESEARCH ONLY — NOT A TRADING SIGNAL</b>'
+        '</div>',
         unsafe_allow_html=True,
     )
 
-    # ── Ranked cards ──────────────────────────────────────────────────────
+    medals = {1: "🥇", 2: "🥈", 3: "🥉"}
+
     for rank, c in enumerate(filtered, 1):
-        cl       = c.get("radar_classification", "INSUFFICIENT_DATA")
-        cl_color = _CLASSIFICATION_COLOR.get(cl, "#555")
-        cl_icon  = _CLASSIFICATION_ICON.get(cl, cl)
-
-        radar_score = c.get("multibagger_radar_score", 0)
-        bt_score    = c.get("score_business_transformation", 0)
-        ei_score    = c.get("score_earnings_inflection", 0)
-        ma_score    = c.get("score_market_attention", 0)
-        risk_score  = c.get("score_risk", 0)
-
-        # Build transformation pill HTML
-        signals       = c.get("active_transformations", [])
-        financial_sigs = [s for s in signals
-                          if s.get("evidence_quality") == "DERIVED"
-                          and s.get("direction") == "POSITIVE"]
-        sector_sigs   = [s for s in signals
-                         if s.get("evidence_quality") == "SECTOR_CLASSIFIED"]
-
-        pill_html = ""
-        for s in financial_sigs:
-            pill_html += _badge(s.get("label", ""), "#1565C0")
-        for s in sector_sigs:
-            pill_html += _badge(s.get("label", ""), "#BF360C")
-
-        why     = c.get("why_on_radar", "")
-        why_html = (
-            f'<div style="font-size:11px;color:#666;margin-top:8px;line-height:1.5">'
-            f'{why}</div>'
-        ) if why else ""
-
-        mcap_str = _fmt_optional(c.get("market_cap_cr"), fmt="₹{{:.0f}}Cr", na="MCap N/A")
-        # Use standard format (no double-brace issue)
-        mcap_val = c.get("market_cap_cr")
-        mcap_str = ("₹{:.0f}Cr".format(mcap_val) if mcap_val is not None else "MCap N/A")
+        cl_color               = _CLASSIFICATION_COLOR.get(c.get("radar_classification"), "#555")
+        medal                  = medals.get(rank, str(rank))
+        theme                  = _theme_label(c)
+        conf_label, conf_color = _confidence_label(c)
+        stars                  = _potential_stars(c.get("multibagger_radar_score", 0))
+        risk_lbl               = _short_risk(c)
+        thesis                 = (c.get("why_on_radar", "") or "Research pending.")[:220]
 
         st.markdown(
             f'<div style="background:rgba(255,255,255,0.025);'
             f'border:1px solid rgba(255,255,255,0.07);border-left:4px solid {cl_color};'
-            f'border-radius:8px;padding:14px 16px;margin-bottom:8px">'
+            f'border-radius:8px;padding:14px 18px;margin-bottom:10px">'
 
-            # row: left block + right score block
-            f'<div style="display:flex;align-items:flex-start;'
-            f'justify-content:space-between;gap:16px">'
-
-            # LEFT: rank + company + pills + why
-            f'<div style="flex:1;min-width:0">'
             f'<div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap">'
-            f'<span style="font-size:22px;font-weight:800;color:#444">#{rank}</span>'
-            f'<span style="font-size:15px;font-weight:700;color:var(--text-color,#eee)">'
-            f'{c.get("symbol","")} — {c.get("company_name","")}</span>'
-            f'</div>'
-            f'<div style="font-size:11px;color:#555;margin-top:2px">'
-            f'{c.get("sector","")} · {mcap_str}'
-            f'</div>'
-            f'<div style="margin-top:8px;display:flex;flex-wrap:wrap;gap:4px;align-items:center">'
-            f'<span style="background:{cl_color};color:#fff;padding:3px 10px;'
-            f'border-radius:12px;font-size:10px;font-weight:700;letter-spacing:0.5px">'
-            f'{cl_icon}</span>'
-            f'{pill_html}'
-            f'</div>'
-            f'{why_html}'
+            f'<span style="font-size:26px;line-height:1">{medal}</span>'
+            f'<span style="font-size:17px;font-weight:700;color:var(--text-color,#eee)">'
+            f'{c.get("company_name","")}</span>'
+            f'<span style="font-size:11px;color:#555">'
+            f'{c.get("symbol","")} &nbsp;·&nbsp; {c.get("sector","")}</span>'
             f'</div>'
 
-            # RIGHT: RADAR score + sub-scores
-            f'<div style="display:flex;flex-direction:column;align-items:center;'
-            f'gap:10px;min-width:120px;flex-shrink:0">'
-            f'<div style="text-align:center">'
-            f'<div style="font-size:42px;font-weight:900;color:{cl_color};line-height:1">'
-            f'{radar_score}</div>'
-            f'<div style="font-size:8px;letter-spacing:2px;color:#555;font-weight:600">'
-            f'RADAR</div>'
-            f'</div>'
-            f'<div style="display:flex;gap:10px">'
-
-            f'<div style="text-align:center">'
-            f'<div style="font-size:17px;font-weight:700;color:#2196F3">{bt_score}</div>'
-            f'<div style="font-size:8px;color:#444;letter-spacing:1px">BUSI</div>'
+            f'<div style="margin-top:7px">'
+            f'<span style="background:{cl_color}22;color:{cl_color};'
+            f'border:1px solid {cl_color}55;'
+            f'padding:3px 10px;border-radius:12px;font-size:11px;font-weight:600">'
+            f'{theme}</span>'
             f'</div>'
 
-            f'<div style="text-align:center">'
-            f'<div style="font-size:17px;font-weight:700;color:#4CAF50">{ei_score}</div>'
-            f'<div style="font-size:8px;color:#444;letter-spacing:1px">EARN</div>'
+            f'<div style="font-size:12px;color:#888;font-style:italic;'
+            f'margin-top:9px;line-height:1.55;'
+            f'border-left:2px solid rgba(255,255,255,0.1);padding-left:10px">'
+            f'&ldquo;{thesis}&rdquo;</div>'
+
+            f'<div style="display:flex;gap:18px;flex-wrap:wrap;margin-top:10px;'
+            f'font-size:11px;color:#555">'
+            f'<div><span style="color:#666;letter-spacing:0.3px">Potential&nbsp;</span>'
+            f'<span style="color:#FFD700;letter-spacing:1px">{stars}</span></div>'
+            f'<div><span style="color:#666;letter-spacing:0.3px">Confidence&nbsp;</span>'
+            f'<span style="color:{conf_color};font-weight:700">{conf_label}</span></div>'
+            f'<div><span style="color:#666;letter-spacing:0.3px">Key Risk&nbsp;</span>'
+            f'<span style="color:#F44336;font-weight:600">{risk_lbl}</span></div>'
             f'</div>'
 
-            f'<div style="text-align:center">'
-            f'<div style="font-size:17px;font-weight:700;color:#00BCD4">{ma_score}</div>'
-            f'<div style="font-size:8px;color:#444;letter-spacing:1px">ATTN</div>'
-            f'</div>'
-
-            f'<div style="text-align:center">'
-            f'<div style="font-size:17px;font-weight:700;color:#F44336">{risk_score}</div>'
-            f'<div style="font-size:8px;color:#444;letter-spacing:1px">RISK</div>'
-            f'</div>'
-
-            f'</div>'  # sub-scores row
-            f'</div>'  # RIGHT block
-            f'</div>'  # main flex row
-            f'</div>',  # card
+            f'</div>',
             unsafe_allow_html=True,
         )
+
+    # ── "WHY THESE STOCKS?" summary ──────────────────────────────────────────
+    rows_html = ""
+    for rank, c in enumerate(filtered, 1):
+        medal      = medals.get(rank, str(rank))
+        symbol     = c.get("symbol", "")
+        signals    = c.get("active_transformations", [])
+        fin_labels = [
+            s.get("label", "") for s in signals
+            if s.get("evidence_quality") == "DERIVED" and s.get("direction") == "POSITIVE"
+        ][:2]
+        sec_labels = [
+            _THEME_DISPLAY.get(s.get("label", ""), s.get("label", "")) for s in signals
+            if s.get("evidence_quality") == "SECTOR_CLASSIFIED"
+        ][:1]
+        reason = " &nbsp;·&nbsp; ".join(fin_labels + sec_labels) or "See deep dive"
+        rows_html += (
+            f'<div style="padding:5px 0;border-bottom:1px solid rgba(255,255,255,0.04)">'
+            f'<span style="font-size:13px">{medal}</span>'
+            f'<span style="font-size:12px;font-weight:600;color:var(--text-color,#ddd);'
+            f'margin:0 8px">{symbol}</span>'
+            f'<span style="font-size:11px;color:#666">{reason}</span>'
+            f'</div>'
+        )
+
+    st.markdown(
+        f'<div style="background:rgba(255,255,255,0.02);'
+        f'border:1px solid rgba(255,255,255,0.06);border-radius:8px;'
+        f'padding:14px 18px;margin-top:14px">'
+        f'<div style="font-size:11px;font-weight:700;letter-spacing:1px;'
+        f'color:#555;margin-bottom:10px">WHY THESE STOCKS?</div>'
+        f'{rows_html}'
+        f'</div>',
+        unsafe_allow_html=True,
+    )
 
 
 # ── Company Deep Dive view ────────────────────────────────────────────────────
@@ -867,6 +893,448 @@ def _render_case_studies() -> None:
     )
 
 
+# ══════════════════════════════════════════════════════════════════════════════
+# LIVE VALIDATION / OUTCOME-TRACKING VIEW  (DISPLAY ONLY)
+#
+# This block only READS the isolated telemetry store (outcome_store /
+# outcome_report). It never writes, never scores, and never alters Conviction V2,
+# the Discovery Funnel, the Outcome Engine, or Kronos. It shows what the engines
+# already produced — it never displays a multibagger-likelihood score or an
+# invented/forecast return figure, and adds no broker/execution actions.
+# ══════════════════════════════════════════════════════════════════════════════
+
+_TS_QUESTION_LABELS = {
+    "new_growth_engine":              "New growth engine",
+    "expansion":                      "Capacity / order-book / customer expansion",
+    "structurally_larger_opportunity": "Structurally larger opportunity",
+    "durable_vs_cyclical":            "Durable (not merely cyclical)",
+    "path_to_larger_earnings":        "Credible path to larger earnings",
+}
+_ANSWER_COLOR = {"YES": "#4CAF50", "NO": "#F44336", "UNKNOWN": "#9E9E9E"}
+
+_SHORTLIST_N = 7        # "Top 5–7" focused shortlist
+_FIRST_HORIZON_DAYS = 30
+
+
+def _first_maturity_date(snapshot_date: str, horizon_days: int = _FIRST_HORIZON_DAYS) -> Optional[str]:
+    """Snapshot date + horizon → ISO date (pure). Returns None if unparseable."""
+    from datetime import datetime, timedelta
+    try:
+        d = datetime.strptime(snapshot_date, "%Y-%m-%d").date()
+        return (d + timedelta(days=horizon_days)).isoformat()
+    except Exception:
+        return None
+
+
+def _load_research_profile(snap: dict) -> dict:
+    import json
+    raw = snap.get("research_profile_json")
+    if not raw:
+        return {}
+    try:
+        return json.loads(raw) if isinstance(raw, str) else dict(raw)
+    except Exception:
+        return {}
+
+
+def _load_meta(snap: dict) -> dict:
+    import json
+    raw = snap.get("meta_json")
+    if not raw:
+        return {}
+    try:
+        return json.loads(raw) if isinstance(raw, str) else dict(raw)
+    except Exception:
+        return {}
+
+
+def _ts_grounded_count(snap: dict, rp: dict) -> int:
+    """YES-count telemetry (0–5). Reads the frozen ts_score verbatim; falls back
+    to counting YES answers. Never computes a strategy score."""
+    if snap.get("ts_score") is not None:
+        try:
+            return int(round(float(snap["ts_score"])))
+        except Exception:
+            pass
+    return sum(1 for a in rp.get("ts_answers", []) if str(a.get("answer", "")).upper() == "YES")
+
+
+def _thesis_line(theme: str, ts_grounded: int, ts_unknown: Optional[int]) -> str:
+    """One-line, telemetry-derived thesis label. No forward return / likelihood."""
+    theme = theme or "Transformation candidate"
+    if ts_grounded and ts_grounded >= 1:
+        return f"{theme} — {ts_grounded}/5 transformation signals grounded in company disclosures."
+    unk = ts_unknown if ts_unknown is not None else 5
+    return f"{theme} — no disclosure-grounded transformation signal yet ({unk}/5 UNKNOWN)."
+
+
+def _main_risk_line(ts_grounded: int, ts_unknown: Optional[int], rp: dict) -> str:
+    """Main risk, derived from frozen research telemetry only."""
+    u = ts_unknown if ts_unknown is not None else max(0, 5 - (ts_grounded or 0))
+    if u >= 4:
+        return "Transformation thesis largely unverified — 4–5/5 questions UNKNOWN."
+    if (ts_grounded or 0) >= 5:
+        return "Thesis fully evidence-backed; forward delivery still unproven (execution / valuation risk)."
+    if rp.get("needs_human_review"):
+        return "Flagged for human review — mixed evidence across the 5 questions."
+    return f"Partial evidence — {u}/5 transformation questions still UNKNOWN."
+
+
+def _ts_evidence_rows(snap: dict) -> List[dict]:
+    """TS1–TS5 rows for one snapshot: answer + short evidence + source/page."""
+    rp = _load_research_profile(snap)
+    rows: List[dict] = []
+    for i, a in enumerate(rp.get("ts_answers", []), 1):
+        qid = a.get("question_id", "")
+        rows.append({
+            "id": f"TS{i}",
+            "question_id": qid,
+            "label": _TS_QUESTION_LABELS.get(qid, a.get("question", qid)),
+            "answer": str(a.get("answer", "UNKNOWN")).upper(),
+            "evidence": (a.get("evidence", "") or "").strip()[:260],
+            "source": (a.get("source", "") or "").strip(),
+            "source_page": (a.get("source_page", "") or "").strip(),
+        })
+    return rows
+
+
+def _shortlist_row(snap: dict) -> dict:
+    rp = _load_research_profile(snap)
+    meta = _load_meta(snap)
+    ts_grounded = _ts_grounded_count(snap, rp)
+    ts_unknown = snap.get("ts_unknown_count")
+    theme = meta.get("primary_theme") or "—"
+    return {
+        "rank": snap.get("rank"),
+        "symbol": snap.get("symbol"),
+        "sector": snap.get("sector") or "—",
+        "theme": theme,
+        "conviction": snap.get("conviction_score"),
+        "ts_grounded": ts_grounded,
+        "ts_total": 5,
+        "ts_unknown": ts_unknown,
+        "kronos_state": snap.get("kronos_state") or "unavailable",
+        "thesis": _thesis_line(theme, ts_grounded, ts_unknown),
+        "main_risk": _main_risk_line(ts_grounded, ts_unknown, rp),
+        "needs_review": bool(rp.get("needs_human_review")),
+    }
+
+
+def _build_outcome_overview(db_path: Optional[str] = None) -> dict:
+    """Pure read-only assembly of the live-validation view from the telemetry
+    store. Returns a plain (cache-serialisable) dict. Never writes / never scores."""
+    from collections import Counter
+    import outcome_store as store
+
+    db_path = db_path or store.DEFAULT_DB
+    tops = store.get_snapshots(db_path, cohort="radar_top10")
+    if not tops:
+        return {"available": False}
+
+    snapshot_date = max(s["snapshot_date"] for s in tops)
+    tops = [s for s in tops if s["snapshot_date"] == snapshot_date]
+    tops_sorted = sorted(tops, key=lambda s: (s.get("rank") or 99, s.get("symbol") or ""))
+    control = store.get_snapshots(db_path, cohort="control", snapshot_date=snapshot_date)
+
+    shortlist = [_shortlist_row(s) for s in tops_sorted[:_SHORTLIST_N]]
+    research = {s["symbol"]: _ts_evidence_rows(s) for s in tops_sorted}
+
+    outcomes = store.get_outcomes(db_path)
+    by_status = dict(Counter(o["status"] for o in outcomes))
+    horizons = sorted({o["horizon_days"] for o in outcomes})
+    matured = sum(v for k, v in by_status.items() if k in ("complete", "partial"))
+    pending = by_status.get("pending", 0)
+
+    kronos_states = dict(Counter((s.get("kronos_state") or "unavailable") for s in tops_sorted))
+    any_kronos = any(k not in ("unavailable", None) for k in kronos_states)
+
+    from datetime import datetime, date as _date
+    try:
+        age_days = (_date.today() - datetime.strptime(snapshot_date, "%Y-%m-%d").date()).days
+    except Exception:
+        age_days = None
+    freshness = "unknown" if age_days is None else ("fresh" if age_days <= 7 else "stale")
+
+    grounded = sum(1 for s in tops_sorted if _ts_grounded_count(s, _load_research_profile(s)) >= 1)
+
+    return {
+        "available": True,
+        "snapshot_date": snapshot_date,
+        "shortlist": shortlist,
+        "research": research,
+        "cohort_symbols": [s["symbol"] for s in tops_sorted],
+        "validation": {
+            "discovery_funnel": "PIT-tested — weak standalone edge (manageability filter)",
+            "conviction_v2": "Partially PIT-validated — frozen (not tuned to history)",
+            "outcome_engine": "LIVE",
+            "first_maturity_horizon": _FIRST_HORIZON_DAYS,
+            "first_maturity_date": _first_maturity_date(snapshot_date, _FIRST_HORIZON_DAYS),
+        },
+        "cohort": {
+            "top10": len(tops_sorted),
+            "control": len(control),
+            "outcomes_total": len(outcomes),
+            "pending": pending,
+            "matured": matured,
+            "by_status": by_status,
+            "horizons": horizons,
+        },
+        "kronos": {
+            "status": "PROMISING / RESEARCH ONLY",
+            "affects_conviction": False,
+            "states": kronos_states,
+            "any_confirmation": any_kronos,
+            "confirmations": {"5D": None, "10D": None, "20D": None},
+            "note": ("Recorded as metadata only — never used in Conviction V2 or any "
+                     "score. Best treated as a short-horizon (~5–20D) confirmation "
+                     "signal, not a multibagger predictor."),
+        },
+        "data_quality": {
+            "snapshot_age_days": age_days,
+            "freshness": freshness,
+            "n": len(tops_sorted),
+            "priced": sum(1 for s in tops_sorted if s.get("entry_price")),
+            "with_research": sum(1 for s in tops_sorted if s.get("research_profile_json")),
+            "grounded": grounded,
+            "control_n": len(control),
+            "control_priced": sum(1 for s in control if s.get("entry_price")),
+        },
+    }
+
+
+@st.cache_data(ttl=900, show_spinner=False)
+def _load_outcome_overview(_dummy: int = 0) -> dict:
+    """Cached wrapper around the read-only overview builder."""
+    try:
+        return _build_outcome_overview()
+    except Exception as exc:
+        return {"available": False, "_error": str(exc)}
+
+
+# ── Live-validation renderers ────────────────────────────────────────────────
+
+def _render_todays_shortlist(overview: dict) -> None:
+    _section_header("TODAY'S MULTIBAGGER RESEARCH SHORTLIST", "🔥")
+    shortlist = overview.get("shortlist", [])
+    if not shortlist:
+        st.info("No shortlist recorded yet. Take a live snapshot to freeze today's cohort.")
+        return
+    st.markdown(
+        f'<div style="font-size:11px;color:#666;margin-bottom:10px">'
+        f'Top {len(shortlist)} of the frozen Radar Top-10 for '
+        f'<b>{overview.get("snapshot_date","—")}</b>. Conviction V2 &amp; TS are read '
+        f'verbatim from the telemetry store — <b style="color:#888">no likelihood '
+        f'score or projected return is shown</b>.</div>',
+        unsafe_allow_html=True,
+    )
+    medals = {1: "🥇", 2: "🥈", 3: "🥉"}
+    for row in shortlist:
+        rank = row.get("rank") or 0
+        medal = medals.get(rank, str(rank))
+        conv = row.get("conviction")
+        conv_txt = f"{conv:.0f}" if isinstance(conv, (int, float)) else "—"
+        tsg, tst = row.get("ts_grounded", 0), row.get("ts_total", 5)
+        review_badge = _badge("HUMAN REVIEW", "#FF9800") if row.get("needs_review") else ""
+        st.markdown(
+            f'<div style="background:rgba(255,255,255,0.025);'
+            f'border:1px solid rgba(255,255,255,0.07);border-left:4px solid #2196F3;'
+            f'border-radius:8px;padding:13px 18px;margin-bottom:9px">'
+
+            f'<div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap">'
+            f'<span style="font-size:22px;line-height:1">{medal}</span>'
+            f'<span style="font-size:16px;font-weight:700;color:var(--text-color,#eee)">'
+            f'{row.get("symbol","")}</span>'
+            f'<span style="font-size:11px;color:#555">{row.get("sector","")}</span>'
+            f'<span style="flex:1"></span>'
+            f'<span style="font-size:11px;color:#666">Conviction V2</span>'
+            f'<span style="font-size:18px;font-weight:800;color:#2196F3">{conv_txt}</span>'
+            f'<span style="font-size:11px;color:#666;margin-left:6px">TS</span>'
+            f'<span style="font-size:14px;font-weight:700;color:#4CAF50">{tsg}/{tst}</span>'
+            f'</div>'
+
+            f'<div style="margin-top:7px">'
+            f'<span style="background:#2196F322;color:#2196F3;border:1px solid #2196F355;'
+            f'padding:3px 10px;border-radius:12px;font-size:11px;font-weight:600">'
+            f'{row.get("theme","—")}</span> {review_badge}'
+            f'</div>'
+
+            f'<div style="font-size:12px;color:#999;font-style:italic;margin-top:9px;'
+            f'line-height:1.5;border-left:2px solid rgba(255,255,255,0.1);padding-left:10px">'
+            f'{row.get("thesis","")}</div>'
+
+            f'<div style="font-size:11px;color:#555;margin-top:8px">'
+            f'<span style="color:#666">Main risk&nbsp;</span>'
+            f'<span style="color:#F44336;font-weight:600">{row.get("main_risk","")}</span>'
+            f'</div>'
+
+            f'</div>',
+            unsafe_allow_html=True,
+        )
+
+
+def _render_research_evidence(overview: dict) -> None:
+    _section_header("RESEARCH EVIDENCE — TRANSFORMATION SIGNALS (TS1–TS5)", "🧪")
+    research = overview.get("research", {})
+    if not research:
+        st.info("No frozen ResearchProfile attached to the cohort yet.")
+        return
+    st.markdown(
+        '<div style="font-size:11px;color:#666;margin-bottom:8px">'
+        'Answers, evidence and source/page are the frozen ResearchProfile captured on '
+        'the recommendation date. UNKNOWN is shown honestly — the system reports absence '
+        'of evidence rather than inventing an answer.</div>',
+        unsafe_allow_html=True,
+    )
+    for symbol in overview.get("cohort_symbols", list(research.keys())):
+        rows = research.get(symbol, [])
+        if not rows:
+            continue
+        yes_n = sum(1 for r in rows if r["answer"] == "YES")
+        with st.expander(f"{symbol}  —  {yes_n}/5 grounded", expanded=False):
+            for r in rows:
+                color = _ANSWER_COLOR.get(r["answer"], "#9E9E9E")
+                src = r.get("source", "")
+                page = r.get("source_page", "")
+                src_html = ""
+                if src:
+                    pg = f" · p.{page}" if page else ""
+                    src_html = (f'<div style="font-size:10px;color:#557;margin-top:3px">'
+                                f'Source: {src}{pg}</div>')
+                ev = r.get("evidence", "")
+                ev_html = (f'<div style="font-size:11px;color:#999;margin-top:3px;'
+                           f'line-height:1.5">{ev}</div>') if ev else ""
+                st.markdown(
+                    f'<div style="border-left:3px solid {color};padding:5px 0 5px 10px;'
+                    f'margin-bottom:7px">'
+                    f'<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">'
+                    f'{_badge(r["answer"], color)}'
+                    f'<span style="font-size:12px;font-weight:600;color:#ddd">'
+                    f'{r["id"]} · {r["label"]}</span>'
+                    f'</div>{ev_html}{src_html}</div>',
+                    unsafe_allow_html=True,
+                )
+
+
+def _render_validation_status(overview: dict) -> None:
+    _section_header("VALIDATION STATUS", "📊")
+    v = overview.get("validation", {})
+    rows = [
+        ("Discovery Funnel", v.get("discovery_funnel", "—"), "#FF9800"),
+        ("Conviction V2", v.get("conviction_v2", "—"), "#2196F3"),
+        ("Outcome Engine", v.get("outcome_engine", "—"), "#4CAF50"),
+        (f"First {v.get('first_maturity_horizon', 30)}D maturity",
+         v.get("first_maturity_date") or "pending", "#9C27B0"),
+    ]
+    html = '<div style="display:flex;flex-direction:column;gap:6px">'
+    for label, value, color in rows:
+        html += (
+            f'<div style="display:flex;gap:10px;align-items:center;'
+            f'border:1px solid rgba(255,255,255,0.06);border-left:3px solid {color};'
+            f'border-radius:6px;padding:8px 12px;background:rgba(255,255,255,0.02)">'
+            f'<span style="font-size:11px;color:#888;min-width:150px;font-weight:600">{label}</span>'
+            f'<span style="font-size:12px;color:#ccc">{value}</span></div>'
+        )
+    html += '</div>'
+    st.markdown(html, unsafe_allow_html=True)
+
+
+def _render_live_cohort(overview: dict) -> None:
+    _section_header("LIVE OUTCOME COHORT", "🧪")
+    c = overview.get("cohort", {})
+    col1, col2, col3, col4 = st.columns(4)
+    with col1:
+        _metric_card("Radar Top-10", str(c.get("top10", 0)), "frozen recommendations")
+    with col2:
+        _metric_card("Control", str(c.get("control", 0)), "cap-matched, not selected")
+    with col3:
+        _metric_card("Pending outcomes", str(c.get("pending", 0)), "awaiting maturity")
+    with col4:
+        _metric_card("Matured outcomes", str(c.get("matured", 0)), "priced & elapsed")
+    horizons = c.get("horizons", [])
+    if horizons:
+        st.markdown(
+            f'<div style="font-size:11px;color:#555;margin-top:4px">'
+            f'{c.get("outcomes_total", 0)} observations = {c.get("top10",0)+c.get("control",0)} '
+            f'stocks × {len(horizons)} horizons '
+            f'({", ".join(str(h) + "D" for h in horizons)}). '
+            f'Status: <b style="color:#888">'
+            f'{"pending maturity" if c.get("matured",0) == 0 else "accruing"}</b>.</div>',
+            unsafe_allow_html=True,
+        )
+
+
+def _render_kronos_status(overview: dict) -> None:
+    _section_header("KRONOS", "🤖")
+    k = overview.get("kronos", {})
+    conf = k.get("confirmations", {})
+    conf_available = k.get("any_confirmation") or any(v is not None for v in conf.values())
+    conf_txt = (" · ".join(f"{h}: {conf.get(h)}" for h in ("5D", "10D", "20D"))
+                if conf_available else
+                "5D / 10D / 20D confirmation not wired — recorded as metadata only.")
+    st.markdown(
+        f'<div style="border:1px solid #7E57C233;border-left:3px solid #7E57C2;'
+        f'border-radius:6px;padding:10px 14px;background:rgba(126,87,194,0.06)">'
+        f'<div style="font-size:12px;font-weight:700;color:#B39DDB">'
+        f'STATUS: {k.get("status","PROMISING / RESEARCH ONLY")}</div>'
+        f'<div style="font-size:11px;color:#aaa;margin-top:5px">{conf_txt}</div>'
+        f'<div style="font-size:11px;color:#F44336;margin-top:6px;font-weight:600">'
+        f'Kronos does NOT affect Conviction V2.</div>'
+        f'<div style="font-size:10px;color:#777;margin-top:4px">{k.get("note","")}</div>'
+        f'</div>',
+        unsafe_allow_html=True,
+    )
+
+
+def _render_data_quality(overview: dict) -> None:
+    _section_header("DATA QUALITY", "🔎")
+    dq = overview.get("data_quality", {})
+    fresh_color = {"fresh": "#4CAF50", "stale": "#FF9800"}.get(dq.get("freshness"), "#9E9E9E")
+    age = dq.get("snapshot_age_days")
+    age_txt = f"{age}d old" if isinstance(age, int) else "age unknown"
+    col1, col2, col3 = st.columns(3)
+    with col1:
+        _metric_card("Snapshot freshness",
+                     f'{str(dq.get("freshness","unknown")).upper()}', age_txt)
+    with col2:
+        _metric_card("Entry prices",
+                     f'{dq.get("priced",0)}/{dq.get("n",0)}', "Top-10 priced")
+    with col3:
+        _metric_card("Evidence-grounded",
+                     f'{dq.get("grounded",0)}/{dq.get("n",0)}', "≥1 TS signal from disclosures")
+    st.markdown(
+        f'<div style="font-size:11px;color:{fresh_color};margin-top:4px">'
+        f'ResearchProfile attached: {dq.get("with_research",0)}/{dq.get("n",0)} · '
+        f'Control priced: {dq.get("control_priced",0)}/{dq.get("control_n",0)}</div>',
+        unsafe_allow_html=True,
+    )
+
+
+def _render_live_validation() -> None:
+    """Container for the display-only Live Validation view (6 sections)."""
+    st.markdown(
+        '<div style="font-size:11px;color:#666;margin-bottom:10px">'
+        'Display-only view of the live forward-validation experiment. It reads the '
+        'isolated telemetry store and never alters any score, the Discovery Funnel, '
+        'Conviction V2, the Outcome Engine, or Kronos.</div>',
+        unsafe_allow_html=True,
+    )
+    overview = _load_outcome_overview()
+    if not overview.get("available"):
+        msg = overview.get("_error")
+        if msg:
+            st.info(f"Live validation store not available yet ({msg}).")
+        else:
+            st.info("No live cohort recorded yet. Freeze a Radar Top-10 snapshot to start "
+                    "the forward experiment.")
+        return
+    _render_todays_shortlist(overview)
+    _render_validation_status(overview)
+    _render_live_cohort(overview)
+    _render_research_evidence(overview)
+    _render_kronos_status(overview)
+    _render_data_quality(overview)
+
+
 # ── Main entry point ──────────────────────────────────────────────────────────
 
 def render_multibagger_radar_tab() -> None:
@@ -889,16 +1357,12 @@ def render_multibagger_radar_tab() -> None:
     # ── Header ─────────────────────────────────────────────────────────────
     st.markdown(
         '<div style="font-size:22px;font-weight:800;letter-spacing:1px;'
-        'color:var(--text-color,#eee);margin-bottom:2px">NEXT MULTIBAGGER RADAR</div>',
+        'color:var(--text-color,#eee);margin-bottom:2px">🔥 NEXT MULTIBAGGER WATCHLIST</div>',
         unsafe_allow_html=True,
     )
     st.markdown(
         '<div style="font-size:12px;color:#666;margin-bottom:14px">'
-        'Identifies companies undergoing <b style="color:#aaa">measurable business transformations</b> '
-        'before full price impact. &nbsp;'
-        'Three sections: <b style="color:#aaa">WHAT IS CHANGING?</b> (financial) &nbsp;·&nbsp; '
-        '<b style="color:#aaa">BUSINESS QUALITY</b> &nbsp;·&nbsp; '
-        '<b style="color:#aaa">MARKET CONFIRMATION</b> (context only).'
+        'Research candidates ranked by transformation strength — not guaranteed multibaggers.'
         '</div>',
         unsafe_allow_html=True,
     )
@@ -974,7 +1438,8 @@ def render_multibagger_radar_tab() -> None:
     )
 
     # ── Sub-tabs ─────────────────────────────────────────────────────────────
-    sub_tabs = st.tabs(["Radar Table", "Company Deep Dive", "Themes", "Case Studies"])
+    sub_tabs = st.tabs(["Radar Table", "Company Deep Dive", "Themes",
+                        "Case Studies", "Live Validation"])
 
     with sub_tabs[0]:
         _render_radar_table(valid_candidates)
@@ -987,3 +1452,6 @@ def render_multibagger_radar_tab() -> None:
 
     with sub_tabs[3]:
         _render_case_studies()
+
+    with sub_tabs[4]:
+        _render_live_validation()
