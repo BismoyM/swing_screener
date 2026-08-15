@@ -486,6 +486,10 @@ def fetch_company_extended(symbol: str, force_refresh: bool = False) -> dict:
         ratio_rows = _parse_table_rows('ratios', soup)
         sh_rows    = _parse_table_rows('shareholding', soup)
         pl_years   = _parse_table_years('profit-loss', soup)
+        bs_years   = _parse_table_years('balance-sheet', soup)
+        cf_years   = _parse_table_years('cash-flow', soup)
+        ratio_years = _parse_table_years('ratios', soup)
+        sh_years   = _parse_table_years('shareholding', soup)
 
         sales_hist  = pl_rows.get('Sales', [])
         pat_hist    = pl_rows.get('Net Profit', [])
@@ -494,7 +498,8 @@ def fetch_company_extended(symbol: str, force_refresh: bool = False) -> dict:
         cfo_hist    = cf_rows.get('Cash from Operating Activity', [])
         cfi_hist    = cf_rows.get('Cash from Investing Activity', [])
         roe_hist    = ratio_rows.get('Return on Equity', [])
-        roce_hist   = ratio_rows.get('Return on Capital Employed', [])
+        roce_hist   = (ratio_rows.get('ROCE %', [])
+                       or ratio_rows.get('Return on Capital Employed', []))
         promo_hist  = sh_rows.get('Promoters', [])
 
         # FCF = CFO + Capex (capex is negative in CFA)
@@ -582,6 +587,25 @@ def fetch_company_extended(symbol: str, force_refresh: bool = False) -> dict:
             'positive_fcf_streak_yrs': fcf_streak,
             'promoter_change_4q': promo_change_4q,
             'pledging_pct':    pledging_pct,
+            'history': {
+                'years':       pl_years,
+                'profit_loss_years': pl_years,
+                'balance_sheet_years': bs_years,
+                'cash_flow_years': cf_years,
+                'ratio_years': ratio_years,
+                'shareholding_years': sh_years,
+                'sales':       sales_hist,
+                'pat':         pat_hist,
+                'opm':         opm_hist,
+                'borrowings':  borrow_hist,
+                'cfo':         cfo_hist,
+                'cfi':         cfi_hist,
+                'fcf':         fcf_hist,
+                'roce':        roce_hist,
+                'roe':         roe_hist,
+                'promoters':   promo_hist,
+                'pledging':    pledging_row,
+            },
             'years_5y':        pl_years[-N:],
             'sales_5y':        sales_hist[-N:],
             'pat_5y':          pat_hist[-N:],
