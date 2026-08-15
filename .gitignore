@@ -68,6 +68,7 @@ MULTIBAGGER_BACKTEST*.md
 MULTIBAGGER_BACKTEST*.csv
 MULTIBAGGER_PIT_BACKTEST_REPORT.md
 MULTIBAGGER_PIT_BACKTEST*.csv
+DISCOVERY_FUNNEL_RETURN_DISTRIBUTION.csv
 
 # Screener.in session cookie + bulk imports (NEVER commit secrets/data)
 data/imports/
