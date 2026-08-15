@@ -73,3 +73,13 @@ DISCOVERY_FUNNEL_RETURN_DISTRIBUTION.csv
 # Screener.in session cookie + bulk imports (NEVER commit secrets/data)
 data/imports/
 screener_cookie.txt
+
+# Multibagger research runtime caches (regenerated locally; not source)
+# downloaded BSE concall/investor-PDF cache (large, binary)
+data/disclosures/
+# per-symbol ResearchProfile JSON (authoritative copy lives in outcome_store.db)
+data/research_profiles/
+# regenerated from data/fallback_nifty*.csv
+nifty_constituents_cache.json
+# disclosure-pilot run output
+pilot_results.json

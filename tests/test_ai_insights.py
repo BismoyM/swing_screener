@@ -1,8 +1,11 @@
-"""Network-free tests for the AI narration layer (NVIDIA NIM) and its wiring.
+"""Network-free tests for the AI narration layer and its wiring.
 
-Every test stubs ``nvidia_nim`` so nothing here touches the network or needs a
-real API key. The point is to verify grounding-plumbing, JSON parsing, and the
-fail-safe fallback behaviour — never to call the live model.
+Every test stubs ``langchain_nim`` so nothing here touches the network or needs
+a real API key. The point is to verify grounding-plumbing, JSON parsing, and
+the fail-safe fallback behaviour — never to call the live model.
+
+ai_insights.py now routes all model calls through langchain_nim (not nvidia_nim
+directly), so patches target langchain_nim.available and langchain_nim.grounded_text.
 """
 
 import json
@@ -10,27 +13,13 @@ import types
 
 import pytest
 
+import langchain_nim
 import ai_insights
 
 
-@pytest.fixture(autouse=True)
-def _reset_available_cache(monkeypatch):
-    monkeypatch.setattr(ai_insights, "_available_cache", None, raising=False)
-    yield
-
-
 def _patch_nim(monkeypatch, *, available=True, reply=""):
-    import nvidia_nim
-    monkeypatch.setattr(nvidia_nim, "is_available", lambda: available)
-
-    def _chat(prompt, system="", max_tokens=400, temperature=0.2, model=None):
-        return reply
-
-    def _chat_fast(prompt, **kw):
-        return reply
-
-    monkeypatch.setattr(nvidia_nim, "chat", _chat)
-    monkeypatch.setattr(nvidia_nim, "chat_fast", _chat_fast)
+    monkeypatch.setattr(langchain_nim, "available", lambda force=False: available)
+    monkeypatch.setattr(langchain_nim, "grounded_text", lambda **kw: reply)
 
 
 # ── availability ────────────────────────────────────────────────────────────────

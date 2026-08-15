@@ -1,19 +1,23 @@
 """
-ai_insights.py — behind-the-scenes AI narration layer (NVIDIA NIM).
+ai_insights.py — AI narration layer for the multibagger research pipeline.
 
 Architecture tier: SERVICE.  This module generates natural-language TEXT only.
 It NEVER computes, ranks, or alters any score, signal, conviction, or trading
 decision — those stay in their frozen engines. Everything here is:
 
-  * fact-grounded  — the model is only allowed to rephrase facts we already
-    computed; it is explicitly told not to invent numbers or catalysts, and
-    not to give buy/sell advice or price targets, and
+  * fact-grounded  — all model calls go through ``langchain_nim.grounded_text``
+    which enforces the repo-standard GROUNDING_SYSTEM prompt: the model is only
+    allowed to rephrase facts already computed; it is explicitly told not to
+    invent numbers or catalysts, and not to give buy/sell advice or price
+    targets, and
   * fail-safe      — every function returns ``None`` (or the untouched input)
-    on any error, so callers transparently fall back to existing templated
-    text. If ``credentials.NVIDIA_NIM_KEY`` is missing or the API is down,
-    the product behaves exactly as before.
+    on any error, so callers transparently fall back to existing templated text.
+    If ``credentials.NVIDIA_NIM_KEY`` is missing or the API is down, the
+    product behaves exactly as before.
 
-All model access goes through ``nvidia_nim`` (OpenAI-compatible NIM client).
+All model access goes through ``langchain_nim`` (the repo's single LangChain
+adapter). Direct ``nvidia_nim`` calls are NOT used here — this module is the
+grounded-narration layer, not a low-level API client.
 """
 
 from __future__ import annotations
@@ -23,59 +27,20 @@ import logging
 import re
 from typing import Dict, List, Optional
 
+import langchain_nim
+
 logger = logging.getLogger(__name__)
-
-# ── Grounding contract shared by every prompt ───────────────────────────────────
-_SYSTEM = (
-    "You are a concise equity-research writing assistant for an Indian (NSE) "
-    "stock screener. Strict rules you must always follow:\n"
-    "1. Use ONLY the facts explicitly provided in the user message. Never invent "
-    "numbers, prices, ratios, order wins, management quotes, or catalysts.\n"
-    "2. If a fact is not provided, simply omit it — never guess or estimate.\n"
-    "3. Do NOT give buy/sell/hold advice, price targets, or return predictions. "
-    "This is research framing, not investment advice.\n"
-    "4. Be neutral and specific. No hype words ('rocket', 'guaranteed', 'multibagger "
-    "for sure'). Plain, professional English.\n"
-    "5. Respect the exact output format requested."
-)
-
-_available_cache: Optional[bool] = None
 
 
 def available(force: bool = False) -> bool:
-    """True if NVIDIA NIM is configured and reachable. Cached after first check."""
-    global _available_cache
-    if _available_cache is not None and not force:
-        return _available_cache
-    try:
-        import nvidia_nim as nim
-        _available_cache = bool(nim.is_available())
-    except Exception as e:  # pragma: no cover - defensive
-        logger.debug("ai_insights.available() failed: %s", e)
-        _available_cache = False
-    return _available_cache
-
-
-def _chat(prompt: str, *, fast: bool = False, max_tokens: int = 400,
-          temperature: float = 0.2) -> Optional[str]:
-    """Single grounded call. Returns text or None on any failure."""
-    try:
-        import nvidia_nim as nim
-        fn = nim.chat_fast if fast else nim.chat
-        out = fn(prompt, system=_SYSTEM, max_tokens=max_tokens,
-                 temperature=temperature)
-        out = (out or "").strip()
-        return out or None
-    except Exception as e:
-        logger.debug("ai_insights._chat failed: %s", e)
-        return None
+    """True if the LangChain/NIM stack is configured and usable. Cached after first check."""
+    return langchain_nim.available(force=force)
 
 
 def _first_json(text: str):
     """Extract the first JSON object/array from a model reply, or None."""
     if not text:
         return None
-    # Strip code fences if present.
     fenced = re.search(r"```(?:json)?\s*(.*?)```", text, re.DOTALL)
     if fenced:
         text = fenced.group(1).strip()
@@ -89,7 +54,7 @@ def _first_json(text: str):
     return None
 
 
-# ── 1. Multibagger shortlist narration ──────────────────────────────────────────
+# ── 1. Multibagger shortlist narration ─────────────────────────────────────────
 def narrate_candidates(cards: List[Dict], *, fast: bool = False) -> Dict[str, Dict[str, str]]:
     """Turn structured candidate facts into a plain-English thesis + main risk.
 
@@ -107,7 +72,7 @@ def narrate_candidates(cards: List[Dict], *, fast: bool = False) -> Dict[str, Di
         return {}
 
     payload = json.dumps(cards, ensure_ascii=False, default=str)
-    prompt = (
+    instruction = (
         "Below is a JSON array of shortlisted stocks with the facts our screener "
         "already computed for each. For EACH stock, write:\n"
         "  - \"thesis\": ONE sentence (<=28 words) on why it is on the radar, using "
@@ -116,11 +81,14 @@ def narrate_candidates(cards: List[Dict], *, fast: bool = False) -> Dict[str, Di
         "given facts (or a neutral 'valuation/execution risk' if none provided).\n"
         "Do not mention the numeric score. Do not add stocks. Do not invent facts.\n"
         "Return ONLY a JSON array of objects: "
-        "[{\"symbol\":..., \"thesis\":..., \"main_risk\":...}, ...].\n\n"
-        "STOCKS:\n" + payload
+        "[{\"symbol\":..., \"thesis\":..., \"main_risk\":...}, ...]."
     )
-    reply = _chat(prompt, fast=fast, max_tokens=90 * max(len(cards), 1) + 120,
-                  temperature=0.25)
+    reply = langchain_nim.grounded_text(
+        facts=payload,
+        instruction=instruction,
+        fast=fast,
+        max_tokens=90 * max(len(cards), 1) + 120,
+    )
     data = _first_json(reply or "")
     if not isinstance(data, list):
         return {}
@@ -147,13 +115,17 @@ def executive_summary(rule_based_text: str) -> Optional[str]:
     """
     if not rule_based_text or not rule_based_text.strip() or not available():
         return None
-    prompt = (
+    instruction = (
         "Rewrite the following pre-market briefing into a tight executive summary "
         "of 3-5 sentences. Preserve every number, regime, and instruction exactly; "
-        "do not add any new number, ticker, or recommendation. Keep it factual and "
-        "calm.\n\nBRIEFING:\n" + rule_based_text.strip()
+        "do not add any new number, ticker, or recommendation. Keep it factual and calm."
     )
-    return _chat(prompt, fast=True, max_tokens=320, temperature=0.2)
+    return langchain_nim.grounded_text(
+        facts=rule_based_text.strip(),
+        instruction=instruction,
+        fast=True,
+        max_tokens=320,
+    )
 
 
 # ── 3. Per-stock research Q&A / interpretation ──────────────────────────────────
@@ -169,15 +141,21 @@ def explain_stock(symbol: str, metrics: Dict, question: Optional[str] = None) ->
     ask = (question or
            "Give a neutral 4-6 sentence research read: what the numbers suggest "
            "about growth, profitability, balance-sheet health, and the key risk.")
-    prompt = (
-        "Stock: {sym}\nFacts (JSON, the ONLY information you may use):\n{facts}\n\n"
-        "Task: {ask}\nDo not give buy/sell advice or price targets. If a needed "
-        "fact is absent, say it is not available.".format(sym=symbol, facts=facts, ask=ask)
+    instruction = (
+        "Stock: {sym}\n"
+        "Task: {ask}\n"
+        "Do not give buy/sell advice or price targets. If a needed fact is absent, "
+        "say it is not available."
+    ).format(sym=symbol.upper(), ask=ask)
+    return langchain_nim.grounded_text(
+        facts=facts,
+        instruction=instruction,
+        fast=False,
+        max_tokens=420,
     )
-    return _chat(prompt, max_tokens=420, temperature=0.25)
 
 
-# ── Generic helper for ad-hoc grounded summarisation elsewhere ───────────────────
+# ── 4. Generic helper for ad-hoc grounded summarisation elsewhere ─────────────
 def summarize(facts_text: str, instruction: str, *, fast: bool = True,
               max_tokens: int = 300) -> Optional[str]:
     """Grounded free-form helper: summarise ``facts_text`` per ``instruction``.
@@ -187,6 +165,9 @@ def summarize(facts_text: str, instruction: str, *, fast: bool = True,
     """
     if not facts_text or not facts_text.strip() or not available():
         return None
-    prompt = "{instr}\n\nFACTS (use only these):\n{facts}".format(
-        instr=instruction.strip(), facts=facts_text.strip())
-    return _chat(prompt, fast=fast, max_tokens=max_tokens, temperature=0.2)
+    return langchain_nim.grounded_text(
+        facts=facts_text.strip(),
+        instruction=instruction.strip(),
+        fast=fast,
+        max_tokens=max_tokens,
+    )
