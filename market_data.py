@@ -296,8 +296,12 @@ class _AngelDataProvider:
             resp = cls._smart.getCandleData(params)
 
             if not resp or not resp.get("status"):
-                logger.debug("Angel candles: bad response for %s: %s",
-                             symbol, (resp or {}).get("message"))
+                if resp and resp.get("errorCode") in ("AG8001", "AB8050"):
+                    logger.info("Angel One token expired (candles) — clearing for re-login")
+                    cls._invalidate_token()
+                else:
+                    logger.debug("Angel candles: bad response for %s: %s",
+                                 symbol, (resp or {}).get("message"))
                 return None
 
             rows = resp.get("data") or []

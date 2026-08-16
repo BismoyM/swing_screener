@@ -107,7 +107,7 @@ def _build_symbol_map(instruments: List[Dict]) -> Dict[str, Dict]:
     for item in instruments:
         exch  = item.get("exch_seg", "")
         itype = item.get("instrumenttype", "")
-        sym   = item.get("tradingsymbol", "").strip()
+        sym   = item.get("symbol", "").strip()
 
         if exch != "NSE":
             continue
