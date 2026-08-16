@@ -29,6 +29,7 @@ VIVEK_RISK_PCT = 0.01           # 1% risk per trade (matches portfolio mandate)
 VIVEK_CANDLE_DAYS = 220         # calendar days — needs 60+ trading days for SMA40/ATR40 warmup
 VIVEK_MIN_CANDLES = 60          # minimum closed bars required before signals are trusted
 VIVEK_MAX_CONCURRENT = 3        # max simultaneous Vivek paper positions
+VIVEK_T1_PARTIAL_PCT = 0.5      # fraction of the position booked when target_1 (T1) is hit
 DEFAULT_SCAN_LIMIT = 100
 ENTRY_START = time(9, 15)
 ENTRY_END = time(15, 30)
@@ -144,12 +145,107 @@ def _open_vivek_position(
     )
 
 
+def _is_vivek_position(pos: Dict[str, Any]) -> bool:
+    """A paper position belongs to the Vivek strategy."""
+    return (pos.get("setup_type") == "VIVEK" or
+            str(pos.get("strategy_version") or "").startswith("vivek"))
+
+
+def _manage_open_vivek_positions(engine, dry_run: bool, summary: Dict[str, Any]) -> None:
+    """
+    Protect open Vivek positions on every scan, independent of the Vivek signal
+    (a stop or target can trigger on any day, not only when a fresh exit signal
+    prints):
+
+      * HARD STOP  — if LTP <= stop_loss, close the WHOLE position immediately.
+      * T1 PARTIAL — if LTP >= target_1 and T1 not already booked, sell
+                     VIVEK_T1_PARTIAL_PCT of the position and move the stop to
+                     breakeven so the remainder rides risk-free.
+
+    Hard stop is checked first (price cannot be below the stop and above T1 at the
+    same time). Failures are isolated per-position so one bad symbol never aborts
+    the scan.
+    """
+    try:
+        open_positions = engine.get_open_positions()
+    except Exception as exc:
+        summary["errors"].append({"symbol": "*", "error": "get_open_positions: %s" % exc})
+        logger.exception("Could not fetch open positions for management")
+        return
+
+    for pos in open_positions:
+        if not _is_vivek_position(pos):
+            continue
+        symbol = pos.get("symbol")
+        try:
+            ltp = get_ltp(symbol)
+            if ltp is None:
+                summary["skipped"].append({"symbol": symbol, "reason": "manage_ltp_unavailable",
+                                           "position_id": pos.get("id")})
+                logger.info("MANAGE %s: LTP unavailable, cannot check stop/target", symbol)
+                continue
+            ltp = float(ltp)
+            stop_loss = pos.get("stop_loss")
+            target_1 = pos.get("target_1")
+            shares_open = int(pos.get("shares_open") or 0)
+
+            # 1) HARD STOP — full exit at/through the stop.
+            if stop_loss is not None and ltp <= float(stop_loss):
+                if not dry_run:
+                    engine.close_position(pos["id"], ltp, "vivek_hard_stop")
+                summary["stopped"].append({
+                    "symbol": symbol,
+                    "position_id": pos.get("id"),
+                    "stop_loss": round(float(stop_loss), 2),
+                    "exit_price": round(ltp, 2),
+                    "shares": shares_open,
+                    "dry_run": dry_run,
+                })
+                logger.info("HARD STOP %s @ %.2f (stop %.2f), %d shares",
+                            symbol, ltp, float(stop_loss), shares_open)
+                continue
+
+            # 2) T1 PARTIAL — book part of the position, move stop to breakeven.
+            if not bool(pos.get("t1_hit")) and target_1 is not None and ltp >= float(target_1):
+                shares_to_exit = int(shares_open * VIVEK_T1_PARTIAL_PCT)
+                if shares_to_exit < 1:
+                    # Too small to halve — let it ride to T2 or an exit signal.
+                    summary["skipped"].append({"symbol": symbol, "reason": "t1_too_small_to_halve",
+                                               "position_id": pos.get("id")})
+                    logger.info("MANAGE %s: T1 hit but only %d share(s) — cannot partial",
+                                symbol, shares_open)
+                    continue
+                breakeven = round(float(pos.get("entry_price")), 2)
+                if not dry_run:
+                    engine.partial_close_position(
+                        pos["id"], ltp, shares_to_exit, "VIVEK_T1", update_stop=breakeven,
+                    )
+                summary["partial"].append({
+                    "symbol": symbol,
+                    "position_id": pos.get("id"),
+                    "target_1": round(float(target_1), 2),
+                    "exit_price": round(ltp, 2),
+                    "shares_exited": shares_to_exit,
+                    "shares_remaining": shares_open - shares_to_exit,
+                    "new_stop": breakeven,
+                    "dry_run": dry_run,
+                })
+                logger.info("T1 PARTIAL %s @ %.2f: sold %d/%d, stop -> %.2f (breakeven)",
+                            symbol, ltp, shares_to_exit, shares_open, breakeven)
+                continue
+        except Exception as exc:
+            summary["errors"].append({"symbol": symbol, "error": "manage: %s" % exc})
+            logger.exception("Error managing Vivek position %s", symbol)
+
+
 def run_vivek_paper_scan(symbols: Optional[Sequence[str]] = None, dry_run: bool = False) -> Dict[str, Any]:
     engine = _get_paper_engine()
     scan_symbols = _get_symbols(symbols)
     summary = {
         "entered": [],
         "exited": [],
+        "stopped": [],
+        "partial": [],
         "skipped": [],
         "errors": [],
         "symbols_scanned": len(scan_symbols),
@@ -157,12 +253,14 @@ def run_vivek_paper_scan(symbols: Optional[Sequence[str]] = None, dry_run: bool 
 
     logger.info("Starting Vivek paper scan for %d symbols (dry_run=%s)", len(scan_symbols), dry_run)
 
+    # Protect existing positions (hard stops + T1 partials) before scanning for entries.
+    _manage_open_vivek_positions(engine, dry_run, summary)
+
     for symbol in scan_symbols:
         try:
             # Guard: max concurrent Vivek positions
             open_positions = engine.get_open_positions()
-            vivek_open = [p for p in open_positions if (p.get("setup_type") == "VIVEK" or
-                          str(p.get("strategy_version") or "").startswith("vivek"))]
+            vivek_open = [p for p in open_positions if _is_vivek_position(p)]
             if len(vivek_open) >= VIVEK_MAX_CONCURRENT:
                 logger.info("SKIP %s: max concurrent Vivek positions (%d) reached", symbol, VIVEK_MAX_CONCURRENT)
                 summary["skipped"].append({"symbol": symbol, "reason": "max_concurrent"})
@@ -291,9 +389,11 @@ def run_vivek_paper_scan(symbols: Optional[Sequence[str]] = None, dry_run: bool 
             logger.exception("Error scanning %s", symbol)
 
     logger.info(
-        "Vivek paper scan complete: %d entered, %d exited, %d skipped, %d errors",
+        "Vivek paper scan complete: %d entered, %d exited, %d stopped, %d partial, %d skipped, %d errors",
         len(summary["entered"]),
         len(summary["exited"]),
+        len(summary["stopped"]),
+        len(summary["partial"]),
         len(summary["skipped"]),
         len(summary["errors"]),
     )

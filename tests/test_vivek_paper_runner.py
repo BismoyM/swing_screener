@@ -62,7 +62,7 @@ class TestVivekPaperRunner(unittest.TestCase):
 
         result = run_vivek_paper_scan(symbols=["INFY"], dry_run=True)
 
-        self.assertEqual(set(result.keys()), {"entered", "exited", "skipped", "errors", "symbols_scanned"})
+        self.assertEqual(set(result.keys()), {"entered", "exited", "stopped", "partial", "skipped", "errors", "symbols_scanned"})
         self.assertEqual(result["symbols_scanned"], 1)
         self.assertEqual(result["entered"], [])
         self.assertEqual(result["exited"], [])
