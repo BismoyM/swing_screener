@@ -1,4 +1,4 @@
-# Project Handoff — NSE AI Terminal Premium UI
+# Project Handoff — Swing Screener Premium UI
 
 **Date:** 2026-08-04
 **Branch:** `ui/premium-redesign`

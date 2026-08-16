@@ -1,4 +1,4 @@
-"""strategies — two-strategy adapter layer for the NSE AI Terminal."""
+"""strategies — two-strategy adapter layer for the Swing Screener."""
 from strategies.strategy_types import StrategySignal
 from strategies.our_strategy import get_our_signal
 from strategies.vivek_strategy import get_vivek_signal

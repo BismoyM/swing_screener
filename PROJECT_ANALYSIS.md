@@ -1,4 +1,4 @@
-# PROJECT_ANALYSIS.md — NSE AI Terminal
+# PROJECT_ANALYSIS.md — Swing Screener
 
 _Principal-engineer architecture analysis. Generated from a full read of all 50 Python modules (~21,200 LOC). No source was modified._
 

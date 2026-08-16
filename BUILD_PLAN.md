@@ -1,4 +1,4 @@
-# BUILD PLAN — NSE AI Terminal Premium UI
+# BUILD PLAN — Swing Screener Premium UI
 
 **Branch:** `ui/premium-redesign`
 **Worktree:** `~/Documents/Personal/swing_screener_ui/`

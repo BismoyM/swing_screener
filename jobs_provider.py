@@ -1,4 +1,4 @@
-"""jobs_provider.py — Remote job discovery for NSE AI Terminal Job Agent.
+"""jobs_provider.py — Remote job discovery for Swing Screener Job Agent.
 
 Primary source:  Arbeitnow (free, no key, verified working)
   https://www.arbeitnow.com/api/job-board-api

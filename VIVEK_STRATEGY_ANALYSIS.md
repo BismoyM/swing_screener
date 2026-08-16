@@ -4,7 +4,7 @@ Generated: 2026-08-11
 ## 1. Pine Script Fidelity
 
 ### Bottom line
-`strategy/vivek_equity_tool.py` is **mostly faithful at the indicator/state-machine level**, but the end-to-end NSE AI Terminal implementation is **not fully faithful** because of cross-edge semantics, confirmed-buy handling, and live-bar usage in the paper runner.
+`strategy/vivek_equity_tool.py` is **mostly faithful at the indicator/state-machine level**, but the end-to-end Swing Screener implementation is **not fully faithful** because of cross-edge semantics, confirmed-buy handling, and live-bar usage in the paper runner.
 
 ### What is faithful
 - **Wilder ATR / RMA is implemented correctly** (`_wilder_atr`, lines 81-114):

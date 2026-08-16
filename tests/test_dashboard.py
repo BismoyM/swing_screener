@@ -1,5 +1,5 @@
 """
-tests/test_dashboard.py — Comprehensive test suite for the NSE AI Terminal dashboard.
+tests/test_dashboard.py — Comprehensive test suite for the Swing Screener dashboard.
 
 Test categories:
     1. Import tests          — every module imported in dashboard.py

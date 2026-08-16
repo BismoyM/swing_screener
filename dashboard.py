@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-dashboard.py — NSE AI Terminal · Streamlit Dashboard
+dashboard.py — Swing Screener · Streamlit Dashboard
 
 8 tabs:  Home · Market · Screener · Entry · Portfolio · Journal · IPO · System
 
@@ -94,7 +94,7 @@ except Exception as _cfg_err:
 
 # ── Page config ────────────────────────────────────────────────────────────────
 st.set_page_config(
-    page_title="NSE AI Terminal",
+    page_title="Swing Screener",
     page_icon="▲",
     layout="wide",
     initial_sidebar_state="collapsed",
@@ -1439,7 +1439,7 @@ st.markdown(
     '<div class="app-brand">'
     '<div class="app-logo">▲</div>'
     '<div>'
-    '<p class="app-title">NSE AI Terminal</p>'
+    '<p class="app-title">Swing Screener</p>'
     f'<p class="app-sub">{datetime.datetime.now().strftime("%A, %d %b %Y · %H:%M")}</p>'
     '</div></div>'
     '<div style="display:flex;align-items:center;gap:8px;font-family:var(--font-mono);'

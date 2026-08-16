@@ -1,6 +1,6 @@
 # PRODUCTION READINESS DOCUMENT
 
-**Project:** NSE AI Terminal — Premium Dashboard v2  
+**Project:** Swing Screener — Premium Dashboard v2  
 **Strategy Version:** v5.4 | **Indicator Version:** v3 | **Score Version:** v5  
 **Branch (UI dev):** `ui/premium-redesign` | **Branch (prod):** `main`  
 **Last Updated:** 2026-08-04  

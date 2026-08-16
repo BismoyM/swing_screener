@@ -1,4 +1,4 @@
-# BUG_REPORT.md — NSE AI Terminal (Dashboard Focus)
+# BUG_REPORT.md — Swing Screener (Dashboard Focus)
 
 _Every defect found during a full static read. Line numbers are anchors near the issue. No code was modified. Grouped by severity._
 

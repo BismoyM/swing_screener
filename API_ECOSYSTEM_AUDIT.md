@@ -100,7 +100,7 @@ Only APIs with **verified India coverage** or **verified job-discovery output** 
 
 ## 5. Gap analysis by component
 
-### A. NSE AI Terminal
+### A. Swing Screener
 
 **Already covered**
 - OHLCV / LTP: Angel One → Yahoo REST → yfinance
@@ -207,7 +207,7 @@ Scoring weights used: gap solved 30, freshness 20, India/NSE 15, reliability 10,
 | API | Verified during audit | Best fit | Score /100 | Verdict |
 |---|---|---|---:|---|
 | Arbeitnow | Yes | D. Job Agent | **74** | Strong add for job discovery |
-| SmartAPI | Yes | A. NSE AI Terminal | **72** | Best India market-data path, but already present; consolidate rather than add competitors |
+| SmartAPI | Yes | A. Swing Screener | **72** | Best India market-data path, but already present; consolidate rather than add competitors |
 | GNews | Yes | C. Intel / pretrade news | **68** | Keep using; could expand coverage into Intel tab |
 | MarketAux | Endpoint only, India content not fully verified | C. Intel / pretrade news | **66** | High potential, but needs key activation + live India validation |
 | Indian Mutual Fund (`mfapi.in`) | Yes | C. Intel macro / MF proxy | **56** | Useful niche macro overlay, not a core screener data source |

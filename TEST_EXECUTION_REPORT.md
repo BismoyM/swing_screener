@@ -1,4 +1,4 @@
-# TEST EXECUTION REPORT — NSE AI Terminal V1
+# TEST EXECUTION REPORT — Swing Screener V1
 
 **Date:** 2026-08-05 · **Branch:** `main` (`bf06edf`) · **Python:** 3.9.6 · **pytest** on macOS Darwin
 

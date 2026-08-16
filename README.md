@@ -1,4 +1,4 @@
-# NSE AI Terminal
+# Swing Screener
 
 A personal swing trading platform for the Indian equity market (NSE). Built for a ₹3L capital base, max 5 concurrent positions, 1% risk per trade.
 

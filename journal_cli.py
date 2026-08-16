@@ -201,7 +201,7 @@ def cmd_delete(args):
 
 
 def main():
-    p = argparse.ArgumentParser(description="NSE AI Terminal Journal")
+    p = argparse.ArgumentParser(description="Swing Screener Journal")
     sub = p.add_subparsers(dest='cmd')
 
     # add

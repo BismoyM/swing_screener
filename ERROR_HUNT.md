@@ -1,4 +1,4 @@
-# ERROR HUNT — NSE AI Terminal Dashboard
+# ERROR HUNT — Swing Screener Dashboard
 Generated: 2026-07-29  
 Scope: dashboard.py (~1937 lines) + decision_engine.py, plan_engine.py, exit_signals.py,
 holdings_advisor.py, eod_report.py, entry_report.py, weekly_review.py, ipo.py, health_report.py

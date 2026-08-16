@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-health_report.py — Weekly system health check for NSE AI Terminal
+health_report.py — Weekly system health check for Swing Screener
 
 Reads universe cache stats and the delivery log, then produces a health
 summary. Intended to run Sunday mornings after the weekly review.

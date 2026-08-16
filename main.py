@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-NSE AI Terminal v2 — main.py
+Swing Screener v2 — main.py
 Orchestrates data fetch → technical analysis → fundamental scoring → report
 
 Run:
@@ -602,7 +602,7 @@ def run(fast: bool = False, top_n: int = 15, sector: str = None):
                 Run with --sector defence / --sector IT / --sector semiconductor
     """
     t0 = time.time()
-    print(f"\nNSE AI Terminal  —  {datetime.today().strftime('%d %b %Y  %H:%M')}")
+    print(f"\nSwing Screener  —  {datetime.today().strftime('%d %b %Y  %H:%M')}")
     print('─' * 65)
 
     # ── Sector filter resolution ───────────────────────────────

@@ -1,4 +1,4 @@
-# Data Integrity Audit — NSE AI Terminal Dashboard
+# Data Integrity Audit — Swing Screener Dashboard
 **Generated:** 2026-07-29  
 **Auditor:** Claude Code (automated trace, no runtime execution)
 

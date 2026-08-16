@@ -1,4 +1,4 @@
-# FINAL REGRESSION REPORT — NSE AI Terminal v1.0
+# FINAL REGRESSION REPORT — Swing Screener v1.0
 **Date:** 2026-08-05  
 **Auditor:** Principal QA Engineer (Adversarial Regression)  
 **Scope:** Full platform — 10 phases, 60 Python files, 2 SQLite databases, Streamlit dashboard  

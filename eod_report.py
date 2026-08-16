@@ -194,7 +194,7 @@ def format_eod_report(data: dict) -> str:
 
     add('')
     add('═' * W)
-    add('  END-OF-DAY REVIEW  —  NSE AI Terminal')
+    add('  END-OF-DAY REVIEW  —  Swing Screener')
     add(f"  {datetime.now().strftime('%A, %d %b %Y  %I:%M %p')}")
     add('═' * W)
 
@@ -477,7 +477,7 @@ def format_eod_html(data: dict) -> str:
 
     <div style="background:#2c3e50;color:white;padding:20px;border-radius:8px 8px 0 0">
       <h2 style="margin:0">&#128200; End-of-Day Review</h2>
-      <p style="margin:5px 0;opacity:0.8">NSE AI Terminal &nbsp;|&nbsp; {_h.escape(now_label)}</p>
+      <p style="margin:5px 0;opacity:0.8">Swing Screener &nbsp;|&nbsp; {_h.escape(now_label)}</p>
     </div>
 
     <div style="background:white;padding:20px;margin-top:2px">

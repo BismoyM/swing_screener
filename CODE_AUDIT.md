@@ -1,4 +1,4 @@
-# CODE_AUDIT.md — NSE AI Terminal
+# CODE_AUDIT.md — Swing Screener
 
 _Per-module static audit from a full read of the codebase. Line numbers are approximate anchors. No source was modified. Severity: HIGH (correctness/crash-prone), MEDIUM (maintainability/latent bug), LOW (style/cosmetic)._
 

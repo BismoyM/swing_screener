@@ -723,7 +723,7 @@ def format_entry_report(data):
 
     add('')
     add('═' * W)
-    add('  ENTRY CONFIRMATION REPORT  —  NSE AI Terminal')
+    add('  ENTRY CONFIRMATION REPORT  —  Swing Screener')
     add(f"  Generated: {data.get('generated_at', '—')}")
     add('═' * W)
 
@@ -1571,7 +1571,7 @@ def format_entry_html(data):
 
     <div style="background:#2c3e50;color:white;padding:20px;border-radius:8px 8px 0 0">
       <h2 style="margin:0">&#128203; Entry Confirmation Report</h2>
-      <p style="margin:5px 0;opacity:0.8">NSE AI Terminal &nbsp;|&nbsp; {_h.escape(generated_at)}</p>
+      <p style="margin:5px 0;opacity:0.8">Swing Screener &nbsp;|&nbsp; {_h.escape(generated_at)}</p>
     </div>
 
     <!-- VIVEK STRATEGY SIGNALS -->

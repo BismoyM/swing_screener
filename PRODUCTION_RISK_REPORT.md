@@ -1,4 +1,4 @@
-# PRODUCTION RISK REPORT — NSE AI Terminal v1.0
+# PRODUCTION RISK REPORT — Swing Screener v1.0
 **Date:** 2026-08-05 | **Adversarial Regression Audit**
 
 ---

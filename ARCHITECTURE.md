@@ -1,4 +1,4 @@
-# NSE AI Terminal — Architecture Reference
+# Swing Screener — Architecture Reference
 
 ## Core Principle
 

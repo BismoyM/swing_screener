@@ -1,5 +1,5 @@
 #!/bin/bash
-# health_check.sh — Production Health Dashboard for NSE AI Terminal
+# health_check.sh — Production Health Dashboard for Swing Screener
 #
 # Exit codes: 0=HEALTHY  1=WARNING  2=CRITICAL
 #
@@ -47,7 +47,7 @@ section() {
 START_TS=$(date +%s)
 
 printf "\n${BLD}=========================================================${RST}\n"
-printf "${BLD}  NSE AI Terminal — Production Health Dashboard${RST}\n"
+printf "${BLD}  Swing Screener — Production Health Dashboard${RST}\n"
 printf "  %s\n" "$(date '+%A, %d %b %Y · %H:%M:%S')"
 printf "${BLD}=========================================================${RST}\n"
 
@@ -332,7 +332,7 @@ try:
     all_issues = [$(for m in "${CRIT_LIST[@]}" "${WARN_LIST[@]}"; do printf '"%s",' "$m"; done)]
     items = ''.join(f'<li>{i}</li>' for i in all_issues if i)
     body  = f'<h2>$SLABEL</h2><ul>{items}</ul><p>$(date)</p>'
-    send_email('$SLABEL — NSE AI Terminal Health Alert', body)
+    send_email('$SLABEL — Swing Screener Health Alert', body)
     print('  📧 Alert email sent')
 except Exception as e:
     print(f'  Email skipped: {e}')

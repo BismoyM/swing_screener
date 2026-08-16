@@ -26,7 +26,7 @@ from drawdown import get_drawdown_stats, print_drawdown_panel
 def _print_banner(now: str):
     W = 72
     print(f"\n{'═' * W}")
-    print(f"  MORNING BRIEF  —  NSE AI Terminal")
+    print(f"  MORNING BRIEF  —  Swing Screener")
     print(f"  {now}")
     print(f"{'═' * W}")
 
@@ -153,7 +153,7 @@ def run_full_brief():
     now = datetime.now().strftime("%d %b %Y  %I:%M %p")
 
     print(f"\n{'═' * W}")
-    print(f"  MORNING DECISION ENGINE  —  NSE AI Terminal")
+    print(f"  MORNING DECISION ENGINE  —  Swing Screener")
     print(f"  {now}")
     print(f"{'═' * W}")
 
@@ -560,7 +560,7 @@ def format_morning_html() -> str:
     <!-- HEADER -->
     <div style="background:#2c3e50;color:white;padding:20px;border-radius:8px 8px 0 0">
       <h2 style="margin:0">&#127758; Morning Decision Engine</h2>
-      <p style="margin:5px 0;opacity:0.8">NSE AI Terminal &nbsp;&#124;&nbsp; {_h.escape(now_label)}</p>
+      <p style="margin:5px 0;opacity:0.8">Swing Screener &nbsp;&#124;&nbsp; {_h.escape(now_label)}</p>
       {j_stats}
     </div>
 

@@ -1,6 +1,6 @@
 # Streamlit Best-Practice Review — dashboard.py
 > Reviewed against Streamlit 1.50.0  
-> File: `dashboard.py` (1936 lines, 8-tab NSE AI Terminal dashboard)
+> File: `dashboard.py` (1936 lines, 8-tab Swing Screener dashboard)
 
 ---
 

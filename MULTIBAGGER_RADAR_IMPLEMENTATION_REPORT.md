@@ -9,7 +9,7 @@
 
 ## What Was Built
 
-A research-only layer inside the NSE AI Terminal Streamlit dashboard that identifies companies undergoing meaningful business transformations before full earnings impact is reflected in price.
+A research-only layer inside the Swing Screener Streamlit dashboard that identifies companies undergoing meaningful business transformations before full earnings impact is reflected in price.
 
 **RESEARCH ONLY — NOT A BUY RECOMMENDATION**  
 **NOT connected to paper trading. NOT connected to any broker. Does NOT generate buy signals.**
