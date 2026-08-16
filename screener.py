@@ -245,7 +245,7 @@ def print_table(stocks: list, title: str):
 # ─────────────────────────────────────────────────────────────
 
 def run(watchlist: list = WATCHLIST, criteria: dict = CRITERIA):
-    print(f"\nNSE Swing Screener — {datetime.today().strftime('%d %b %Y  %H:%M')}")
+    print(f"\nNSE AI Terminal — {datetime.today().strftime('%d %b %Y  %H:%M')}")
     print(f"Universe: {len(watchlist)} stocks\n")
 
     results = []

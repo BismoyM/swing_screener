@@ -1,4 +1,4 @@
-# PERFORMANCE REPORT — Swing Screener V1 (Release Certification)
+# PERFORMANCE REPORT — NSE AI Terminal V1 (Release Certification)
 
 **Date:** 2026-08-05 · **Branch:** `main` (`bf06edf`) · **Python:** 3.9.6 · macOS Darwin
 **Baseline:** `PERFORMANCE_REPORT.baseline_2026-08-04.md` (previous run, preserved)

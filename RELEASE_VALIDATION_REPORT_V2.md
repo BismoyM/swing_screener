@@ -1,5 +1,5 @@
 # RELEASE VALIDATION REPORT V2
-**Platform:** NSE Swing Screener — V1 Stabilization  
+**Platform:** NSE AI Terminal — V1 Stabilization  
 **Date:** 2026-08-04  
 **Engineer:** Release Engineer (Copilot CLI)  
 **Based on:** RELEASE_VALIDATION_REPORT.md (score 5/10)  

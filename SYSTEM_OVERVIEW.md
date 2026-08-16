@@ -1,5 +1,5 @@
 # SYSTEM_OVERVIEW.md
-## NSE Swing Screener — Complete System Reference
+## NSE AI Terminal — Complete System Reference
 
 *Version 5.2 | Last updated: 29 July 2026*
 

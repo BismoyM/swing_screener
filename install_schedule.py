@@ -1,5 +1,5 @@
 """
-install_schedule.py — Cron Job Installer for Swing Screener Automation
+install_schedule.py — Cron Job Installer for NSE AI Terminal Automation
 
 Installs (or removes) 4 scheduled cron jobs that deliver daily reports
 via email and Telegram using automate.py.

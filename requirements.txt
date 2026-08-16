@@ -1,4 +1,4 @@
-# NSE Swing Screener — Python dependencies
+# NSE AI Terminal — Python dependencies
 # Python 3.9+
 # Install: pip install -r requirements.txt
 

@@ -22,7 +22,7 @@ from datetime import datetime
 
 # ── Page config ──────────────────────────────────────────────
 st.set_page_config(
-    page_title="NSE Swing Screener",
+    page_title="NSE AI Terminal",
     page_icon="📊",
     layout="wide",
     initial_sidebar_state="collapsed",
@@ -39,7 +39,7 @@ st.markdown("""
 </style>
 """, unsafe_allow_html=True)
 
-st.title("📊 NSE Swing Screener Dashboard")
+st.title("📊 NSE AI Terminal Dashboard")
 st.caption(f"Last updated: {datetime.now().strftime('%d %b %Y  %H:%M')}")
 
 

@@ -1,6 +1,6 @@
 # User Guide
 
-A complete reference for every command in the NSE Swing Screener.
+A complete reference for every command in the NSE AI Terminal.
 
 ---
 

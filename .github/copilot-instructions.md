@@ -1,4 +1,4 @@
-# NSE Swing Screener — Copilot Context
+# NSE AI Terminal — Copilot Context
 
 Personal swing trading platform for Indian equity market (NSE). ₹3L capital, max 5 positions, 1% risk per trade.
 

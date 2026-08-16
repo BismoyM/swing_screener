@@ -1478,7 +1478,7 @@ def build_email_html(mood, nifty, fii, dii, candidates, holding_status, now,
     <html><body style="font-family:Arial,sans-serif;max-width:960px;margin:auto;padding:20px;background:#f5f6fa">
 
     <div style="background:#2c3e50;color:white;padding:20px;border-radius:8px 8px 0 0">
-        <h2 style="margin:0">&#128202; NSE Swing Screener</h2>
+        <h2 style="margin:0">&#128202; NSE AI Terminal</h2>
         <p style="margin:5px 0;opacity:0.8">{now}</p>
     </div>
 
@@ -1558,7 +1558,7 @@ def build_email_html(mood, nifty, fii, dii, candidates, holding_status, now,
 
     <!-- Footer -->
     <div style="background:#f8f9fa;padding:15px;margin-top:2px;border-radius:0 0 8px 8px;font-size:12px;color:#7f8c8d;text-align:center">
-        NSE Swing Screener &nbsp;&#8212;&nbsp; Market intelligence report &nbsp;&#8212;&nbsp; Data via Yahoo Finance &amp; Screener.in<br>
+        NSE AI Terminal &nbsp;&#8212;&nbsp; Market intelligence report &nbsp;&#8212;&nbsp; Data via Yahoo Finance &amp; Screener.in<br>
         &#9432;&nbsp; All setups are for analysis only. Apply your own risk rules before entering any trade.
     </div>
 

@@ -1,4 +1,4 @@
-# RELEASE CERTIFICATION REPORT — Swing Screener V1
+# RELEASE CERTIFICATION REPORT — NSE AI Terminal V1
 
 **Certifier:** Principal QA / Release Engineering / SDET (independent certification)
 **Date:** 2026-08-05 13:2x IST

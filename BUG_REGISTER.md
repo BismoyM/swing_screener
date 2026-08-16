@@ -1,4 +1,4 @@
-# BUG REGISTER — Swing Screener v1.0
+# BUG REGISTER — NSE AI Terminal v1.0
 **Date:** 2026-08-05 | **Adversarial Regression** | Total defects: 44
 
 ---
