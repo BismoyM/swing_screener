@@ -5,6 +5,9 @@
 # VIVEK and OUR signals displayed in "Context Only" section — never drive scores.
 
 import streamlit as st
+import json
+import os
+import time
 from typing import List, Optional
 
 from research.radar_types import CompanyRadarProfile
@@ -12,15 +15,77 @@ from research.radar_types import CompanyRadarProfile
 
 # ── Caching ──────────────────────────────────────────────────────────────────
 
+# Cross-process disk cache for the radar scan result. The scan builds up to 80
+# live company profiles (a few minutes cold), so we persist the serialised
+# result and share it across Streamlit instances/restarts. Without this, every
+# process (and every 1h in-memory TTL expiry) triggers a fresh multi-minute
+# scan and the tab looks empty while it runs. Never persists errors/empties.
+_RADAR_CACHE_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)),
+                                 ".radar_candidates_cache.json")
+_RADAR_CACHE_TTL = 6 * 3600  # 6h freshness; manual "Refresh Scan" forces a rebuild
+
+
+def _read_radar_disk_cache() -> Optional[List[dict]]:
+    """Return cached candidate dicts if the disk cache is fresh and valid, else None."""
+    try:
+        with open(_RADAR_CACHE_FILE, "r") as fh:
+            blob = json.load(fh)
+        if time.time() - float(blob.get("ts", 0)) > _RADAR_CACHE_TTL:
+            return None
+        data = blob.get("data")
+        if isinstance(data, list) and data and not data[0].get("_error"):
+            return data
+    except (FileNotFoundError, json.JSONDecodeError, ValueError, OSError, AttributeError):
+        pass
+    return None
+
+
+def _write_radar_disk_cache(data: List[dict]) -> None:
+    """Persist a successful scan result atomically. Never persists errors/empties.
+
+    Uses ``default=str`` and swallows all errors so a serialization/IO problem
+    can never bubble up into the Streamlit render path.
+    """
+    if not data or (isinstance(data, list) and data and data[0].get("_error")):
+        return
+    try:
+        tmp = _RADAR_CACHE_FILE + ".tmp"
+        with open(tmp, "w") as fh:
+            json.dump({"ts": time.time(), "data": data}, fh, default=str)
+        os.replace(tmp, _RADAR_CACHE_FILE)
+    except Exception:
+        try:
+            os.remove(_RADAR_CACHE_FILE + ".tmp")
+        except OSError:
+            pass
+
+
+def _clear_radar_disk_cache() -> None:
+    """Remove the disk cache so the next load performs a fresh scan."""
+    try:
+        os.remove(_RADAR_CACHE_FILE)
+    except OSError:
+        pass
+
+
 @st.cache_data(ttl=3600, show_spinner=False)
 def _load_radar_candidates(_dummy: int = 0) -> List[dict]:
-    """Fetch and score up to 80-stock universe. Returns list of serialised dicts."""
+    """Fetch and score up to 80-stock universe. Returns list of serialised dicts.
+
+    Reads a shared disk cache first so cold starts populate in seconds; only
+    performs the full multi-minute scan when the disk cache is missing/stale.
+    """
+    cached = _read_radar_disk_cache()
+    if cached is not None:
+        return cached
     try:
         from services.multibagger_service import get_radar_candidates
         profiles = get_radar_candidates(n=30)
-        return [_profile_to_dict(p) for p in profiles]
+        result = [_profile_to_dict(p) for p in profiles]
     except Exception as exc:
         return [{"_error": str(exc)}]
+    _write_radar_disk_cache(result)
+    return result
 
 
 @st.cache_data(ttl=1800, show_spinner=False)
@@ -1371,23 +1436,38 @@ def render_multibagger_radar_tab() -> None:
     col_info, col_refresh = st.columns([5, 1])
     with col_info:
         st.markdown(
-            '<div style="font-size:11px;color:#555">Universe: top opportunities · up to 80 stocks · 3h cache</div>',
+            '<div style="font-size:11px;color:#555">Universe: top opportunities · up to 80 stocks · cached (auto-refreshes a few times daily; use Refresh Scan to force)</div>',
             unsafe_allow_html=True,
         )
     with col_refresh:
         if st.button("Refresh Scan", key="radar_refresh"):
             _load_radar_candidates.clear()
             _load_company_profile.clear()
+            _clear_radar_disk_cache()
             st.rerun()
 
     # ── Load candidates ─────────────────────────────────────────────────────
-    with st.spinner("Loading Multibagger Radar universe…"):
+    # First run builds up to 80 live company profiles (fundamentals + technicals),
+    # so a cold scan can take a few minutes; results are cached for 3h thereafter.
+    with st.spinner("Scanning Multibagger Radar universe — first run builds up to 80 live "
+                    "profiles, this can take a few minutes (cached 3h)…"):
         raw_candidates = _load_radar_candidates()
 
-    if raw_candidates and raw_candidates[0].get("_error"):
-        st.error(f"Scan error: {raw_candidates[0]['_error']}")
-        st.info("Check that fetch.py, market_data.py, and opportunity_finder.py are reachable.")
-        return
+    # A live-data failure must NOT blank the whole tab: Case Studies and Live
+    # Validation are independent of the live scan, and Deep Dive still supports
+    # manual symbol lookup. Surface the error non-fatally and keep rendering.
+    scan_error = (
+        raw_candidates[0]["_error"]
+        if (raw_candidates and raw_candidates[0].get("_error"))
+        else None
+    )
+    if scan_error:
+        st.error(f"Radar scan could not complete: {scan_error}")
+        st.info(
+            "Case Studies and Live Validation below still work. For live candidates, "
+            "check that fetch.py, market_data.py, and opportunity_finder.py are "
+            "reachable, then press ‘Refresh Scan’."
+        )
 
     valid_candidates = [c for c in raw_candidates if not c.get("_error")]
 

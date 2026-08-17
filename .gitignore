@@ -75,6 +75,8 @@ data/imports/
 screener_cookie.txt
 
 # Multibagger research runtime caches (regenerated locally; not source)
+# radar candidate scan result (cross-process cache so the tab isn't empty on cold start)
+.radar_candidates_cache.json
 # downloaded BSE concall/investor-PDF cache (large, binary)
 data/disclosures/
 # per-symbol ResearchProfile JSON (authoritative copy lives in outcome_store.db)
@@ -83,3 +85,6 @@ data/research_profiles/
 nifty_constituents_cache.json
 # disclosure-pilot run output
 pilot_results.json
+
+# adversarial/release certification run logs (transient)
+.cert_logs/

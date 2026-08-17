@@ -162,3 +162,69 @@ def render_html(ctx: Dict) -> str:
     import html as _html
 
     return "<pre style='font-family:monospace;font-size:13px'>%s</pre>" % _html.escape(text)
+
+
+_KRONOS_STATE_COLOR = {
+    "FAVORABLE": "#1a7f37",
+    "UNFAVORABLE": "#cf222e",
+    "NEUTRAL": "#9a6700",
+}
+
+
+def render_kronos_html(ctx: Dict) -> str:
+    """Render ONLY the '🤖 KRONOS DISCOVERIES' section as a standalone HTML card.
+
+    Used to embed Kronos (short-horizon 5–20D confirmation/discovery) inside the
+    morning brief without duplicating the VIVEK/OUR sections. Returns '' when there
+    is genuinely nothing to show, so the caller can drop the section cleanly.
+    """
+    import html as _html
+
+    ranked = ctx.get("ranked") or []
+    krecs = [r for r in ranked if r.get("in_kronos")]
+    krecs = sorted(krecs, key=lambda r: -(float((r.get("kronos") or {}).get("score") or 0)))
+
+    if ctx.get("kronos_available") is False:
+        return (
+            '<div style="background:#fff8e1;border:1px solid #ffe0a3;border-radius:8px;'
+            'margin:16px 0;padding:12px 16px;color:#8a6d3b;font-family:Arial,sans-serif">'
+            '&#129302; <b>Kronos</b> — confirmation layer unavailable this run '
+            '(pipeline continued; no other section affected).</div>'
+        )
+    if not krecs:
+        return ""
+
+    rows = []
+    for rec in krecs:
+        state = (rec.get("kronos") or {}).get("state", "") or "—"
+        color = _KRONOS_STATE_COLOR.get(state, "#57606a")
+        rows.append(
+            '<div style="padding:8px 0;border-bottom:1px solid #f0f0f0">'
+            '<span style="font-weight:bold;font-size:15px">%s</span>'
+            '<span style="color:%s;font-weight:bold;margin-left:10px">%s</span>'
+            '<span style="color:#8a8a8a;margin-left:10px;font-size:12px">%s</span>'
+            '<div style="font-family:\'Courier New\',monospace;font-size:13px;color:#24292f;margin-top:3px">'
+            'Kronos: %s</div>'
+            '<div style="font-size:12px;color:#57606a;margin-top:1px">OUR: %s &nbsp;|&nbsp; VIVEK: %s</div>'
+            '</div>' % (
+                _html.escape(str(rec.get("symbol", "—"))),
+                color, _html.escape(str(state)),
+                _html.escape(str(rec.get("category", "—"))),
+                _html.escape(_kronos_line(rec)),
+                _html.escape(_our_str(rec)),
+                _html.escape(str(rec.get("vivek", "—"))),
+            )
+        )
+
+    return (
+        '<div style="background:white;border:1px solid #e1e4e8;border-radius:8px;'
+        'margin:16px 0;overflow:hidden;font-family:Arial,sans-serif">'
+        '<div style="background:#6f42c1;color:white;padding:12px 16px;font-weight:bold">'
+        '&#129302; KRONOS DISCOVERIES (%d) &nbsp;&#8212;&nbsp; short-horizon (5&#8211;20D) confirmation'
+        '</div>'
+        '<div style="padding:8px 16px 12px">%s'
+        '<div style="color:#8a8a8a;font-size:11px;margin-top:10px">'
+        'Research / discovery only &#8212; Kronos never creates a BUY/ENTRY and never affects any '
+        'score (Conviction, OUR, VIVEK). Not a multibagger predictor.</div>'
+        '</div></div>' % (len(krecs), "".join(rows))
+    )

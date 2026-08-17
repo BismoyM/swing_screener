@@ -675,7 +675,16 @@ def get_top_opportunities(n=None, exclude_symbols=None):
             except Exception:
                 df = None
 
-        score, ind = _score_stock(df, nifty_ret)
+        try:
+            score, ind = _score_stock(df, nifty_ret)
+        except Exception as exc:
+            # Partial/stale data (e.g. yfinance rate-limited → a cached frame
+            # missing its 'Close' column) must skip this one symbol rather than
+            # aborting the entire scan — which previously crashed the whole
+            # morning brief. Scoring math for valid symbols is unchanged.
+            print(f"[opportunity_finder] skipping {symbol}: scoring failed on "
+                  f"partial data ({type(exc).__name__}: {exc})")
+            continue
 
         if score < MIN_SCORE or ind is None:
             continue

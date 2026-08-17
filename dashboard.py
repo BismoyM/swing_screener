@@ -3164,7 +3164,9 @@ with tab_portfolio:
         _pf_live_prices = {}
 
     _pf_eod_pos    = _pf_eod.get("positions") or []
-    _pf_total_mtm  = float(_pf_eod.get("total_mtm") or 0)
+    # "Today MTM" headline = true day's mark-to-market (close vs previous close;
+    # close vs entry for positions opened today), not lifetime unrealised P&L.
+    _pf_total_mtm  = float(_pf_eod.get("total_day_mtm", _pf_eod.get("total_mtm")) or 0)
     _pf_mtm_lookup = {p.get("symbol", ""): p for p in _pf_eod_pos}
 
     _pf_h_dep     = sum(m.get("allocated", 0) for m in _HMETA.values())
@@ -3845,7 +3847,9 @@ with tab_journal:
         _pf_live_prices = {}
 
     _pf_eod_pos    = _pf_eod.get("positions") or []
-    _pf_total_mtm  = float(_pf_eod.get("total_mtm") or 0)
+    # "Today MTM" headline = true day's mark-to-market (close vs previous close;
+    # close vs entry for positions opened today), not lifetime unrealised P&L.
+    _pf_total_mtm  = float(_pf_eod.get("total_day_mtm", _pf_eod.get("total_mtm")) or 0)
     _pf_mtm_lookup = {p.get("symbol", ""): p for p in _pf_eod_pos}
 
     try:
@@ -4965,9 +4969,86 @@ with tab_paper:
     spacer(12)
 
     # ── Sub-tabs ──────────────────────────────────────────────────────────────
-    _pt1, _pt2, _pt3, _pt4, _pt5, _pt6 = st.tabs(
-        ["Overview", "Positions", "Signals", "Analytics", "Risk & Learning", "🔄 Rotation"]
+    _pt1, _pt2, _pt3, _pt4, _pt5, _pt6, _pt7 = st.tabs(
+        ["Overview", "Positions", "Signals", "Analytics", "Risk & Learning", "🔄 Rotation", "⚡ Intraday"]
     )
+
+    # ══════════════════════════════════════════════════════════════════════════
+    # SUB-TAB 7 — INTRADAY PAPER (separate ₹1,00,000 pool, isolated DB)
+    # ══════════════════════════════════════════════════════════════════════════
+    with _pt7:
+        st.caption(
+            "Separate intraday paper pool — ₹1,00,000, isolated from the swing portfolio above "
+            "(own DB · ~/intraday_paper_trading.db). Entries fire on the engine's **BUY NOW** "
+            "(ICS ≥ 70) — from the top-N swing snapshot **or** a volume-spike alert that is "
+            "re-analysed through the same ICS engine (tagged ⚡ Alert). Every position is "
+            "squared off before close (no overnight risk)."
+        )
+        try:
+            import intraday_paper_engine as _ipe
+            _ipe.ensure_db()
+            _id_state  = _ipe.get_portfolio_state() or {}
+            _id_pos    = _ipe.get_open_positions() or []
+            _id_closed = _ipe.get_closed_trades(20) or []
+        except Exception:
+            _id_state, _id_pos, _id_closed = {}, [], []
+            st.warning("Intraday paper data is temporarily unavailable.")
+
+        _idc = st.columns(6)
+        _idc[0].metric("Pool", f"₹{float(_id_state.get('initial_capital') or 100000):,.0f}")
+        _idc[1].metric("Cash", f"₹{float(_id_state.get('cash') or 0):,.0f}")
+        _idc[2].metric("Deployed", f"₹{float(_id_state.get('positions_value') or 0):,.0f}")
+        _idc[3].metric("Realized P&L", f"₹{float(_id_state.get('realized_pnl') or 0):,.0f}")
+        _idc[4].metric("Unrealized", f"₹{float(_id_state.get('unrealized_pnl') or 0):,.0f}")
+        _idc[5].metric(
+            "Total P&L",
+            f"{float(_id_state.get('total_pnl_pct') or 0):+.2f}%",
+            f"₹{float(_id_state.get('total_pnl') or 0):+,.0f}",
+        )
+
+        spacer(8)
+        st.markdown(f"**Open Intraday Positions · {len(_id_pos)}**")
+        if _id_pos:
+            _hhmm = lambda t: (str(t)[11:16] if t else "—")
+            _src = lambda s: ("⚡ Alert" if str(s or "").upper() == "INTRADAY_ALERT" else "Top-N")
+            st.dataframe(
+                [{
+                    "Symbol": p.get("symbol"),
+                    "Src": _src(p.get("setup_type")),
+                    "Qty": p.get("shares"),
+                    "Entry": p.get("entry_price"),
+                    "Stop": p.get("stop_loss"),
+                    "Target": p.get("target"),
+                    "ICS": p.get("ics"),
+                    "Entered": _hhmm(p.get("entry_time")),
+                } for p in _id_pos],
+                use_container_width=True, hide_index=True,
+            )
+        else:
+            st.info("No open intraday positions. A BUY NOW (ICS ≥ 70) during market hours opens one here.")
+
+        spacer(8)
+        st.markdown(f"**Closed Intraday Trades · {len(_id_closed)}**")
+        if _id_closed:
+            _hhmm2 = lambda t: (str(t)[11:16] if t else "—")
+            _src2 = lambda s: ("⚡ Alert" if str(s or "").upper() == "INTRADAY_ALERT" else "Top-N")
+            st.dataframe(
+                [{
+                    "Symbol": c.get("symbol"),
+                    "Src": _src2(c.get("setup_type")),
+                    "Entry": c.get("entry_price"),
+                    "Exit": c.get("exit_price"),
+                    "Qty": c.get("shares"),
+                    "P&L": c.get("pnl"),
+                    "P&L %": c.get("pnl_pct"),
+                    "Reason": c.get("exit_reason") or "—",
+                    "Time": _hhmm2(c.get("exit_time")),
+                } for c in _id_closed],
+                use_container_width=True, hide_index=True,
+            )
+        else:
+            st.caption("No closed intraday trades yet — they appear after a stop, target, or the 15:15 square-off.")
+
 
     # ══════════════════════════════════════════════════════════════════════════
     # SUB-TAB 1 — OVERVIEW

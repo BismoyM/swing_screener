@@ -363,6 +363,13 @@ def format_morning_html() -> str:
     except Exception:
         _p9_data = {}
         _vivek_action = None
+
+    # Kronos discoveries (short-horizon 5–20D confirmation) — embedded inline, fail-safe.
+    try:
+        from daily_engine.morning_kronos import build_kronos_section_html
+        _kronos_html = build_kronos_section_html()
+    except Exception:
+        _kronos_html = ''
     breadth_data     = get_breadth_data()
     flow_data        = get_money_flow_summary()
     try:
@@ -584,6 +591,9 @@ def format_morning_html() -> str:
 
     <!-- PHASE 9: VIVEK + OUR STRATEGY -->
     {format_phase9_morning_html(_p9_data) if (_p9_data and format_phase9_morning_html) else ''}
+
+    <!-- KRONOS DISCOVERIES (short-horizon 5-20D confirmation, embedded inline) -->
+    {_kronos_html}
 
     <!-- SECTION 6: CAPITAL DEPLOYMENT -->
     {_pe.format_capital_html(capital_alloc, market)}

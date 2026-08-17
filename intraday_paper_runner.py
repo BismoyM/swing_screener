@@ -1,0 +1,523 @@
+"""
+intraday_paper_runner.py — INTRADAY paper-trading runner (separate ₹1L pool).
+
+A standalone intraday sibling of vivek_paper_runner.py. It drives the *existing*
+intraday signal engine (intraday_entry.get_intraday_signals) — it does NOT invent
+any new trading logic. Entries fire only on the engine's own "BUY NOW"
+(ICS ≥ 70) decision, whether the candidate comes from today's top-N swing
+snapshot OR from the intraday volume-spike alert scanner (intraday_alert.py):
+alert symbols are re-analysed through the SAME ICS engine and are bought only if
+they independently clear BUY NOW. All book-keeping lives in the isolated
+intraday_paper_engine (~/intraday_paper_trading.db), so the swing paper
+portfolio is never touched.
+
+Intraday mandate: positions never carry overnight. Every open position is
+squared off at / after SQUAREOFF_TIME (15:15 IST). Any stale position left from
+a previous day is force-closed at the next run.
+
+CLI
+    python3 intraday_paper_runner.py scan       # manage + look for BUY NOW entries
+    python3 intraday_paper_runner.py monitor    # manage stops/targets only
+    python3 intraday_paper_runner.py squareoff  # close everything (EOD)
+    python3 intraday_paper_runner.py status     # print portfolio + open positions
+    python3 intraday_paper_runner.py reset       # wipe + restore ₹1L pool
+    (append --dry to scan/monitor/squareoff for a no-write dry run)
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import logging
+import os
+from datetime import date, datetime, time
+from typing import Any, Dict, List, Optional
+
+import intraday_paper_engine as engine
+from market_data import get_ltp
+
+_DIR = os.path.dirname(os.path.abspath(__file__))
+
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s [INTRADAY_PAPER] %(levelname)s %(message)s",
+)
+logger = logging.getLogger("intraday_paper_runner")
+
+# ── Tunables ────────────────────────────────────────────────────────────────
+TOP_N            = 20          # how many top candidates to score for intraday
+ICS_ENTRY        = 70          # "BUY NOW" threshold in intraday_entry (ICS_BUY)
+MAX_CONCURRENT   = 3           # max simultaneous intraday positions
+RISK_PCT         = 0.01        # 1% of the intraday pool risked per trade
+MAX_POSITION_PCT = 0.33        # max fraction of the pool in a single position
+STOP_PCT         = 0.01        # intraday hard-stop distance (1% below entry)
+TARGET_RR        = 1.5         # reward:risk multiple for the intraday target
+
+# ── Volume-alert entry path (secondary candidate source) ────────────────────
+# intraday_alert.py scans ~3-5K NSE+BSE stocks for volume-spike/price-surge and
+# writes today's hits to intraday_log_<date>.json. We treat those alerts ONLY as
+# extra candidates: each is re-analysed through the EXISTING intraday ICS engine
+# and is bought only if it independently clears the SAME "BUY NOW"
+# (ICS >= ICS_ENTRY) gate. No new scoring is invented — alerts merely widen the
+# hunting ground beyond the top-N swing snapshot.
+USE_VOLUME_ALERTS = True
+ALERT_TIERS       = ("CRITICAL", "HIGH", "MEDIUM")  # alert severities to analyse
+ALERT_MAX_AGE_MIN = 40         # ignore alerts older than this (stale for intraday)
+MAX_ALERT_SCAN    = 30         # cap alert symbols ICS-scored per run (API budget)
+ALERT_ICS_ENTRY   = ICS_ENTRY  # alerts must clear the identical BUY NOW threshold
+
+# ── Session windows (IST) ───────────────────────────────────────────────────
+MARKET_OPEN   = time(9, 15)
+ENTRY_CUTOFF  = time(14, 45)   # no NEW entries after this — too little runway
+SQUAREOFF_TIME = time(15, 15)  # force-close all open positions at/after this
+MARKET_CLOSE  = time(15, 30)
+
+CRONTAB_BLOCK = (
+    "# Intraday paper trading — scan+manage every 5 min, square off at 15:15\n"
+    "*/5 9-14 * * 1-5 {py} {script} scan >> {log} 2>&1  # swing-screener-intraday-paper\n"
+    "0,5,10 15 * * 1-5 {py} {script} scan >> {log} 2>&1  # swing-screener-intraday-paper\n"
+    "15 15 * * 1-5 {py} {script} squareoff >> {log} 2>&1  # swing-screener-intraday-paper\n"
+)
+
+
+def _now() -> datetime:
+    return datetime.now()
+
+
+def _is_market_open(now: Optional[datetime] = None) -> bool:
+    now = now or _now()
+    if now.weekday() >= 5:
+        return False
+    return MARKET_OPEN <= now.time() <= MARKET_CLOSE
+
+
+def _entries_allowed(now: Optional[datetime] = None) -> bool:
+    now = now or _now()
+    return _is_market_open(now) and now.time() < ENTRY_CUTOFF
+
+
+def _is_squareoff_time(now: Optional[datetime] = None) -> bool:
+    now = now or _now()
+    return now.weekday() < 5 and now.time() >= SQUAREOFF_TIME
+
+
+def _ltp(symbol: str, fallback: Optional[float] = None) -> Optional[float]:
+    try:
+        px = get_ltp(symbol)
+        if px is not None:
+            return float(px)
+    except Exception as exc:
+        logger.debug("LTP fetch failed for %s: %s", symbol, exc)
+    return fallback
+
+
+def _build_plan(entry_price: float, signal_stop: Optional[float]) -> Optional[Dict[str, float]]:
+    """
+    Intraday position plan. Uses a tight % stop (intraday-appropriate) rather than
+    the wide swing stop carried on the signal. Sizing = 1% risk, capped by the
+    per-position value ceiling and available cash.
+    """
+    if entry_price <= 0:
+        return None
+
+    stop_loss = round(entry_price * (1 - STOP_PCT), 2)
+    # If the signal carries a *tighter* stop that is still below entry, respect it.
+    if signal_stop is not None:
+        try:
+            s = float(signal_stop)
+            if entry_price * (1 - 2 * STOP_PCT) <= s < entry_price:
+                stop_loss = round(max(stop_loss, s), 2)
+        except (TypeError, ValueError):
+            pass
+
+    risk_per_share = round(entry_price - stop_loss, 2)
+    if risk_per_share <= 0:
+        return None
+
+    state = engine.get_portfolio_state()
+    cash = state["cash"]
+    initial_capital = state["initial_capital"]
+
+    risk_shares  = int((initial_capital * RISK_PCT) / risk_per_share)
+    value_shares = int((initial_capital * MAX_POSITION_PCT) / entry_price)
+    cash_shares  = int(cash / entry_price)
+    shares = max(0, min(risk_shares, value_shares, cash_shares))
+    if shares < 1:
+        return None
+
+    target = round(entry_price + TARGET_RR * risk_per_share, 2)
+    return {
+        "stop_loss": stop_loss,
+        "risk_per_share": risk_per_share,
+        "shares": shares,
+        "target": target,
+    }
+
+
+def _force_close_stale(dry_run: bool, summary: Dict[str, Any]) -> None:
+    """Close any position accidentally carried over from a previous day."""
+    today = date.today().isoformat()
+    for pos in engine.get_open_positions():
+        if str(pos.get("entry_date") or "") >= today:
+            continue
+        symbol = pos["symbol"]
+        px = _ltp(symbol, fallback=pos.get("entry_price"))
+        if not dry_run:
+            engine.close_position(pos["id"], float(px), "stale_prev_day_squareoff")
+        summary["squared_off"].append({"symbol": symbol, "reason": "stale_prev_day",
+                                       "exit_price": round(float(px), 2)})
+        logger.info("STALE SQUAREOFF %s @ %.2f (entry_date %s)", symbol, float(px), pos.get("entry_date"))
+
+
+def _manage_open_positions(dry_run: bool, summary: Dict[str, Any]) -> None:
+    """Hard-stop / target check on every open intraday position."""
+    for pos in engine.get_open_positions():
+        symbol = pos["symbol"]
+        px = _ltp(symbol)
+        if px is None:
+            summary["skipped"].append({"symbol": symbol, "reason": "manage_ltp_unavailable"})
+            logger.info("MANAGE %s: LTP unavailable", symbol)
+            continue
+        stop_loss = pos.get("stop_loss")
+        target = pos.get("target")
+
+        if stop_loss is not None and px <= float(stop_loss):
+            if not dry_run:
+                engine.close_position(pos["id"], px, "stop_hit")
+            summary["exited"].append({"symbol": symbol, "reason": "stop_hit",
+                                      "exit_price": round(px, 2), "stop": round(float(stop_loss), 2)})
+            logger.info("STOP %s @ %.2f (stop %.2f)", symbol, px, float(stop_loss))
+            continue
+
+        if target is not None and px >= float(target):
+            if not dry_run:
+                engine.close_position(pos["id"], px, "target_hit")
+            summary["exited"].append({"symbol": symbol, "reason": "target_hit",
+                                      "exit_price": round(px, 2), "target": round(float(target), 2)})
+            logger.info("TARGET %s @ %.2f (target %.2f)", symbol, px, float(target))
+            continue
+
+
+def _load_todays_alerts() -> List[Dict[str, Any]]:
+    """
+    Read today's persisted volume-spike alerts (written by intraday_alert.py to
+    intraday_log_<date>.json). Returns fresh NSE alerts of the configured tiers,
+    de-staled to ALERT_MAX_AGE_MIN. Never raises — a missing/broken file yields [].
+    """
+    path = os.path.join(_DIR, "intraday_log_%s.json" % date.today().isoformat())
+    if not os.path.exists(path):
+        return []
+    try:
+        with open(path) as f:
+            data = json.load(f)
+    except Exception as exc:
+        logger.debug("Could not read alert log %s: %s", path, exc)
+        return []
+    if not isinstance(data, list):
+        return []
+
+    now = _now()
+    fresh: List[Dict[str, Any]] = []
+    for a in data:
+        try:
+            if str(a.get("exchange")) != "NSE":       # _fetch_5m only handles .NS
+                continue
+            if a.get("tier") not in ALERT_TIERS:
+                continue
+            logged = a.get("logged_at")
+            if logged:
+                age_min = (now - datetime.fromisoformat(logged)).total_seconds() / 60.0
+                if age_min > ALERT_MAX_AGE_MIN:
+                    continue
+            fresh.append(a)
+        except Exception:
+            continue
+    return fresh
+
+
+def _alert_candidates(exclude_symbols: set) -> List[Dict[str, Any]]:
+    """
+    Analyse today's volume-spike alerts through the EXISTING intraday ICS engine
+    and return signal-like dicts for those that independently qualify as BUY NOW.
+
+    This does NOT invent scoring: it reuses intraday_entry._fetch_5m /
+    _compute_signals / _ics / _decision — the very same functions the top-N path
+    uses — so an alert is bought only if it clears the identical ICS gate.
+    """
+    if not USE_VOLUME_ALERTS:
+        return []
+    alerts = _load_todays_alerts()
+    if not alerts:
+        return []
+
+    # Strongest tier first, then biggest move; de-dup symbols; drop excluded/open.
+    tier_rank = {"CRITICAL": 0, "HIGH": 1, "MEDIUM": 2}
+    alerts.sort(key=lambda a: (tier_rank.get(a.get("tier"), 9),
+                               -abs(a.get("price_chg", 0) or 0)))
+    seen: set = set()
+    picked: List[Dict[str, Any]] = []
+    for a in alerts:
+        sym = str(a.get("symbol") or "").upper()
+        if not sym or sym in seen or sym in exclude_symbols:
+            continue
+        if engine.get_position_by_symbol(sym):
+            continue
+        seen.add(sym)
+        picked.append(a)
+        if len(picked) >= MAX_ALERT_SCAN:
+            break
+    if not picked:
+        return []
+
+    try:
+        from intraday_entry import (_fetch_5m, _compute_signals, _ics,
+                                     _decision, SIGNAL_POINTS)
+    except Exception as exc:
+        logger.warning("Cannot import intraday_entry internals for alert scoring: %s", exc)
+        return []
+
+    symbols = [str(a["symbol"]).upper() for a in picked]
+    try:
+        bars = _fetch_5m(symbols)
+    except Exception as exc:
+        logger.warning("Alert 5m fetch failed: %s", exc)
+        return []
+
+    out: List[Dict[str, Any]] = []
+    for a in picked:
+        sym = str(a["symbol"]).upper()
+        signals = _compute_signals(bars.get(sym))
+        ics = _ics(signals)
+        if _decision(ics) != "BUY NOW" or ics < ALERT_ICS_ENTRY:
+            continue
+        out.append({
+            "symbol":     sym,
+            "ics":        ics,
+            "decision":   "BUY NOW",
+            "signals":    {k: signals.get(k) for k in SIGNAL_POINTS},
+            "price":      signals.get("_price") or a.get("price"),
+            "stop":       None,   # alerts carry no swing stop → use intraday % stop
+            "target_1":   None,
+            "setup_type": "INTRADAY_ALERT",
+            "sector":     None,
+            "source":     "alert",
+            "alert_tier": a.get("tier"),
+            "vol_ratio":  a.get("vol_ratio"),
+            "price_chg":  a.get("price_chg"),
+        })
+    if out:
+        logger.info("Volume-alert candidates confirmed BUY NOW: %s",
+                    ", ".join("%s(ICS%s,%s)" % (o["symbol"], o["ics"], o["alert_tier"])
+                              for o in out))
+    return out
+
+
+def run_scan(dry_run: bool = False) -> Dict[str, Any]:
+    engine.ensure_db()
+    summary: Dict[str, Any] = {"entered": [], "exited": [], "squared_off": [],
+                               "skipped": [], "errors": [], "signals_seen": 0}
+
+    # 0) Housekeeping: force-close anything left overnight, then protect open positions.
+    _force_close_stale(dry_run, summary)
+    _manage_open_positions(dry_run, summary)
+
+    # If it's square-off time, close everything and don't open anything new.
+    if _is_squareoff_time():
+        run_squareoff(dry_run=dry_run, summary=summary)
+        _log_summary("scan(squareoff)", summary)
+        return summary
+
+    if not _entries_allowed():
+        logger.info("Entries not allowed now (market closed or past entry cutoff %s)", ENTRY_CUTOFF)
+        _log_summary("scan(no-entry-window)", summary)
+        return summary
+
+    try:
+        from intraday_entry import get_intraday_signals
+        signals = get_intraday_signals(top_n=TOP_N) or []
+    except Exception as exc:
+        summary["errors"].append({"symbol": "*", "error": "get_intraday_signals: %s" % exc})
+        logger.exception("Could not fetch intraday signals")
+        _log_summary("scan", summary)
+        return summary
+
+    summary["signals_seen"] = len(signals)
+    buy_now = [s for s in signals if str(s.get("decision")).upper() == "BUY NOW"]
+    for s in buy_now:
+        s.setdefault("source", "ics_top")
+    logger.info("Intraday signals: %d scored, %d BUY NOW", len(signals), len(buy_now))
+
+    # Secondary path: re-analyse today's volume-spike alerts through the SAME ICS
+    # engine and add any that independently clear BUY NOW. Alerts only widen the
+    # candidate universe — the identical quality gate still decides.
+    considered = {str(s.get("symbol") or "").upper() for s in signals}
+    try:
+        alert_buys = _alert_candidates(exclude_symbols=considered)
+    except Exception as exc:
+        alert_buys = []
+        summary["errors"].append({"symbol": "*", "error": "alert_candidates: %s" % exc})
+        logger.exception("Alert candidate scoring failed")
+    summary["alert_buy_now"] = len(alert_buys)
+    if alert_buys:
+        buy_now.extend(alert_buys)
+        logger.info("Added %d volume-alert BUY NOW candidate(s)", len(alert_buys))
+
+    # Prioritise by ICS (desc); on ties prefer curated top-N over alert-sourced.
+    buy_now.sort(key=lambda s: (-(s.get("ics") or 0), 1 if s.get("source") == "alert" else 0))
+
+    for sig in buy_now:
+        symbol = sig.get("symbol")
+        try:
+            open_now = engine.get_open_positions()
+            if len(open_now) >= MAX_CONCURRENT:
+                summary["skipped"].append({"symbol": symbol, "reason": "max_concurrent"})
+                logger.info("SKIP %s: max concurrent (%d)", symbol, MAX_CONCURRENT)
+                break
+            if engine.get_position_by_symbol(symbol):
+                summary["skipped"].append({"symbol": symbol, "reason": "already_open"})
+                logger.info("SKIP %s: already open", symbol)
+                continue
+
+            entry_price = _ltp(symbol, fallback=sig.get("price"))
+            if entry_price is None or entry_price <= 0:
+                summary["skipped"].append({"symbol": symbol, "reason": "no_price"})
+                logger.info("SKIP %s: no price", symbol)
+                continue
+
+            plan = _build_plan(float(entry_price), sig.get("stop"))
+            if not plan:
+                summary["skipped"].append({"symbol": symbol, "reason": "invalid_plan_or_no_cash"})
+                logger.info("SKIP %s: invalid plan / insufficient cash", symbol)
+                continue
+
+            source = sig.get("source", "ics_top")
+            if source == "alert":
+                entry_reason = "Volume alert %s + ICS %s BUY NOW" % (
+                    sig.get("alert_tier"), sig.get("ics"))
+                setup_type = sig.get("setup_type") or "INTRADAY_ALERT"
+            else:
+                entry_reason = "ICS %s BUY NOW" % sig.get("ics")
+                setup_type = sig.get("setup_type") or "INTRADAY"
+
+            if not dry_run:
+                pid = engine.open_position(
+                    symbol=symbol,
+                    entry_price=float(entry_price),
+                    shares=plan["shares"],
+                    stop_loss=plan["stop_loss"],
+                    target=plan["target"],
+                    ics=sig.get("ics"),
+                    decision="BUY NOW",
+                    setup_type=setup_type,
+                    sector=sig.get("sector"),
+                    entry_reason=entry_reason,
+                )
+                if pid is None:
+                    summary["skipped"].append({"symbol": symbol, "reason": "open_rejected"})
+                    logger.info("SKIP %s: open rejected (cash)", symbol)
+                    continue
+
+            summary["entered"].append({
+                "symbol": symbol, "ics": sig.get("ics"), "source": source,
+                "entry_price": round(float(entry_price), 2),
+                "shares": plan["shares"], "stop_loss": plan["stop_loss"],
+                "target": plan["target"], "dry_run": dry_run,
+            })
+            logger.info("ENTER %s x%d @ %.2f (ICS %s, %s, stop %.2f, target %.2f)%s",
+                        symbol, plan["shares"], float(entry_price), sig.get("ics"),
+                        source, plan["stop_loss"], plan["target"], " [DRY]" if dry_run else "")
+        except Exception as exc:
+            summary["errors"].append({"symbol": symbol, "error": str(exc)})
+            logger.exception("Error entering %s", symbol)
+
+    _log_summary("scan", summary)
+    return summary
+
+
+def run_squareoff(dry_run: bool = False, summary: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    engine.ensure_db()
+    if summary is None:
+        summary = {"entered": [], "exited": [], "squared_off": [],
+                   "skipped": [], "errors": [], "signals_seen": 0}
+    for pos in engine.get_open_positions():
+        symbol = pos["symbol"]
+        px = _ltp(symbol, fallback=pos.get("entry_price"))
+        try:
+            if not dry_run:
+                engine.close_position(pos["id"], float(px), "squareoff_eod")
+            summary["squared_off"].append({"symbol": symbol, "exit_price": round(float(px), 2),
+                                           "dry_run": dry_run})
+            logger.info("SQUAREOFF %s @ %.2f%s", symbol, float(px), " [DRY]" if dry_run else "")
+        except Exception as exc:
+            summary["errors"].append({"symbol": symbol, "error": str(exc)})
+            logger.exception("Error squaring off %s", symbol)
+    _log_summary("squareoff", summary)
+    return summary
+
+
+def run_monitor(dry_run: bool = False) -> Dict[str, Any]:
+    engine.ensure_db()
+    summary: Dict[str, Any] = {"entered": [], "exited": [], "squared_off": [],
+                               "skipped": [], "errors": [], "signals_seen": 0}
+    _force_close_stale(dry_run, summary)
+    if _is_squareoff_time():
+        run_squareoff(dry_run=dry_run, summary=summary)
+    else:
+        _manage_open_positions(dry_run, summary)
+    _log_summary("monitor", summary)
+    return summary
+
+
+def _log_summary(label: str, summary: Dict[str, Any]) -> None:
+    logger.info(
+        "Intraday %s complete: %d entered, %d exited, %d squared_off, %d skipped, %d errors",
+        label, len(summary["entered"]), len(summary["exited"]),
+        len(summary["squared_off"]), len(summary["skipped"]), len(summary["errors"]),
+    )
+
+
+def print_status() -> None:
+    engine.ensure_db()
+    state = engine.get_portfolio_state()
+    print("\n=== INTRADAY PAPER PORTFOLIO (separate pool) ===")
+    print(json.dumps(state, indent=2))
+    open_positions = engine.get_open_positions()
+    print(f"\nOpen intraday positions ({len(open_positions)}):")
+    for p in open_positions:
+        ltp = _ltp(p["symbol"], fallback=p["entry_price"])
+        upnl = (ltp - p["entry_price"]) * p["shares"]
+        print(f"  {p['symbol']:<12} x{p['shares']:<4} entry {p['entry_price']:.2f} "
+              f"ltp {ltp:.2f}  stop {p.get('stop_loss')}  tgt {p.get('target')}  uPnL {upnl:+.2f}")
+    closed = engine.get_closed_trades(limit=10)
+    if closed:
+        print(f"\nLast {len(closed)} closed intraday trades:")
+        for t in closed:
+            print(f"  {t['symbol']:<12} {t['pnl']:+.2f} ({t['pnl_pct']:+.2f}%)  {t['exit_reason']}")
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Intraday paper trading runner")
+    parser.add_argument("command", nargs="?", default="scan",
+                        choices=["scan", "monitor", "squareoff", "status", "reset", "cron"])
+    parser.add_argument("--dry", action="store_true", help="dry run (no DB writes)")
+    args = parser.parse_args()
+
+    if args.command == "status":
+        print_status()
+    elif args.command == "reset":
+        engine.reset(confirm=True)
+        print("Intraday paper portfolio reset to ₹%.0f." % engine.INTRADAY_CAPITAL)
+    elif args.command == "cron":
+        import os, sys
+        script = os.path.abspath(__file__)
+        log = os.path.join(os.path.dirname(script), "intraday_paper_runner.log")
+        print(CRONTAB_BLOCK.format(py=sys.executable, script=script, log=log))
+    elif args.command == "monitor":
+        run_monitor(dry_run=args.dry)
+    elif args.command == "squareoff":
+        run_squareoff(dry_run=args.dry)
+    else:
+        run_scan(dry_run=args.dry)
+
+
+if __name__ == "__main__":
+    main()

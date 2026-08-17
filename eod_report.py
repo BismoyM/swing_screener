@@ -110,7 +110,8 @@ def get_eod_data() -> dict:
     # Open positions
     open_trades = get_open_trades()
     positions   = []
-    total_mtm   = 0.0
+    total_mtm     = 0.0
+    total_day_mtm = 0.0
 
     for t in open_trades:
         sym    = t['symbol']
@@ -135,6 +136,16 @@ def get_eod_data() -> dict:
 
         total_mtm += mtm_pnl
 
+        # True day's mark-to-market ("Today MTM", broker M2M convention): close vs
+        # previous close for positions held into today; close vs entry for those
+        # opened today (no prior close to reference). This is the headline figure —
+        # distinct from mtm_pnl, which is lifetime unrealised P&L since entry.
+        prev_close    = (close / (1 + day_chg / 100)) if day_chg is not None else None
+        opened_today  = str(t.get('entry_date') or '')[:10] == today
+        day_mtm       = ((close - entry) * shares if (opened_today or prev_close is None)
+                         else (close - prev_close) * shares)
+        total_day_mtm += day_mtm
+
         positions.append({
             'id':          t['id'],
             'symbol':      sym,
@@ -146,6 +157,9 @@ def get_eod_data() -> dict:
             'day_chg':     day_chg,
             'mtm_pnl':     mtm_pnl,
             'mtm_pct':     mtm_pct,
+            'day_mtm':     round(day_mtm, 2),
+            'prev_close':  round(prev_close, 2) if prev_close else None,
+            'opened_today': opened_today,
             'pct_to_stop': pct_to_stop,
             'pct_to_t1':   pct_to_t1,
             'near_stop':   near_stop,
@@ -171,9 +185,56 @@ def get_eod_data() -> dict:
         'vix':         vix,
         'positions':   positions,
         'total_mtm':   total_mtm,
+        'total_day_mtm': total_day_mtm,
         'top_gainers': top_gainers,
         'top_losers':  top_losers,
         'all_time':    get_stats(),
+    }
+
+
+def open_positions_mtm() -> dict:
+    """Lightweight open-position MTM only (no Nifty/watchlist fetch).
+
+    Returns both the cumulative unrealised P&L (`total_mtm`, close vs entry) and
+    the true day's mark-to-market (`total_day_mtm`, close vs previous close, or
+    close vs entry for positions opened today). Shared by the dashboard hero and
+    the JS live-bridge so both surfaces show an identical "Today MTM".
+    """
+    today = datetime.now().strftime("%Y-%m-%d")
+    total_mtm = 0.0
+    total_day_mtm = 0.0
+    positions = []
+    for t in get_open_trades():
+        try:
+            sym    = t['symbol']
+            entry  = float(t['entry_price'])
+            shares = int(t['shares'])
+        except (TypeError, ValueError, KeyError):
+            continue
+        close, day_chg = _fetch_close(sym)
+        if close is None:
+            continue
+        prev_close   = (close / (1 + day_chg / 100)) if day_chg is not None else None
+        opened_today = str(t.get('entry_date') or '')[:10] == today
+        cum = (close - entry) * shares
+        day = cum if (opened_today or prev_close is None) else (close - prev_close) * shares
+        total_mtm     += cum
+        total_day_mtm += day
+        positions.append({
+            'symbol':       sym,
+            'shares':       shares,
+            'entry':        entry,
+            'close':        close,
+            'prev_close':   round(prev_close, 2) if prev_close else None,
+            'day_chg':      day_chg,
+            'mtm_pnl':      round(cum, 2),
+            'day_mtm':      round(day, 2),
+            'opened_today': opened_today,
+        })
+    return {
+        'total_mtm':     round(total_mtm, 2),
+        'total_day_mtm': round(total_day_mtm, 2),
+        'positions':     positions,
     }
 
 

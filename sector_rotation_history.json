@@ -207,5 +207,28 @@
     "Railways": 22.0,
     "Realty": 53.0,
     "Services": 39.6
+  },
+  "2026-08-17": {
+    "Auto": 60.6,
+    "Bank": 39.0,
+    "CPSE": 30.1,
+    "Capital Goods": 62.4,
+    "Commodities": 36.6,
+    "Consumer Durables": 41.2,
+    "Defence": 54.8,
+    "Energy": 39.9,
+    "FMCG": 42.3,
+    "Financial Services": 38.6,
+    "IT": 53.1,
+    "Infrastructure": 36.7,
+    "Media": 61.0,
+    "Metal": 56.8,
+    "Oil & Gas": 48.9,
+    "PSE": 33.3,
+    "PSU Bank": 56.6,
+    "Pharma": 57.2,
+    "Railways": 11.6,
+    "Realty": 51.5,
+    "Services": 40.4
   }
 }
