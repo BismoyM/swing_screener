@@ -279,3 +279,50 @@ app.add_middleware(
 async def shutdown_db_client():
     if client is not None:
         client.close()
+
+
+# ── Optional single-service mode: serve the built frontend from FastAPI ──────
+# When a compiled frontend (Vite `dist/`) is present, serve it from "/" so the
+# whole dashboard is reachable from ONE origin — no CORS, a single deploy. The
+# API stays authoritative because `api_router` is already registered above; only
+# non-/api paths fall through to the SPA shell. This block is completely inert
+# when no build is found (the normal local-dev setup, where the frontend runs
+# separately on :3000), so it never affects development.
+def _resolve_frontend_dist() -> Optional[str]:
+    candidates = [
+        os.environ.get("FRONTEND_DIST"),
+        str(ROOT_DIR / "static"),
+        str(ROOT_DIR.parent / "frontend" / "dist"),
+    ]
+    for c in candidates:
+        if c and os.path.isdir(c) and os.path.isfile(os.path.join(c, "index.html")):
+            return c
+    return None
+
+
+_FRONTEND_DIST = _resolve_frontend_dist()
+if _FRONTEND_DIST:
+    from fastapi.staticfiles import StaticFiles
+    from fastapi.responses import FileResponse
+
+    _INDEX_HTML = os.path.join(_FRONTEND_DIST, "index.html")
+    _ASSETS_DIR = os.path.join(_FRONTEND_DIST, "assets")
+    if os.path.isdir(_ASSETS_DIR):
+        app.mount("/assets", StaticFiles(directory=_ASSETS_DIR), name="assets")
+
+    @app.get("/", include_in_schema=False)
+    async def _spa_root():
+        return FileResponse(_INDEX_HTML)
+
+    @app.get("/{full_path:path}", include_in_schema=False)
+    async def _spa_catchall(full_path: str):
+        # Unknown /api/* paths must stay honest JSON 404s, never the SPA shell.
+        if full_path == "api" or full_path.startswith("api/"):
+            raise HTTPException(status_code=404, detail="Not found")
+        candidate = os.path.join(_FRONTEND_DIST, full_path)
+        if full_path and os.path.isfile(candidate):
+            return FileResponse(candidate)
+        # Any other path is a client-side route → serve the SPA entrypoint.
+        return FileResponse(_INDEX_HTML)
+
+    logger.info("Serving frontend from %s (single-service mode).", _FRONTEND_DIST)

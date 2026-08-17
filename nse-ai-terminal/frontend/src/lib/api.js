@@ -1,6 +1,17 @@
 import axios from "axios";
 
-const BACKEND_URL = import.meta.env.VITE_BACKEND_URL || "http://localhost:8001";
+// Resolve the API base URL:
+//   • an explicit VITE_BACKEND_URL always wins (e.g. a separately hosted backend)
+//   • otherwise, in local dev, talk to the backend on :8001
+//   • otherwise (a production build) default to the SAME ORIGIN ("/api"), so the
+//     app can be served by the backend as a single service with no CORS setup.
+const RAW_BACKEND_URL = import.meta.env.VITE_BACKEND_URL;
+const BACKEND_URL =
+  RAW_BACKEND_URL !== undefined && RAW_BACKEND_URL !== ""
+    ? RAW_BACKEND_URL
+    : import.meta.env.DEV
+      ? "http://localhost:8001"
+      : "";
 export const API = `${BACKEND_URL}/api`;
 
 export const api = axios.create({ baseURL: API, timeout: 30000 });

@@ -1,0 +1,27 @@
+# Render Blueprint — one free web service that builds the combined image and
+# serves the whole NSE AI Terminal (dashboard + demo API) at a single public URL.
+#
+# Deploy in ~3 clicks (no CLI, nothing touches any other account):
+#   1. Push this repo to GitHub (already done: BismoyM/swing_screener).
+#   2. https://dashboard.render.com  →  New  →  Blueprint  →  pick this repo.
+#   3. Render reads this file, builds nse-ai-terminal/Dockerfile, and gives you
+#      https://nse-ai-terminal-XXXX.onrender.com  — share that link.
+#
+# Ships DEMO DATA ONLY. Do NOT flip DEMO_MODE to false / NSE_LIVE to 1 on a
+# shared host — that would expose your real portfolio and broker session.
+services:
+  - type: web
+    name: nse-ai-terminal
+    runtime: docker
+    plan: free
+    dockerfilePath: nse-ai-terminal/Dockerfile
+    dockerContext: nse-ai-terminal
+    healthCheckPath: /api/config
+    autoDeploy: true
+    envVars:
+      - key: DEMO_MODE
+        value: "true"
+      - key: NSE_LIVE
+        value: "0"
+      - key: CORS_ORIGINS
+        value: "*"

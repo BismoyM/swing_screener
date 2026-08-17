@@ -6,17 +6,20 @@ name: CD
 # What it does (all GitHub-native — no external accounts, no broker secrets,
 # and NOTHING touches your enterprise account):
 #   * on push to main OR a version tag (v*):
-#       build the React frontend into a Docker image and push it to the
-#       GitHub Container Registry (GHCR) using the built-in GITHUB_TOKEN.
+#       - build the whole dashboard (frontend + demo API) into ONE runnable
+#         image and push it to GHCR  → ghcr.io/<your-user>/swing_screener-app
+#       - build the standalone React frontend image and push it to GHCR too
+#         → ghcr.io/<your-user>/swing_screener-frontend
 #   * on a version tag (v1.2.3, ...):
 #       also publish a GitHub Release with the built static site attached.
 #
-# The image lands at:  ghcr.io/<your-user>/swing_screener-frontend
-# Pull it later with:  docker pull ghcr.io/<your-user>/swing_screener-frontend:latest
+# Run the shareable single-service image anywhere Docker runs:
+#   docker run --rm -p 8001:8001 ghcr.io/<your-user>/swing_screener-app:latest
+#   → open http://localhost:8001   (demo data only; see DEPLOY.md to host it)
 #
-# NOTE: this ships the *frontend* (it expects a backend at /api). Containerising
-# the Python backend needs the root requirements + your secrets, so that's the
-# natural next step — see .github/workflows/README.md.
+# For a public link with zero local setup, deploy render.yaml (see DEPLOY.md).
+# Everything here is GitHub-native — no external accounts, no broker secrets,
+# and NOTHING touches your enterprise account.
 # ===========================================================================
 
 on:
@@ -31,10 +34,55 @@ concurrency:
 
 env:
   IMAGE: ghcr.io/${{ github.repository }}-frontend
+  IMAGE_APP: ghcr.io/${{ github.repository }}-app
 
 jobs:
   # -------------------------------------------------------------------------
-  # Build + push the frontend image to GHCR.
+  # Build + push the full single-service app image (dashboard + demo API) to
+  # GHCR. This is the one to run/host for real usage — one image, one port.
+  # -------------------------------------------------------------------------
+  app-image:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write            # lets GITHUB_TOKEN push to GHCR
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Compute image tags/labels
+        id: meta
+        uses: docker/metadata-action@v5
+        with:
+          images: ${{ env.IMAGE_APP }}   # metadata-action lowercases the name for GHCR
+          tags: |
+            type=raw,value=latest,enable={{is_default_branch}}
+            type=sha,prefix=sha-
+            type=semver,pattern={{version}}
+            type=semver,pattern={{major}}.{{minor}}
+
+      - name: Build and push
+        uses: docker/build-push-action@v6
+        with:
+          context: nse-ai-terminal
+          file: nse-ai-terminal/Dockerfile
+          push: true
+          tags: ${{ steps.meta.outputs.tags }}
+          labels: ${{ steps.meta.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  # -------------------------------------------------------------------------
+  # Build + push the frontend-only image to GHCR (expects a backend at /api).
   # -------------------------------------------------------------------------
   frontend-image:
     runs-on: ubuntu-latest
