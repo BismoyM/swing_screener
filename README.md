@@ -2,7 +2,9 @@
 
 A personal swing trading platform for the Indian equity market (NSE). Built for a ₹3L capital base, max 5 concurrent positions, 1% risk per trade.
 
-Screens 300+ NSE stocks, scores candidates on technical and fundamental criteria, manages an active trade journal with R-multiple tracking, and generates a pre-market morning brief every trading day.
+Screens 300+ NSE stocks, scores candidates on technical and fundamental criteria, manages an active trade journal with R-multiple tracking, runs simulated swing and intraday paper portfolios, and generates a pre-market morning brief every trading day.
+
+The platform ships **two front-ends from a single repo**: a **Streamlit dashboard** (the source of truth) and a **React + FastAPI web dashboard** (`nse-ai-terminal/`) that mirrors it. Both read the same Python engines — no business logic is duplicated.
 
 ---
 
@@ -22,6 +24,13 @@ Screens 300+ NSE stocks, scores candidates on technical and fundamental criteria
 | News sentiment | Google News RSS keyword analysis — Positive / Neutral / Negative per candidate |
 | Sector rotation | Nifty 8 sector indices — 1M/3M returns, ↑↑/↑/→/↓/↓↓ classification |
 | Sector ranking | Candidate rank within its sector (e.g. IT 2/8) |
+| Paper trading | Simulated swing portfolio — screener- and alert-driven fills, live MTM, day P&L, analytics |
+| Intraday | Separate intraday paper engine with its own capital allocation and alert-driven entries |
+| Alerts | Volume / price breakout alerts — surfaced live and fed into paper trading |
+| Market intel | Macro, FII/DII, index and events intelligence panel |
+| Multibagger radar | Long-term compounder discovery and internal conviction scoring |
+| Research agent | AI-assisted deep research and disclosure evidence per candidate |
+| Market structure (SMC) | BOS / CHoCH / order blocks / FVG / liquidity read — analysis only, not a signal |
 | Scheduled delivery | 5 automated reports via cron — email every trading day |
 
 ---
@@ -67,6 +76,21 @@ python3 automate.py entry
 python3 automate.py eod
 python3 automate.py weekly
 
+# Paper trading (simulated swing portfolio)
+python3 paper_scheduler.py scan     # scan for signals and fill paper trades
+python3 paper_scheduler.py status   # open paper positions + day P&L
+python3 paper_scheduler.py eod      # end-of-day paper reconciliation
+
+# Intraday paper engine
+python3 intraday_paper_runner.py scan       # intraday signal scan
+python3 intraday_paper_runner.py monitor    # monitor open intraday positions
+python3 intraday_paper_runner.py squareoff  # square off at session end
+python3 intraday_paper_runner.py status     # intraday paper status
+
+# Market-structure (SMC) read — open positions, or pass symbols
+python3 smc.py
+python3 smc.py RELIANCE TCS
+
 # Install / manage cron jobs
 python3 install_schedule.py           # install all 5 jobs
 python3 install_schedule.py --status  # show installed jobs
@@ -105,25 +129,26 @@ Minimum score to qualify: 50. Set in `config.py`.
 # Install pytest once
 pip3 install pytest
 
-# Run the full test suite (89 tests, ~60s)
+# Run the full test suite (641 tests across 26 files, ~2 min)
 python3 -m pytest tests/ -v
 
 # Run just one section
 python3 -m pytest tests/test_core.py::TestAddRsi -v
 ```
 
-Tests cover pure-function modules only — no network calls, SQLite mocked where needed.
+Tests cover pure-function modules and dashboard rendering — no live network calls, SQLite mocked where needed.
 
-| Section | Module(s) | Tests |
+| Area | Test file(s) | Tests |
 |---|---|---|
-| Risk | `risk.py` | 18 |
-| Indicators | `technical.py` | 22 |
-| Drawdown | `drawdown.py` | 7 |
-| Patterns base | `patterns/base.py` | 6 |
-| Stage analyzer | `patterns/stage.py` | 5 |
-| EOD formatter | `eod_report.py` | 9 |
-| Entry logic | `entry_report.py` | 10 |
-| Position sizing | `opportunity_finder.py` | 3 |
+| Dashboard rendering | `test_dashboard.py` | 123 |
+| Core — risk, indicators, drawdown, patterns, EOD, entry | `test_core.py` | 89 |
+| Research agent | `test_research_agent.py` | 48 |
+| Multibagger radar (engine + UI) | `test_multibagger_radar*.py` | 66 |
+| LangChain / NIM layer | `test_langchain_nim.py` | 28 |
+| Multibagger research agent | `test_multibagger_research_agent.py` | 26 |
+| Outcome engine | `test_outcome_engine.py` | 24 |
+| Daily / disclosure engines | `test_daily_engine.py`, `test_disclosure_evidence.py` | 44 |
+| … + 15 more files | | balance |
 
 ---
 
@@ -180,7 +205,24 @@ swing_screener/
 ├── holdings_advisor.py    Long-term portfolio action labels
 ├── screener_in.py         Screener.in fundamental data scraper
 ├── ipo.py                 IPO GMP tracking and Apply/Avoid verdict
+├── paper_engine.py        Simulated swing paper-trading portfolio (fills, MTM, P&L)
+├── paper_scheduler.py     Paper trading scan / status / EOD runner
+├── intraday_paper_engine.py   Intraday paper portfolio (isolated capital allocation)
+├── intraday_paper_runner.py   Intraday scan / monitor / squareoff runner
+├── intraday_alert.py      Intraday volume / price breakout alerts
+├── smc.py                 Smart-Money-Concepts structural read (BOS/CHoCH/OB/FVG/liquidity)
+├── sector_engine.py       Unified sector momentum engine
+├── sector_leaders.py      Leading stocks within each sector
+├── pead_screener.py       Post-earnings-announcement-drift screener
+├── reentry_signals.py     Re-entry setups for prior winners
+├── multibagger_pipeline.py       Long-term compounder discovery pipeline
+├── multibagger_research_agent.py AI research agent for radar candidates
+├── mf_tracker.py          Mutual fund holdings tracker
 ├── patterns/              Chart pattern detectors (VCP, EMA Pullback, Cup & Handle, Darvas Box)
+├── tests/                 Pytest suite (641 tests)
+├── nse-ai-terminal/       React + FastAPI web dashboard (mirrors the Streamlit app)
+│   ├── backend/           FastAPI app (server.py) + live_bridge.py to the Python engines
+│   └── frontend/          Vite + React UI — one page per Streamlit tab
 ├── ARCHITECTURE.md        Modular design rules and dependency graph
 └── docs/                  Extended documentation
 ```
@@ -201,15 +243,17 @@ swing_screener/
 
 ---
 
----
+## Dashboards
 
-## Dashboard
+Two interchangeable front-ends read the same engines. The **Streamlit app is the source of truth**; the web app mirrors it.
+
+### Streamlit (source of truth)
 
 ```bash
 python3 -m streamlit run dashboard.py --browser.gatherUsageStats false
 ```
 
-8 tabs with complete feature parity to all email reports:
+17 tabs covering every email report plus live paper trading, alerts, and research:
 
 | Tab | Content |
 |---|---|
@@ -218,10 +262,35 @@ python3 -m streamlit run dashboard.py --browser.gatherUsageStats false
 | **Screener** | All opportunities with score filter, setup filter, symbol search, expandable per-stock cards |
 | **Entry** | 9:50 AM zone check — ENTRY READY / WAIT / WATCH groups, overall GO/NO_GO signal |
 | **Portfolio** | Open positions, live MTM P&L, watchlist movers, tomorrow's action plan |
+| **MF** | Mutual fund holdings and tracking |
 | **Journal** | Equity curve, trade log, setup breakdown, streaks, weekly review, STCG tax estimate |
 | **IPO** | Open IPOs, GMP, Apply/Avoid verdict, recent listings |
+| **Paper** | Simulated swing portfolio — positions, live MTM, day P&L, fill analytics |
+| **Intel** | Macro, FII/DII, index and events intelligence |
+| **Intraday** | Intraday paper engine — positions, alert-driven entries, square-off |
+| **Alerts** | Live volume / price breakout alerts |
 | **System** | Health status, API failures, cron schedule, cache info |
+| **Research** | Research tools and disclosure evidence |
+| **Strategy Center** | Strategy comparison and decision support |
+| **Radar** | Multibagger radar — long-term compounder discovery |
+| **Research Agent** | AI-assisted deep research per candidate |
+
+### Web dashboard — React + FastAPI (`nse-ai-terminal/`)
+
+A browser dashboard that mirrors the Streamlit tabs. The FastAPI backend bridges to the same Python engines via `live_bridge.py` so live numbers match the source of truth, and it ships a deterministic `DEMO_MODE` for offline development.
+
+```bash
+# Backend (FastAPI) — from nse-ai-terminal/backend
+pip install -r requirements.txt        # first time only
+python3 -m uvicorn server:app --host ::1 --port 8001
+
+# Frontend (Vite + React) — from nse-ai-terminal/frontend
+npm install                            # first time only
+npm run dev                            # serves http://localhost:3000
+```
+
+The frontend reads `VITE_BACKEND_URL` (default `http://localhost:8001`). See [nse-ai-terminal/README.md](nse-ai-terminal/README.md) for details.
 
 ---
 
-*Version 5.4 — July 2026*
+*Version 6.0 — August 2026*
