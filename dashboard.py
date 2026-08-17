@@ -4404,6 +4404,8 @@ with tab_paper:
     _pp_pnlpct  = float(_pp_state.get("total_pnl_pct") or 0)
     _pp_npos    = int(_pp_state.get("n_positions") or 0)
     _pp_stats   = _pa.get("stats", {})
+    _pp_invested   = max(0.0, _total_val - _pp_cash)
+    _pp_deploy_pct = round(_pp_invested / _total_val * 100) if _total_val > 0 else 0
     _pp_risk    = _pa.get("risk", {})
     _pp_wr      = float(_pp_stats.get("win_rate") or 0)
     _pp_pf      = _pp_stats.get("profit_factor")
@@ -4446,8 +4448,12 @@ with tab_paper:
         {"label": "Open",
          "value": f'{_pp_npos} / {_pp_risk.get("max_positions", 12)}',
          "sub":   f"Heat: {_heat}"},
+        {"label": "Invested",
+         "value": f'&#8377;{_pp_invested:,.0f}',
+         "sub":   f"{_pp_deploy_pct}% deployed"},
         {"label": "Cash",
-         "value": f'&#8377;{_pp_cash:,.0f}'},
+         "value": f'&#8377;{_pp_cash:,.0f}',
+         "sub":   f"{100 - _pp_deploy_pct}% free"},
     ]
 
     st.markdown(glass_panel(

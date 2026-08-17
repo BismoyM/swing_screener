@@ -120,7 +120,8 @@ def render_intraday_tab():
     last = st.session_state.get("intraday_last_refreshed")
     if last and (now - last).total_seconds() >= AUTO_REFRESH_SECONDS:
         st.session_state["intraday_last_refreshed"] = now
-        st.rerun()
+        if st.session_state.get("active_tab") == "Intraday":
+            st.rerun()
 
     # ── Header ────────────────────────────────────────────────────────────────
     col_title, col_meta, col_btn = st.columns([3, 3, 1])
@@ -216,79 +217,88 @@ def render_intraday_tab():
 
     st.markdown("<br>", unsafe_allow_html=True)
 
-    # ── Signal table (with state columns) ─────────────────────────────────────
-    # Grid: Symbol | Swing | ICS | Decision | Prev | Changed | VWAP ORB EMA MACD RSI Vol | Price
+    # ── Signal table (single st.markdown call to avoid Streamlit wrapper splitting)
     cols = "130px 50px 160px 110px 90px 55px 45px 45px 45px 45px 45px 45px 85px"
-    header_html = (
+    row_base = (
+        f'display:grid;grid-template-columns:{cols};'
+        'gap:0;font-family:var(--font-mono);font-size:11px;color:var(--text-primary);align-items:center;'
+        'border:1px solid var(--border);border-top:none;padding:8px 10px;'
+    )
+
+    table_parts = []
+
+    # Header row
+    table_parts.append(
         f'<div style="display:grid;grid-template-columns:{cols};'
         'gap:0;padding:6px 10px;background:var(--bg-glass);border-radius:8px 8px 0 0;'
         'border:1px solid var(--border);font-family:var(--font-mono);font-size:10.5px;'
         'color:var(--text-muted);font-weight:700;letter-spacing:0.04em">'
-        "<div>Symbol</div>"
-        "<div style='text-align:right'>Swing</div>"
-        "<div style='text-align:center'>ICS</div>"
-        "<div>Decision</div>"
-        "<div>Prev State</div>"
-        "<div style='text-align:center'>At</div>"
-        "<div style='text-align:center'>VWAP</div>"
-        "<div style='text-align:center'>ORB</div>"
-        "<div style='text-align:center'>EMA</div>"
-        "<div style='text-align:center'>MACD</div>"
-        "<div style='text-align:center'>RSI</div>"
-        "<div style='text-align:center'>Vol</div>"
-        "<div style='text-align:right'>Price</div>"
-        "</div>"
+        '<div>Symbol</div>'
+        '<div style="text-align:right">Swing</div>'
+        '<div style="text-align:center">ICS</div>'
+        '<div>Decision</div>'
+        '<div>Prev State</div>'
+        '<div style="text-align:center">At</div>'
+        '<div style="text-align:center">VWAP</div>'
+        '<div style="text-align:center">ORB</div>'
+        '<div style="text-align:center">EMA</div>'
+        '<div style="text-align:center">MACD</div>'
+        '<div style="text-align:center">RSI</div>'
+        '<div style="text-align:center">Vol</div>'
+        '<div style="text-align:right">Price</div>'
+        '</div>'
     )
-    st.markdown(header_html, unsafe_allow_html=True)
 
+    # Data rows
     for i, cand in enumerate(candidates):
         sig       = cand.get("signals", {})
         dec       = cand.get("decision", "SKIP")
-        cfg       = DECISION_CONFIG.get(dec, DECISION_CONFIG["SKIP"])
         ics       = cand.get("ics", 0)
         prev_dec  = cand.get("previous_decision")
         changed   = cand.get("decision_changed", False)
         change_t  = _fmt_time(cand.get("change_time", ""))
         price     = cand.get("price")
-        price_str = f"₹{price:,.2f}" if price else "—"
+        price_str = f"&#8377;{price:,.2f}" if price else "&#8212;"
 
-        border_top = "" if i == 0 else "border-top:none;"
-        # Highlight BUY NOW rows, and flash changed rows slightly
+        top_border = 'border-top:1px solid var(--border);' if i == 0 else ''
         if dec == "BUY NOW":
-            bg = "background:rgba(0,212,170,0.06);"
+            bg = 'background:rgba(0,212,170,0.06);'
         elif changed:
-            bg = "background:rgba(255,181,71,0.04);"
+            bg = 'background:rgba(255,181,71,0.04);'
         else:
-            bg = ""
+            bg = ''
 
-        prev_html    = _prev_badge(prev_dec)
-        changed_html = _changed_badge(changed)
-
-        row_html = (
-            f'<div style="display:grid;grid-template-columns:{cols};'
-            f'gap:0;padding:8px 10px;border:1px solid var(--border);{border_top}{bg}'
-            f'font-family:var(--font-mono);font-size:11px;color:var(--text-primary);align-items:center">'
-            f"<div style='font-weight:600'>{cand['symbol']}{' ' + _changed_badge(changed) if changed else ''}</div>"
-            f"<div style='text-align:right;color:var(--text-secondary)'>{cand.get('score_swing', 0)}</div>"
-            f"<div style='text-align:center'>{_ics_bar(ics)}</div>"
-            f"<div>{_decision_badge(dec)}</div>"
-            f"<div>{prev_html}</div>"
-            f"<div style='text-align:center;color:var(--text-muted);font-size:10px'>{change_t}</div>"
-            f"<div style='text-align:center'>{_tick(sig.get('vwap'))}</div>"
-            f"<div style='text-align:center'>{_tick(sig.get('orb'))}</div>"
-            f"<div style='text-align:center'>{_tick(sig.get('ema_cross'))}</div>"
-            f"<div style='text-align:center'>{_tick(sig.get('macd_cross'))}</div>"
-            f"<div style='text-align:center'>{_tick(sig.get('rsi_zone'))}</div>"
-            f"<div style='text-align:center'>{_tick(sig.get('vol_spike'))}</div>"
-            f"<div style='text-align:right;color:var(--text-secondary)'>{price_str}</div>"
-            "</div>"
+        prev_html = _prev_badge(prev_dec)
+        sym_html  = (
+            f"{cand['symbol']} {_changed_badge(changed)}" if changed
+            else cand['symbol']
         )
-        st.markdown(row_html, unsafe_allow_html=True)
 
-    st.markdown(
-        '<div style="height:2px;border-radius:0 0 8px 8px;border:1px solid var(--border);border-top:none"></div>',
-        unsafe_allow_html=True,
+        table_parts.append(
+            f'<div style="{row_base}{top_border}{bg}">'
+            f'<div style="font-weight:600">{sym_html}</div>'
+            f'<div style="text-align:right;color:var(--text-secondary)">{cand.get("score_swing", 0)}</div>'
+            f'<div style="text-align:center">{_ics_bar(ics)}</div>'
+            f'<div>{_decision_badge(dec)}</div>'
+            f'<div>{prev_html}</div>'
+            f'<div style="text-align:center;color:var(--text-muted);font-size:10px">{change_t}</div>'
+            f'<div style="text-align:center">{_tick(sig.get("vwap"))}</div>'
+            f'<div style="text-align:center">{_tick(sig.get("orb"))}</div>'
+            f'<div style="text-align:center">{_tick(sig.get("ema_cross"))}</div>'
+            f'<div style="text-align:center">{_tick(sig.get("macd_cross"))}</div>'
+            f'<div style="text-align:center">{_tick(sig.get("rsi_zone"))}</div>'
+            f'<div style="text-align:center">{_tick(sig.get("vol_spike"))}</div>'
+            f'<div style="text-align:right;color:var(--text-secondary)">{price_str}</div>'
+            f'</div>'
+        )
+
+    # Bottom border cap
+    table_parts.append(
+        '<div style="height:2px;border-radius:0 0 8px 8px;'
+        'border:1px solid var(--border);border-top:none"></div>'
     )
+
+    st.markdown("".join(table_parts), unsafe_allow_html=True)
 
     # ── BUY NOW detail expanders ──────────────────────────────────────────────
     if buy_list:
