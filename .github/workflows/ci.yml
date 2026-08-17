@@ -1,0 +1,63 @@
+name: CI
+
+# ---------------------------------------------------------------------------
+# WHAT THIS WORKFLOW TEACHES
+#   - "on:" triggers: run on push, on pull request, and on a manual button.
+#   - jobs + steps + reusable "actions" (checkout, setup-python).
+#   - pip caching to make repeat runs fast.
+#   - a dependency-free syntax check that is always meaningful.
+#
+# This workflow is SAFE: it uses no secrets and never touches the broker API,
+# live trading, emails, or your databases.
+# ---------------------------------------------------------------------------
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch:        # adds a "Run workflow" button in the Actions tab
+
+# If you push again while a run is in progress, cancel the older run.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # -------------------------------------------------------------------------
+  # JOB 1 — syntax check. Fast, needs NO dependencies, always meaningful.
+  # `compileall` byte-compiles every .py file and fails on syntax errors.
+  # -------------------------------------------------------------------------
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.9'      # matches your local venv (3.9.6)
+      - name: Byte-compile all Python (syntax check)
+        run: python -m compileall -q .
+
+  # -------------------------------------------------------------------------
+  # JOB 2 — install deps + run tests.
+  # Marked best-effort for now: some tests import modules that expect
+  # credentials.py (gitignored, absent on CI), so collection can fail.
+  # Once you add the needed GitHub Secrets (see README.md) OR skip those tests
+  # on CI, delete "continue-on-error: true" to make tests blocking.
+  # -------------------------------------------------------------------------
+  tests:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.9'
+          cache: 'pip'               # caches downloaded wheels between runs
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          pip install pytest
+      - name: Run tests
+        run: pytest -q

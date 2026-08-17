@@ -1,0 +1,114 @@
+name: Scheduled Tasks (demo + templates)
+
+# ---------------------------------------------------------------------------
+# WHAT THIS WORKFLOW TEACHES
+#   - schedule: (cron) triggers run in UTC. Your crontab is IST (UTC+5:30),
+#     so every time shifts back 5h30m. India has no DST, so the offset is fixed.
+#   - workflow_dispatch inputs: run a job manually with parameters.
+#   - passing GitHub Secrets into a step as environment variables.
+#   - uploading an artifact (a file you download from the run page).
+#   - timeout-minutes + concurrency guards.
+#
+# READ BEFORE ENABLING THE TRADING JOBS
+#   GitHub's scheduler is NOT precise: scheduled runs can be delayed 5-15+ min
+#   (or skipped) under load, and the minimum useful interval is ~5 min.
+#   => Do NOT move latency-sensitive / high-frequency crons here:
+#        paper_monitor ("* 9-15"), intraday_* ("*/5", "*/10", "*/15").
+#        Keep those on your Mac's cron or a small always-on VM.
+#   => Runners are EPHEMERAL: local SQLite DBs (journal/paper/phase9) do not
+#        exist on the runner. Stateful jobs need a cloud DB or committed output.
+# ---------------------------------------------------------------------------
+
+on:
+  workflow_dispatch:
+    inputs:
+      task:
+        description: 'Which task to run'
+        type: choice
+        default: health-summary
+        options:
+          - health-summary
+          - morning
+          - screener
+          - universe
+      dry_run:
+        description: 'Dry run (no emails / no live actions)'
+        type: boolean
+        default: true
+
+  schedule:
+    # ACTIVE, SAFE demo: weekly repo "health summary" -> uploads a small
+    # artifact. No secrets, no trading. Sun 04:00 UTC = 09:30 IST
+    # (mirrors your "health" cron at 09:30 Sun).
+    - cron: '0 4 * * 0'
+    # --- TEMPLATES: kept commented so nothing fires until you opt in ---
+    # universe : IST Sat 07:00 -> UTC Sat 01:30
+    # - cron: '30 1 * * 6'
+    # weekly   : IST Sat 09:00 -> UTC Sat 03:30
+    # - cron: '30 3 * * 6'
+    # morning  : IST Mon-Fri 09:00 -> UTC Mon-Fri 03:30
+    # - cron: '30 3 * * 1-5'
+
+concurrency:
+  group: scheduled-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  run-task:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.9'
+          cache: 'pip'
+
+      # The safe demo needs no dependencies. When you enable a REAL task,
+      # uncomment this install step.
+      # - name: Install dependencies
+      #   run: |
+      #     python -m pip install --upgrade pip
+      #     pip install -r requirements.txt
+
+      - name: Determine task
+        id: task
+        run: |
+          TASK="${{ github.event.inputs.task || 'health-summary' }}"
+          echo "task=$TASK" >> "$GITHUB_OUTPUT"
+          echo "Running task: $TASK (dry_run=${{ github.event.inputs.dry_run || 'true' }})"
+
+      - name: Health summary (safe demo — no secrets, no trading)
+        if: steps.task.outputs.task == 'health-summary'
+        run: |
+          mkdir -p _artifacts
+          {
+            echo "# Swing Screener — scheduled health summary"
+            echo "Run (UTC): $(date -u '+%Y-%m-%d %H:%M:%S')"
+            echo "Commit:    ${GITHUB_SHA::7}"
+            echo
+            echo "## Python files"
+            echo "count: $(git ls-files '*.py' | wc -l)"
+            echo
+            echo "## Recent commits"
+            git log -5 --pretty='- %h %s (%cr)'
+          } | tee _artifacts/health_summary.md
+
+      # -------- REAL TASK TEMPLATE (needs secrets; keep commented) --------
+      # - name: Run automate.py task
+      #   if: steps.task.outputs.task != 'health-summary'
+      #   env:
+      #     ANGEL_API_KEY:     ${{ secrets.ANGEL_API_KEY }}
+      #     ANGEL_CLIENT_ID:   ${{ secrets.ANGEL_CLIENT_ID }}
+      #     ANGEL_MPIN:        ${{ secrets.ANGEL_MPIN }}
+      #     ANGEL_TOTP_SECRET: ${{ secrets.ANGEL_TOTP_SECRET }}
+      #     SMTP_USER:         ${{ secrets.SMTP_USER }}
+      #     SMTP_PASS:         ${{ secrets.SMTP_PASS }}
+      #   run: python automate.py ${{ steps.task.outputs.task }}
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: scheduled-output
+          path: _artifacts/
+          if-no-files-found: ignore
