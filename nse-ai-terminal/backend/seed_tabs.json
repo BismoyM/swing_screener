@@ -1,0 +1,2919 @@
+{
+  "journal": {
+    "summary": {
+      "realized_pnl": 13227.91,
+      "closed_trades": 9,
+      "open_trades": 4,
+      "winners": 8,
+      "losers": 1,
+      "win_rate_pct": 88.9,
+      "avg_win": 1659.78,
+      "avg_loss": 50.34,
+      "profit_factor": 263.77,
+      "avg_r": 1.87,
+      "expectancy_r": 1.87,
+      "max_win_streak": 6,
+      "max_loss_streak": 1,
+      "current_streak": 2,
+      "best_trade": {
+        "symbol": "INDOMIM",
+        "pnl": 6780.0
+      },
+      "worst_trade": {
+        "symbol": "COALINDIA",
+        "pnl": -50.34
+      },
+      "max_drawdown_pct": 0.02
+    },
+    "open": [
+      {
+        "symbol": "MANCREDIT",
+        "name": "Mancredit",
+        "sector": "\u2014",
+        "setup": "MOMENTUM",
+        "entry": 245.95,
+        "stop": 217.0,
+        "target": 282.95,
+        "qty": 100,
+        "entry_date": "2026-08-07",
+        "risk": 2895.0,
+        "score": 73
+      },
+      {
+        "symbol": "FSL",
+        "name": "Fsl",
+        "sector": "\u2014",
+        "setup": "BREAKOUT",
+        "entry": 284.92,
+        "stop": 259.0,
+        "target": 309.0,
+        "qty": 80,
+        "entry_date": "2026-08-07",
+        "risk": 2073.6,
+        "score": 89
+      },
+      {
+        "symbol": "APOLLO",
+        "name": "Apollo",
+        "sector": "\u2014",
+        "setup": "MOMENTUM",
+        "entry": 406.7,
+        "stop": 380.0,
+        "target": null,
+        "qty": 50,
+        "entry_date": "2026-08-06",
+        "risk": 1335.0,
+        "score": null
+      },
+      {
+        "symbol": "JLHL",
+        "name": "Jlhl",
+        "sector": "\u2014",
+        "setup": "MOMENTUM",
+        "entry": 317.45,
+        "stop": 299.25,
+        "target": 342.25,
+        "qty": 100,
+        "entry_date": "2026-08-03",
+        "risk": 1820.0,
+        "score": 76
+      }
+    ],
+    "closed": [
+      {
+        "symbol": "NETWEB",
+        "name": "Netweb",
+        "sector": "\u2014",
+        "setup": "MOMENTUM",
+        "entry": 4772.0,
+        "exit": 4991.55,
+        "qty": 6,
+        "pnl": 1317.3,
+        "pnl_pct": 4.6,
+        "r_multiple": 0.72,
+        "entry_date": "2026-08-12",
+        "exit_date": "2026-08-13",
+        "exit_reason": "MANUAL",
+        "result": "WIN"
+      },
+      {
+        "symbol": "SBCL",
+        "name": "Sbcl",
+        "sector": "\u2014",
+        "setup": "OTHER",
+        "entry": 866.0,
+        "exit": 1025.25,
+        "qty": 10,
+        "pnl": 1592.5,
+        "pnl_pct": 18.39,
+        "r_multiple": 0.18,
+        "entry_date": "2026-08-07",
+        "exit_date": "2026-08-10",
+        "exit_reason": "MANUAL",
+        "result": "WIN"
+      },
+      {
+        "symbol": "REDINGTON",
+        "name": "Redington",
+        "sector": "\u2014",
+        "setup": "MOMENTUM",
+        "entry": 330.2,
+        "exit": 346.8,
+        "qty": 10,
+        "pnl": 166.0,
+        "pnl_pct": 5.03,
+        "r_multiple": 1.09,
+        "entry_date": "2026-08-03",
+        "exit_date": "2026-08-03",
+        "exit_reason": "MANUAL",
+        "result": "WIN"
+      },
+      {
+        "symbol": "COALINDIA",
+        "name": "Coalindia",
+        "sector": "\u2014",
+        "setup": "OTHER",
+        "entry": 439.17,
+        "exit": 414.0,
+        "qty": 2,
+        "pnl": -50.34,
+        "pnl_pct": -5.73,
+        "r_multiple": -1.31,
+        "entry_date": "2026-08-03",
+        "exit_date": "2026-08-03",
+        "exit_reason": "MANUAL",
+        "result": "LOSS"
+      },
+      {
+        "symbol": "COMSYN",
+        "name": "Comsyn",
+        "sector": "\u2014",
+        "setup": "MOMENTUM",
+        "entry": 211.25,
+        "exit": 227.1,
+        "qty": 10,
+        "pnl": 158.5,
+        "pnl_pct": 7.5,
+        "r_multiple": 0.41,
+        "entry_date": "2026-07-30",
+        "exit_date": "2026-07-30",
+        "exit_reason": "T1",
+        "result": "WIN"
+      },
+      {
+        "symbol": "INDOMIM",
+        "name": "Indomim",
+        "sector": "Manufacturing",
+        "setup": "OTHER",
+        "entry": 485.0,
+        "exit": 711.0,
+        "qty": 30,
+        "pnl": 6780.0,
+        "pnl_pct": 46.6,
+        "r_multiple": 9.04,
+        "entry_date": "2026-07-29",
+        "exit_date": "2026-07-30",
+        "exit_reason": "T1",
+        "result": "WIN"
+      },
+      {
+        "symbol": "E2E",
+        "name": "E2E",
+        "sector": "IT",
+        "setup": "MOMENTUM",
+        "entry": 435.53,
+        "exit": 536.6,
+        "qty": 30,
+        "pnl": 3032.1,
+        "pnl_pct": 23.21,
+        "r_multiple": 3.31,
+        "entry_date": "2026-07-28",
+        "exit_date": "2026-07-28",
+        "exit_reason": "MANUAL",
+        "result": "WIN"
+      },
+      {
+        "symbol": "HEG",
+        "name": "Heg",
+        "sector": "Metals",
+        "setup": "MOMENTUM",
+        "entry": 582.05,
+        "exit": 653.25,
+        "qty": 2,
+        "pnl": 142.4,
+        "pnl_pct": 12.23,
+        "r_multiple": 1.73,
+        "entry_date": "2026-07-28",
+        "exit_date": "2026-07-28",
+        "exit_reason": "MANUAL",
+        "result": "WIN"
+      },
+      {
+        "symbol": "KSHINTL",
+        "name": "Kshintl",
+        "sector": "Defence",
+        "setup": "MOMENTUM",
+        "entry": 778.8,
+        "exit": 868.25,
+        "qty": 1,
+        "pnl": 89.45,
+        "pnl_pct": 11.49,
+        "r_multiple": 1.63,
+        "entry_date": "2026-07-28",
+        "exit_date": "2026-07-28",
+        "exit_reason": "MANUAL",
+        "result": "WIN"
+      }
+    ],
+    "monthly_pnl": [
+      {
+        "month": "2026-07",
+        "pnl": 10202.45
+      },
+      {
+        "month": "2026-08",
+        "pnl": 3025.46
+      }
+    ],
+    "setup_breakdown": [
+      {
+        "setup": "MOMENTUM",
+        "trades": 6,
+        "wins": 6,
+        "win_rate": 100.0,
+        "expectancy_r": 1.48
+      },
+      {
+        "setup": "OTHER",
+        "trades": 3,
+        "wins": 2,
+        "win_rate": 66.7,
+        "expectancy_r": 2.64
+      }
+    ]
+  },
+  "entry": {
+    "signal": "CAUTIOUS",
+    "sizing_pct": 50,
+    "reason": "Market SIDEWAYS \u00b7 trade selectively, half size, wait for confirmed entries",
+    "nifty": {
+      "price": 24366.0,
+      "chg_pct": -0.24
+    },
+    "counts": {
+      "ready": 8,
+      "wait": 8,
+      "watch": 6
+    },
+    "entry_ready": [
+      {
+        "symbol": "WSTCSTPAPR",
+        "name": "West Coast Paper Mills",
+        "sector": "Other",
+        "score": 100,
+        "confidence_pct": 49,
+        "price": 611.35,
+        "zone_low": 575.35,
+        "zone_high": 595.49,
+        "stop": 553.8,
+        "target_1": 645.0,
+        "target_2": 664.35,
+        "rr_ratio": 4.1,
+        "adx": 61.1,
+        "rsi": 61.3,
+        "vol_ratio": 3.18,
+        "ret_1m": 17.48,
+        "setup": "MOMENTUM",
+        "risk_level": "Medium",
+        "expected_holding_days": "3-7 days (very strong trend)",
+        "why": [
+          "Price is 5.7% above EMA21 \u20b9578 with ADX 61 signals a very strong, established trend.",
+          "RSI 61 leaves room for continuation while volume at 3.2\u00d7 average signals institutional participation.",
+          "First resistance near \u20b9645, followed by \u20b9664 where previous supply exists."
+        ]
+      },
+      {
+        "symbol": "ASTRAL",
+        "name": "Astral",
+        "sector": "Chemicals",
+        "score": 99,
+        "confidence_pct": 48,
+        "price": 1556.3,
+        "zone_low": 1451.14,
+        "zone_high": 1488.41,
+        "stop": 1413.46,
+        "target_1": 1597.49,
+        "target_2": 1645.41,
+        "rr_ratio": 5.2,
+        "adx": 48.3,
+        "rsi": 65.2,
+        "vol_ratio": 4.23,
+        "ret_1m": 13.13,
+        "setup": "MOMENTUM",
+        "risk_level": "Medium",
+        "expected_holding_days": "3-7 days (very strong trend)",
+        "why": [
+          "Price is 6.7% above EMA21 \u20b91458 with ADX 48 signals a very strong, established trend.",
+          "RSI 65 is elevated \u2014 momentum strong but watch for pullback while volume at 4.2\u00d7 average signals institutional participation.",
+          "First resistance near \u20b91597, followed by \u20b91645 where previous supply exists."
+        ]
+      },
+      {
+        "symbol": "FLUOROCHEM",
+        "name": "Gujarat Fluorochemicals",
+        "sector": "Chemicals",
+        "score": 98,
+        "confidence_pct": 47,
+        "price": 4737.8,
+        "zone_low": 4438.16,
+        "zone_high": 4606.14,
+        "stop": 4256.06,
+        "target_1": 4958.9,
+        "target_2": 5166.56,
+        "rr_ratio": 4.0,
+        "adx": 35.6,
+        "rsi": 57.0,
+        "vol_ratio": 3.3,
+        "ret_1m": 14.3,
+        "setup": "TREND_CONT",
+        "risk_level": "Medium",
+        "expected_holding_days": "5-12 days (strong trend)",
+        "why": [
+          "Price is 6.2% above EMA21 \u20b94460 with ADX 36 confirms a healthy trend.",
+          "RSI 57 leaves room for continuation while volume at 3.3\u00d7 average signals institutional participation.",
+          "First resistance near \u20b94959, followed by \u20b95167 where previous supply exists."
+        ]
+      },
+      {
+        "symbol": "INDIGOPNTS",
+        "name": "Indigo Paints",
+        "sector": "Paints",
+        "score": 97,
+        "confidence_pct": 54,
+        "price": 1148.7,
+        "zone_low": 1095.21,
+        "zone_high": 1131.28,
+        "stop": 1057.01,
+        "target_1": 1220.9,
+        "target_2": 1257.53,
+        "rr_ratio": 4.2,
+        "adx": 50.7,
+        "rsi": 65.9,
+        "vol_ratio": 4.9,
+        "ret_1m": 7.85,
+        "setup": "MOMENTUM",
+        "risk_level": "Medium",
+        "expected_holding_days": "3-7 days (very strong trend)",
+        "why": [
+          "Price is 4.4% above EMA21 \u20b91101 with ADX 51 signals a very strong, established trend.",
+          "RSI 66 is elevated \u2014 momentum strong but watch for pullback while volume at 4.9\u00d7 average signals institutional participation.",
+          "First resistance near \u20b91221, followed by \u20b91258 where previous supply exists."
+        ]
+      },
+      {
+        "symbol": "MINDACORP",
+        "name": "Minda Corporation",
+        "sector": "Auto-Ancillary",
+        "score": 97,
+        "confidence_pct": 81,
+        "price": 720.05,
+        "zone_low": 704.33,
+        "zone_high": 723.65,
+        "stop": 676.76,
+        "target_1": 769.0,
+        "target_2": 814.61,
+        "rr_ratio": 4.0,
+        "adx": 34.5,
+        "rsi": 58.7,
+        "vol_ratio": 4.23,
+        "ret_1m": 6.16,
+        "setup": "MOMENTUM",
+        "risk_level": "Medium",
+        "expected_holding_days": "10-18 days (moderate trend)",
+        "why": [
+          "Price is sitting inside the ideal EMA21 pullback zone with ADX 35 confirms a healthy trend.",
+          "RSI 59 leaves room for continuation while volume at 4.2\u00d7 average signals institutional participation.",
+          "First resistance near \u20b9769, followed by \u20b9815 where previous supply exists."
+        ]
+      },
+      {
+        "symbol": "NATIONALUM",
+        "name": "National Aluminium Company",
+        "sector": "Metals",
+        "score": 95,
+        "confidence_pct": 84,
+        "price": 376.0,
+        "zone_low": 370.76,
+        "zone_high": 377.88,
+        "stop": 356.24,
+        "target_1": 422.2,
+        "target_2": 434.87,
+        "rr_ratio": 4.4,
+        "adx": 40.0,
+        "rsi": 63.6,
+        "vol_ratio": 2.33,
+        "ret_1m": 10.62,
+        "setup": "MOMENTUM",
+        "risk_level": "Medium",
+        "expected_holding_days": "5-12 days (strong trend)",
+        "why": [
+          "Price is sitting inside the ideal EMA21 pullback zone with ADX 40 signals a very strong, established trend.",
+          "RSI 64 leaves room for continuation while volume at 2.3\u00d7 average signals institutional participation.",
+          "First resistance near \u20b9422, followed by \u20b9435 where previous supply exists."
+        ]
+      },
+      {
+        "symbol": "KPIL",
+        "name": "Kalpataru Projects International",
+        "sector": "Infra-Cement",
+        "score": 94,
+        "confidence_pct": 80,
+        "price": 1352.2,
+        "zone_low": 1318.49,
+        "zone_high": 1358.96,
+        "stop": 1272.76,
+        "target_1": 1468.0,
+        "target_2": 1512.04,
+        "rr_ratio": 4.2,
+        "adx": 38.6,
+        "rsi": 59.8,
+        "vol_ratio": 4.39,
+        "ret_1m": 3.22,
+        "setup": "MOMENTUM",
+        "risk_level": "Medium",
+        "expected_holding_days": "5-12 days (strong trend)",
+        "why": [
+          "Price is 2.0% above EMA21 \u20b91325 with ADX 39 confirms a healthy trend.",
+          "RSI 60 leaves room for continuation while volume at 4.4\u00d7 average signals institutional participation.",
+          "First resistance near \u20b91468, followed by \u20b91512 where previous supply exists."
+        ]
+      },
+      {
+        "symbol": "EPL",
+        "name": "Epl",
+        "sector": "Capital-Goods",
+        "score": 93,
+        "confidence_pct": 55,
+        "price": 244.6,
+        "zone_low": 233.57,
+        "zone_high": 241.24,
+        "stop": 225.0,
+        "target_1": 259.83,
+        "target_2": 267.85,
+        "rr_ratio": 4.0,
+        "adx": 41.5,
+        "rsi": 55.1,
+        "vol_ratio": 5.09,
+        "ret_1m": 2.12,
+        "setup": "TREND_CONT",
+        "risk_level": "Medium",
+        "expected_holding_days": "5-12 days (strong trend)",
+        "why": [
+          "Price is 4.2% above EMA21 \u20b9235 with ADX 42 signals a very strong, established trend.",
+          "RSI 55 leaves room for continuation while volume at 5.1\u00d7 average signals institutional participation.",
+          "First resistance near \u20b9260, followed by \u20b9268 where previous supply exists."
+        ]
+      }
+    ],
+    "wait": [
+      {
+        "symbol": "BAJAJFINSV",
+        "name": "Bajaj Finserv",
+        "sector": "NBFC",
+        "score": 80,
+        "confidence_pct": 73,
+        "price": 2008.3,
+        "zone_low": 1971.74,
+        "zone_high": 2018.34,
+        "stop": 1923.67,
+        "target_1": 2118.5,
+        "target_2": 2182.05,
+        "rr_ratio": 4.4,
+        "adx": 45.2,
+        "rsi": 62.5,
+        "vol_ratio": 0.53,
+        "ret_1m": 8.32,
+        "setup": "MOMENTUM",
+        "risk_level": "Low",
+        "expected_holding_days": "3-7 days (very strong trend)",
+        "why": [
+          "Price is sitting inside the ideal EMA21 pullback zone with ADX 45 signals a very strong, established trend.",
+          "RSI 63 leaves room for continuation while volume at 0.5\u00d7 average \u2014 watch for expansion on breakout.",
+          "First resistance near \u20b92118, followed by \u20b92182 where previous supply exists."
+        ]
+      },
+      {
+        "symbol": "BATAINDIA",
+        "name": "Bata India",
+        "sector": "Consumer-Durables",
+        "score": 80,
+        "confidence_pct": 47,
+        "price": 755.7,
+        "zone_low": 704.71,
+        "zone_high": 726.92,
+        "stop": 681.38,
+        "target_1": 767.95,
+        "target_2": 792.97,
+        "rr_ratio": 3.8,
+        "adx": 39.2,
+        "rsi": 74.1,
+        "vol_ratio": 3.36,
+        "ret_1m": 10.4,
+        "setup": "BREAKOUT",
+        "risk_level": "Medium",
+        "expected_holding_days": "5-12 days (strong trend)",
+        "why": [
+          "Price is 6.7% above EMA21 \u20b9708 with ADX 39 confirms a healthy trend.",
+          "RSI 74 is elevated \u2014 momentum strong but watch for pullback while volume at 3.4\u00d7 average signals institutional participation.",
+          "First resistance near \u20b9768, followed by \u20b9793 where previous supply exists."
+        ]
+      },
+      {
+        "symbol": "BLUESTONE",
+        "name": "BlueStone Jewellery and Lifestyle",
+        "sector": "Retail",
+        "score": 80,
+        "confidence_pct": 35,
+        "price": 845.25,
+        "zone_low": 782.43,
+        "zone_high": 830.05,
+        "stop": 727.82,
+        "target_1": 926.0,
+        "target_2": 1000.87,
+        "rr_ratio": 4.0,
+        "adx": 63.3,
+        "rsi": 53.3,
+        "vol_ratio": 0.47,
+        "ret_1m": 41.1,
+        "setup": "TREND_CONT",
+        "risk_level": "High",
+        "expected_holding_days": "3-7 days (very strong trend)",
+        "why": [
+          "Price is 7.5% above EMA21 \u20b9786 with ADX 63 signals a very strong, established trend.",
+          "RSI 53 leaves room for continuation while volume at 0.5\u00d7 average \u2014 watch for expansion on breakout.",
+          "First resistance near \u20b9926, followed by \u20b91001 where previous supply exists."
+        ]
+      },
+      {
+        "symbol": "BSOFT",
+        "name": "Birlasoft",
+        "sector": "IT",
+        "score": 80,
+        "confidence_pct": 71,
+        "price": 312.05,
+        "zone_low": 306.62,
+        "zone_high": 313.61,
+        "stop": 294.43,
+        "target_1": 331.0,
+        "target_2": 355.38,
+        "rr_ratio": 4.0,
+        "adx": 57.2,
+        "rsi": 64.0,
+        "vol_ratio": 0.4,
+        "ret_1m": 8.33,
+        "setup": "MOMENTUM",
+        "risk_level": "Medium",
+        "expected_holding_days": "3-7 days (very strong trend)",
+        "why": [
+          "Price is sitting inside the ideal EMA21 pullback zone with ADX 57 signals a very strong, established trend.",
+          "RSI 64 leaves room for continuation while volume at 0.4\u00d7 average \u2014 watch for expansion on breakout.",
+          "First resistance near \u20b9331, followed by \u20b9355 where previous supply exists."
+        ]
+      },
+      {
+        "symbol": "DATAMATICS",
+        "name": "Datamatics Global Services",
+        "sector": "IT",
+        "score": 80,
+        "confidence_pct": 76,
+        "price": 866.25,
+        "zone_low": 846.03,
+        "zone_high": 870.58,
+        "stop": 817.5,
+        "target_1": 907.0,
+        "target_2": 960.15,
+        "rr_ratio": 4.0,
+        "adx": 32.7,
+        "rsi": 53.9,
+        "vol_ratio": 1.78,
+        "ret_1m": 2.39,
+        "setup": "PULLBACK",
+        "risk_level": "Medium",
+        "expected_holding_days": "10-18 days (moderate trend)",
+        "why": [
+          "Price is sitting inside the ideal EMA21 pullback zone with ADX 33 confirms a healthy trend.",
+          "RSI 54 leaves room for continuation while volume at 1.8\u00d7 average confirms the move.",
+          "First resistance near \u20b9907, followed by \u20b9960 where previous supply exists."
+        ]
+      },
+      {
+        "symbol": "FINCABLES",
+        "name": "Finolex Cables",
+        "sector": "Cables-Wires",
+        "score": 80,
+        "confidence_pct": 44,
+        "price": 1246.85,
+        "zone_low": 1087.41,
+        "zone_high": 1133.48,
+        "stop": 1031.96,
+        "target_1": 1226.04,
+        "target_2": 1374.0,
+        "rr_ratio": 5.2,
+        "adx": 46.4,
+        "rsi": 79.6,
+        "vol_ratio": 4.28,
+        "ret_1m": 22.56,
+        "setup": "MOMENTUM",
+        "risk_level": "High",
+        "expected_holding_days": "3-7 days (very strong trend)",
+        "why": [
+          "Price is 14.1% above EMA21 \u20b91093 with ADX 46 signals a very strong, established trend.",
+          "RSI 80 is elevated \u2014 momentum strong but watch for pullback while volume at 4.3\u00d7 average signals institutional participation.",
+          "First resistance near \u20b91226, followed by \u20b91374 where previous supply exists."
+        ]
+      },
+      {
+        "symbol": "GABRIEL",
+        "name": "Gabriel India",
+        "sector": "Auto-Ancillary",
+        "score": 80,
+        "confidence_pct": 68,
+        "price": 1459.0,
+        "zone_low": 1429.76,
+        "zone_high": 1466.29,
+        "stop": 1372.3,
+        "target_1": 1596.7,
+        "target_2": 1659.6,
+        "rr_ratio": 4.0,
+        "adx": 43.9,
+        "rsi": 52.6,
+        "vol_ratio": 0.21,
+        "ret_1m": 9.38,
+        "setup": "PULLBACK",
+        "risk_level": "Medium",
+        "expected_holding_days": "5-12 days (strong trend)",
+        "why": [
+          "Price is sitting inside the ideal EMA21 pullback zone with ADX 44 signals a very strong, established trend.",
+          "RSI 53 leaves room for continuation while volume at 0.2\u00d7 average \u2014 watch for expansion on breakout.",
+          "First resistance near \u20b91597, followed by \u20b91660 where previous supply exists."
+        ]
+      },
+      {
+        "symbol": "IDFCFIRSTB",
+        "name": "IDFC First Bank",
+        "sector": "Banking",
+        "score": 80,
+        "confidence_pct": 51,
+        "price": 85.69,
+        "zone_low": 83.46,
+        "zone_high": 84.99,
+        "stop": 82.07,
+        "target_1": 88.5,
+        "target_2": 91.16,
+        "rr_ratio": 5.5,
+        "adx": 49.9,
+        "rsi": 55.9,
+        "vol_ratio": 0.54,
+        "ret_1m": 6.96,
+        "setup": "TREND_CONT",
+        "risk_level": "Low",
+        "expected_holding_days": "3-7 days (very strong trend)",
+        "why": [
+          "Price is 2.2% above EMA21 \u20b984 with ADX 50 signals a very strong, established trend.",
+          "RSI 56 leaves room for continuation while volume at 0.5\u00d7 average \u2014 watch for expansion on breakout.",
+          "First resistance near \u20b988, followed by \u20b991 where previous supply exists."
+        ]
+      }
+    ],
+    "watch": [
+      {
+        "symbol": "DBCORP",
+        "name": "D.B.Corp",
+        "sector": "Media",
+        "score": 68,
+        "confidence_pct": 71,
+        "price": 211.48,
+        "zone_low": 207.82,
+        "zone_high": 212.08,
+        "stop": 203.79,
+        "target_1": 215.43,
+        "target_2": 222.63,
+        "rr_ratio": 3.7,
+        "adx": 33.6,
+        "rsi": 64.3,
+        "vol_ratio": 0.53,
+        "ret_1m": 1.43,
+        "setup": "BREAKOUT",
+        "risk_level": "Low",
+        "expected_holding_days": "10-18 days (moderate trend)",
+        "why": [
+          "Price is sitting inside the ideal EMA21 pullback zone with ADX 34 confirms a healthy trend.",
+          "RSI 64 leaves room for continuation while volume at 0.5\u00d7 average \u2014 watch for expansion on breakout.",
+          "First resistance near \u20b9215, followed by \u20b9223 where previous supply exists."
+        ]
+      },
+      {
+        "symbol": "GAIL",
+        "name": "GAIL (India)",
+        "sector": "Oil-Gas",
+        "score": 67,
+        "confidence_pct": 83,
+        "price": 174.9,
+        "zone_low": 173.82,
+        "zone_high": 175.77,
+        "stop": 169.33,
+        "target_1": 182.38,
+        "target_2": 191.78,
+        "rr_ratio": 4.0,
+        "adx": 29.6,
+        "rsi": 51.0,
+        "vol_ratio": 0.6,
+        "ret_1m": 2.16,
+        "setup": "PULLBACK",
+        "risk_level": "Medium",
+        "expected_holding_days": "10-18 days (moderate trend)",
+        "why": [
+          "Price is sitting inside the ideal EMA21 pullback zone with ADX 30 shows a developing trend.",
+          "RSI 51 leaves room for continuation while volume at 0.6\u00d7 average \u2014 watch for expansion on breakout.",
+          "First resistance near \u20b9182, followed by \u20b9192 where previous supply exists."
+        ]
+      },
+      {
+        "symbol": "KPITTECH",
+        "name": "KPIT Technologies",
+        "sector": "Semiconductor",
+        "score": 67,
+        "confidence_pct": 76,
+        "price": 614.0,
+        "zone_low": 608.63,
+        "zone_high": 617.07,
+        "stop": 585.13,
+        "target_1": 662.65,
+        "target_2": 784.3,
+        "rr_ratio": 7.5,
+        "adx": 50.4,
+        "rsi": 57.7,
+        "vol_ratio": 0.19,
+        "ret_1m": 10.82,
+        "setup": "TREND_CONT",
+        "risk_level": "Medium",
+        "expected_holding_days": "3-7 days (very strong trend)",
+        "why": [
+          "Price is sitting inside the ideal EMA21 pullback zone with ADX 50 signals a very strong, established trend.",
+          "RSI 58 leaves room for continuation while volume at 0.2\u00d7 average \u2014 watch for expansion on breakout.",
+          "First resistance near \u20b9663, followed by \u20b9784 where previous supply exists."
+        ]
+      },
+      {
+        "symbol": "KAYNES",
+        "name": "Kaynes Technology India",
+        "sector": "Semiconductor",
+        "score": 66,
+        "confidence_pct": 72,
+        "price": 3660.2,
+        "zone_low": 3604.95,
+        "zone_high": 3678.5,
+        "stop": 3434.73,
+        "target_1": 3963.2,
+        "target_2": 4285.83,
+        "rr_ratio": 4.0,
+        "adx": 35.7,
+        "rsi": 69.0,
+        "vol_ratio": 0.59,
+        "ret_1m": 8.1,
+        "setup": "MOMENTUM",
+        "risk_level": "Medium",
+        "expected_holding_days": "5-12 days (strong trend)",
+        "why": [
+          "Price is sitting inside the ideal EMA21 pullback zone with ADX 36 confirms a healthy trend.",
+          "RSI 69 is elevated \u2014 momentum strong but watch for pullback while volume at 0.6\u00d7 average \u2014 watch for expansion on breakout.",
+          "First resistance near \u20b93963, followed by \u20b94286 where previous supply exists."
+        ]
+      },
+      {
+        "symbol": "DALBHARAT",
+        "name": "Dalmia Bharat",
+        "sector": "Infra-Cement",
+        "score": 65,
+        "confidence_pct": 73,
+        "price": 1842.0,
+        "zone_low": 1812.85,
+        "zone_high": 1850.25,
+        "stop": 1777.49,
+        "target_1": 1887.7,
+        "target_2": 1954.29,
+        "rr_ratio": 4.0,
+        "adx": 31.0,
+        "rsi": 53.8,
+        "vol_ratio": 0.37,
+        "ret_1m": 1.03,
+        "setup": "PULLBACK",
+        "risk_level": "Low",
+        "expected_holding_days": "10-18 days (moderate trend)",
+        "why": [
+          "Price is sitting inside the ideal EMA21 pullback zone with ADX 31 confirms a healthy trend.",
+          "RSI 54 leaves room for continuation while volume at 0.4\u00d7 average \u2014 watch for expansion on breakout.",
+          "First resistance near \u20b91888, followed by \u20b91954 where previous supply exists."
+        ]
+      },
+      {
+        "symbol": "AZAD",
+        "name": "Azad Engineering",
+        "sector": "Smallcap",
+        "score": 62,
+        "confidence_pct": 38,
+        "price": 2717.8,
+        "zone_low": 2432.13,
+        "zone_high": 2527.88,
+        "stop": 2319.04,
+        "target_1": 2735.0,
+        "target_2": 2884.49,
+        "rr_ratio": 4.0,
+        "adx": 15.4,
+        "rsi": 67.4,
+        "vol_ratio": 1.53,
+        "ret_1m": 16.66,
+        "setup": "MOMENTUM",
+        "risk_level": "Medium",
+        "expected_holding_days": "15-25 days (early trend)",
+        "why": [
+          "Price is 11.2% above EMA21 \u20b92444 with ADX 15 indicates an early-stage move \u2014 confirmation needed.",
+          "RSI 67 is elevated \u2014 momentum strong but watch for pullback while volume at 1.5\u00d7 average confirms the move.",
+          "First resistance near \u20b92735, followed by \u20b92884 where previous supply exists."
+        ]
+      }
+    ]
+  },
+  "mf": {
+    "summary": {
+      "invested": 574211.0,
+      "current": 628361.81,
+      "pnl": 54150.81,
+      "pnl_pct": 9.43,
+      "monthly_sip": 33000,
+      "funds": 6,
+      "nav_date": "14-08-2026"
+    },
+    "funds": [
+      {
+        "name": "Quant Multi Asset Allocation",
+        "category": "Multi Asset",
+        "units": 1024.173,
+        "avg_nav": 168.88,
+        "nav": 184.33,
+        "invested": 172961.0,
+        "current_value": 188787.96,
+        "pnl": 15826.96,
+        "pnl_pct": 9.15,
+        "sip_amount": 10000
+      },
+      {
+        "name": "Parag Parikh Flexi Cap",
+        "category": "Flexi Cap",
+        "units": 1939.032,
+        "avg_nav": 87.53,
+        "nav": 91.68,
+        "invested": 169722.0,
+        "current_value": 177777.05,
+        "pnl": 8055.05,
+        "pnl_pct": 4.75,
+        "sip_amount": 10000
+      },
+      {
+        "name": "Axis Small Cap",
+        "category": "Small Cap",
+        "units": 1126.606,
+        "avg_nav": 114.5,
+        "nav": 136.61,
+        "invested": 128994.0,
+        "current_value": 153905.65,
+        "pnl": 24911.65,
+        "pnl_pct": 19.31,
+        "sip_amount": 7000
+      },
+      {
+        "name": "HDFC Mid Cap",
+        "category": "Mid Cap",
+        "units": 403.27,
+        "avg_nav": 226.72,
+        "nav": 236.37,
+        "invested": 91399.0,
+        "current_value": 95321.74,
+        "pnl": 3922.74,
+        "pnl_pct": 4.29,
+        "sip_amount": 6000
+      },
+      {
+        "name": "Nippon India Small Cap",
+        "category": "Small Cap",
+        "units": 34.683,
+        "avg_nav": 186.75,
+        "nav": 209.2,
+        "invested": 6477.0,
+        "current_value": 7255.58,
+        "pnl": 778.58,
+        "pnl_pct": 12.02,
+        "sip_amount": 0
+      },
+      {
+        "name": "Quant Small Cap",
+        "category": "Small Cap",
+        "units": 16.961,
+        "avg_nav": 274.64,
+        "nav": 313.3,
+        "invested": 4658.0,
+        "current_value": 5313.83,
+        "pnl": 655.83,
+        "pnl_pct": 14.08,
+        "sip_amount": 0
+      }
+    ],
+    "allocation": [
+      {
+        "name": "Quant Multi Asset Allocation",
+        "category": "Multi Asset",
+        "pct": 30.0
+      },
+      {
+        "name": "Parag Parikh Flexi Cap",
+        "category": "Flexi Cap",
+        "pct": 28.3
+      },
+      {
+        "name": "Axis Small Cap",
+        "category": "Small Cap",
+        "pct": 24.5
+      },
+      {
+        "name": "HDFC Mid Cap",
+        "category": "Mid Cap",
+        "pct": 15.2
+      },
+      {
+        "name": "Nippon India Small Cap",
+        "category": "Small Cap",
+        "pct": 1.2
+      },
+      {
+        "name": "Quant Small Cap",
+        "category": "Small Cap",
+        "pct": 0.8
+      }
+    ]
+  },
+  "intel": {
+    "as_of": "2026-08-16",
+    "sectors": [
+      {
+        "rank": 1,
+        "name": "Defence",
+        "score": 85.0,
+        "trend_label": "Leading",
+        "trend_icon": "\ud83d\ude80",
+        "return_1d": 21.13,
+        "return_5d": 21.41,
+        "return_1m": 29.28,
+        "breadth_pct": 80.0,
+        "breadth_above": 8,
+        "breadth_total": 10,
+        "vol_expansion": 1.25,
+        "leaders": [
+          {
+            "symbol": "HAL",
+            "rs_score": 100.0,
+            "momentum_score": 100.0,
+            "vol_ratio": 1.34,
+            "rsi": 74.8,
+            "status": "Leader"
+          },
+          {
+            "symbol": "PARAS",
+            "rs_score": 100.0,
+            "momentum_score": 92.5,
+            "vol_ratio": 1.26,
+            "rsi": 67.0,
+            "status": "Leader"
+          },
+          {
+            "symbol": "BDL",
+            "rs_score": 97.4,
+            "momentum_score": 99.9,
+            "vol_ratio": 2.32,
+            "rsi": 70.0,
+            "status": "Leader"
+          },
+          {
+            "symbol": "MAZDOCK",
+            "rs_score": 90.2,
+            "momentum_score": 93.5,
+            "vol_ratio": 1.09,
+            "rsi": 67.4,
+            "status": "Leader"
+          }
+        ]
+      },
+      {
+        "rank": 2,
+        "name": "Auto",
+        "score": 66.4,
+        "trend_label": "Improving",
+        "trend_icon": "\u2191",
+        "return_1d": -0.31,
+        "return_5d": -0.6,
+        "return_1m": 9.17,
+        "breadth_pct": 87.5,
+        "breadth_above": 7,
+        "breadth_total": 8,
+        "vol_expansion": 0.72,
+        "leaders": [
+          {
+            "symbol": "HEROMOTOCO",
+            "rs_score": 100.0,
+            "momentum_score": 97.9,
+            "vol_ratio": 0.91,
+            "rsi": 69.2,
+            "status": "Leader"
+          },
+          {
+            "symbol": "BAJAJ-AUTO",
+            "rs_score": 100.0,
+            "momentum_score": 93.4,
+            "vol_ratio": 0.53,
+            "rsi": 67.4,
+            "status": "Leader"
+          },
+          {
+            "symbol": "TVSMOTOR",
+            "rs_score": 100.0,
+            "momentum_score": 86.6,
+            "vol_ratio": 0.5,
+            "rsi": 64.7,
+            "status": "Leader"
+          },
+          {
+            "symbol": "ASHOKLEY",
+            "rs_score": 98.1,
+            "momentum_score": 71.8,
+            "vol_ratio": 1.15,
+            "rsi": 58.7,
+            "status": "Leader"
+          }
+        ]
+      },
+      {
+        "rank": 3,
+        "name": "PSU Bank",
+        "score": 66.0,
+        "trend_label": "Improving",
+        "trend_icon": "\u2191",
+        "return_1d": 1.38,
+        "return_5d": -2.12,
+        "return_1m": 12.78,
+        "breadth_pct": 71.4,
+        "breadth_above": 5,
+        "breadth_total": 7,
+        "vol_expansion": 0.95,
+        "leaders": [
+          {
+            "symbol": "PNB",
+            "rs_score": 100.0,
+            "momentum_score": 99.6,
+            "vol_ratio": 0.98,
+            "rsi": 69.8,
+            "status": "Leader"
+          },
+          {
+            "symbol": "UNIONBANK",
+            "rs_score": 99.0,
+            "momentum_score": 97.8,
+            "vol_ratio": 0.95,
+            "rsi": 69.1,
+            "status": "Leader"
+          },
+          {
+            "symbol": "INDIANB",
+            "rs_score": 89.7,
+            "momentum_score": 87.3,
+            "vol_ratio": 0.84,
+            "rsi": 64.9,
+            "status": "Leader"
+          },
+          {
+            "symbol": "CANBK",
+            "rs_score": 65.2,
+            "momentum_score": 70.0,
+            "vol_ratio": 0.74,
+            "rsi": 58.0,
+            "status": "Leader"
+          }
+        ]
+      },
+      {
+        "rank": 4,
+        "name": "IT",
+        "score": 61.0,
+        "trend_label": "Improving",
+        "trend_icon": "\u2191",
+        "return_1d": 0.0,
+        "return_5d": 0.0,
+        "return_1m": 0.0,
+        "breadth_pct": 100.0,
+        "breadth_above": 9,
+        "breadth_total": 9,
+        "vol_expansion": 0.62,
+        "leaders": [
+          {
+            "symbol": "COFORGE",
+            "rs_score": 100.0,
+            "momentum_score": 100.0,
+            "vol_ratio": 0.58,
+            "rsi": 71.1,
+            "status": "Leader"
+          },
+          {
+            "symbol": "HCLTECH",
+            "rs_score": 100.0,
+            "momentum_score": 95.1,
+            "vol_ratio": 0.46,
+            "rsi": 68.1,
+            "status": "Leader"
+          },
+          {
+            "symbol": "PERSISTENT",
+            "rs_score": 97.3,
+            "momentum_score": 88.8,
+            "vol_ratio": 0.65,
+            "rsi": 65.5,
+            "status": "Leader"
+          },
+          {
+            "symbol": "MPHASIS",
+            "rs_score": 84.9,
+            "momentum_score": 89.5,
+            "vol_ratio": 0.67,
+            "rsi": 65.8,
+            "status": "Leader"
+          }
+        ]
+      },
+      {
+        "rank": 5,
+        "name": "Oil & Gas",
+        "score": 59.9,
+        "trend_label": "Neutral",
+        "trend_icon": "\u2192",
+        "return_1d": 4.1,
+        "return_5d": 2.79,
+        "return_1m": 1.69,
+        "breadth_pct": 57.1,
+        "breadth_above": 4,
+        "breadth_total": 7,
+        "vol_expansion": 0.99,
+        "leaders": [
+          {
+            "symbol": "OIL",
+            "rs_score": 89.4,
+            "momentum_score": 74.9,
+            "vol_ratio": 1.42,
+            "rsi": 60.0,
+            "status": "Leader"
+          }
+        ]
+      },
+      {
+        "rank": 6,
+        "name": "Commodities",
+        "score": 56.2,
+        "trend_label": "Neutral",
+        "trend_icon": "\u2192",
+        "return_1d": 12.0,
+        "return_5d": 10.75,
+        "return_1m": 9.16,
+        "breadth_pct": 33.3,
+        "breadth_above": 2,
+        "breadth_total": 6,
+        "vol_expansion": 0.93,
+        "leaders": [
+          {
+            "symbol": "HINDALCO",
+            "rs_score": 80.5,
+            "momentum_score": 66.8,
+            "vol_ratio": 1.12,
+            "rsi": 56.7,
+            "status": "Leader"
+          }
+        ]
+      },
+      {
+        "rank": 7,
+        "name": "Media",
+        "score": 54.3,
+        "trend_label": "Neutral",
+        "trend_icon": "\u2192",
+        "return_1d": 1.1,
+        "return_5d": 0.87,
+        "return_1m": 2.51,
+        "breadth_pct": 60.0,
+        "breadth_above": 3,
+        "breadth_total": 5,
+        "vol_expansion": 1.05,
+        "leaders": [
+          {
+            "symbol": "PVRINOX",
+            "rs_score": 100.0,
+            "momentum_score": 91.9,
+            "vol_ratio": 0.5,
+            "rsi": 66.8,
+            "status": "Leader"
+          },
+          {
+            "symbol": "SAREGAMA",
+            "rs_score": 82.5,
+            "momentum_score": 63.0,
+            "vol_ratio": 0.46,
+            "rsi": 55.2,
+            "status": "Leader"
+          }
+        ]
+      },
+      {
+        "rank": 8,
+        "name": "FMCG",
+        "score": 52.8,
+        "trend_label": "Neutral",
+        "trend_icon": "\u2192",
+        "return_1d": 1.38,
+        "return_5d": -2.12,
+        "return_1m": 12.78,
+        "breadth_pct": 37.5,
+        "breadth_above": 3,
+        "breadth_total": 8,
+        "vol_expansion": 0.97,
+        "leaders": [
+          {
+            "symbol": "NESTLEIND",
+            "rs_score": 70.5,
+            "momentum_score": 59.3,
+            "vol_ratio": 0.67,
+            "rsi": 53.7,
+            "status": "Leader"
+          },
+          {
+            "symbol": "BRITANNIA",
+            "rs_score": 67.2,
+            "momentum_score": 63.8,
+            "vol_ratio": 0.84,
+            "rsi": 55.5,
+            "status": "Leader"
+          },
+          {
+            "symbol": "MARICO",
+            "rs_score": 61.7,
+            "momentum_score": 61.3,
+            "vol_ratio": 0.7,
+            "rsi": 54.5,
+            "status": "Leader"
+          }
+        ]
+      },
+      {
+        "rank": 9,
+        "name": "Bank",
+        "score": 51.0,
+        "trend_label": "Neutral",
+        "trend_icon": "\u2192",
+        "return_1d": -0.25,
+        "return_5d": -0.44,
+        "return_1m": -0.16,
+        "breadth_pct": 62.5,
+        "breadth_above": 5,
+        "breadth_total": 8,
+        "vol_expansion": 0.75,
+        "leaders": [
+          {
+            "symbol": "FEDERALBNK",
+            "rs_score": 83.6,
+            "momentum_score": 59.8,
+            "vol_ratio": 0.66,
+            "rsi": 53.9,
+            "status": "Leader"
+          },
+          {
+            "symbol": "AUBANK",
+            "rs_score": 67.0,
+            "momentum_score": 70.1,
+            "vol_ratio": 0.74,
+            "rsi": 58.0,
+            "status": "Leader"
+          },
+          {
+            "symbol": "SBIN",
+            "rs_score": 61.6,
+            "momentum_score": 66.6,
+            "vol_ratio": 1.04,
+            "rsi": 56.7,
+            "status": "Leader"
+          }
+        ]
+      },
+      {
+        "rank": 10,
+        "name": "Healthcare",
+        "score": 49.4,
+        "trend_label": "Weak",
+        "trend_icon": "\u2193",
+        "return_1d": 0.97,
+        "return_5d": -2.74,
+        "return_1m": -1.51,
+        "breadth_pct": 42.9,
+        "breadth_above": 3,
+        "breadth_total": 7,
+        "vol_expansion": 1.28,
+        "leaders": [
+          {
+            "symbol": "MEDANTA",
+            "rs_score": 78.0,
+            "momentum_score": 64.5,
+            "vol_ratio": 0.84,
+            "rsi": 55.8,
+            "status": "Leader"
+          }
+        ]
+      },
+      {
+        "rank": 11,
+        "name": "CPSE",
+        "score": 49.2,
+        "trend_label": "Weak",
+        "trend_icon": "\u2193",
+        "return_1d": 10.2,
+        "return_5d": 9.66,
+        "return_1m": 7.9,
+        "breadth_pct": 16.7,
+        "breadth_above": 1,
+        "breadth_total": 6,
+        "vol_expansion": 0.98,
+        "leaders": [
+          {
+            "symbol": "OIL",
+            "rs_score": 89.4,
+            "momentum_score": 74.9,
+            "vol_ratio": 1.42,
+            "rsi": 60.0,
+            "status": "Leader"
+          }
+        ]
+      },
+      {
+        "rank": 12,
+        "name": "Services",
+        "score": 49.2,
+        "trend_label": "Weak",
+        "trend_icon": "\u2193",
+        "return_1d": 1.1,
+        "return_5d": 0.87,
+        "return_1m": 2.51,
+        "breadth_pct": 50.0,
+        "breadth_above": 3,
+        "breadth_total": 6,
+        "vol_expansion": 0.71,
+        "leaders": [
+          {
+            "symbol": "ETERNAL",
+            "rs_score": 99.9,
+            "momentum_score": 89.0,
+            "vol_ratio": 0.69,
+            "rsi": 65.6,
+            "status": "Leader"
+          },
+          {
+            "symbol": "ECLERX",
+            "rs_score": 82.9,
+            "momentum_score": 74.5,
+            "vol_ratio": 0.48,
+            "rsi": 59.8,
+            "status": "Leader"
+          }
+        ]
+      },
+      {
+        "rank": 13,
+        "name": "Realty",
+        "score": 47.6,
+        "trend_label": "Weak",
+        "trend_icon": "\u2193",
+        "return_1d": 0.7,
+        "return_5d": -1.14,
+        "return_1m": -1.63,
+        "breadth_pct": 57.1,
+        "breadth_above": 4,
+        "breadth_total": 7,
+        "vol_expansion": 0.84,
+        "leaders": [
+          {
+            "symbol": "BRIGADE",
+            "rs_score": 78.8,
+            "momentum_score": 75.8,
+            "vol_ratio": 1.56,
+            "rsi": 60.3,
+            "status": "Leader"
+          }
+        ]
+      },
+      {
+        "rank": 14,
+        "name": "Financial Services",
+        "score": 46.9,
+        "trend_label": "Weak",
+        "trend_icon": "\u2193",
+        "return_1d": 0.0,
+        "return_5d": 0.0,
+        "return_1m": 0.0,
+        "breadth_pct": 50.0,
+        "breadth_above": 4,
+        "breadth_total": 8,
+        "vol_expansion": 0.79,
+        "leaders": [
+          {
+            "symbol": "SHRIRAMFIN",
+            "rs_score": 91.5,
+            "momentum_score": 76.0,
+            "vol_ratio": 0.59,
+            "rsi": 60.4,
+            "status": "Leader"
+          },
+          {
+            "symbol": "BAJAJFINSV",
+            "rs_score": 90.1,
+            "momentum_score": 69.9,
+            "vol_ratio": 0.58,
+            "rsi": 58.0,
+            "status": "Leader"
+          },
+          {
+            "symbol": "CHOLAFIN",
+            "rs_score": 73.5,
+            "momentum_score": 68.6,
+            "vol_ratio": 0.62,
+            "rsi": 57.5,
+            "status": "Leader"
+          },
+          {
+            "symbol": "BAJFINANCE",
+            "rs_score": 67.7,
+            "momentum_score": 59.7,
+            "vol_ratio": 0.56,
+            "rsi": 53.9,
+            "status": "Leader"
+          }
+        ]
+      },
+      {
+        "rank": 15,
+        "name": "Metal",
+        "score": 46.6,
+        "trend_label": "Weak",
+        "trend_icon": "\u2193",
+        "return_1d": -0.47,
+        "return_5d": -1.99,
+        "return_1m": -4.41,
+        "breadth_pct": 50.0,
+        "breadth_above": 4,
+        "breadth_total": 8,
+        "vol_expansion": 1.25,
+        "leaders": [
+          {
+            "symbol": "APLAPOLLO",
+            "rs_score": 100.0,
+            "momentum_score": 100.0,
+            "vol_ratio": 0.99,
+            "rsi": 73.4,
+            "status": "Leader"
+          },
+          {
+            "symbol": "HINDCOPPER",
+            "rs_score": 90.1,
+            "momentum_score": 64.9,
+            "vol_ratio": 1.85,
+            "rsi": 55.9,
+            "status": "Leader"
+          },
+          {
+            "symbol": "HINDALCO",
+            "rs_score": 80.5,
+            "momentum_score": 66.8,
+            "vol_ratio": 1.12,
+            "rsi": 56.7,
+            "status": "Leader"
+          },
+          {
+            "symbol": "NATIONALUM",
+            "rs_score": 74.3,
+            "momentum_score": 56.5,
+            "vol_ratio": 1.71,
+            "rsi": 52.6,
+            "status": "Leader"
+          }
+        ]
+      },
+      {
+        "rank": 16,
+        "name": "Pharma",
+        "score": 44.9,
+        "trend_label": "Weak",
+        "trend_icon": "\u2193",
+        "return_1d": -0.9,
+        "return_5d": -0.36,
+        "return_1m": 1.68,
+        "breadth_pct": 37.5,
+        "breadth_above": 3,
+        "breadth_total": 8,
+        "vol_expansion": 0.86,
+        "leaders": [
+          {
+            "symbol": "DIVISLAB",
+            "rs_score": 100.0,
+            "momentum_score": 100.0,
+            "vol_ratio": 0.81,
+            "rsi": 72.6,
+            "status": "Leader"
+          },
+          {
+            "symbol": "AUROPHARMA",
+            "rs_score": 67.7,
+            "momentum_score": 64.4,
+            "vol_ratio": 0.79,
+            "rsi": 55.8,
+            "status": "Leader"
+          }
+        ]
+      },
+      {
+        "rank": 17,
+        "name": "Energy",
+        "score": 43.8,
+        "trend_label": "Weak",
+        "trend_icon": "\u2193",
+        "return_1d": -0.17,
+        "return_5d": 0.09,
+        "return_1m": -2.39,
+        "breadth_pct": 42.9,
+        "breadth_above": 3,
+        "breadth_total": 7,
+        "vol_expansion": 1.11,
+        "leaders": []
+      },
+      {
+        "rank": 18,
+        "name": "Infrastructure",
+        "score": 42.5,
+        "trend_label": "Weak",
+        "trend_icon": "\u2193",
+        "return_1d": 0.49,
+        "return_5d": -0.55,
+        "return_1m": -0.98,
+        "breadth_pct": 28.6,
+        "breadth_above": 2,
+        "breadth_total": 7,
+        "vol_expansion": 1.24,
+        "leaders": [
+          {
+            "symbol": "LT",
+            "rs_score": 81.2,
+            "momentum_score": 71.5,
+            "vol_ratio": 0.95,
+            "rsi": 58.6,
+            "status": "Leader"
+          },
+          {
+            "symbol": "KNRCON",
+            "rs_score": 76.3,
+            "momentum_score": 59.3,
+            "vol_ratio": 1.34,
+            "rsi": 53.7,
+            "status": "Leader"
+          }
+        ]
+      },
+      {
+        "rank": 19,
+        "name": "PSE",
+        "score": 41.0,
+        "trend_label": "Weak",
+        "trend_icon": "\u2193",
+        "return_1d": 0.28,
+        "return_5d": 0.28,
+        "return_1m": -1.78,
+        "breadth_pct": 33.3,
+        "breadth_above": 2,
+        "breadth_total": 6,
+        "vol_expansion": 0.93,
+        "leaders": [
+          {
+            "symbol": "CONCOR",
+            "rs_score": 81.3,
+            "momentum_score": 79.6,
+            "vol_ratio": 1.06,
+            "rsi": 61.8,
+            "status": "Leader"
+          }
+        ]
+      },
+      {
+        "rank": 20,
+        "name": "Capital Goods",
+        "score": 35.2,
+        "trend_label": "Weak",
+        "trend_icon": "\u2193",
+        "return_1d": -18.98,
+        "return_5d": -19.05,
+        "return_1m": -16.79,
+        "breadth_pct": 62.5,
+        "breadth_above": 5,
+        "breadth_total": 8,
+        "vol_expansion": 1.02,
+        "leaders": [
+          {
+            "symbol": "HAVELLS",
+            "rs_score": 98.3,
+            "momentum_score": 94.8,
+            "vol_ratio": 0.53,
+            "rsi": 67.9,
+            "status": "Leader"
+          },
+          {
+            "symbol": "SIEMENS",
+            "rs_score": 82.5,
+            "momentum_score": 82.9,
+            "vol_ratio": 1.38,
+            "rsi": 63.1,
+            "status": "Leader"
+          }
+        ]
+      },
+      {
+        "rank": 21,
+        "name": "Consumer Durables",
+        "score": 27.1,
+        "trend_label": "Weak",
+        "trend_icon": "\u2193",
+        "return_1d": -17.94,
+        "return_5d": -15.93,
+        "return_1m": -17.16,
+        "breadth_pct": 50.0,
+        "breadth_above": 3,
+        "breadth_total": 6,
+        "vol_expansion": 0.82,
+        "leaders": [
+          {
+            "symbol": "HAVELLS",
+            "rs_score": 98.3,
+            "momentum_score": 94.8,
+            "vol_ratio": 0.53,
+            "rsi": 67.9,
+            "status": "Leader"
+          }
+        ]
+      },
+      {
+        "rank": 22,
+        "name": "Railways",
+        "score": 22.0,
+        "trend_label": "Weak",
+        "trend_icon": "\u2193",
+        "return_1d": -2.75,
+        "return_5d": -4.75,
+        "return_1m": -0.35,
+        "breadth_pct": 0.0,
+        "breadth_above": 0,
+        "breadth_total": 8,
+        "vol_expansion": 0.84,
+        "leaders": []
+      }
+    ],
+    "money_flow": {
+      "strong": [
+        "Defence"
+      ],
+      "weak": [
+        "Capital Goods",
+        "Consumer Durables",
+        "Railways"
+      ]
+    }
+  },
+  "radar": {
+    "as_of": "2026-08-16",
+    "candidates": [
+      {
+        "rank": 1,
+        "symbol": "CHENNPETRO",
+        "sector": "Oil-Gas",
+        "conviction_score": 77.0,
+        "discovery_status": "SCALING",
+        "ts_score": 0.0,
+        "market_cap_cr": 19684.6,
+        "entry_price": 1321.9
+      },
+      {
+        "rank": 2,
+        "symbol": "GPPL",
+        "sector": "Logistics",
+        "conviction_score": 76.0,
+        "discovery_status": "ACCELERATING",
+        "ts_score": 0.0,
+        "market_cap_cr": 7674.2,
+        "entry_price": 158.68
+      },
+      {
+        "rank": 3,
+        "symbol": "THYROCARE",
+        "sector": "Diagnostics",
+        "conviction_score": 75.0,
+        "discovery_status": "SCALING",
+        "ts_score": 5.0,
+        "market_cap_cr": 9932.5,
+        "entry_price": 624.05
+      },
+      {
+        "rank": 4,
+        "symbol": "MANALIPETC",
+        "sector": "Unknown",
+        "conviction_score": 73.0,
+        "discovery_status": "SCALING",
+        "ts_score": 0.0,
+        "market_cap_cr": 1191.4,
+        "entry_price": 69.27
+      },
+      {
+        "rank": 5,
+        "symbol": "MINDACORP",
+        "sector": "Auto-Ancillary",
+        "conviction_score": 72.0,
+        "discovery_status": "SCALING",
+        "ts_score": 2.0,
+        "market_cap_cr": 16947.2,
+        "entry_price": 720.05
+      },
+      {
+        "rank": 6,
+        "symbol": "NAVINFLUOR",
+        "sector": "Chemicals",
+        "conviction_score": 71.0,
+        "discovery_status": "SCALING",
+        "ts_score": 3.0,
+        "market_cap_cr": 42245.6,
+        "entry_price": 8235.0
+      },
+      {
+        "rank": 7,
+        "symbol": "PRECWIRE",
+        "sector": "Cables-Wires",
+        "conviction_score": 69.0,
+        "discovery_status": "SCALING",
+        "ts_score": 2.0,
+        "market_cap_cr": 8379.0,
+        "entry_price": 458.35
+      },
+      {
+        "rank": 8,
+        "symbol": "BHARTIARTL",
+        "sector": "Telecom",
+        "conviction_score": 68.0,
+        "discovery_status": "SCALING",
+        "ts_score": 4.0,
+        "market_cap_cr": 1242803.1,
+        "entry_price": 1992.1
+      },
+      {
+        "rank": 9,
+        "symbol": "GLAND",
+        "sector": "Biotech",
+        "conviction_score": 68.0,
+        "discovery_status": "ACCELERATING",
+        "ts_score": 1.0,
+        "market_cap_cr": 48998.4,
+        "entry_price": 2970.2
+      },
+      {
+        "rank": 10,
+        "symbol": "BAJAJ-AUTO",
+        "sector": "Auto",
+        "conviction_score": 68.0,
+        "discovery_status": "SCALING",
+        "ts_score": 2.0,
+        "market_cap_cr": 321520.5,
+        "entry_price": 11700.0
+      },
+      {
+        "rank": null,
+        "symbol": "MCX",
+        "sector": "Exchange-Fintech",
+        "conviction_score": null,
+        "discovery_status": null,
+        "ts_score": null,
+        "market_cap_cr": 74101.8,
+        "entry_price": 2911.5
+      },
+      {
+        "rank": null,
+        "symbol": "ECLERX",
+        "sector": "Logistics",
+        "conviction_score": null,
+        "discovery_status": null,
+        "ts_score": null,
+        "market_cap_cr": 17457.2,
+        "entry_price": 1897.0
+      }
+    ]
+  },
+  "research_agent": {
+    "summary": {
+      "total": 10,
+      "ready": 3,
+      "needs_review": 10,
+      "avg_ts_score": 69.0,
+      "ai_used": 10
+    },
+    "profiles": [
+      {
+        "symbol": "THYROCARE",
+        "company": "Thyrocare Technologies",
+        "ts_score": 100,
+        "ready": true,
+        "unknown_count": 0,
+        "ai_used": true,
+        "generated_at": "2026-08-15T19:26:12+00:00",
+        "answers": [
+          {
+            "question": "Is there a new growth engine?",
+            "answer": "YES",
+            "evidence": "\u2026 working on the overall launch plan. So, I think it will become clear to you by June or July of what segments we are entering into, right? \u2026",
+            "source": "BSE: Concall Transcript (2026-05-14) p.11-14",
+            "confidence": "high"
+          },
+          {
+            "question": "Is there capacity, order-book, or customer expansion?",
+            "answer": "YES",
+            "evidence": "\u2026 Total capitalization during the year is around INR35 crores besides the machines which we have taken on lease rental.",
+            "source": "BSE: Concall Transcript (2026-05-14) p.14-17",
+            "confidence": "high"
+          },
+          {
+            "question": "Is the addressable opportunity structurally larger than before?",
+            "answer": "YES",
+            "evidence": "\u2026 India with one of the highest burdens of genetic disorders, including thalassemia, sickle cell disease and hereditary cancers represents a structurally underpenetrated opportunity . \u2026",
+            "source": "BSE: Concall Transcript (2026-05-14) p.1-5",
+            "confidence": "high"
+          },
+          {
+            "question": "Is the growth durable rather than merely cyclical?",
+            "answer": "YES",
+            "evidence": "\u2026 Our EBITDA margin for the quarter was 32.2%, with EBITDA growing 34% year -on-year. \u2026",
+            "source": "BSE: Concall Transcript (2026-07-27) p.8-11",
+            "confidence": "high"
+          },
+          {
+            "question": "Is there a credible path to materially larger earnings?",
+            "answer": "YES",
+            "evidence": "\u2026 Our EBITDA margin for the quarter was 32.2%, with EBITDA growing 34% year -on-year. \u2026",
+            "source": "BSE: Concall Transcript (2026-07-27) p.8-11",
+            "confidence": "high"
+          }
+        ]
+      },
+      {
+        "symbol": "BHARTIARTL",
+        "company": "Bharti Airtel",
+        "ts_score": 90,
+        "ready": true,
+        "unknown_count": 1,
+        "ai_used": true,
+        "generated_at": "2026-08-15T19:27:09+00:00",
+        "answers": [
+          {
+            "question": "Is there a new growth engine?",
+            "answer": "YES",
+            "evidence": "\u2026 Since its launch, our AI led anti-spam solution has identified over 93 billion spam calls and 4 billion spam messages and blocked over 1.4 million fraudulent links.",
+            "source": "BSE: Concall Transcript (2026-08-10) p.5-6",
+            "confidence": "high"
+          },
+          {
+            "question": "Is there capacity, order-book, or customer expansion?",
+            "answer": "YES",
+            "evidence": "\u2026 across mobile, across 5G, homes, Airtel Money, B2B and data centers and while we are still very early in homes and B2B segments, our balance sheet gives us the capacity to build a meaningful position in each of these a",
+            "source": "BSE: Concall Transcript (2026-08-10) p.4-5",
+            "confidence": "high"
+          },
+          {
+            "question": "Is the addressable opportunity structurally larger than before?",
+            "answer": "YES",
+            "evidence": "\u2026 Given this growth trajectory and the large addressable opportunity, Airtel Money is now preparing for a London listing in the second half of 2026.",
+            "source": "BSE: Concall Transcript (2026-08-10) p.1-4",
+            "confidence": "high"
+          },
+          {
+            "question": "Is the growth durable rather than merely cyclical?",
+            "answer": "UNKNOWN",
+            "evidence": "",
+            "source": "",
+            "confidence": "low"
+          },
+          {
+            "question": "Is there a credible path to materially larger earnings?",
+            "answer": "YES",
+            "evidence": "\u2026 think, longer term, as the portfolio retools, we think the margins will be in this ballpark, maybe sort of trend slightly downwards as we see the step up in the digital portfolio, but the real metric for us that we sho",
+            "source": "BSE: Concall Transcript (2026-08-10) p.6-7",
+            "confidence": "high"
+          }
+        ]
+      },
+      {
+        "symbol": "NAVINFLUOR",
+        "company": "Navin Fluorine International",
+        "ts_score": 80,
+        "ready": true,
+        "unknown_count": 2,
+        "ai_used": true,
+        "generated_at": "2026-08-15T19:26:40+00:00",
+        "answers": [
+          {
+            "question": "Is there a new growth engine?",
+            "answer": "UNKNOWN",
+            "evidence": "The idea here, Ankur, is that this vertical will focus on niche sort of applications in high-growth sectors, mainly data centers, electronics, defense and semiconductors and will more specifically cater to applications t",
+            "source": "BSE: Concall Transcript (2026-08-11) p.5-7",
+            "confidence": "high"
+          },
+          {
+            "question": "Is there capacity, order-book, or customer expansion?",
+            "answer": "YES",
+            "evidence": "There is a notification which government has put up and now I think the plant can come up until 2027 and there could be a situation where the competition was not earlier looking to add- the capacity \u2013 significantly add t",
+            "source": "BSE: Concall Transcript (2026-05-04) p.5-8",
+            "confidence": "high"
+          },
+          {
+            "question": "Is the addressable opportunity structurally larger than before?",
+            "answer": "YES",
+            "evidence": "A nd again, that application beyond defense is also a material opportunity that Navin can pursue.",
+            "source": "BSE: Concall Transcript (2026-08-11) p.15-17",
+            "confidence": "high"
+          },
+          {
+            "question": "Is the growth durable rather than merely cyclical?",
+            "answer": "UNKNOWN",
+            "evidence": "The ag market, and we've always maintained this that fundamentally that market has structurally good demand in the long term.",
+            "source": "BSE: Concall Transcript (2026-05-04) p.8-11",
+            "confidence": "medium"
+          },
+          {
+            "question": "Is there a credible path to materially larger earnings?",
+            "answer": "YES",
+            "evidence": "Operating EBITDA more than doubled to INR1,082 crores with margins at 32.6%, an expansion of 992 basis points, reflecting a favorable mix and operating leverage.",
+            "source": "BSE: Concall Transcript (2026-05-04) p.1-5",
+            "confidence": "high"
+          }
+        ]
+      },
+      {
+        "symbol": "BAJAJ-AUTO",
+        "company": "Bajaj Auto",
+        "ts_score": 70,
+        "ready": false,
+        "unknown_count": 3,
+        "ai_used": true,
+        "generated_at": "2026-08-15T19:27:32+00:00",
+        "answers": [
+          {
+            "question": "Is there a new growth engine?",
+            "answer": "UNKNOWN",
+            "evidence": "A series of launches were made in Philippines, along with establishment of exclusive motorcycle stores to serve the high -end motorcycle customer as part of our strategic thrust to build the personal motorcycling categor",
+            "source": "BSE: Concall Transcript (2026-07-27) p.1-5",
+            "confidence": "low"
+          },
+          {
+            "question": "Is there capacity, order-book, or customer expansion?",
+            "answer": "YES",
+            "evidence": "the future, we are undertaking an expansion of capacity by almost 25% from the current 7 million units per annum across different businesses to progressively go up to 9 million units per annum.",
+            "source": "BSE: Concall Transcript (2026-07-27) p.5-7",
+            "confidence": "high"
+          },
+          {
+            "question": "Is the addressable opportunity structurally larger than before?",
+            "answer": "UNKNOWN",
+            "evidence": "",
+            "source": "",
+            "confidence": "low"
+          },
+          {
+            "question": "Is the growth durable rather than merely cyclical?",
+            "answer": "UNKNOWN",
+            "evidence": "On EBITDA, the quarter came in at INR3,596 crores, again, an all-time high, with a strong 45% ...",
+            "source": "BSE: Concall Transcript (2026-07-27) p.7-9",
+            "confidence": "low"
+          },
+          {
+            "question": "Is there a credible path to materially larger earnings?",
+            "answer": "YES",
+            "evidence": "and a richer mix that you will see reflected on the GM, gross margin line, which reduced the extent of the severe commodity inflation, which was then made up by operating leverage arising from higher volumes and discipli",
+            "source": "BSE: Concall Transcript (2026-07-27) p.7-9",
+            "confidence": "high"
+          }
+        ]
+      },
+      {
+        "symbol": "MINDACORP",
+        "company": "Minda Corporation",
+        "ts_score": 70,
+        "ready": false,
+        "unknown_count": 3,
+        "ai_used": true,
+        "generated_at": "2026-08-15T19:26:31+00:00",
+        "answers": [
+          {
+            "question": "Is there a new growth engine?",
+            "answer": "UNKNOWN",
+            "evidence": "Our performance continues to be guided by following key pillars of growth, which are: one, investment in existing businesses; second, export-led growth; third, premiumization of existing products; fourth, new product lau",
+            "source": "BSE: Concall Transcript (2026-05-27) p.6-10",
+            "confidence": "low"
+          },
+          {
+            "question": "Is there capacity, order-book, or customer expansion?",
+            "answer": "YES",
+            "evidence": "Net-net, for the full year, we recorded our highest ever revenue at INR 6,185 ... parcels in industrial clusters which will help in the future for our expansion and establishing different plants across these various loca",
+            "source": "BSE: Concall Transcript (2026-05-27) p.6-10",
+            "confidence": "medium"
+          },
+          {
+            "question": "Is the addressable opportunity structurally larger than before?",
+            "answer": "UNKNOWN",
+            "evidence": "Overall, the auto industry grew by 20% and closed Q4 FY26 on a firm footing with a stable macroeconomic conditions and policy-led affordability gain.",
+            "source": "BSE: Concall Transcript (2026-05-27) p.1-6",
+            "confidence": "low"
+          },
+          {
+            "question": "Is the growth durable rather than merely cyclical?",
+            "answer": "UNKNOWN",
+            "evidence": "Our performance continues to be guided by following key pillars of growth, which are: one, investment in existing businesses; second, export-led growth; third, premiumization of existing products; fourth, new product lau",
+            "source": "BSE: Concall Transcript (2026-05-27) p.6-10",
+            "confidence": "low"
+          },
+          {
+            "question": "Is there a credible path to materially larger earnings?",
+            "answer": "YES",
+            "evidence": "So any escalation should not necessarily eat up our margin. But definitely, since there is no profit element attached to the escalation, you would see some bit of impact on the EBITDA margin.",
+            "source": "BSE: Concall Transcript (2026-05-27) p.10-14",
+            "confidence": "medium"
+          }
+        ]
+      },
+      {
+        "symbol": "PRECWIRE",
+        "company": "Precision Wires India",
+        "ts_score": 70,
+        "ready": false,
+        "unknown_count": 3,
+        "ai_used": true,
+        "generated_at": "2026-08-15T19:26:58+00:00",
+        "answers": [
+          {
+            "question": "Is there a new growth engine?",
+            "answer": "UNKNOWN",
+            "evidence": "No specific new growth engine mentioned in the facts.",
+            "source": "",
+            "confidence": "low"
+          },
+          {
+            "question": "Is there capacity, order-book, or customer expansion?",
+            "answer": "YES",
+            "evidence": "Securing these locations ahead of execution schedules prevents expansion delays and provides the physical footprint required for long-term operations.",
+            "source": "BSE: Other Relevant Company Disclosure (2026-08-12) p.14-16",
+            "confidence": "high"
+          },
+          {
+            "question": "Is the addressable opportunity structurally larger than before?",
+            "answer": "UNKNOWN",
+            "evidence": "No specific policy shift, technology change, or structurally larger addressable market mentioned in the facts.",
+            "source": "",
+            "confidence": "low"
+          },
+          {
+            "question": "Is the growth durable rather than merely cyclical?",
+            "answer": "UNKNOWN",
+            "evidence": "No multi-year consistent trend or stated structural reason mentioned in the facts.",
+            "source": "",
+            "confidence": "low"
+          },
+          {
+            "question": "Is there a credible path to materially larger earnings?",
+            "answer": "YES",
+            "evidence": "Funds will be deployed to finance the procurement and preliminary site development of Land Acquired by the Company.",
+            "source": "BSE: Other Relevant Company Disclosure (2026-08-12) p.14-16",
+            "confidence": "high"
+          }
+        ]
+      },
+      {
+        "symbol": "GLAND",
+        "company": "Gland Pharma",
+        "ts_score": 60,
+        "ready": false,
+        "unknown_count": 4,
+        "ai_used": true,
+        "generated_at": "2026-08-15T19:27:23+00:00",
+        "answers": [
+          {
+            "question": "Is there a new growth engine?",
+            "answer": "UNKNOWN",
+            "evidence": "robust growth in the CDMO segment, alongside new product launches, improved Cenexi performance and healthy profitability across various business segments",
+            "source": "BSE: Concall Transcript (2026-05-20) p.1-4",
+            "confidence": "low"
+          },
+          {
+            "question": "Is there capacity, order-book, or customer expansion?",
+            "answer": "YES",
+            "evidence": "Capacity utilization across key lines is now translating into improved operating",
+            "source": "BSE: Concall Transcript (2026-05-20) p.4-5",
+            "confidence": "medium"
+          },
+          {
+            "question": "Is the addressable opportunity structurally larger than before?",
+            "answer": "UNKNOWN",
+            "evidence": "Our approach remains disciplined and value focused, positioning this as a strong mid- to long-term opportunity with meaningful upside",
+            "source": "BSE: Concall Transcript (2026-05-20) p.4-5",
+            "confidence": "low"
+          },
+          {
+            "question": "Is the growth durable rather than merely cyclical?",
+            "answer": "UNKNOWN",
+            "evidence": "",
+            "source": "",
+            "confidence": "low"
+          },
+          {
+            "question": "Is there a credible path to materially larger earnings?",
+            "answer": "UNKNOWN",
+            "evidence": "",
+            "source": "",
+            "confidence": "low"
+          }
+        ]
+      },
+      {
+        "symbol": "CHENNPETRO",
+        "company": "Chennai Petroleum Corporation",
+        "ts_score": 50,
+        "ready": false,
+        "unknown_count": 5,
+        "ai_used": true,
+        "generated_at": "2026-08-15T19:22:53+00:00",
+        "answers": [
+          {
+            "question": "Is there a new growth engine?",
+            "answer": "UNKNOWN",
+            "evidence": "",
+            "source": "",
+            "confidence": "low"
+          },
+          {
+            "question": "Is there capacity, order-book, or customer expansion?",
+            "answer": "UNKNOWN",
+            "evidence": "",
+            "source": "",
+            "confidence": "low"
+          },
+          {
+            "question": "Is the addressable opportunity structurally larger than before?",
+            "answer": "UNKNOWN",
+            "evidence": "",
+            "source": "",
+            "confidence": "low"
+          },
+          {
+            "question": "Is the growth durable rather than merely cyclical?",
+            "answer": "UNKNOWN",
+            "evidence": "",
+            "source": "",
+            "confidence": "low"
+          },
+          {
+            "question": "Is there a credible path to materially larger earnings?",
+            "answer": "UNKNOWN",
+            "evidence": "",
+            "source": "",
+            "confidence": "low"
+          }
+        ]
+      },
+      {
+        "symbol": "GPPL",
+        "company": "Gujarat Pipavav Port",
+        "ts_score": 50,
+        "ready": false,
+        "unknown_count": 5,
+        "ai_used": true,
+        "generated_at": "2026-08-15T19:26:02+00:00",
+        "answers": [
+          {
+            "question": "Is there a new growth engine?",
+            "answer": "UNKNOWN",
+            "evidence": "",
+            "source": "",
+            "confidence": "low"
+          },
+          {
+            "question": "Is there capacity, order-book, or customer expansion?",
+            "answer": "UNKNOWN",
+            "evidence": "",
+            "source": "",
+            "confidence": "low"
+          },
+          {
+            "question": "Is the addressable opportunity structurally larger than before?",
+            "answer": "UNKNOWN",
+            "evidence": "",
+            "source": "",
+            "confidence": "low"
+          },
+          {
+            "question": "Is the growth durable rather than merely cyclical?",
+            "answer": "UNKNOWN",
+            "evidence": "",
+            "source": "",
+            "confidence": "low"
+          },
+          {
+            "question": "Is there a credible path to materially larger earnings?",
+            "answer": "UNKNOWN",
+            "evidence": "",
+            "source": "",
+            "confidence": "low"
+          }
+        ]
+      },
+      {
+        "symbol": "MANALIPETC",
+        "company": "Manali Petrochemicals",
+        "ts_score": 50,
+        "ready": false,
+        "unknown_count": 5,
+        "ai_used": true,
+        "generated_at": "2026-08-15T19:26:20+00:00",
+        "answers": [
+          {
+            "question": "Is there a new growth engine?",
+            "answer": "UNKNOWN",
+            "evidence": "No specific new product, segment, geography, or business line is mentioned in the facts.",
+            "source": "FACTS",
+            "confidence": "low"
+          },
+          {
+            "question": "Is there capacity, order-book, or customer expansion?",
+            "answer": "UNKNOWN",
+            "evidence": "No fact explicitly states order-book, capacity, capex, or customer expansion.",
+            "source": "FACTS",
+            "confidence": "low"
+          },
+          {
+            "question": "Is the addressable opportunity structurally larger than before?",
+            "answer": "UNKNOWN",
+            "evidence": "No sector/theme fact describes a policy shift, technology change, or a structurally larger addressable market.",
+            "source": "FACTS",
+            "confidence": "low"
+          },
+          {
+            "question": "Is the growth durable rather than merely cyclical?",
+            "answer": "UNKNOWN",
+            "evidence": "No multi-year consistent trend or stated structural reason is present in the facts.",
+            "source": "FACTS",
+            "confidence": "low"
+          },
+          {
+            "question": "Is there a credible path to materially larger earnings?",
+            "answer": "UNKNOWN",
+            "evidence": "No fact describes a concrete mechanism (margin-expansion trend, capacity coming online, order execution).",
+            "source": "FACTS",
+            "confidence": "low"
+          }
+        ]
+      }
+    ]
+  },
+  "strategy": {
+    "run": {
+      "run_id": "2026-08-11",
+      "run_timestamp": "10:09:24 IST",
+      "market_reason": "\ud83d\udfe2 LIVE",
+      "data_source": "Angel One",
+      "symbols_processed": 19,
+      "our_shadow_signals": 1,
+      "status": "OK"
+    },
+    "strategies": [
+      {
+        "name": "VIVEK V1",
+        "kind": "Golden-cross swing",
+        "status": "SHADOW",
+        "positions": 0,
+        "note": "EMA golden-cross + trend confirmation"
+      },
+      {
+        "name": "OUR V1",
+        "kind": "Momentum + regime edge",
+        "status": "LIVE SHADOW",
+        "positions": 1,
+        "note": "Score \u2265 crossup, regime-gated"
+      }
+    ],
+    "our_shadow": [
+      {
+        "symbol": "ABDL",
+        "signal_date": "2026-08-11",
+        "our_score": 66.0,
+        "vivek_state": "HOLD"
+      }
+    ],
+    "vivek_positions": []
+  },
+  "intraday": {
+    "as_of": "2026-08-14T14:45:03",
+    "market_date": "2026-08-14",
+    "changed_count": 4,
+    "candidates": [
+      {
+        "symbol": "THYROCARE",
+        "sector": "Diagnostics",
+        "score_swing": 90,
+        "ics": 70,
+        "decision": "BUY NOW",
+        "previous_decision": "BUY NOW",
+        "decision_changed": false,
+        "price": 623.25,
+        "vwap_level": 619.58,
+        "rsi": 56.7,
+        "stop": 561.71,
+        "target_1": 662.0,
+        "setup": "MOMENTUM",
+        "signals": {
+          "vwap": true,
+          "orb": true,
+          "ema_cross": true,
+          "macd_cross": false,
+          "vol_spike": false,
+          "rsi_zone": true
+        },
+        "reason": "VWAP reclaimed \u00b7 ORB breakout \u00b7 EMA aligned (9>20) \u00b7 RSI in momentum zone"
+      },
+      {
+        "symbol": "ARVIND",
+        "sector": "Textiles",
+        "score_swing": 81,
+        "ics": 70,
+        "decision": "BUY NOW",
+        "previous_decision": "BUY NOW",
+        "decision_changed": false,
+        "price": 574.15,
+        "vwap_level": 563.74,
+        "rsi": 65.9,
+        "stop": 518.56,
+        "target_1": 574.25,
+        "setup": "MOMENTUM",
+        "signals": {
+          "vwap": true,
+          "orb": true,
+          "ema_cross": true,
+          "macd_cross": false,
+          "vol_spike": false,
+          "rsi_zone": true
+        },
+        "reason": "VWAP reclaimed \u00b7 ORB breakout \u00b7 EMA aligned (9>20) \u00b7 RSI in momentum zone"
+      },
+      {
+        "symbol": "VIPIND",
+        "sector": "Consumer-Durables",
+        "score_swing": 87,
+        "ics": 50,
+        "decision": "WAIT",
+        "previous_decision": "SKIP",
+        "decision_changed": true,
+        "price": 301.95,
+        "vwap_level": 301.73,
+        "rsi": 68.4,
+        "stop": 293.62,
+        "target_1": 329.65,
+        "setup": "MOMENTUM",
+        "signals": {
+          "vwap": true,
+          "orb": false,
+          "ema_cross": true,
+          "macd_cross": false,
+          "vol_spike": false,
+          "rsi_zone": true
+        },
+        "reason": "VWAP reclaimed \u00b7 EMA aligned (9>20) \u00b7 RSI in momentum zone"
+      },
+      {
+        "symbol": "BHARTIARTL",
+        "sector": "Telecom",
+        "score_swing": 80,
+        "ics": 60,
+        "decision": "WAIT",
+        "previous_decision": "WAIT",
+        "decision_changed": false,
+        "price": 1997.8,
+        "vwap_level": 1987.99,
+        "rsi": 50.2,
+        "stop": 1885.77,
+        "target_1": 2031.0,
+        "setup": "MOMENTUM",
+        "signals": {
+          "vwap": true,
+          "orb": true,
+          "ema_cross": true,
+          "macd_cross": false,
+          "vol_spike": false,
+          "rsi_zone": false
+        },
+        "reason": "VWAP reclaimed \u00b7 ORB breakout \u00b7 EMA aligned (9>20)"
+      },
+      {
+        "symbol": "GAEL",
+        "sector": "FMCG",
+        "score_swing": 80,
+        "ics": 60,
+        "decision": "WAIT",
+        "previous_decision": "WAIT",
+        "decision_changed": false,
+        "price": 173.2,
+        "vwap_level": 172.28,
+        "rsi": 51.4,
+        "stop": 156.72,
+        "target_1": 184.03,
+        "setup": "MOMENTUM",
+        "signals": {
+          "vwap": true,
+          "orb": true,
+          "ema_cross": true,
+          "macd_cross": false,
+          "vol_spike": false,
+          "rsi_zone": false
+        },
+        "reason": "VWAP reclaimed \u00b7 ORB breakout \u00b7 EMA aligned (9>20)"
+      },
+      {
+        "symbol": "FEDERALBNK",
+        "sector": "Banking",
+        "score_swing": 80,
+        "ics": 50,
+        "decision": "WAIT",
+        "previous_decision": "WAIT",
+        "decision_changed": false,
+        "price": 353.6,
+        "vwap_level": 352.77,
+        "rsi": 58.7,
+        "stop": 343.37,
+        "target_1": 371.7,
+        "setup": "PULLBACK",
+        "signals": {
+          "vwap": true,
+          "orb": false,
+          "ema_cross": true,
+          "macd_cross": false,
+          "vol_spike": false,
+          "rsi_zone": true
+        },
+        "reason": "VWAP reclaimed \u00b7 EMA aligned (9>20) \u00b7 RSI in momentum zone"
+      },
+      {
+        "symbol": "POLYPLEX",
+        "sector": "Other",
+        "score_swing": 100,
+        "ics": 0,
+        "decision": "SKIP",
+        "previous_decision": "WAIT",
+        "decision_changed": true,
+        "price": null,
+        "vwap_level": null,
+        "rsi": null,
+        "stop": 1074.63,
+        "target_1": 1264.0,
+        "setup": "TREND_CONT",
+        "signals": {
+          "vwap": false,
+          "orb": false,
+          "ema_cross": false,
+          "macd_cross": false,
+          "vol_spike": false,
+          "rsi_zone": false
+        },
+        "reason": "No signals active (SKIP)"
+      },
+      {
+        "symbol": "EPL",
+        "sector": "Capital-Goods",
+        "score_swing": 99,
+        "ics": 0,
+        "decision": "SKIP",
+        "previous_decision": "SKIP",
+        "decision_changed": false,
+        "price": 246.91,
+        "vwap_level": 249.26,
+        "rsi": 35.5,
+        "stop": 224.09,
+        "target_1": 259.83,
+        "setup": "MOMENTUM",
+        "signals": {
+          "vwap": false,
+          "orb": false,
+          "ema_cross": false,
+          "macd_cross": false,
+          "vol_spike": false,
+          "rsi_zone": false
+        },
+        "reason": "No signals active (SKIP)"
+      },
+      {
+        "symbol": "FLUOROCHEM",
+        "sector": "Chemicals",
+        "score_swing": 99,
+        "ics": 0,
+        "decision": "SKIP",
+        "previous_decision": "SKIP",
+        "decision_changed": false,
+        "price": 4749.3,
+        "vwap_level": 4838.74,
+        "rsi": 23.6,
+        "stop": 4232.58,
+        "target_1": 4958.9,
+        "setup": "TREND_CONT",
+        "signals": {
+          "vwap": false,
+          "orb": false,
+          "ema_cross": false,
+          "macd_cross": false,
+          "vol_spike": false,
+          "rsi_zone": false
+        },
+        "reason": "No signals active (SKIP)"
+      },
+      {
+        "symbol": "FIEMIND",
+        "sector": "Auto-Ancillary",
+        "score_swing": 97,
+        "ics": 25,
+        "decision": "SKIP",
+        "previous_decision": "SKIP",
+        "decision_changed": false,
+        "price": 2352.7,
+        "vwap_level": 2353.33,
+        "rsi": 62.2,
+        "stop": 2288.57,
+        "target_1": 2674.8,
+        "setup": "PULLBACK",
+        "signals": {
+          "vwap": false,
+          "orb": false,
+          "ema_cross": true,
+          "macd_cross": false,
+          "vol_spike": false,
+          "rsi_zone": true
+        },
+        "reason": "EMA aligned (9>20) \u00b7 RSI in momentum zone"
+      },
+      {
+        "symbol": "RADHIKAJWE",
+        "sector": "Other",
+        "score_swing": 95,
+        "ics": 15,
+        "decision": "SKIP",
+        "previous_decision": "SKIP",
+        "decision_changed": false,
+        "price": 69.58,
+        "vwap_level": 70.02,
+        "rsi": 37.3,
+        "stop": 64.0,
+        "target_1": 75.5,
+        "setup": "MOMENTUM",
+        "signals": {
+          "vwap": false,
+          "orb": false,
+          "ema_cross": false,
+          "macd_cross": false,
+          "vol_spike": true,
+          "rsi_zone": false
+        },
+        "reason": "Volume spike"
+      },
+      {
+        "symbol": "GRASIM",
+        "sector": "Infra-Cement",
+        "score_swing": 92,
+        "ics": 40,
+        "decision": "SKIP",
+        "previous_decision": "WAIT",
+        "decision_changed": true,
+        "price": 3245.9,
+        "vwap_level": 3240.02,
+        "rsi": 49.7,
+        "stop": 3100.67,
+        "target_1": 3411.1,
+        "setup": "MOMENTUM",
+        "signals": {
+          "vwap": true,
+          "orb": false,
+          "ema_cross": true,
+          "macd_cross": false,
+          "vol_spike": false,
+          "rsi_zone": false
+        },
+        "reason": "VWAP reclaimed \u00b7 EMA aligned (9>20)"
+      },
+      {
+        "symbol": "AKUMS",
+        "sector": "Pharma",
+        "score_swing": 92,
+        "ics": 0,
+        "decision": "SKIP",
+        "previous_decision": "SKIP",
+        "decision_changed": false,
+        "price": 729.2,
+        "vwap_level": 736.36,
+        "rsi": 41.3,
+        "stop": 658.05,
+        "target_1": 775.0,
+        "setup": "MOMENTUM",
+        "signals": {
+          "vwap": false,
+          "orb": false,
+          "ema_cross": false,
+          "macd_cross": false,
+          "vol_spike": false,
+          "rsi_zone": false
+        },
+        "reason": "No signals active (SKIP)"
+      },
+      {
+        "symbol": "CHENNPETRO",
+        "sector": "Oil-Gas",
+        "score_swing": 91,
+        "ics": 0,
+        "decision": "SKIP",
+        "previous_decision": "SKIP",
+        "decision_changed": false,
+        "price": 1330.6,
+        "vwap_level": 1334.7,
+        "rsi": 46.1,
+        "stop": 1165.37,
+        "target_1": 1449.0,
+        "setup": "MOMENTUM",
+        "signals": {
+          "vwap": false,
+          "orb": false,
+          "ema_cross": false,
+          "macd_cross": false,
+          "vol_spike": false,
+          "rsi_zone": false
+        },
+        "reason": "No signals active (SKIP)"
+      },
+      {
+        "symbol": "MINDACORP",
+        "sector": "Auto-Ancillary",
+        "score_swing": 91,
+        "ics": 0,
+        "decision": "SKIP",
+        "previous_decision": "SKIP",
+        "decision_changed": false,
+        "price": 719.5,
+        "vwap_level": 747.8,
+        "rsi": 29.1,
+        "stop": 676.99,
+        "target_1": 757.85,
+        "setup": "MOMENTUM",
+        "signals": {
+          "vwap": false,
+          "orb": false,
+          "ema_cross": false,
+          "macd_cross": false,
+          "vol_spike": false,
+          "rsi_zone": false
+        },
+        "reason": "No signals active (SKIP)"
+      },
+      {
+        "symbol": "JSFB",
+        "sector": "Banking",
+        "score_swing": 80,
+        "ics": 40,
+        "decision": "SKIP",
+        "previous_decision": "WAIT",
+        "decision_changed": true,
+        "price": 576.7,
+        "vwap_level": 574.58,
+        "rsi": 53.9,
+        "stop": 514.26,
+        "target_1": 593.0,
+        "setup": "MOMENTUM",
+        "signals": {
+          "vwap": true,
+          "orb": false,
+          "ema_cross": true,
+          "macd_cross": false,
+          "vol_spike": false,
+          "rsi_zone": false
+        },
+        "reason": "VWAP reclaimed \u00b7 EMA aligned (9>20)"
+      },
+      {
+        "symbol": "ABB",
+        "sector": "Capital-Goods",
+        "score_swing": 80,
+        "ics": 0,
+        "decision": "SKIP",
+        "previous_decision": "SKIP",
+        "decision_changed": false,
+        "price": 7686.0,
+        "vwap_level": 7722.18,
+        "rsi": 48.1,
+        "stop": 7158.29,
+        "target_1": 7832.29,
+        "setup": "BREAKOUT",
+        "signals": {
+          "vwap": false,
+          "orb": false,
+          "ema_cross": false,
+          "macd_cross": false,
+          "vol_spike": false,
+          "rsi_zone": false
+        },
+        "reason": "No signals active (SKIP)"
+      },
+      {
+        "symbol": "FINCABLES",
+        "sector": "Cables-Wires",
+        "score_swing": 80,
+        "ics": 0,
+        "decision": "SKIP",
+        "previous_decision": "SKIP",
+        "decision_changed": false,
+        "price": 1241.5,
+        "vwap_level": 1258.56,
+        "rsi": 26.9,
+        "stop": 1019.11,
+        "target_1": 1204.5,
+        "setup": "MOMENTUM",
+        "signals": {
+          "vwap": false,
+          "orb": false,
+          "ema_cross": false,
+          "macd_cross": false,
+          "vol_spike": false,
+          "rsi_zone": false
+        },
+        "reason": "No signals active (SKIP)"
+      },
+      {
+        "symbol": "GLAND",
+        "sector": "Biotech",
+        "score_swing": 80,
+        "ics": 0,
+        "decision": "SKIP",
+        "previous_decision": "SKIP",
+        "decision_changed": false,
+        "price": 2965.8,
+        "vwap_level": 2989.19,
+        "rsi": 46.1,
+        "stop": 2461.94,
+        "target_1": 2988.4,
+        "setup": "MOMENTUM",
+        "signals": {
+          "vwap": false,
+          "orb": false,
+          "ema_cross": false,
+          "macd_cross": false,
+          "vol_spike": false,
+          "rsi_zone": false
+        },
+        "reason": "No signals active (SKIP)"
+      },
+      {
+        "symbol": "KARURVYSYA",
+        "sector": "NBFC",
+        "score_swing": 80,
+        "ics": 0,
+        "decision": "SKIP",
+        "previous_decision": "SKIP",
+        "decision_changed": false,
+        "price": 331.7,
+        "vwap_level": 333.36,
+        "rsi": 40.0,
+        "stop": 320.57,
+        "target_1": 351.8,
+        "setup": "TREND_CONT",
+        "signals": {
+          "vwap": false,
+          "orb": false,
+          "ema_cross": false,
+          "macd_cross": false,
+          "vol_spike": false,
+          "rsi_zone": false
+        },
+        "reason": "No signals active (SKIP)"
+      }
+    ]
+  },
+  "ipo": {
+    "mainboard": [
+      {
+        "name": "SBI Funds Management",
+        "type": "Mainboard",
+        "price_band": "740-760",
+        "gmp": 88,
+        "gmp_pct": 11.6,
+        "dates": "18\u201320 Aug",
+        "status": "Upcoming",
+        "rec": "Subscribe",
+        "est_listing": 848
+      },
+      {
+        "name": "Alpine Textiles",
+        "type": "Mainboard",
+        "price_band": "395-415",
+        "gmp": 46,
+        "gmp_pct": 11.1,
+        "dates": "14\u201318 Aug",
+        "status": "Open",
+        "rec": "Subscribe",
+        "est_listing": 461
+      },
+      {
+        "name": "Kusumgar Corporates",
+        "type": "Mainboard",
+        "price_band": "232-244",
+        "gmp": 21,
+        "gmp_pct": 8.6,
+        "dates": "13\u201316 Aug",
+        "status": "Closing",
+        "rec": "Neutral",
+        "est_listing": 265
+      }
+    ],
+    "sme": [
+      {
+        "name": "Knack Packaging",
+        "type": "SME",
+        "price_band": "180-190",
+        "gmp": 62,
+        "gmp_pct": 32.6,
+        "dates": "14\u201319 Aug",
+        "status": "Open",
+        "rec": "Subscribe",
+        "est_listing": 252
+      },
+      {
+        "name": "Aastha Bio",
+        "type": "SME",
+        "price_band": "96-102",
+        "gmp": 14,
+        "gmp_pct": 13.7,
+        "dates": "12\u201314 Aug",
+        "status": "Closing",
+        "rec": "Neutral",
+        "est_listing": 116
+      }
+    ],
+    "recent": [
+      {
+        "name": "NSDL",
+        "ipo_price": 800,
+        "listing_price": 880,
+        "live_price": 1024.5,
+        "listing_gain": 10.0,
+        "verdict": "Winner"
+      },
+      {
+        "name": "Anthem Biosciences",
+        "ipo_price": 570,
+        "listing_price": 723,
+        "live_price": 742.0,
+        "listing_gain": 26.8,
+        "verdict": "Winner"
+      },
+      {
+        "name": "Travel Food Services",
+        "ipo_price": 1100,
+        "listing_price": 1080,
+        "live_price": 1039.0,
+        "listing_gain": -1.8,
+        "verdict": "Laggard"
+      }
+    ],
+    "watchlist": [
+      "SBIFUNDS",
+      "ALPINETEX",
+      "KUSUMGAR",
+      "KNACK",
+      "AASTHA"
+    ],
+    "note": "Live IPO board is fetched from ipowatch at market time; this is the last illustrative board."
+  }
+}

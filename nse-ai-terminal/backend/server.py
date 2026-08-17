@@ -1,0 +1,281 @@
+"""
+NSE AI Trading Terminal — API Layer.
+
+DEMO_MODE is enabled by default. In production, replace the demo_data.* calls
+with adapters to real business logic (opportunity_finder, regime, capital,
+portfolio_db, journal_db, paper_engine, health, exit_signals, research agent).
+
+MongoDB is OPTIONAL here — the demo backend runs with zero external services.
+Set MONGO_URL (and install `motor`) only if you want to persist watchlists /
+sign-off logs later.
+"""
+from __future__ import annotations
+import os
+import logging
+from pathlib import Path
+from typing import Optional
+
+from fastapi import FastAPI, APIRouter, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+from dotenv import load_dotenv
+
+import demo_data as dd
+import live_bridge as live
+
+ROOT_DIR = Path(__file__).parent
+load_dotenv(ROOT_DIR / ".env")
+
+DEMO_MODE = os.environ.get("DEMO_MODE", "true").lower() == "true"
+
+
+def _live_or(live_fn, fallback_fn):
+    """Serve real, dynamic data from the swing_screener platform when available;
+    fall back to the baked real-snapshot data on any failure so the API never breaks."""
+    try:
+        return live_fn()
+    except Exception as exc:  # noqa: BLE001 — any live failure must degrade gracefully
+        logger.info("live data unavailable (%s) — serving baked snapshot", exc)
+        return fallback_fn()
+
+logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(name)s - %(levelname)s - %(message)s")
+logger = logging.getLogger(__name__)
+
+app = FastAPI(title="NSE AI Trading Terminal API")
+api_router = APIRouter(prefix="/api")
+
+# ── Optional Mongo (lazy, non-fatal) ────────────────────────────────
+client = None
+db = None
+_mongo_url = os.environ.get("MONGO_URL")
+if _mongo_url:
+    try:
+        from motor.motor_asyncio import AsyncIOMotorClient
+        client = AsyncIOMotorClient(_mongo_url)
+        db = client[os.environ.get("DB_NAME", "nse_terminal")]
+        logger.info("Mongo client configured.")
+    except Exception as exc:  # pragma: no cover
+        logger.warning("Mongo disabled (%s). Continuing without persistence.", exc)
+
+
+@api_router.get("/")
+async def root():
+    return {
+        "service": "NSE AI Trading Terminal",
+        "demo_mode": DEMO_MODE,
+        "message": "Frontend should treat 'DEMO DATA' as simulated.",
+    }
+
+
+@api_router.get("/config")
+async def config():
+    try:
+        live_on = bool(live.status().get("live_enabled"))
+    except Exception:  # noqa: BLE001
+        live_on = False
+    return {
+        "demo_mode": DEMO_MODE,
+        "live_enabled": live_on,
+        "data_source": "live" if live_on else "snapshot",
+        "version": "v1.0.0",
+    }
+
+
+@api_router.get("/home")
+async def home():
+    return _live_or(live.get_home, dd.get_home)
+
+
+@api_router.get("/market")
+async def market():
+    return _live_or(live.get_market, dd.get_market)
+
+
+@api_router.get("/screener")
+async def screener(
+    min_score: int = 0,
+    setup: Optional[str] = None,
+    sector: Optional[str] = None,
+    signal: Optional[str] = None,
+):
+    data = _live_or(live.get_screener, dd.get_screener)
+    results = data["results"]
+    if min_score:
+        results = [r for r in results if r["score"] >= min_score]
+    if setup and setup != "ALL":
+        results = [r for r in results if r["setup"] == setup]
+    if sector:
+        results = [r for r in results if r["sector"].lower() == sector.lower()]
+    if signal and signal != "ALL":
+        results = [r for r in results if r["signal"] == signal]
+    data["results"] = results
+    data["filtered_count"] = len(results)
+    return data
+
+
+@api_router.get("/stock/{symbol}")
+async def stock(symbol: str):
+    sym = symbol.upper()
+    # 1) real per-stock workspace — today's snapshot OR on-demand live scoring
+    try:
+        return live.get_stock(sym)
+    except LookupError:
+        # bridge healthy, but no market data could be obtained for this symbol
+        # (invalid/delisted ticker, or provider temporarily unavailable) →
+        # honest state, never a fabricated workspace.
+        return {
+            "error": (
+                f"No market data available for {sym}. It may be an invalid or "
+                "delisted ticker, or the data provider is temporarily "
+                "unavailable (markets closed / throttled) — try again shortly."
+            ),
+            "not_in_snapshot": True,
+            "symbol": sym,
+        }
+    except Exception as exc:  # bridge unavailable → dev/demo fallback
+        logger.info("live stock lookup unavailable for %s (%s)", sym, exc)
+    # 2) fallback: demo universe (only when the live bridge itself is down)
+    data = dd.get_stock(sym)
+    if "error" in data:
+        raise HTTPException(status_code=404, detail=data["error"])
+    return data
+
+
+@api_router.get("/portfolio")
+async def portfolio():
+    return _live_or(live.get_portfolio, dd.get_portfolio)
+
+
+@api_router.get("/live-status")
+async def live_status():
+    return live.status()
+
+
+@api_router.get("/paper-trading")
+async def paper_overview():
+    return _live_or(live.get_paper, dd.get_paper_overview)
+
+
+@api_router.get("/paper-trading/positions")
+async def paper_positions():
+    return _live_or(
+        lambda: {"positions": live.get_paper().get("open_positions") or []},
+        lambda: {"positions": dd.get_paper_positions()},
+    )
+
+
+@api_router.get("/paper-trading/signals")
+async def paper_signals():
+    return _live_or(
+        lambda: {"signals": live.get_paper_signals()},
+        lambda: {"signals": dd.get_paper_signals()},
+    )
+
+
+@api_router.get("/killswitch")
+async def killswitch():
+    import killswitch_state as kss
+    platform = None
+    try:
+        platform = live.get_killswitch()
+    except Exception as exc:  # noqa: BLE001
+        logger.info("kill-switch platform status unavailable (%s)", exc)
+    return kss.get_state(platform)
+
+
+@api_router.post("/killswitch/toggle")
+async def killswitch_toggle(payload: Optional[dict] = None):
+    import killswitch_state as kss
+    payload = payload or {}
+    platform = None
+    try:
+        platform = live.get_killswitch()
+    except Exception:  # noqa: BLE001
+        pass
+    if "active" in payload:
+        active = bool(payload["active"])
+    else:
+        active = not bool(kss.get_state(platform).get("active"))
+    kss.set_state(active, payload.get("reason", ""))
+    return kss.get_state(platform)
+
+
+@api_router.get("/alerts")
+async def alerts():
+    return _live_or(live.get_alerts, dd.get_alerts)
+
+
+@api_router.get("/system-health")
+async def system_health():
+    return _live_or(live.get_system_health, dd.get_system_health)
+
+
+@api_router.post("/research-agent/analyze")
+async def research_agent(payload: dict):
+    symbol = (payload or {}).get("symbol", "").upper().strip()
+    if not symbol:
+        raise HTTPException(status_code=400, detail="symbol_required")
+    data = _live_or(lambda: live.get_ai_research(symbol), lambda: dd.get_ai_research(symbol))
+    if "error" in data:
+        raise HTTPException(status_code=404, detail=data["error"])
+    return data
+
+
+@api_router.get("/journal")
+async def journal():
+    return _live_or(live.get_journal, dd.get_journal)
+
+
+@api_router.get("/entry")
+async def entry():
+    return _live_or(live.get_entry_live, dd.get_entry)
+
+
+@api_router.get("/mf")
+async def mutual_funds():
+    return dd.get_mf()
+
+
+@api_router.get("/intel")
+async def intel():
+    return _live_or(live.get_intel_live, dd.get_intel)
+
+
+@api_router.get("/radar")
+async def radar():
+    return dd.get_radar()
+
+
+@api_router.get("/strategy-center")
+async def strategy_center():
+    return _live_or(live.get_strategy_live, dd.get_strategy)
+
+
+@api_router.get("/intraday")
+async def intraday():
+    return _live_or(live.get_intraday_live, dd.get_intraday)
+
+
+@api_router.get("/ipo")
+async def ipo():
+    return _live_or(live.get_ipo_live, dd.get_ipo)
+
+
+@api_router.get("/research-agent/profiles")
+async def research_agent_profiles():
+    return _live_or(live.get_research_agent, dd.get_research_agent)
+
+
+app.include_router(api_router)
+app.add_middleware(
+    CORSMiddleware,
+    allow_credentials=True,
+    allow_origins=os.environ.get("CORS_ORIGINS", "*").split(","),
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
+@app.on_event("shutdown")
+async def shutdown_db_client():
+    if client is not None:
+        client.close()

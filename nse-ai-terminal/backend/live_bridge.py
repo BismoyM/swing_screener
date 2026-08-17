@@ -1,0 +1,3216 @@
+"""
+live_bridge.py — pulls REAL, dynamic data from the local `swing_screener`
+Streamlit platform (the source of truth) so the terminal always reflects the
+latest morning scan and journal state instead of a baked snapshot.
+
+How it works
+------------
+The swing_screener modules (opportunity_finder, snapshot, journal, config) read
+relative paths and carry heavy imports. To avoid chdir races and import side
+effects inside the FastAPI process, we execute a tiny collector script in an
+isolated subprocess, cwd'd into the swing_screener directory and using that
+project's own virtualenv. The subprocess prints one JSON blob after a sentinel;
+we parse it and transform it into the exact shapes the React pages expect.
+
+Everything is best-effort: on ANY failure (screener not found, stale snapshot,
+subprocess error, bad JSON, timeout) the public functions raise, and callers in
+server.py fall back to the deterministic demo_data snapshot. So the app never
+breaks — worst case it serves the last-known real snapshot that ships baked in.
+
+Toggle with env NSE_LIVE=0 to force baked data. Point at a custom platform dir
+with SWING_SCREENER_DIR=/path/to/swing_screener.
+"""
+from __future__ import annotations
+
+import json
+import logging
+import os
+import random
+import re
+import subprocess
+import threading
+import time
+from pathlib import Path
+from typing import Any, Dict, List, Optional
+
+logger = logging.getLogger(__name__)
+
+# ── Locate the swing_screener platform + its python ─────────────────
+_ENV_DIR = os.environ.get("SWING_SCREENER_DIR")
+_HERE = Path(__file__).resolve()
+_CANDIDATES = [
+    Path(_ENV_DIR) if _ENV_DIR else None,
+    _HERE.parent.parent.parent,                      # nested layout: swing_screener/nse-ai-terminal/backend -> swing_screener
+    _HERE.parent.parent.parent / "swing_screener",   # legacy sibling layout: Personal/nse-ai-terminal/backend
+    Path.home() / "Documents" / "Personal" / "swing_screener",
+]
+
+
+def _resolve_dir() -> Optional[Path]:
+    for c in _CANDIDATES:
+        if c and (c / "opportunity_finder.py").exists():
+            return c
+    return None
+
+
+SS_DIR = _resolve_dir()
+
+
+def _resolve_python(ss_dir: Path) -> str:
+    for rel in ("venv/bin/python3", "venv/bin/python", ".venv/bin/python3"):
+        p = ss_dir / rel
+        if p.exists():
+            return str(p)
+    return "python3"
+
+
+LIVE_ENABLED = (
+    os.environ.get("NSE_LIVE", "1").lower() in ("1", "true", "yes")
+    and SS_DIR is not None
+)
+
+_TTL_SECONDS = int(os.environ.get("NSE_LIVE_TTL", "300"))
+_SUBPROCESS_TIMEOUT = int(os.environ.get("NSE_LIVE_TIMEOUT", "45"))
+_SENTINEL = "<<<NSE_JSON>>>"
+
+# ── Market-Intel disk cache (sector rotation + PEAD + re-entry) ──────
+# PEAD and re-entry are too heavy to compute per-request (multi-second, many
+# yfinance calls), so a background subprocess precomputes them into a disk cache
+# that get_intel_live() serves instantly with an honest as_of/stale flag.
+_INTEL_CACHE_PATH = str(Path(__file__).resolve().parent / ".intel_cache.json")
+_INTEL_TTL = int(os.environ.get("NSE_INTEL_TTL", "1800"))  # 30 min freshness
+_INTEL_REFRESH_TIMEOUT = int(os.environ.get("NSE_INTEL_REFRESH_TIMEOUT", "240"))
+_intel_refresh = {"running": False, "started": 0.0}
+
+# ── IPO disk cache (GMP + listings; slow yfinance sweep) ────────────
+_IPO_CACHE_PATH = str(Path(__file__).resolve().parent / ".ipo_cache.json")
+_IPO_TTL = int(os.environ.get("NSE_IPO_TTL", "21600"))  # 6 h — IPO data moves slowly
+_IPO_REFRESH_TIMEOUT = int(os.environ.get("NSE_IPO_REFRESH_TIMEOUT", "180"))
+_ipo_refresh = {"running": False, "started": 0.0}
+
+# ── Strategy Decision disk cache (VIVEK primary + confluence + OUR shadow +
+#    Kronos short-horizon discoveries). The Kronos layer runs a ~nifty100
+#    forecast in a SEPARATE torch venv, so it is minutes-slow: a background
+#    subprocess precomputes the whole panel into an atomic JSON cache and
+#    get_strategy_live() serves it fast with an honest as_of/stale. ─────────
+_STRAT_CACHE_PATH = str(Path(__file__).resolve().parent / ".strategy_cache.json")
+_STRAT_TTL = int(os.environ.get("NSE_STRAT_TTL", "10800"))  # 3 h — a morning panel
+_STRAT_REFRESH_TIMEOUT = int(os.environ.get("NSE_STRAT_REFRESH_TIMEOUT", "900"))  # kronos is slow
+_strat_refresh = {"running": False, "started": 0.0}
+
+# ── Entry disk cache (entry_report — live prices vs entry zones) ─────
+# get_entry_confirmation() fetches a live price per opportunity to classify
+# IN-ZONE / CHASING / NOT-YET, so it is multi-second — a background subprocess
+# precomputes it into a disk cache that get_entry_live() serves instantly.
+_ENTRY_CACHE_PATH = str(Path(__file__).resolve().parent / ".entry_cache.json")
+_ENTRY_TTL = int(os.environ.get("NSE_ENTRY_TTL", "300"))  # 5 min freshness
+_ENTRY_REFRESH_TIMEOUT = int(os.environ.get("NSE_ENTRY_REFRESH_TIMEOUT", "240"))
+_entry_refresh = {"running": False, "started": 0.0}
+
+# ── Live price overlay (short-TTL screener/market live LTP) ──────────
+_PRICES_CACHE_PATH = str(Path(__file__).resolve().parent / ".prices_cache.json")
+_PRICES_TTL = int(os.environ.get("NSE_PRICES_TTL", "20"))                 # 20s freshness
+_PRICES_REFRESH_TIMEOUT = int(os.environ.get("NSE_PRICES_REFRESH_TIMEOUT", "90"))
+_PRICES_MAX_SYMBOLS = int(os.environ.get("NSE_PRICES_MAX", "120"))
+_prices_refresh = {"running": False, "started": 0.0}
+
+# ── tiny cache ──────────────────────────────────────────────────────
+_cache: Dict[str, Any] = {}
+
+
+def _cached(key: str, producer):
+    now = time.time()
+    hit = _cache.get(key)
+    if hit and (now - hit[0] < _TTL_SECONDS):
+        return hit[1]
+    value = producer()
+    _cache[key] = (now, value)
+    return value
+
+
+def clear_cache() -> None:
+    _cache.clear()
+
+
+# ── subprocess collector ────────────────────────────────────────────
+_COLLECTOR = r"""
+import json, sys
+out = {"ok": True}
+
+def _safe(fn):
+    try:
+        return fn(), None
+    except Exception as e:
+        return None, f"{type(e).__name__}: {e}"
+
+# ---- screener opportunities + scan meta ----
+def _opps():
+    from opportunity_finder import get_top_opportunities_from_snapshot as g
+    import snapshot
+    keep = ["symbol", "company_name", "sector", "snapshot_close", "score",
+            "setup_type", "confidence_pct", "rr_ratio", "adx", "rsi",
+            "risk_level", "vol_ratio", "target_1", "stop",
+            # extended (real per-stock workspace fields — all already computed
+            # by the finder; serialized read-only for the Stock detail view)
+            "entry_zone_low", "entry_zone_high", "target_2", "target_3",
+            "score_adx", "score_ema", "score_rs", "score_rsi", "score_vol",
+            "position_size", "position_value", "risk_per_unit",
+            "expected_holding_days", "ret_1m", "ipo_age_days",
+            "why_narrative", "why_fail",
+            "candlestick_patterns", "patterns",
+            "close_30d", "close_30d_dates"]
+    rows = []
+    for o in (g() or []):
+        r = {k: o.get(k) for k in keep}
+        # latest-session real OHLC (snapshot has per-symbol open/high/low/close
+        # for the last scanned day — offline, no network). Used by the Stock
+        # workspace "Today" row so open & close are both real, not close-only.
+        try:
+            snap = snapshot.get_latest(r.get("symbol")) or {}
+            r["day_open"] = snap.get("open")
+            r["day_high"] = snap.get("high")
+            r["day_low"] = snap.get("low")
+            r["day_close"] = snap.get("close")
+        except Exception:
+            pass
+        rows.append(r)
+    return rows
+
+def _meta():
+    import snapshot
+    return snapshot.get_latest_scan()
+
+def _sectors():
+    # canonical sector universe (config.SECTOR_MAP keys) so the Screener sector
+    # filter offers exactly the same options the platform does.
+    from config import SECTOR_MAP
+    return sorted(SECTOR_MAP.keys())
+
+# ---- portfolio (journal open trades + stats + offline closes) ----
+def _open():
+    from journal import get_open_trades
+    return get_open_trades() or []
+
+def _stats():
+    from journal import get_stats
+    return get_stats() or {}
+
+def _alltrades():
+    from journal import get_all_trades
+    return get_all_trades(50) or []
+
+def _closes(symbols):
+    import snapshot
+    res = {}
+    for s in symbols:
+        try:
+            row = snapshot.get_latest(s) or {}
+            res[s] = row.get("close") or row.get("snapshot_close") or row.get("price")
+        except Exception:
+            res[s] = None
+    return res
+
+def _meta_for(symbols):
+    # sector (from config.SECTOR_MAP) + company name (from EQUITY_L.csv)
+    sec, nm = {}, {}
+    try:
+        import config
+        s2s = {s: k for k, syms in config.SECTOR_MAP.items() for s in syms}
+        for s in symbols:
+            sec[s] = s2s.get(s)
+    except Exception:
+        pass
+    try:
+        import csv
+        want = set(symbols)
+        with open("EQUITY_L.csv") as f:
+            for r in csv.DictReader(f):
+                sym = (r.get("SYMBOL") or "").strip()
+                if sym in want:
+                    nm[sym] = (r.get("NAME OF COMPANY") or "").strip()
+    except Exception:
+        pass
+    return {"sectors": sec, "names": nm}
+
+def _ltholdings():
+    # long-term broker holdings (notify.HOLDINGS_META) + offline snapshot close.
+    # current price = latest snapshot close (EOD, offline-safe). NO network / no
+    # holdings_advisor (that fetches live yfinance/Angel One prices — not collector-safe).
+    from notify import HOLDINGS_META
+    import snapshot
+    syms = list(HOLDINGS_META.keys())
+    sec, nm = {}, {}
+    try:
+        import config
+        s2s = {s: k for k, ss in config.SECTOR_MAP.items() for s in ss}
+        for s in syms:
+            sec[s] = s2s.get(s)
+    except Exception:
+        pass
+    try:
+        import csv
+        want = set(syms)
+        with open("EQUITY_L.csv") as f:
+            for r in csv.DictReader(f):
+                sym = (r.get("SYMBOL") or "").strip()
+                if sym in want:
+                    nm[sym] = (r.get("NAME OF COMPANY") or "").strip()
+    except Exception:
+        pass
+    rows = []
+    for sym, m in HOLDINGS_META.items():
+        try:
+            snap = snapshot.get_latest(sym) or {}
+            cur = snap.get("close") or snap.get("snapshot_close") or snap.get("price")
+        except Exception:
+            cur = None
+        rows.append({
+            "symbol": sym,
+            "name": nm.get(sym),
+            "sector": sec.get(sym),
+            "shares": m.get("shares"),
+            "entry_price": m.get("entry_price"),
+            "allocated": m.get("allocated"),
+            "entry_date": m.get("entry_date"),
+            "current": cur,
+        })
+    return rows
+
+# ---- platform state (all offline-safe: market session, kill switch,
+#      capital allocation, portfolio health, paper analytics) ----
+def _mstatus():
+    import market_status
+    return market_status.get_market_status()
+
+def _killsw():
+    from broker_safety import KillSwitch
+    return KillSwitch.get_status()
+
+def _capital_and_health():
+    import decision_engine as de, journal
+    from notify import HOLDINGS_META
+    ot = journal.get_open_trades() or []
+    hdep = sum((v.get("allocated") or 0)
+               for v in HOLDINGS_META.values() if isinstance(v, dict))
+    holdings_actions = [{"symbol": k} for k in HOLDINGS_META.keys()]
+    # deploy_pct=50 mirrors the live SIDEWAYS regime; drawdown_stats={} ->
+    # effective_risk falls back to BASE_RISK (both match the platform panel).
+    md = {"capital_deploy_pct": 50}
+    alloc = de.get_capital_allocation(md, {}, ot, hdep)
+    try:
+        health = de.get_portfolio_health(holdings_actions, ot, {}, hdep)
+    except Exception as e:
+        health = {"__error__": "%s: %s" % (type(e).__name__, e)}
+    return {
+        "alloc": alloc, "health": health,
+        "capital": getattr(de, "CAPITAL", 300000),
+        "max_pos": getattr(de, "MAX_POS", 5),
+        "open_count": len(ot),
+        "holdings_deployed": hdep,
+        "holdings_count": len(HOLDINGS_META),
+    }
+
+def _paperstats():
+    import paper_analytics
+    return paper_analytics.get_performance_stats() or {}
+
+def _paperpos():
+    import paper_engine
+    return paper_engine.get_open_positions() or []
+
+def _paperport():
+    # direct read-only SELECT (get_portfolio_state() recomputes+commits, so avoid it)
+    import sqlite3
+    from paper_engine import DB_PATH, PAPER_CAPITAL
+    conn = sqlite3.connect(DB_PATH)
+    conn.row_factory = sqlite3.Row
+    try:
+        row = conn.execute("SELECT * FROM portfolio WHERE id=1").fetchone()
+        st = dict(row) if row else {}
+    finally:
+        conn.close()
+    st["starting_capital"] = PAPER_CAPITAL
+    return st
+
+def _paperequity():
+    from paper_engine import get_daily_snapshots
+    rows = get_daily_snapshots(90) or []
+    return [{"date": r.get("snapshot_date"), "value": r.get("total_value")}
+            for r in rows if r.get("total_value") is not None]
+
+def _papersignals():
+    # direct read-only SELECT of the real signals log (last 15, newest first)
+    import sqlite3
+    from paper_engine import DB_PATH
+    conn = sqlite3.connect(DB_PATH)
+    conn.row_factory = sqlite3.Row
+    try:
+        rows = conn.execute(
+            "SELECT symbol, signal_date, score, confidence, action, skip_reason, "
+            "position_id, setup_type, market_regime, created_at "
+            "FROM signals ORDER BY signal_date DESC, id DESC LIMIT 15"
+        ).fetchall()
+        return [dict(r) for r in rows]
+    finally:
+        conn.close()
+
+def _paperextra():
+    # offline-safe deep analytics for the paper sub-tabs (all read-only DB/snapshot)
+    import paper_analytics as pa
+    out = {
+        "monthly":         pa.get_monthly_returns() or {},
+        "sectors":         pa.get_sector_performance() or [],
+        "setups":          pa.get_setup_performance() or [],
+        "learning":        pa.get_learning_insights() or [],
+        "exits_by_reason": pa.get_exit_reason_stats() or [],
+        "signal_acc":      pa.get_signal_accuracy() or {},
+    }
+    try:
+        import paper_risk
+        out["risk"] = paper_risk.get_portfolio_risk_summary() or {}
+    except Exception:
+        out["risk"] = {}
+    try:
+        from paper_engine import get_recent_exits
+        out["closed"] = get_recent_exits(20) or []
+    except Exception:
+        out["closed"] = []
+    try:
+        from paper_engine import get_open_positions
+        from opportunity_finder import get_top_opportunities_from_snapshot
+        from rotation_advisor import rank_portfolio, get_rotation_recommendations
+        _pos = get_open_positions() or []
+        _opps = get_top_opportunities_from_snapshot() or []
+        out["rotation_ranked"] = rank_portfolio(_pos) if _pos else []
+        out["rotation_recs"] = get_rotation_recommendations(_pos, _opps) if _pos else []
+    except Exception:
+        out["rotation_ranked"] = []
+        out["rotation_recs"] = []
+    return out
+
+def _intradaypaper():
+    # Separate INTRADAY paper pool (own DB ~/intraday_paper_trading.db, own capital).
+    # Read-only: get_portfolio_state()/get_open_positions()/get_closed_trades() never
+    # write, so this cannot disturb the swing paper portfolio.
+    import intraday_paper_engine as ipe
+    ipe.ensure_db()
+    return {
+        "state": ipe.get_portfolio_state() or {},
+        "positions": ipe.get_open_positions() or [],
+        "closed": ipe.get_closed_trades(20) or [],
+    }
+
+def _daymtm():
+    # Authoritative "Today MTM" = true day's mark-to-market on open journal
+    # positions (close vs previous close; close vs entry for positions opened
+    # today). Reuses the SAME source-of-truth helper the Streamlit hero uses,
+    # so both dashboards show an identical figure.
+    import eod_report as er
+    return er.open_positions_mtm() or {}
+
+def _research():
+    # real transformation-thesis profiles (offline JSON: data/research_profiles/*.json)
+    import tab_research_agent as tra
+    profs = tra.load_profiles() or []
+    try:
+        summ = tra.summarize_profiles(profs)
+    except Exception:
+        summ = {}
+    return {"profiles": profs, "summary": summ}
+
+def _health():
+    # real, offline-safe system health (snapshot/cron/paper/db/disk/replay/holiday checks)
+    import daily_health
+    return daily_health.get_health_report()
+
+def _readiness():
+    # The screener's System tab headline + check list = readiness.get_readiness_report()
+    # (Market Hours / Kill Switch / Execution Mode / Daily Risk Limits / Snapshot /
+    # Capital / Universe / Open Positions). Offline-safe. This is the source of truth
+    # the JS "System Health" page must mirror, so we surface it alongside daily_health.
+    import readiness as _rd
+    return _rd.get_readiness_report()
+
+def _ouredge():
+    # real OUR EDGE count = phase9 OUR-shadow crossup signals (our_crossup=1),
+    # the platform's genuine "our edge" concept (Entry tab). Offline SQLite read.
+    from vivek_entry_section import get_vivek_entry_data
+    d = get_vivek_entry_data() or {}
+    shadow = d.get("our_shadow") or []
+    syms = [r.get("symbol") for r in shadow if isinstance(r, dict) and r.get("symbol")]
+    return {"our_edge_today": len(shadow),
+            "our_symbols": syms,
+            "has_our": bool(d.get("has_our"))}
+
+# ---- volume-spike intraday alerts (tab_alerts.py is the source of truth) ----
+def _alerts():
+    # The platform Alerts tab reads intraday_log_YYYY-MM-DD.json (offline JSON,
+    # written by intraday_alert.py). We load the LATEST available log so the
+    # terminal stays consistent with the snapshot date the rest of the app shows,
+    # and reproduce tab_alerts.py's exact age/score/lifetime maths. Real data only.
+    import glob, math, datetime as _dt
+    files = sorted(glob.glob("intraday_log_*.json"))
+    if not files:
+        return {"alerts": [], "log_date": None, "log_mtime": None}
+    path = files[-1]
+    log_date = path.replace("intraday_log_", "").replace(".json", "")
+    try:
+        log_mtime = _dt.datetime.fromtimestamp(__import__("os").path.getmtime(path)).isoformat()
+    except Exception:
+        log_mtime = None
+    with open(path) as f:
+        data = json.load(f)
+    if not isinstance(data, list):
+        data = []
+    W = {"volume": 35, "price": 30, "freshness": 20, "liquidity": 15}
+    NEW_MIN, EXPIRED_MIN = 15, 90
+    MARKET_CLOSE = _dt.time(15, 20)
+    now = _dt.datetime.now()
+    after_close = now.time() > MARKET_CLOSE
+
+    def _age(logged_at):
+        if not logged_at:
+            return 999
+        try:
+            return max(0, int((now - _dt.datetime.fromisoformat(logged_at)).total_seconds() / 60))
+        except Exception:
+            return 999
+
+    def _score(a, age):
+        vr = float(a.get("vol_ratio", 0) or 0)
+        pc = abs(float(a.get("price_chg", 0) or 0))
+        vol = float(a.get("volume", 0) or 0)
+        vs = min(W["volume"], int(vr / 10 * W["volume"]))
+        ms = min(W["price"], int(pc / 15 * W["price"]))
+        fs = max(0, W["freshness"] - int(age / (NEW_MIN * 3) * W["freshness"]))
+        ls = min(W["liquidity"], int(math.log10(max(vol, 1)) / math.log10(10_000_000) * W["liquidity"]))
+        return min(100, vs + ms + fs + ls)
+
+    rows = []
+    for a in data:
+        age = _age(a.get("logged_at", ""))
+        if after_close and age > EXPIRED_MIN:
+            life = "EXPIRED"
+        elif age <= NEW_MIN:
+            life = "NEW"
+        else:
+            life = "ACTIVE"
+        rows.append({
+            "symbol": a.get("symbol"), "ticker": a.get("ticker"),
+            "exchange": a.get("exchange"), "price": a.get("price"),
+            "price_chg": a.get("price_chg"), "vol_ratio": a.get("vol_ratio"),
+            "volume": a.get("volume"), "avg_vol": a.get("avg_vol"),
+            "tier": a.get("tier"), "logged_at": a.get("logged_at"),
+            "age_min": age, "score": _score(a, age), "lifetime": life,
+        })
+    return {"alerts": rows, "log_date": log_date, "log_mtime": log_mtime}
+
+opps, e1 = _safe(_opps)
+meta, e2 = _safe(_meta)
+opens, e3 = _safe(_open)
+stats, e4 = _safe(_stats)
+alltrades, e7 = _safe(_alltrades)
+open_syms = [t.get("symbol") for t in (opens or []) if t.get("symbol")]
+all_syms = sorted(
+    {t.get("symbol") for t in (alltrades or []) if t.get("symbol")} | set(open_syms)
+)
+closes, e5 = _safe(lambda: _closes(open_syms))
+holdmeta, e6 = _safe(lambda: _meta_for(all_syms))
+mstatus, e8 = _safe(_mstatus)
+killsw, e9 = _safe(_killsw)
+caphealth, e10 = _safe(_capital_and_health)
+paperstats, e11 = _safe(_paperstats)
+paperpos, e12 = _safe(_paperpos)
+paperport, e13 = _safe(_paperport)
+paperequity, e14 = _safe(_paperequity)
+paperextra, e17b = _safe(_paperextra)
+papersignals, e17c = _safe(_papersignals)
+intradaypaper, e_ip = _safe(_intradaypaper)
+daymtm, e_dm = _safe(_daymtm)
+research, e15 = _safe(_research)
+health, e16 = _safe(_health)
+readiness, e_ready = _safe(_readiness)
+ouredge, e18 = _safe(_ouredge)
+ltholdings, e19 = _safe(_ltholdings)
+alerts, e20 = _safe(_alerts)
+sectors, e21 = _safe(_sectors)
+
+out.update(opps=opps, meta=meta, opens=opens, stats=stats, alltrades=alltrades,
+           closes=closes, holdmeta=holdmeta,
+           mstatus=mstatus, killsw=killsw, caphealth=caphealth,
+           paperstats=paperstats, paperpos=paperpos,
+           paperport=paperport, paperequity=paperequity, paperextra=paperextra,
+           papersignals=papersignals,
+           intradaypaper=intradaypaper,
+           daymtm=daymtm,
+           research=research,
+           health=health,
+           readiness=readiness,
+           ouredge=ouredge,
+           ltholdings=ltholdings,
+           alerts=alerts,
+           sectors=sectors,
+           errors={"opps": e1, "meta": e2, "opens": e3, "stats": e4,
+                   "closes": e5, "holdmeta": e6, "alltrades": e7,
+                   "mstatus": e8, "killsw": e9, "caphealth": e10,
+                   "paperstats": e11, "paperpos": e12,
+                   "paperport": e13, "paperequity": e14, "paperextra": e17b,
+                   "papersignals": e17c,
+                   "intradaypaper": e_ip,
+                   "daymtm": e_dm,
+                   "research": e15,
+                   "health": e16,
+                   "readiness": e_ready,
+                   "ouredge": e18,
+                   "ltholdings": e19,
+                   "alerts": e20,
+                   "sectors": e21})
+sys.stdout.write("%s" % ("<<<NSE_JSON>>>" + json.dumps(out, default=str)))
+"""
+
+
+def _collect() -> Dict[str, Any]:
+    if not SS_DIR:
+        raise RuntimeError("swing_screener directory not found")
+    py = _resolve_python(SS_DIR)
+    proc = subprocess.run(
+        [py, "-c", _COLLECTOR],
+        cwd=str(SS_DIR),
+        capture_output=True,
+        text=True,
+        timeout=_SUBPROCESS_TIMEOUT,
+    )
+    out = proc.stdout or ""
+    idx = out.find(_SENTINEL)
+    if idx == -1:
+        raise RuntimeError(
+            f"collector produced no JSON (rc={proc.returncode}): "
+            f"{(proc.stderr or out)[-300:]}"
+        )
+    return json.loads(out[idx + len(_SENTINEL):])
+
+
+# ── on-demand single-symbol analyzer ────────────────────────────────
+# Lets the Stock Workspace / global search resolve ANY symbol — not only the
+# ~592 that qualified (score >= MIN_SCORE) in today's morning scan. It reuses
+# the platform's OWN authoritative scorer (opportunity_finder.score_single) and
+# helper functions via a subprocess in the swing_screener venv (identical
+# pattern to _collect), so no score/level/risk value is recomputed here. Live
+# compute is primary; the last stored snapshot row is an offline fallback.
+_ANALYZE_ONE = r"""
+import json, sys
+sym = (sys.argv[1] if len(sys.argv) > 1 else "").upper().strip()
+out = {"ok": False, "symbol": sym}
+
+def _nifty_ret():
+    try:
+        from market_data import get_candles as _mdc
+        ndf = _mdc('^NSEI', interval='1d', days=60)
+        if ndf is None or len(ndf) < 21:
+            import yfinance as yf
+            ndf = yf.Ticker('^NSEI').history(period='90d')
+        c = ndf['Close']
+        return float(c.iloc[-1] / c.iloc[-21] - 1) * 100 if len(c) >= 21 else 0.0
+    except Exception:
+        return 0.0
+
+def _company(sym):
+    try:
+        import opportunity_finder as of
+        return (of.SYMBOL_NAMES or {}).get(sym, "") or ""
+    except Exception:
+        return ""
+
+def _from_live(sym):
+    import opportunity_finder as of
+    import fetch
+    dfs = fetch.get_ohlcv([sym], days=450) or {}
+    df = dfs.get(sym)
+    if df is None or len(df) < 30:
+        # single-ticker retry — often succeeds when the bulk download throttles
+        try:
+            import yfinance as yf
+            y = yf.Ticker(sym + ".NS").history(period="400d")
+            if y is not None and len(y) >= 30:
+                df = y
+        except Exception:
+            pass
+    if df is None or len(df) < 30:
+        return None
+    res = of.score_single(df, _nifty_ret())
+    if not res:
+        return None
+    score, ind, levels, setup = res
+    def _try(fn, d=None):
+        try:
+            return fn()
+        except Exception:
+            return d
+    conf = _try(lambda: of._confidence_pct(ind, levels), 0)
+    risk = _try(lambda: of._risk_level(ind, levels))
+    why = _try(lambda: of._why_narrative(sym, score, ind, levels, setup).split("  "), [])
+    fails = _try(lambda: of._why_fail(ind, levels), [])
+    sector = _try(lambda: of._get_sector(sym))
+    rpu = levels.get('risk_per_unit')
+    entry_low = levels.get('entry_low') or 0
+    shares = max(1, int(3000 / rpu)) if rpu else 1
+    shares = min(shares, max(1, int(120000 / max(entry_low, 0.01))))
+    opp = {
+        "symbol": sym, "company_name": _company(sym), "sector": sector,
+        "score": int(score), "setup_type": setup, "confidence_pct": conf,
+        "risk_level": risk, "entry_zone_low": entry_low,
+        "entry_zone_high": levels.get('entry_high'), "stop": levels.get('stop'),
+        "risk_per_unit": rpu, "target_1": levels.get('target_1'),
+        "target_2": levels.get('target_2'), "target_3": levels.get('target_3'),
+        "rr_ratio": levels.get('rr_ratio'), "rr_t1": levels.get('rr_t1'),
+        "rr_t2": levels.get('rr_t2'),
+        "expected_holding_days": levels.get('expected_holding'),
+        "why_narrative": why, "why_fail": fails, "position_size": shares,
+        "position_value": round(shares * entry_low),
+        "rsi": ind.get('rsi'), "adx": ind.get('adx'),
+        "vol_ratio": ind.get('vol_ratio'), "ret_1m": ind.get('ret_1m'),
+        "score_ema": ind.get('score_ema', 0), "score_rsi": ind.get('score_rsi', 0),
+        "score_vol": ind.get('score_vol', 0), "score_adx": ind.get('score_adx', 0),
+        "score_rs": ind.get('score_rs', 0), "ipo_age_days": ind.get('ipo_age_days'),
+        "snapshot_close": ind.get('price'), "day_open": ind.get('open'),
+        "day_high": ind.get('high'), "day_low": ind.get('low'),
+        "day_close": ind.get('price'), "close_30d": ind.get('close_30d', []),
+        "close_30d_dates": ind.get('close_30d_dates', []),
+        "patterns": ind.get('patterns', []),
+        "candlestick_patterns": ind.get('candlestick_patterns', []),
+    }
+    return opp, "live_compute", ind.get('data_timestamp')
+
+def _from_snapshot(sym):
+    import snapshot, json as _json
+    row = snapshot.get_latest(sym)
+    if not row:
+        return None
+    details = {}
+    if row.get("details_json"):
+        try:
+            details = _json.loads(row["details_json"])
+        except Exception:
+            details = {}
+    opp = {
+        "symbol": sym, "company_name": _company(sym), "sector": row.get("sector"),
+        "score": row.get("score", 0), "setup_type": row.get("setup_type"),
+        "confidence_pct": row.get("confidence"), "risk_level": row.get("risk_level"),
+        "entry_zone_low": row.get("entry_zone_low"),
+        "entry_zone_high": row.get("entry_zone_high"), "stop": row.get("stop"),
+        "risk_per_unit": row.get("risk_per_unit"), "target_1": row.get("target_1"),
+        "target_2": row.get("target_2"), "target_3": row.get("target_3"),
+        "rr_ratio": row.get("rr_ratio"), "rr_t1": row.get("rr_t1"),
+        "rr_t2": row.get("rr_t2"),
+        "expected_holding_days": row.get("expected_holding"),
+        "why_narrative": details.get("why_narrative") or [],
+        "why_fail": details.get("why_fail") or [],
+        "position_size": details.get("position_size"),
+        "position_value": details.get("position_value"),
+        "rsi": row.get("rsi"), "adx": row.get("adx"),
+        "vol_ratio": row.get("volume_ratio"), "ret_1m": row.get("ret_1m"),
+        "score_ema": row.get("score_ema", 0), "score_rsi": row.get("score_rsi", 0),
+        "score_vol": row.get("score_vol", 0), "score_adx": row.get("score_adx", 0),
+        "score_rs": row.get("score_rs", 0), "ipo_age_days": row.get("ipo_age_days"),
+        "snapshot_close": row.get("close"), "day_open": row.get("open"),
+        "day_high": row.get("high"), "day_low": row.get("low"),
+        "day_close": row.get("close"), "close_30d": details.get("close_30d", []),
+        "close_30d_dates": details.get("close_30d_dates", []),
+        "patterns": details.get("patterns", []),
+        "candlestick_patterns": details.get("candlestick_patterns", []),
+    }
+    return opp, "snapshot_stale", row.get("scan_time")
+
+try:
+    r = None
+    try:
+        r = _from_live(sym)
+    except Exception as e:
+        out["live_error"] = "%s: %s" % (type(e).__name__, e)
+    if r is None:
+        try:
+            r = _from_snapshot(sym)
+        except Exception as e:
+            out["snap_error"] = "%s: %s" % (type(e).__name__, e)
+    if r is not None:
+        opp, src, ts = r
+        out.update(ok=True, opp=opp, data_source=src, as_of=ts)
+except Exception as e:
+    out["error"] = "%s: %s" % (type(e).__name__, e)
+
+sys.stdout.write("<<<NSE_JSON>>>" + json.dumps(out, default=str))
+"""
+
+
+def _analyze_symbol(symbol: str) -> Optional[Dict[str, Any]]:
+    """On-demand Stock Workspace for ANY symbol outside today's top scan.
+    Returns the same payload shape as in-snapshot stocks (via _stock_from_opp)
+    plus provenance flags, or None if the symbol has no obtainable data."""
+    if not SS_DIR:
+        return None
+    sym = (symbol or "").upper().strip()
+    if not sym:
+        return None
+
+    def _run():
+        py = _resolve_python(SS_DIR)
+        proc = subprocess.run(
+            [py, "-c", _ANALYZE_ONE, sym],
+            cwd=str(SS_DIR), capture_output=True, text=True,
+            timeout=_SUBPROCESS_TIMEOUT,
+        )
+        out = proc.stdout or ""
+        idx = out.find(_SENTINEL)
+        if idx == -1:
+            raise RuntimeError((proc.stderr or out)[-300:])
+        return json.loads(out[idx + len(_SENTINEL):])
+
+    try:
+        data = _cached("stock::" + sym, _run)
+    except Exception as exc:
+        logger.info("on-demand analyze failed for %s (%s)", sym, exc)
+        return None
+    if not data or not data.get("ok") or not data.get("opp"):
+        return None
+    ws = _stock_from_opp(data["opp"])
+    ws["workspace_source"] = data.get("data_source")  # live_compute | snapshot_stale
+    ws["as_of"] = data.get("as_of")
+    ws["on_demand"] = True
+    return ws
+
+
+# ── transform helpers (mirror demo_data so values stay consistent) ──
+_SETUP_MAP = {
+    "Momentum Swing": "MOMENTUM",
+    "First Pullback to EMA21": "PULLBACK",
+    "Breakout Watch (near resistance)": "BREAKOUT",
+    "Trend Continuation (strong ADX)": "TREND_CONT",
+}
+
+
+def _seed(symbol: str) -> random.Random:
+    return random.Random(sum(ord(c) * (i + 7) for i, c in enumerate(symbol)))
+
+
+def _clean_name(n: str) -> str:
+    n = re.sub(r"\s+(LIMITED|Limited|LTD|Ltd)\b.*$", "", n or "").strip()
+    letters = [c for c in n if c.isalpha()]
+    if letters and sum(c.isupper() for c in letters) / len(letters) > 0.7:
+        n = n.title()
+    return n or "—"
+
+
+def _short_setup(setup_type: Optional[str]) -> str:
+    """Fallback short-code for any setup_type not in _SETUP_MAP (real string only)."""
+    s = (setup_type or "").strip()
+    if not s:
+        return "—"
+    return re.sub(r"[^A-Z]", "", s.upper())[:8] or s.upper()[:8]
+
+
+def _change_from_closes(closes) -> Optional[float]:
+    """Real last-session % move from the finder's close history (no fabrication)."""
+    try:
+        if closes and len(closes) >= 2 and closes[-2]:
+            return round((float(closes[-1]) - float(closes[-2])) / float(closes[-2]) * 100, 2)
+    except (TypeError, ValueError, ZeroDivisionError):
+        pass
+    return None
+
+
+def _screener_from(raw: Dict[str, Any]) -> Dict[str, Any]:
+    opps = raw.get("opps")
+    if not opps:
+        raise RuntimeError("no opportunities in live snapshot")
+    results: List[Dict[str, Any]] = []
+    for o in opps:
+        try:
+            score = int(o["score"])
+            price = round(float(o["snapshot_close"]), 2)
+        except (TypeError, ValueError, KeyError):
+            continue
+        results.append({
+            "symbol": o["symbol"],
+            # verbatim backend company_name — the platform Screener renders
+            # opp["company_name"] as-is (source of truth), so no cleaning here.
+            "name": (o.get("company_name") or o["symbol"]).strip(),
+            "sector": o.get("sector") or "Other",
+            "price": price,
+            # real fields straight from the opportunity_finder (no fabrication):
+            "score": score,
+            "confidence": int(round(float(o.get("confidence_pct") or 0))),
+            "rr": round(float(o.get("rr_ratio") or 0), 1),
+            "risk": o.get("risk_level") or "—",
+            "setup": _SETUP_MAP.get(o.get("setup_type"), _short_setup(o.get("setup_type"))),
+            "setup_type": o.get("setup_type"),
+            "adx": round(float(o.get("adx") or 0), 1),
+            "rsi": round(float(o.get("rsi") or 0), 1),
+            # extra real fields powering the platform's Screener filter bar:
+            "vol_ratio": round(float(o["vol_ratio"]), 2) if o.get("vol_ratio") is not None else None,
+            "ipo_age_days": o.get("ipo_age_days"),
+            "candlestick_patterns": o.get("candlestick_patterns") or [],
+            "patterns": o.get("patterns") or [],
+        })
+    if not results:
+        raise RuntimeError("live opportunities had no usable rows")
+    results.sort(key=lambda r: r["score"], reverse=True)
+    meta = raw.get("meta") or {}
+    n = len(results)
+    setup_types = sorted({r["setup_type"] for r in results if r.get("setup_type")})
+    all_sectors = raw.get("sectors") or sorted({r["sector"] for r in results if r.get("sector")})
+    return {
+        "universe_size": meta.get("symbol_count") or n,
+        "min_score": 40,
+        "scan_time": meta.get("scan_time"),
+        "avg_score": round(sum(r["score"] for r in results) / n, 0) if n else 0,
+        "avg_rr": round(sum(r["rr"] for r in results) / n, 1) if n else 0,
+        "avg_conf": round(sum(r["confidence"] for r in results) / n, 0) if n else 0,
+        "top_score": meta.get("top_score") or max(r["score"] for r in results),
+        "results": results,
+        "filtered_count": n,
+        "setup_types": setup_types,
+        "all_sectors": all_sectors,
+        "source": "live",
+    }
+
+
+# regime score-component labels (map real finder components → UI breakdown)
+def _stock_from_opp(o: Dict[str, Any]) -> Dict[str, Any]:
+    """Build the Stock Workspace payload from a REAL opportunity_finder row.
+    Every trade level, score component and narrative is the finder's own output —
+    the frontend must display, never recompute, these values."""
+    def _rnd(v, n=2):
+        return round(float(v), n) if v is not None else None
+    price = round(float(o.get("snapshot_close") or 0), 2)
+    score = int(o.get("score") or 0)
+    entry_low = float(o.get("entry_zone_low") or 0)
+    entry_high = float(o.get("entry_zone_high") or entry_low)
+    stop = float(o.get("stop") or 0)
+    pos_size = int(o.get("position_size") or 0)
+    rpu = o.get("risk_per_unit")
+    risk_amount = round(float(rpu) * pos_size) if rpu else round(max(entry_low - stop, 0) * pos_size)
+    closes = o.get("close_30d") or []
+    dates = o.get("close_30d_dates") or []
+    candles = [{"date": (d or "")[5:], "close": round(float(c), 2)}
+               for d, c in zip(dates, closes) if c is not None] or None
+    # real 5-component score breakdown (sums to score) straight from the finder
+    breakdown = {
+        "trend": int(o.get("score_ema") or 0),
+        "adx": int(o.get("score_adx") or 0),
+        "rel_strength": int(o.get("score_rs") or 0),
+        "momentum": int(o.get("score_rsi") or 0),
+        "volume": int(o.get("score_vol") or 0),
+    }
+    narrative = o.get("why_narrative")
+    if isinstance(narrative, str):
+        narrative = [narrative]
+    fails = o.get("why_fail")
+    if isinstance(fails, str):
+        fails = [fails]
+    return {
+        "symbol": o.get("symbol"),
+        "name": _clean_name(o.get("company_name") or o.get("symbol")),
+        "sector": o.get("sector") or "Other",
+        "price": price,
+        "change_pct": _change_from_closes(closes),
+        "score": score,
+        "confidence": int(round(float(o.get("confidence_pct") or 0))),
+        "risk_level": o.get("risk_level") or "—",
+        "setup": _SETUP_MAP.get(o.get("setup_type"), _short_setup(o.get("setup_type"))),
+        "setup_full": o.get("setup_type") or "—",
+        "adx": round(float(o.get("adx") or 0), 1),
+        "rsi": round(float(o.get("rsi") or 0), 1),
+        "vol_ratio": _rnd(o.get("vol_ratio"), 2),
+        "ret_1m": _rnd(o.get("ret_1m"), 2),
+        "ipo_age_days": o.get("ipo_age_days"),
+        "expected_holding_days": o.get("expected_holding_days"),
+        "candles": candles,
+        "ohlc": {
+            "open": _rnd(o.get("day_open")),
+            "high": _rnd(o.get("day_high")),
+            "low": _rnd(o.get("day_low")),
+            "close": _rnd(o.get("day_close")) if o.get("day_close") is not None else price,
+        },
+        "score_breakdown": breakdown,
+        "trade_plan": {
+            "entry_low": round(entry_low, 2),
+            "entry_high": round(entry_high, 2),
+            "stop": round(stop, 2),
+            "target1": _rnd(o.get("target_1")),
+            "target2": _rnd(o.get("target_2")),
+            "target3": _rnd(o.get("target_3")),
+            "qty": pos_size,
+            "capital_deployed": round(float(o.get("position_value") or 0)),
+            "risk_amount": risk_amount,
+            "rr_ratio": round(float(o.get("rr_ratio") or 0), 1),
+        },
+        "thesis": narrative or [],
+        "risks": fails or [],
+        "source": "live",
+    }
+
+
+def _portfolio_from(raw: Dict[str, Any]) -> Dict[str, Any]:
+    opens = raw.get("opens")
+    if not opens:
+        raise RuntimeError("no open trades in live journal")
+    closes = raw.get("closes") or {}
+    lp = get_live_prices()
+    live_px = (lp or {}).get("prices") or {}
+    live_open_n = 0
+    live_lt_n = 0
+    holdmeta = raw.get("holdmeta") or {}
+    hm_sectors = holdmeta.get("sectors") or {}
+    hm_names = holdmeta.get("names") or {}
+    holdings: List[Dict[str, Any]] = []
+    invested_total = 0.0
+    value_total = 0.0
+    for t in opens:
+        sym = t.get("symbol")
+        qty = t.get("shares") or 0
+        entry = t.get("entry_price")
+        if not sym or not qty or not entry:
+            continue
+        snap = closes.get(sym)
+        livep = live_px.get(sym)
+        current = livep or snap or entry
+        try:
+            entry = float(entry)
+            current = float(current)
+            qty = int(qty)
+        except (TypeError, ValueError):
+            continue
+        invested = entry * qty
+        cur_val = current * qty
+        pnl = cur_val - invested
+        invested_total += invested
+        value_total += cur_val
+        is_live = livep is not None
+        if is_live:
+            live_open_n += 1
+        holdings.append({
+            "symbol": sym,
+            "name": _clean_name(hm_names.get(sym) or sym),
+            "sector": t.get("sector") or hm_sectors.get(sym) or "Diversified",
+            "qty": qty,
+            "entry": round(entry, 2),
+            "current": round(current, 2),
+            "snapshot_close": round(float(snap), 2) if snap else None,
+            "live_price": round(float(livep), 2) if livep else None,
+            "price_live": is_live,
+            "current_value": round(cur_val, 2),
+            "pnl": round(pnl, 2),
+            "pnl_pct": round(pnl / invested * 100, 2) if invested else 0,
+            "days_held": _days_held(t.get("entry_date")),
+        })
+    if not holdings:
+        raise RuntimeError("live journal had no usable holdings")
+    holdings.sort(key=lambda h: h["current_value"], reverse=True)
+
+    sector_val: Dict[str, float] = {}
+    for h in holdings:
+        sector_val[h["sector"]] = sector_val.get(h["sector"], 0) + h["current_value"]
+    sector_exposure = [
+        {"sector": s, "value": round(v, 2), "pct": round(v / value_total * 100, 1)}
+        for s, v in sorted(sector_val.items(), key=lambda x: -x[1])
+    ] if value_total else []
+
+    stats = raw.get("stats") or {}
+    unrealized = value_total - invested_total
+    # True day's mark-to-market ("Today MTM") from the shared source-of-truth
+    # helper (eod_report.open_positions_mtm). Falls back to cumulative unrealised
+    # only if the helper was unavailable in the collector.
+    _dm = raw.get("daymtm") or {}
+    day_mtm = _dm.get("total_day_mtm")
+    if day_mtm is None:
+        day_mtm = unrealized
+    risk = {"low": 0, "medium": 0, "high": 0}
+    for h in holdings:
+        gap = abs(h["pnl_pct"])
+        risk["low" if gap < 4 else "medium" if gap < 9 else "high"] += 1
+
+    ch = raw.get("caphealth") or {}
+    health = ch.get("health") or {}
+    alloc = ch.get("alloc") or {}
+    total_capital = ch.get("capital") or 300000
+    # Deployed = long-term broker holdings (HOLDINGS_META) + open journal trades.
+    # This mirrors the platform Portfolio "Command Center" hero exactly.
+    h_dep = ch.get("holdings_deployed") or 0
+    j_dep = invested_total  # sum(entry*qty) of the open journal trades
+    total_dep = h_dep + j_dep
+    cash = max(0, total_capital - total_dep)
+    dep_pct = int(total_dep / total_capital * 100) if total_capital else 0
+    cash_pct = 100 - dep_pct
+    heat_deploy = "COOL" if dep_pct < 60 else ("WARM" if dep_pct < 80 else "HOT")
+
+    # ── Long-term Holdings (broker HOLDINGS_META + offline snapshot close) ──
+    lt_rows: List[Dict[str, Any]] = []
+    lt_inv = 0.0
+    lt_val = 0.0
+    for r in (raw.get("ltholdings") or []):
+        sym = r.get("symbol")
+        sh = r.get("shares") or 0
+        entry = r.get("entry_price")
+        invested = r.get("allocated")
+        if invested is None and entry:
+            try:
+                invested = float(entry) * int(sh)
+            except (TypeError, ValueError):
+                invested = None
+        cur = live_px.get(sym) if live_px.get(sym) is not None else r.get("current")
+        _snap_lt = r.get("current")
+        _live_lt = live_px.get(sym)
+        if _live_lt is not None:
+            live_lt_n += 1
+        try:
+            cur_f = float(cur) if cur is not None else None
+        except (TypeError, ValueError):
+            cur_f = None
+        cur_val = round(cur_f * sh, 2) if (cur_f is not None and sh) else None
+        pnl = round(cur_val - invested, 2) if (cur_val is not None and invested is not None) else None
+        pnl_pct = round(pnl / invested * 100, 2) if (pnl is not None and invested) else None
+        if invested is not None:
+            lt_inv += invested
+        if cur_val is not None:
+            lt_val += cur_val
+        lt_rows.append({
+            "symbol": sym,
+            "name": _clean_name(r.get("name") or sym),
+            "sector": r.get("sector") or "Diversified",
+            "shares": sh,
+            "entry": round(float(entry), 2) if entry is not None else None,
+            "current": round(cur_f, 2) if cur_f is not None else None,
+            "snapshot_close": round(float(_snap_lt), 2) if _snap_lt else None,
+            "live_price": round(float(_live_lt), 2) if _live_lt is not None else None,
+            "price_live": _live_lt is not None,
+            "invested": round(invested, 2) if invested is not None else None,
+            "current_value": cur_val,
+            "pnl": pnl,
+            "pnl_pct": pnl_pct,
+            "days_held": _days_held(r.get("entry_date")),
+        })
+    lt_rows.sort(key=lambda h: h.get("current_value") or h.get("invested") or 0, reverse=True)
+    lt_pnl = round(lt_val - lt_inv, 2) if lt_rows else 0
+    lt_totals = {
+        "count": len(lt_rows),
+        "invested": round(lt_inv, 2),
+        "current_value": round(lt_val, 2),
+        "pnl": lt_pnl,
+        "pnl_pct": round(lt_pnl / lt_inv * 100, 2) if lt_inv else 0,
+        "price_source": "live" if live_lt_n else "snapshot",
+    }
+
+    return {
+        "totals": {
+            # full-portfolio capital (long-term holdings + open journal trades)
+            "deployed": round(total_dep, 0),
+            "deployed_pct": dep_pct,
+            "cash": round(cash, 0),
+            "cash_pct": cash_pct,
+            "total_capital": total_capital,
+            "positions_open": len(holdings),
+            "max_positions": ch.get("max_pos") or 5,
+            "holdings_count": ch.get("holdings_count") or 0,
+            "portfolio_heat": heat_deploy,
+            # open-position MTM (snapshot close vs entry — proxy for EOD MTM)
+            "open_value": round(value_total, 2),
+            "open_invested": round(invested_total, 2),
+            "open_mtm": round(unrealized, 2),
+            "open_mtm_pct": round(unrealized / invested_total * 100, 2) if invested_total else 0,
+            # "Today MTM" headline = true day's mark-to-market (day change), the
+            # figure the Portfolio hero shows; open_mtm above is lifetime unrealised.
+            "open_day_mtm": round(day_mtm, 2),
+            "open_day_mtm_pct": round(day_mtm / total_capital * 100, 2) if total_capital else 0,
+            "mtm_source": "live" if live_open_n else "snapshot",
+            # realized all-time performance (journal)
+            "realized_pnl": round(float(stats.get("total_pnl") or 0), 2),
+            "closed_trades": stats.get("total_trades") or 0,
+            "win_rate_pct": stats.get("win_rate_pct") or stats.get("win_rate") or 0,
+            "avg_r": stats.get("avg_r"),
+            "profit_factor": round(min(float(stats.get("profit_factor") or 0), 9.99), 2),
+            # health context (get_portfolio_health — same as Home Portfolio Pulse)
+            "open_risk_pct": alloc.get("open_risk_pct"),
+            "diversification_score": health.get("diversification_score"),
+            "concentration": health.get("sector_concentration"),
+            "health_heat": health.get("portfolio_heat"),
+        },
+        "holdings": holdings,
+        "long_term_holdings": lt_rows,
+        "lt_totals": lt_totals,
+        "sector_exposure": sector_exposure,
+        "risk_map": risk,
+        "prices_live": bool(live_open_n or live_lt_n),
+        "prices_count": live_open_n + live_lt_n,
+        "prices_as_of": (lp or {}).get("as_of"),
+        "prices_source": (lp or {}).get("source"),
+        "prices_stale": bool((lp or {}).get("stale", True)),
+        "source": "live",
+    }
+
+
+def _days_held(entry_date: Optional[str]) -> int:
+    if not entry_date:
+        return 0
+    try:
+        from datetime import date, datetime
+        d = datetime.fromisoformat(str(entry_date)[:10]).date()
+        return max(0, (date.today() - d).days)
+    except Exception:
+        return 0
+
+def _f(v):
+    try:
+        return round(float(v), 2)
+    except (TypeError, ValueError):
+        return None
+
+
+def _date_gap(a, b) -> int:
+    try:
+        from datetime import datetime
+        da = datetime.fromisoformat(str(a)[:10])
+        db = datetime.fromisoformat(str(b)[:10])
+        return max(0, (db - da).days)
+    except Exception:
+        return 0
+
+
+def _journal_summary(stats: Dict[str, Any], open_count: int) -> Dict[str, Any]:
+    pf = float(stats.get("profit_factor") or 0)
+    return {
+        "realized_pnl": round(float(stats.get("total_pnl") or 0), 2),
+        "closed_trades": stats.get("total_trades") or 0,
+        "open_trades": open_count,
+        "winners": stats.get("winners") or 0,
+        "losers": stats.get("losers") or 0,
+        "win_rate_pct": stats.get("win_rate_pct") or stats.get("win_rate") or 0,
+        "avg_win": round(float(stats.get("avg_win") or 0), 2),
+        "avg_loss": round(float(stats.get("avg_loss") or 0), 2),
+        "profit_factor": round(min(pf, 999.99), 2),
+        "avg_r": stats.get("avg_r"),
+        "expectancy_r": stats.get("expectancy_r"),
+        "max_win_streak": stats.get("max_win_streak") or 0,
+        "max_loss_streak": stats.get("max_loss_streak") or 0,
+        "current_streak": stats.get("current_streak") or 0,
+        "best_trade": stats.get("best_trade"),
+        "worst_trade": stats.get("worst_trade"),
+        "max_drawdown_pct": stats.get("max_drawdown_pct") or 0,
+    }
+
+
+def _journal_from(raw: Dict[str, Any]) -> Dict[str, Any]:
+    alltrades = raw.get("alltrades")
+    if not alltrades:
+        raise RuntimeError("no trades in live journal")
+    holdmeta = raw.get("holdmeta") or {}
+    hm_sectors = holdmeta.get("sectors") or {}
+    hm_names = holdmeta.get("names") or {}
+    stats = raw.get("stats") or {}
+
+    open_rows: List[Dict[str, Any]] = []
+    closed_rows: List[Dict[str, Any]] = []
+    for t in alltrades:
+        sym = t.get("symbol")
+        if not sym:
+            continue
+        sector = t.get("sector") or hm_sectors.get(sym) or "—"
+        name = _clean_name(hm_names.get(sym) or sym)
+        setup = t.get("setup_type") or "—"
+        if str(t.get("status")).upper() == "OPEN":
+            open_rows.append({
+                "symbol": sym, "name": name, "sector": sector, "setup": setup,
+                "entry": _f(t.get("entry_price")), "stop": _f(t.get("stop_loss")),
+                "target": _f(t.get("target_1")), "qty": t.get("shares") or 0,
+                "entry_date": str(t.get("entry_date") or "")[:10],
+                "days_held": _days_held(t.get("entry_date")),
+                "risk": _f(t.get("risk_taken")), "score": t.get("score"),
+            })
+        else:
+            pnl = _f(t.get("pnl")) or 0
+            closed_rows.append({
+                "symbol": sym, "name": name, "sector": sector, "setup": setup,
+                "entry": _f(t.get("entry_price")), "exit": _f(t.get("exit_price")),
+                "qty": t.get("shares") or 0, "pnl": pnl,
+                "pnl_pct": _f(t.get("pnl_pct")), "r_multiple": _f(t.get("r_multiple")),
+                "entry_date": str(t.get("entry_date") or "")[:10],
+                "exit_date": str(t.get("exit_date") or "")[:10],
+                "held_days": _date_gap(t.get("entry_date"), t.get("exit_date")),
+                "exit_reason": t.get("exit_reason") or "—",
+                "result": "WIN" if pnl > 0 else "LOSS",
+            })
+    closed_rows.sort(key=lambda r: r["exit_date"], reverse=True)
+    open_rows.sort(key=lambda r: r["entry_date"], reverse=True)
+
+    monthly = [
+        {"month": m, "pnl": round(float(v), 2)}
+        for m, v in sorted((stats.get("monthly_pnl") or {}).items())
+    ]
+    setup_bd = [
+        {"setup": k, "trades": v.get("trades"), "wins": v.get("wins"),
+         "win_rate": v.get("win_rate"), "expectancy_r": v.get("expectancy_r")}
+        for k, v in (stats.get("setup_breakdown") or {}).items()
+    ]
+    return {
+        "summary": _journal_summary(stats, len(open_rows)),
+        "open": open_rows,
+        "closed": closed_rows,
+        "monthly_pnl": monthly,
+        "setup_breakdown": setup_bd,
+        "source": "live",
+    }
+
+
+# ── platform-state transforms (market / home / paper / kill switch) ──
+def _age_label(minutes) -> str:
+    """Humanise an age in minutes (mirrors tab_alerts._age_label, extended to
+    days so multi-day-old logs read honestly instead of '48h 0m')."""
+    try:
+        m = int(minutes)
+    except (TypeError, ValueError):
+        return "—"
+    if m < 60:
+        return f"{m}m"
+    if m < 1440:
+        return f"{m // 60}h {m % 60}m"
+    return f"{m // 1440}d {(m % 1440) // 60}h"
+
+
+def _alerts_from(raw: Dict[str, Any]) -> Dict[str, Any]:
+    """Real volume-spike alerts from today's intraday_log (source of truth =
+    tab_alerts.py). Sorted like the platform's default 'Score ↓' (tier order,
+    then score desc). KPI strip + data-date freshness surfaced honestly."""
+    block = raw.get("alerts")
+    if not block or block.get("alerts") is None:
+        raise RuntimeError("no alerts in live snapshot")
+    rows = block.get("alerts") or []
+    _order = {"CRITICAL": 0, "HIGH": 1, "MEDIUM": 2}
+    rows = sorted(rows, key=lambda r: (_order.get(r.get("tier"), 3), -(r.get("score") or 0)))
+    out = []
+    for i, r in enumerate(rows):
+        out.append({
+            "id": i + 1,
+            "symbol": r.get("symbol"),
+            "exchange": r.get("exchange"),
+            "price": r.get("price"),
+            "price_chg": r.get("price_chg"),
+            "vol_ratio": r.get("vol_ratio"),
+            "volume": r.get("volume"),
+            "avg_vol": r.get("avg_vol"),
+            "tier": r.get("tier"),
+            "logged_at": r.get("logged_at"),
+            "age_min": r.get("age_min"),
+            "age_label": _age_label(r.get("age_min")),
+            "score": r.get("score"),
+            "lifetime": r.get("lifetime"),
+        })
+    kpis = {
+        "critical": sum(1 for r in out if r.get("tier") == "CRITICAL"),
+        "high": sum(1 for r in out if r.get("tier") == "HIGH"),
+        "medium": sum(1 for r in out if r.get("tier") == "MEDIUM"),
+        "new": sum(1 for r in out if r.get("lifetime") == "NEW"),
+        "total": len(out),
+    }
+    return {
+        "alerts": out,
+        "kpis": kpis,
+        "log_date": block.get("log_date"),
+        "log_mtime": block.get("log_mtime"),
+        "source": "live",
+    }
+
+
+def _market_from(raw: Dict[str, Any]) -> Dict[str, Any]:
+    """Augment the baked market/regime shape with the REAL session status and
+    data-freshness. Indices/breadth/sectors stay from the last morning snapshot
+    (network-refreshed intraday only) — which is truthful while the market is
+    closed. The frozen bits are flagged via `snapshot_source`."""
+    import demo_data
+    ms = raw.get("mstatus") or {}
+    if not ms:
+        raise RuntimeError("no market status in live snapshot")
+    base = demo_data.get_market()
+    status = (ms.get("status") or "").upper()
+    base["market_status"] = status or base.get("market_status")
+    base["session"] = {
+        "status": status,
+        "label": ms.get("label"),
+        "is_live": bool(ms.get("is_live")),
+        "is_trading_day": bool(ms.get("is_trading_day")),
+        "session_open": ms.get("session_open"),
+        "session_close": ms.get("session_close"),
+        "last_update": ms.get("last_update"),
+        "data_age_str": ms.get("data_age_str"),
+        "next_open": ms.get("next_open"),
+        "source": ms.get("source"),
+    }
+    base["data_age_str"] = ms.get("data_age_str")
+    base["last_update"] = ms.get("last_update")
+    base["snapshot_source"] = "morning_snapshot"  # breadth/sectors/flows frozen
+    base["source"] = "live"
+    return base
+
+
+def _home_from(raw: Dict[str, Any]) -> Dict[str, Any]:
+    """Real capital allocation + portfolio health on top of the baked directive
+    narrative (regime/brief text is snapshot; the numbers are live-truthful)."""
+    import demo_data
+    ch = raw.get("caphealth") or {}
+    alloc = ch.get("alloc") or {}
+    if not alloc or alloc.get("cash_available") is None:
+        raise RuntimeError("no capital allocation in live snapshot")
+    base = demo_data.get_home()
+    health = ch.get("health") or {}
+    cap_total = ch.get("capital") or 300000
+    deployed = alloc.get("deployed_approx") or 0
+    base["capital"] = {
+        "available_cash": alloc.get("cash_available"),
+        "risk_per_trade_pct": round((alloc.get("max_risk_per_trade") or 0) / cap_total * 100, 1)
+        if cap_total else 0,
+        "max_risk_per_trade": alloc.get("max_risk_per_trade"),
+        "deployed_pct": round(deployed / cap_total * 100, 1) if cap_total else 0,
+        "deployed": deployed,
+        "max_deployable": alloc.get("max_capital_to_deploy"),
+        "cash_pct": alloc.get("cash_pct"),
+        "open_risk": alloc.get("open_risk"),
+        "open_risk_pct": alloc.get("open_risk_pct"),
+        "slots_available": alloc.get("slots_available"),
+        "max_new_trades": alloc.get("max_new_trades"),
+        "total_capital": cap_total,
+        "notes": alloc.get("notes") or [],
+    }
+    if health and not health.get("__error__"):
+        base["portfolio_heat"] = health.get("portfolio_heat") or base.get("portfolio_heat")
+        base["portfolio_pulse"] = {
+            "heat": health.get("portfolio_heat"),
+            "diversification_score": health.get("diversification_score"),
+            "concentration": health.get("sector_concentration"),
+            "cash_pct": health.get("cash_pct"),
+            "open_risk_pct": health.get("open_risk_pct"),
+            "open_position_count": health.get("open_position_count"),
+            "total_holdings": health.get("total_holdings"),
+        }
+    # real OUR EDGE count (phase9 crossup) — overrides the demo baseline so the
+    # live Home never shows a fabricated edge count.
+    oe = raw.get("ouredge") or {}
+    edge_ct = oe.get("our_edge_today")
+    if edge_ct is not None:
+        base["our_edge_today"] = edge_ct
+
+    # real top opportunity + factual morning brief (drops the demo baseline's
+    # fabricated "OUR EDGE" signal/count — the brief numbers must match the scan).
+    opps = raw.get("opps") or []
+    if opps:
+        top = opps[0]
+        edge_syms = set()
+        if isinstance(oe.get("our_symbols"), list):
+            edge_syms = {s for s in oe["our_symbols"]}
+        top_sym = top.get("symbol")
+        in_edge = top_sym in edge_syms
+        base["top_opportunity"] = {
+            "symbol": top_sym,
+            "score": int(top.get("score") or 0),
+            # honest signal: only "OUR_EDGE" when the symbol is a real crossup,
+            # otherwise the real setup label (never a fabricated edge tag).
+            "signal": "OUR_EDGE" if in_edge else _SETUP_MAP.get(
+                top.get("setup_type"), _short_setup(top.get("setup_type"))),
+        }
+        meta = raw.get("meta") or {}
+        scanned = meta.get("symbol_count")
+        avg_all = meta.get("avg_score")
+        n = len(opps)
+        e = edge_ct if edge_ct is not None else 0
+        lead = ", ".join(
+            f"{_clean_name(o.get('company_name') or o.get('symbol'))} ({int(o.get('score') or 0)})"
+            for o in opps[:3])
+        parts = []
+        if scanned:
+            parts.append(f"Today's scan covered {scanned} symbols"
+                         + (f" (avg score {avg_all})" if avg_all is not None else "")
+                         + f" and surfaced {n} qualifying setups")
+        else:
+            parts.append(f"Today's scan surfaced {n} qualifying setups")
+        parts.append(f"{e} of them OUR EDGE crossup{'s' if e != 1 else ''}"
+                     + (f" — led by {lead}" if lead else ""))
+        brief = ". ".join(parts) + "."
+        if e == 0:
+            brief += " No fresh OUR EDGE crossups today — only the highest-conviction breakouts and pullbacks qualify."
+        base["ai_morning_brief"] = brief
+
+    base["source"] = "live"
+    return base
+
+
+def _killswitch_status(raw: Dict[str, Any]) -> Dict[str, Any]:
+    ks = raw.get("killsw") or {}
+    return {
+        "active": bool(ks.get("active")),
+        "reason": ks.get("reason") or "",
+        "timestamp": ks.get("timestamp"),
+        "source": "live",
+    }
+
+
+def _intraday_paper_from(raw: Dict[str, Any]) -> Dict[str, Any]:
+    """Normalize the separate INTRADAY paper pool for the UI. Offline-safe: if the
+    collector could not read the intraday DB, returns a zeroed ₹1L structure."""
+    def _f(v, nd=2):
+        try:
+            return round(float(v), nd)
+        except (TypeError, ValueError):
+            return None
+
+    ip = raw.get("intradaypaper") or {}
+    st = ip.get("state") or {}
+    cap = st.get("initial_capital") or 100000
+
+    def _src(setup_type):
+        # Distinguish volume-alert-sourced entries from top-N ICS entries.
+        return "alert" if str(setup_type or "").upper() == "INTRADAY_ALERT" else "topN"
+
+    positions = []
+    for p in (ip.get("positions") or []):
+        positions.append({
+            "symbol": p.get("symbol"),
+            "qty": p.get("shares"),
+            "entry": _f(p.get("entry_price")),
+            "stop": _f(p.get("stop_loss")),
+            "target": _f(p.get("target")),
+            "ics": p.get("ics"),
+            "entry_time": p.get("entry_time"),
+            "src": _src(p.get("setup_type")),
+            "reason": p.get("entry_reason"),
+        })
+    closed = []
+    for c in (ip.get("closed") or []):
+        closed.append({
+            "symbol": c.get("symbol"),
+            "qty": c.get("shares"),
+            "entry": _f(c.get("entry_price")),
+            "exit": _f(c.get("exit_price")),
+            "pnl": _f(c.get("pnl")),
+            "pnl_pct": _f(c.get("pnl_pct")),
+            "exit_reason": c.get("exit_reason") or "—",
+            "exit_time": c.get("exit_time"),
+            "src": _src(c.get("setup_type")),
+        })
+    return {
+        "starting_capital": _f(cap, 0),
+        "cash": _f(st.get("cash"), 0),
+        "current_value": _f(st.get("total_value"), 0),
+        "positions_value": _f(st.get("positions_value"), 0),
+        "realized_pnl": _f(st.get("realized_pnl")),
+        "unrealized_pnl": _f(st.get("unrealized_pnl")),
+        "total_pnl": _f(st.get("total_pnl")),
+        "return_pct": _f(st.get("total_pnl_pct")),
+        "open_count": st.get("open_positions") or len(positions),
+        "open_positions": positions,
+        "closed_trades": closed,
+    }
+
+
+def _paper_from(raw: Dict[str, Any]) -> Dict[str, Any]:
+    """Real paper-trading analytics from the paper engine/DB. Equity + return come
+    from the portfolio/daily_snapshots tables; trade analytics from
+    paper_analytics.get_performance_stats(); kill switch from broker_safety."""
+    ps = raw.get("paperstats") or {}
+    port = raw.get("paperport") or {}
+    if ps.get("total_trades") is None and not port:
+        raise RuntimeError("no paper analytics in live snapshot")
+    equity = raw.get("paperequity") or []
+    start = port.get("starting_capital") or 1000000
+    total_value = port.get("total_value")
+    if total_value is None and equity:
+        total_value = equity[-1].get("value")
+    if total_value is None:
+        total_value = start + (ps.get("total_pnl") or 0)
+    equity_return_pct = port.get("total_pnl_pct")
+    if equity_return_pct is None and start:
+        equity_return_pct = round((total_value - start) / start * 100, 2)
+
+    curve = [{"date": _fmt_day(e.get("date")), "value": round(float(e.get("value") or 0), 0)}
+             for e in equity] or None
+
+    ks = raw.get("killsw") or {}
+    extra = raw.get("paperextra") or {}
+    ms = raw.get("mstatus") or {}
+    is_live = bool(ms.get("is_live"))
+    realized_pnl = ps.get("total_pnl")
+    return {
+        "starting_capital": round(float(start), 0),
+        "current_value": round(float(total_value), 0),
+        "return_pct": round(float(equity_return_pct or 0), 2),
+        "cash": round(float(port.get("cash") or 0), 0) if port.get("cash") is not None else None,
+        "equity_value": round(float(port.get("equity_value") or 0), 0)
+        if port.get("equity_value") is not None else None,
+        "realized_pnl": round(float(realized_pnl), 2) if realized_pnl is not None else None,
+        "total_pnl": round(float(total_value - start), 2),
+        "max_drawdown_pct": -abs(round(float(ps.get("max_drawdown_pct") or 0), 2)),
+        "win_rate_pct": round(float(ps.get("win_rate") or 0), 1),
+        "total_trades": ps.get("total_trades") or 0,
+        "wins": ps.get("wins") or 0,
+        "losses": ps.get("losses") or 0,
+        "profit_factor": round(float(ps.get("profit_factor") or 0), 2),
+        "avg_r": ps.get("avg_r"),
+        "expectancy_r": ps.get("expectancy_r"),
+        "expectancy_inr": ps.get("expectancy_inr"),
+        "avg_hold_days": ps.get("avg_hold_days"),
+        "sharpe": ps.get("sharpe"),
+        "sortino": ps.get("sortino"),
+        "gross_profit": ps.get("gross_profit"),
+        "gross_loss": ps.get("gross_loss"),
+        "consecutive_losses": ps.get("consecutive_losses"),
+        "consecutive_wins": ps.get("consecutive_wins"),
+        "best_trade": ps.get("best_trade"),
+        "worst_trade": ps.get("worst_trade"),
+        "kill_switch": bool(ks.get("active")),
+        "kill_switch_reason": ks.get("reason") or "",
+        "benchmark_return_pct": None,
+        "alpha_pct": None,
+        "equity_curve": curve,
+        "open_positions": _paper_positions_from(raw),
+        # ── deep analytics for sub-tabs (all real, offline-safe) ──
+        "monthly": extra.get("monthly") or {},
+        "analytics": {
+            "sectors": extra.get("sectors") or [],
+            "setups": extra.get("setups") or [],
+            "exits_by_reason": extra.get("exits_by_reason") or [],
+            "signal_acc": extra.get("signal_acc") or {},
+        },
+        "risk": extra.get("risk") or {},
+        "learning": extra.get("learning") or [],
+        "closed_trades": [_paper_closed_row(c) for c in (extra.get("closed") or [])],
+        "rotation": {
+            "ranked": extra.get("rotation_ranked") or [],
+            "recommendations": extra.get("rotation_recs") or [],
+        },
+        "price_source": "Live · Angel One / Yahoo" if is_live else "EOD Snapshot · last close",
+        "is_live": is_live,
+        "data_age_str": ms.get("data_age_str"),
+        "intraday": _intraday_paper_from(raw),
+        "source": "live",
+    }
+
+
+def _paper_closed_row(c: Dict[str, Any]) -> Dict[str, Any]:
+    """Normalize a closed-trade row from paper_engine.get_recent_exits (read-only)."""
+    def _f2(v):
+        try:
+            return round(float(v), 2)
+        except (TypeError, ValueError):
+            return None
+    return {
+        "symbol": c.get("symbol"),
+        "exit_date": _fmt_day(c.get("exit_date")),
+        "entry": _f2(c.get("entry_price")),
+        "exit": _f2(c.get("exit_price")),
+        "qty": c.get("shares_exited"),
+        "pnl": _f2(c.get("net_pnl")),
+        "pnl_pct": _f2(c.get("pnl_pct")),
+        "r_multiple": _f2(c.get("r_multiple")),
+        "hold_days": c.get("hold_days"),
+        "exit_reason": c.get("exit_reason") or "—",
+        "regime": c.get("market_regime") or "—",
+    }
+
+
+def _paper_signal_row(s: Dict[str, Any]) -> Dict[str, Any]:
+    """Normalize a signals-log row into the UI feed shape. Status is derived from
+    the real `action`/`position_id` (BUY+position→EXECUTED, BUY→ENTERED, else SKIPPED)."""
+    action = (s.get("action") or "SKIP").upper()
+    if action == "BUY" and s.get("position_id"):
+        status = "EXECUTED"
+    elif action == "BUY":
+        status = "ENTERED"
+    else:
+        status = "SKIPPED"
+    ts = s.get("created_at") or s.get("signal_date")
+    return {
+        "symbol": s.get("symbol"),
+        "score": s.get("score"),
+        "confidence": s.get("confidence"),
+        "setup": s.get("setup_type") or "—",
+        "regime": s.get("market_regime") or "—",
+        "status": status,
+        "reason": s.get("skip_reason") or "",
+        "date": _fmt_day(s.get("signal_date")),
+        "timestamp": str(ts).replace(" ", "T") if ts else None,
+    }
+
+
+def _paper_positions_from(raw: Dict[str, Any]) -> List[Dict[str, Any]]:
+    pos = raw.get("paperpos") or []
+    out: List[Dict[str, Any]] = []
+    for p in pos:
+        entry = p.get("entry_price")
+        last = p.get("last_price") or entry
+        shares = p.get("shares_open") or p.get("shares") or 0
+        try:
+            entry_f = float(entry); last_f = float(last); shares_i = int(shares)
+        except (TypeError, ValueError):
+            continue
+        pnl = (last_f - entry_f) * shares_i
+        invested = entry_f * shares_i
+        out.append({
+            "symbol": p.get("symbol"),
+            "sector": p.get("sector") or "—",
+            "setup": p.get("setup_type") or "—",
+            "qty": shares_i,
+            "entry": round(entry_f, 2),
+            "current": round(last_f, 2),
+            "stop": _f(p.get("stop_loss")),
+            "target": _f(p.get("target_1")),
+            "value": round(p.get("position_value") or last_f * shares_i, 2),
+            "pnl": round(pnl, 2),
+            "pnl_pct": round(pnl / invested * 100, 2) if invested else 0,
+            "days_held": _days_held(p.get("entry_date")),
+            "score": p.get("score"),
+            "regime": p.get("market_regime") or "—",
+        })
+    out.sort(key=lambda r: r["value"], reverse=True)
+    return out
+
+
+def _fmt_day(d: Optional[str]) -> str:
+    if not d:
+        return "—"
+    try:
+        from datetime import datetime
+        return datetime.fromisoformat(str(d)[:10]).strftime("%d %b")
+    except Exception:
+        return str(d)[:10]
+
+
+# ── AI research (real transformation-thesis profiles) ────────────────
+def _conclusion_for(ts_score: Optional[float], ready: bool) -> str:
+    ts = ts_score or 0
+    if ready or ts >= 80:
+        return "STRONG"
+    if ts >= 60:
+        return "MODERATE"
+    return "WEAK"
+
+
+def _ai_research_from(raw: Dict[str, Any], symbol: str) -> Dict[str, Any]:
+    research = raw.get("research") or {}
+    profiles = research.get("profiles") or []
+    symbol = (symbol or "").upper().strip()
+    prof = next((p for p in profiles if (p.get("symbol") or "").upper() == symbol), None)
+    available = sorted((p.get("symbol") or "").upper() for p in profiles if p.get("symbol"))
+    if not prof:
+        return {
+            "available": False,
+            "symbol": symbol,
+            "researched_symbols": available,
+            "message": (f"No research profile for {symbol}. The transformation-thesis agent "
+                        f"has only analysed {len(available)} symbols so far."),
+            "source": "live",
+        }
+
+    ts_answers = prof.get("ts_answers") or []
+    ts_score = prof.get("ts_score")
+    ready = bool(prof.get("ready_for_conviction_v2"))
+    unknown = prof.get("unknown_count")
+    n_yes = sum(1 for a in ts_answers if str(a.get("answer")).upper() == "YES")
+    verdicts = [{
+        "key": f"TS{i + 1}",
+        "question_id": a.get("question_id"),
+        "question": a.get("question"),
+        "verdict": str(a.get("answer") or "UNKNOWN").upper(),
+        "evidence": a.get("evidence") or "",
+        "source": a.get("source") or "",
+        "source_page": a.get("source_page"),
+        "confidence": a.get("confidence") or "",
+    } for i, a in enumerate(ts_answers)]
+
+    coverage = prof.get("coverage") or {}
+    provenance = prof.get("provenance") or {}
+    conclusion = _conclusion_for(ts_score, ready)
+    company = prof.get("company") or symbol
+
+    # honest risks: unresolved (UNKNOWN) checks + any coverage gaps
+    risks = []
+    for v in verdicts:
+        if v["verdict"] == "UNKNOWN":
+            risks.append(f"Unresolved: {v['question']} (no evidence found — needs human review).")
+        elif v["verdict"] == "NO":
+            risks.append(f"Fails check: {v['question']}.")
+    missing_cov = [k for k, ok in coverage.items() if not ok]
+    if missing_cov:
+        risks.append("Evidence gaps in: " + ", ".join(missing_cov) + ".")
+    if not risks:
+        risks.append("All transformation checks answered from primary evidence — verify before sizing.")
+
+    return {
+        "available": True,
+        "symbol": symbol,
+        "name": company,
+        "stages": ["Planning", "Gathering evidence", "Assessing", "Synthesizing", "Finalizing"],
+        "transformation_score": ts_score,
+        "conclusion": conclusion,
+        "ready_for_conviction": ready,
+        "needs_human_review": bool(prof.get("needs_human_review")),
+        "unknown_count": unknown,
+        "yes_count": n_yes,
+        "total_checks": len(ts_answers),
+        "ai_used": bool(prof.get("ai_used")),
+        "generated_at": prof.get("generated_at"),
+        "coverage": coverage,
+        "provenance": provenance,
+        "verdicts": verdicts,
+        "verdict_summary": (
+            f"{company} scores {ts_score}/100 on the transformation-story rubric — "
+            f"{n_yes} of {len(ts_answers)} checks answered YES from primary evidence"
+            + (f", {unknown} unresolved" if unknown else "")
+            + (". Ready for conviction (V2)." if ready else ". Not yet conviction-ready.")
+            + " Every claim is cited to concall/filing sources; decision-support only — a human "
+            "must sign off before any capital is committed."
+        ),
+        "risks": risks,
+        "researched_symbols": available,
+        "source": "live",
+    }
+
+
+def _research_agent_from(raw: Dict[str, Any]) -> Dict[str, Any]:
+    research = raw.get("research") or {}
+    profiles = research.get("profiles") or []
+    if not profiles:
+        raise RuntimeError("no research profiles on disk")
+    summ = research.get("summary") or {}
+    out_profiles: List[Dict[str, Any]] = []
+    for p in profiles:
+        ts_answers = p.get("ts_answers") or []
+        out_profiles.append({
+            "symbol": (p.get("symbol") or "").upper(),
+            "company": p.get("company") or p.get("symbol"),
+            "ts_score": p.get("ts_score"),
+            "ready": bool(p.get("ready_for_conviction_v2")),
+            "ai_used": bool(p.get("ai_used")),
+            "unknown_count": p.get("unknown_count"),
+            "needs_human_review": bool(p.get("needs_human_review")),
+            "generated_at": p.get("generated_at"),
+            "answers": [{
+                "question": a.get("question"),
+                "answer": str(a.get("answer") or "UNKNOWN").upper(),
+                "confidence": a.get("confidence") or "",
+                "evidence": a.get("evidence") or "",
+                "source": a.get("source") or "",
+            } for a in ts_answers],
+        })
+    out_profiles.sort(key=lambda x: (x["ts_score"] or 0), reverse=True)
+    summary = {
+        "total": summ.get("total") or len(out_profiles),
+        "ready": summ.get("ready") or sum(1 for p in out_profiles if p["ready"]),
+        "avg_ts_score": summ.get("avg_ts_score"),
+        "ai_used": summ.get("ai_used") or sum(1 for p in out_profiles if p["ai_used"]),
+        "needs_review": summ.get("needs_review"),
+        "signed_off": summ.get("signed_off"),
+    }
+    return {"summary": summary, "profiles": out_profiles, "source": "live"}
+
+
+_HEALTH_LABELS = {
+    "snapshot_freshness": "Snapshot Freshness",
+    "cron_status": "Cron Scheduler",
+    "paper_engine": "Paper Engine",
+    "broker_status": "Broker Connection",
+    "db_size": "Database",
+    "disk_space": "Disk Space",
+    "replay_status": "Replay Engine",
+    "holiday_status": "Market Calendar",
+    "automation_status": "Automation",
+}
+_HEALTH_DOT = {"PASS": "green", "WARN": "amber", "FAIL": "red"}
+
+
+def _system_health_from(raw: Dict[str, Any]) -> Dict[str, Any]:
+    # Source of truth = the screener's "System" tab, whose headline status and
+    # detailed check list come from readiness.get_readiness_report()
+    # (PASS/WARN/FAIL). daily_health's infra checks are NOT rendered anywhere in
+    # the screener, so we mirror readiness here and only fall back to daily_health
+    # if a readiness report cannot be built.
+    ready = raw.get("readiness") or {}
+    r_checks = ready.get("checks") or []
+    if r_checks:
+        overall = (ready.get("overall") or "").upper()
+        checks = r_checks
+        generated_at = ready.get("timestamp")
+        services = [{
+            "name": c.get("label") or (c.get("check") or "").replace("_", " ").title(),
+            "key": (c.get("label") or c.get("check") or "").strip().lower()
+                    .replace(" ", "_").replace("&", "and"),
+            "status": _HEALTH_DOT.get((c.get("status") or "").upper(), "amber"),
+            "status_label": (c.get("status") or "").upper(),
+            "detail": c.get("detail") or "",
+        } for c in checks]
+    else:
+        # Fallback — daily_health infra checks (keeps the page alive if readiness
+        # is unavailable). Not normally reached.
+        report = raw.get("health") or {}
+        checks = report.get("checks") or []
+        if not checks:
+            raise RuntimeError("no health report")
+        overall = (report.get("overall") or "WARN").upper()
+        generated_at = report.get("generated_at")
+        services = [{
+            "name": _HEALTH_LABELS.get(c.get("check"), (c.get("check") or "").replace("_", " ").title()),
+            "key": c.get("check"),
+            "status": _HEALTH_DOT.get((c.get("status") or "").upper(), "amber"),
+            "status_label": (c.get("status") or "").upper(),
+            "detail": c.get("detail") or "",
+        } for c in checks]
+    n_pass = sum(1 for c in checks if (c.get("status") or "").upper() == "PASS")
+    n_warn = sum(1 for c in checks if (c.get("status") or "").upper() == "WARN")
+    n_fail = sum(1 for c in checks if (c.get("status") or "").upper() == "FAIL")
+    if overall not in ("PASS", "WARN", "FAIL"):
+        overall = "FAIL" if n_fail else ("WARN" if n_warn else "PASS")
+    mstatus = raw.get("mstatus") or {}
+    return {
+        "overall": overall,
+        "summary": "%d checks: %d PASS, %d WARN, %d FAIL" % (len(checks), n_pass, n_warn, n_fail),
+        "generated_at": generated_at,
+        "checks_total": len(checks),
+        "checks_pass": n_pass,
+        "checks_warn": n_warn,
+        "checks_fail": n_fail,
+        "services": services,
+        "market_status": mstatus.get("status"),
+        "data_age_str": mstatus.get("data_age_str"),
+        "source": "live",
+    }
+
+
+# ── public API ──────────────────────────────────────────────────────
+# ── Live price overlay (Angel One → yfinance, short-TTL) ────────────
+_PRICES_PRECOMPUTE = r"""
+import json, sys, os, time, datetime
+
+outpath = sys.argv[1]
+
+from opportunity_finder import get_top_opportunities_from_snapshot
+import market_data
+
+
+def _sc(o):
+    try:
+        return int(o.get("score") or 0)
+    except Exception:
+        return 0
+
+
+syms, seen = [], set()
+
+
+def _add(s):
+    if s and s not in seen:
+        seen.add(s)
+        syms.append(s)
+
+
+# 1) Portfolio symbols FIRST so the cap never truncates a held name: long-term
+#    broker holdings (notify.HOLDINGS_META) + open journal trades. The Portfolio
+#    tab needs a live LTP for every holding, not only today's opportunities.
+try:
+    from notify import HOLDINGS_META
+    for s in HOLDINGS_META.keys():
+        _add(s)
+except Exception:
+    pass
+try:
+    import journal
+    for t in (journal.get_open_trades() or []):
+        _add(t.get("symbol"))
+except Exception:
+    pass
+
+# 2) then today's opportunities (Screener / Stock Workspace), highest score first
+try:
+    opps = sorted(get_top_opportunities_from_snapshot() or [], key=_sc, reverse=True)
+except Exception:
+    opps = []
+for o in opps:
+    _add(o.get("symbol"))
+
+maxn = int(os.environ.get("NSE_PRICES_MAX", "120"))
+syms = syms[:maxn]
+
+try:
+    prices = market_data.get_ltp_bulk(syms) or {}
+except Exception:
+    prices = {}
+try:
+    source = market_data.get_data_source()
+except Exception:
+    source = "unknown"
+
+# live index quotes for the Market tab (Nifty + India VIX; both fall back safely)
+indices = {}
+try:
+    nf = market_data.get_nifty() or {}
+    # ensure a real intraday %-change: Angel LTP index quotes sometimes lack a
+    # pct, which would render a misleading flat 0.00% — fall back to the
+    # yfinance index quote (the same source the LTP fallback already uses).
+    if nf.get("pct") is None:
+        try:
+            yf = market_data._YFinanceProvider.get_nifty() or {}
+            if yf.get("price"):
+                nf = yf
+        except Exception:
+            pass
+    if nf.get("price"):
+        indices["nifty50"] = {
+            "value": round(float(nf["price"]), 2),
+            "change_pct": round(float(nf["pct"]), 2) if nf.get("pct") is not None else None,
+            "source": nf.get("source"),
+        }
+except Exception:
+    pass
+try:
+    vx = market_data.get_vix()
+    if vx:
+        vix_entry = {"value": round(float(vx), 2)}
+        # add a live intraday %-change from the same Yahoo chart meta so the VIX
+        # card is fully live (get_vix returns only the spot value).
+        try:
+            _vurl = ("https://query2.finance.yahoo.com/v8/finance/chart/%5EINDIAVIX"
+                     "?interval=1d&range=5d")
+            _vd = market_data._YFinanceProvider._fetch_json(_vurl)
+            _vm = _vd["chart"]["result"][0]["meta"]
+            _vp = float(_vm["regularMarketPrice"])
+            _vpv = float(_vm.get("previousClose", _vp))
+            vix_entry["value"] = round(_vp, 2)
+            if _vpv:
+                vix_entry["change_pct"] = round((_vp - _vpv) / _vpv * 100, 2)
+        except Exception:
+            pass
+        indices["vix"] = vix_entry
+except Exception:
+    pass
+try:
+    _bnurl = ("https://query2.finance.yahoo.com/v8/finance/chart/%5ENSEBANK"
+              "?interval=1m&range=1d")
+    _bd = market_data._YFinanceProvider._fetch_json(_bnurl)
+    _bm = _bd["chart"]["result"][0]["meta"]
+    _bp = float(_bm["regularMarketPrice"])
+    _bpv = float(_bm.get("previousClose", _bp))
+    indices["banknifty"] = {
+        "value": round(_bp, 2),
+        "change_pct": round((_bp - _bpv) / _bpv * 100, 2) if _bpv else None,
+        "source": "yfinance",
+    }
+except Exception:
+    pass
+
+out = {
+    "as_of": datetime.datetime.now().strftime("%Y-%m-%dT%H:%M:%S"),
+    "ts": time.time(),
+    "source": source,
+    "requested": len(syms),
+    "count": len(prices),
+    "prices": {k: round(float(v), 2) for k, v in prices.items() if v},
+    "indices": indices,
+}
+tmp = outpath + ".tmp"
+with open(tmp, "w") as f:
+    json.dump(out, f, default=str)
+os.replace(tmp, outpath)
+print("OK", len(prices))
+"""
+
+
+def _spawn_prices_refresh() -> None:
+    """Non-blocking background refresh of the short-TTL live-price cache.
+    Guards against stacking; self-heals a wedged prior spawn."""
+    if not SS_DIR:
+        return
+    now = time.time()
+    if _prices_refresh["running"] and (now - _prices_refresh["started"]) < _PRICES_REFRESH_TIMEOUT:
+        return
+    try:
+        py = _resolve_python(SS_DIR)
+        _prices_refresh["running"] = True
+        _prices_refresh["started"] = now
+        env = dict(os.environ)
+        env["NSE_PRICES_MAX"] = str(_PRICES_MAX_SYMBOLS)
+        proc = subprocess.Popen(
+            [py, "-c", _PRICES_PRECOMPUTE, _PRICES_CACHE_PATH],
+            cwd=str(SS_DIR),
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            start_new_session=True,
+            env=env,
+        )
+
+        def _reap():
+            try:
+                proc.wait(timeout=_PRICES_REFRESH_TIMEOUT)
+            except Exception:
+                try:
+                    proc.kill()
+                except Exception:
+                    pass
+            finally:
+                _prices_refresh["running"] = False
+
+        threading.Thread(target=_reap, daemon=True).start()
+    except Exception as exc:  # noqa: BLE001
+        _prices_refresh["running"] = False
+        logger.info("prices refresh spawn failed (%s)", exc)
+
+
+def get_live_prices() -> Dict[str, Any]:
+    """Read the short-TTL live-price cache ({symbol: ltp}) produced in the
+    swing_screener venv via market_data.get_ltp_bulk (Angel One → yfinance —
+    the same canonical price source the Streamlit app uses). Triggers a
+    background refresh when stale; returns {} when no cache exists yet."""
+    if not LIVE_ENABLED or not SS_DIR:
+        return {}
+    data = None
+    if os.path.exists(_PRICES_CACHE_PATH):
+        try:
+            with open(_PRICES_CACHE_PATH) as f:
+                data = json.load(f)
+        except Exception:
+            data = None
+    stale = True
+    if data:
+        age = time.time() - float(data.get("ts") or 0)
+        stale = age > _PRICES_TTL
+    if stale:
+        _spawn_prices_refresh()
+    if not data:
+        return {}
+    data["stale"] = stale
+    return data
+
+
+def _overlay_live_prices(out: Dict[str, Any]) -> None:
+    """Overlay live LTP onto the snapshot screener rows — PRICE and its derived
+    %-change only. Score / R:R / targets / setup remain the scan's own output
+    (never recomputed live). Safe no-op until the first price cache is ready."""
+    try:
+        lp = get_live_prices()
+    except Exception:
+        lp = None
+    prices = (lp or {}).get("prices") or {}
+    live_n = 0
+    for r in out.get("results", []):
+        sym = r.get("symbol")
+        px = prices.get(sym) if prices else None
+        if not px:
+            continue
+        snap = r.get("price")
+        r["snapshot_close"] = snap
+        r["live_price"] = round(float(px), 2)
+        r["price"] = round(float(px), 2)
+        if snap:
+            try:
+                r["chg_pct"] = round((float(px) / float(snap) - 1) * 100, 2)
+            except Exception:
+                r["chg_pct"] = None
+        live_n += 1
+    out["prices_live"] = bool(live_n)
+    out["prices_count"] = live_n
+    out["prices_as_of"] = (lp or {}).get("as_of")
+    out["prices_source"] = (lp or {}).get("source")
+    out["prices_stale"] = bool((lp or {}).get("stale", True))
+
+
+def _overlay_stock_price(ws: Dict[str, Any]) -> None:
+    """Overlay live LTP onto a Stock Workspace payload — PRICE and its %-move
+    only (identical convention to the screener overlay, so the same symbol shows
+    the same price on both screens). Score / targets / setup stay the scan's."""
+    try:
+        lp = get_live_prices()
+    except Exception:
+        lp = None
+    prices = (lp or {}).get("prices") or {}
+    sym = (ws.get("symbol") or "").upper()
+    px = prices.get(sym) if prices else None
+    if not px:
+        ws["price_live"] = False
+        return
+    snap = ws.get("price")
+    ws["snapshot_close"] = snap
+    ws["live_price"] = round(float(px), 2)
+    ws["price"] = round(float(px), 2)
+    if snap:
+        try:
+            ws["change_pct"] = round((float(px) / float(snap) - 1) * 100, 2)
+        except Exception:
+            pass
+    ws["price_live"] = True
+    ws["prices_as_of"] = (lp or {}).get("as_of")
+    ws["prices_source"] = (lp or {}).get("source")
+    ws["prices_stale"] = bool((lp or {}).get("stale", True))
+
+
+def _overlay_market_indices(out: Dict[str, Any]) -> None:
+    """Overlay live Nifty + India VIX quotes onto the Market indices cards.
+    Breadth / sectors / flows stay from the morning snapshot (not prices). The
+    values come from the same short-TTL cache the screener/portfolio use."""
+    try:
+        lp = get_live_prices()
+    except Exception:
+        lp = None
+    live_idx = (lp or {}).get("indices") or {}
+    idx = out.get("indices") or {}
+    n = 0
+    nf = live_idx.get("nifty50")
+    if nf and nf.get("value"):
+        cur = dict(idx.get("nifty50") or {})
+        cur["value"] = nf["value"]
+        if nf.get("change_pct") is not None:
+            cur["change_pct"] = nf["change_pct"]
+        cur["live"] = True
+        idx["nifty50"] = cur
+        n += 1
+    vx = live_idx.get("vix")
+    if vx and vx.get("value"):
+        cur = dict(idx.get("vix") or {})
+        cur["value"] = vx["value"]
+        if vx.get("change_pct") is not None:
+            cur["change_pct"] = vx["change_pct"]
+        cur["live"] = True
+        idx["vix"] = cur
+        n += 1
+    bn = live_idx.get("banknifty")
+    if bn and bn.get("value"):
+        cur = dict(idx.get("banknifty") or {})
+        cur["value"] = bn["value"]
+        if bn.get("change_pct") is not None:
+            cur["change_pct"] = bn["change_pct"]
+        cur["live"] = True
+        idx["banknifty"] = cur
+        n += 1
+    out["indices"] = idx
+    out["indices_live"] = bool(n)
+    out["indices_as_of"] = (lp or {}).get("as_of")
+    out["indices_source"] = (lp or {}).get("source")
+    out["indices_stale"] = bool((lp or {}).get("stale", True))
+
+
+def get_screener() -> Dict[str, Any]:
+    """Real, current screener snapshot with a live LTP overlay on the price
+    column (scores / R:R / targets stay from the scan). Raises on any failure."""
+    if not LIVE_ENABLED:
+        raise RuntimeError("live disabled")
+    raw = _cached("_raw", _collect)
+    out = _screener_from(raw)
+    try:
+        _overlay_live_prices(out)
+    except Exception as exc:  # noqa: BLE001
+        logger.info("live price overlay skipped (%s)", exc)
+    return out
+
+
+def get_stock(symbol: str) -> Dict[str, Any]:
+    """Real per-stock workspace. Prefers today's opportunity snapshot; for any
+    symbol NOT in today's top scan, computes an on-demand workspace from the
+    platform's authoritative single-symbol scorer (so global search resolves
+    ANY liquid NSE name, not only the ~592 qualifying opportunities). Raises
+    RuntimeError if the live bridge is unavailable; raises LookupError only when
+    the symbol genuinely has no obtainable data (invalid/delisted/no history)."""
+    if not LIVE_ENABLED:
+        raise RuntimeError("live disabled")
+    raw = _cached("_raw", _collect)
+    opps = raw.get("opps") or []
+    sym = (symbol or "").upper()
+    match = next((o for o in opps if (o.get("symbol") or "").upper() == sym), None)
+    if match is not None:
+        ws = _stock_from_opp(match)
+        try:
+            _overlay_stock_price(ws)
+        except Exception as exc:  # noqa: BLE001
+            logger.info("live stock price overlay skipped (%s)", exc)
+        return ws
+    # on-demand: score ANY symbol via the platform's own engine (live + fallback)
+    ws = _analyze_symbol(sym)
+    if ws is not None:
+        return ws
+    raise LookupError(sym)
+
+
+def get_portfolio() -> Dict[str, Any]:
+    """Real, current portfolio from the journal. Raises on any failure."""
+    if not LIVE_ENABLED:
+        raise RuntimeError("live disabled")
+    raw = _cached("_raw", _collect)
+    return _portfolio_from(raw)
+
+
+def get_journal() -> Dict[str, Any]:
+    """Real trade journal (open + closed + stats) from the platform journal."""
+    if not LIVE_ENABLED:
+        raise RuntimeError("live disabled")
+    raw = _cached("_raw", _collect)
+    return _journal_from(raw)
+
+
+def get_market() -> Dict[str, Any]:
+    """Real market session status + freshness (indices/breadth from snapshot)."""
+    if not LIVE_ENABLED:
+        raise RuntimeError("live disabled")
+    raw = _cached("_raw", _collect)
+    out = _market_from(raw)
+    try:
+        _overlay_market_indices(out)
+    except Exception as exc:  # noqa: BLE001
+        logger.info("live indices overlay skipped (%s)", exc)
+    return out
+
+
+def get_home() -> Dict[str, Any]:
+    """Real capital allocation + portfolio health for the Home directive."""
+    if not LIVE_ENABLED:
+        raise RuntimeError("live disabled")
+    raw = _cached("_raw", _collect)
+    return _home_from(raw)
+
+
+def get_alerts() -> Dict[str, Any]:
+    """Real volume-spike intraday alerts (from the platform's intraday_log)."""
+    if not LIVE_ENABLED:
+        raise RuntimeError("live disabled")
+    raw = _cached("_raw", _collect)
+    return _alerts_from(raw)
+
+
+def get_paper() -> Dict[str, Any]:
+    """Real paper-trading equity, analytics, positions + kill-switch state."""
+    if not LIVE_ENABLED:
+        raise RuntimeError("live disabled")
+    raw = _cached("_raw", _collect)
+    return _paper_from(raw)
+
+
+def get_paper_signals() -> List[Dict[str, Any]]:
+    """Real recent signals from the paper engine's signals log (read-only)."""
+    if not LIVE_ENABLED:
+        raise RuntimeError("live disabled")
+    raw = _cached("_raw", _collect)
+    rows = raw.get("papersignals")
+    if rows is None:
+        raise RuntimeError("no paper signals in live snapshot")
+    return [_paper_signal_row(r) for r in rows]
+
+
+def get_killswitch() -> Dict[str, Any]:
+    """Real broker kill-switch status (read-only, from the platform DB)."""
+    if not LIVE_ENABLED:
+        raise RuntimeError("live disabled")
+    raw = _cached("_raw", _collect)
+    return _killswitch_status(raw)
+
+
+def get_ai_research(symbol: str) -> Dict[str, Any]:
+    """Real transformation-thesis for a symbol from the research-profile store.
+    When a symbol has no deep thesis profile yet, attach a REAL technical
+    snapshot (from the platform's own single-symbol scorer) so the AI Research
+    page still shows real data for that stock instead of a dead-end — never a
+    fabricated thesis."""
+    if not LIVE_ENABLED:
+        raise RuntimeError("live disabled")
+    raw = _cached("_raw", _collect)
+    result = _ai_research_from(raw, symbol)
+    if not result.get("available"):
+        try:
+            ws = _analyze_symbol((symbol or "").upper().strip())
+        except Exception:
+            ws = None
+        if ws:
+            result["technical"] = {
+                "price": ws.get("price"),
+                "change_pct": ws.get("change_pct"),
+                "score": ws.get("score"),
+                "confidence": ws.get("confidence"),
+                "setup": ws.get("setup"),
+                "setup_full": ws.get("setup_full"),
+                "sector": ws.get("sector"),
+                "risk_level": ws.get("risk_level"),
+                "rsi": ws.get("rsi"),
+                "adx": ws.get("adx"),
+                "trade_plan": ws.get("trade_plan"),
+                "workspace_source": ws.get("workspace_source"),
+                "as_of": ws.get("as_of"),
+            }
+            result["has_technical"] = True
+    return result
+
+
+def get_research_agent() -> Dict[str, Any]:
+    """Real research-agent profiles (thesis scores + citations) + summary."""
+    if not LIVE_ENABLED:
+        raise RuntimeError("live disabled")
+    raw = _cached("_raw", _collect)
+    return _research_agent_from(raw)
+
+
+def get_system_health() -> Dict[str, Any]:
+    """Real, offline-safe system health (daily_health checks) + market freshness."""
+    if not LIVE_ENABLED:
+        raise RuntimeError("live disabled")
+    raw = _cached("_raw", _collect)
+    return _system_health_from(raw)
+
+
+# ── Market Intelligence (sector rotation + PEAD + re-entry) ─────────
+# Mirrors the swing_screener Streamlit "Market Intel" tab's three sub-panels:
+#   1) Sector Rotation  (sector_engine disk cache + money-flow summary)
+#   2) PEAD + Momentum  (pead_screener.get_pead_summary)
+#   3) Re-entry         (reentry_signals.get_reentry_candidates)
+# Runs entirely inside the swing_screener venv via a subprocess that writes an
+# atomic JSON cache; get_intel_live() serves it fast with an honest as_of/stale.
+_INTEL_PRECOMPUTE = r"""
+import json, sys, os, time, datetime
+from dataclasses import asdict, is_dataclass
+
+outpath = sys.argv[1]
+ssdir = sys.argv[2]
+out = {
+    "as_of": datetime.datetime.now().strftime("%Y-%m-%dT%H:%M:%S"),
+    "ts": time.time(),
+    "source": "live",
+    "errors": {},
+}
+
+
+def safe(name, fn, default):
+    try:
+        return fn()
+    except Exception as e:
+        out["errors"][name] = "%s: %s" % (type(e).__name__, e)
+        return default
+
+
+# 1) Sectors — read the platform's disk cache directly (robust against an
+#    in-process mid-refresh window that would otherwise return []). Trim heavy
+#    diagnostic fields; keep the per-sector leaders the expand row renders.
+def _load_sectors():
+    rows = []
+    p = os.path.join(ssdir, "sector_cache.json")
+    try:
+        with open(p) as f:
+            rows = (json.load(f) or {}).get("results") or []
+    except Exception:
+        rows = []
+    if not rows:
+        import sector_engine as se
+        raw = se.get_cached_results() or []
+        rows = [asdict(x) if is_dataclass(x) else x for x in raw]
+    keep = ("rank", "name", "score", "trend_label", "trend_icon", "return_1d",
+            "return_5d", "return_1m", "breadth_pct", "breadth_above",
+            "breadth_total", "vol_expansion")
+    trimmed = []
+    for s in rows:
+        t = dict((k, s.get(k)) for k in keep)
+        leaders = []
+        for l in (s.get("leaders") or [])[:8]:
+            leaders.append({
+                "symbol": l.get("symbol"),
+                "rs_score": l.get("rs_score"),
+                "momentum_score": l.get("momentum_score"),
+                "rsi": l.get("rsi"),
+                "status": l.get("status"),
+            })
+        t["leaders"] = leaders
+        trimmed.append(t)
+    return trimmed
+
+
+sectors = safe("sectors", _load_sectors, [])
+out["sectors"] = sectors
+
+
+# 2) Money flow — engine summary if warm; else derive honestly from the sector
+#    trend labels/scores (top = inflow, bottom = outflow), flagged derived.
+def _load_money_flow():
+    import sector_rotation as sr
+    mf = sr.get_money_flow_summary() or {}
+    if mf.get("strong") or mf.get("weak"):
+        return {"strong": mf.get("strong") or [], "weak": mf.get("weak") or []}
+    up = ("leading", "strengthening", "improving")
+    down = ("lagging", "weakening", "deteriorating")
+    strong = [s["name"] for s in sectors if str(s.get("trend_label", "")).lower() in up][:6]
+    weak = [s["name"] for s in sectors if str(s.get("trend_label", "")).lower() in down][:6]
+    if not strong and sectors:
+        strong = [s["name"] for s in sectors[:5]]
+    if not weak and sectors:
+        weak = [s["name"] for s in sectors[-5:]]
+    return {"strong": strong, "weak": weak, "derived": True}
+
+
+out["money_flow"] = safe("money_flow", _load_money_flow, {"strong": [], "weak": []})
+
+
+# 3) PEAD + Momentum
+def _load_pead():
+    import pead_screener as ps
+    return ps.get_pead_summary() or {}
+
+
+out["pead"] = safe("pead", _load_pead, {})
+
+
+# 4) Re-entry candidates
+def _load_reentry():
+    import reentry_signals as rs
+    return rs.get_reentry_candidates(lookback_days=30) or []
+
+
+out["reentry"] = safe("reentry", _load_reentry, [])
+
+tmp = outpath + ".tmp"
+with open(tmp, "w") as f:
+    json.dump(out, f, default=str)
+os.replace(tmp, outpath)
+print("OK")
+"""
+
+
+def _spawn_intel_refresh() -> None:
+    """Kick off a non-blocking background precompute of the intel cache. Guards
+    against stacking refreshes; self-heals if a prior spawn wedged."""
+    if not SS_DIR:
+        return
+    now = time.time()
+    if _intel_refresh["running"] and (now - _intel_refresh["started"]) < _INTEL_REFRESH_TIMEOUT:
+        return
+    try:
+        py = _resolve_python(SS_DIR)
+        _intel_refresh["running"] = True
+        _intel_refresh["started"] = now
+        proc = subprocess.Popen(
+            [py, "-c", _INTEL_PRECOMPUTE, _INTEL_CACHE_PATH, str(SS_DIR)],
+            cwd=str(SS_DIR),
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            start_new_session=True,
+        )
+
+        def _reap():
+            try:
+                proc.wait(timeout=_INTEL_REFRESH_TIMEOUT)
+            except Exception:
+                try:
+                    proc.kill()
+                except Exception:
+                    pass
+            finally:
+                _intel_refresh["running"] = False
+
+        threading.Thread(target=_reap, daemon=True).start()
+    except Exception as exc:  # noqa: BLE001
+        _intel_refresh["running"] = False
+        logger.info("intel refresh spawn failed (%s)", exc)
+
+
+def get_intel_live() -> Dict[str, Any]:
+    """Serve the precomputed Market-Intel cache (sectors + money flow + PEAD +
+    re-entry). Triggers a background refresh when stale, but always returns the
+    last good cache instantly. Raises when no usable cache exists yet so the
+    caller falls back to the baked demo intel."""
+    if not LIVE_ENABLED:
+        raise RuntimeError("live disabled")
+    data = None
+    if os.path.exists(_INTEL_CACHE_PATH):
+        try:
+            with open(_INTEL_CACHE_PATH) as f:
+                data = json.load(f)
+        except Exception:
+            data = None
+    stale = True
+    if data:
+        age = time.time() - float(data.get("ts") or 0)
+        stale = age > _INTEL_TTL
+    if stale:
+        _spawn_intel_refresh()
+    if not data or not (data.get("sectors") or (data.get("pead") or {}).get("rows")):
+        raise RuntimeError("intel cache not ready")
+    data["stale"] = stale
+    data.setdefault("source", "live")
+    return data
+
+
+# ── Intraday Entry Assistant (real signals — matches tab_intraday.py) ──
+def get_intraday_live() -> Dict[str, Any]:
+    """Serve the REAL intraday entry-assistant signals the swing_screener platform
+    renders in its Intraday tab. tab_intraday.py reads
+    intraday_signals_YYYY-MM-DD.json (written by intraday_entry.py --run); we read
+    the exact same file so the terminal's Intraday page matches the screener.
+    Prefers today's scan; falls back to the latest available scan (honestly flagged
+    stale) so the page stays truthful, and raises only when no signal file exists at
+    all so the caller degrades to the baked demo."""
+    if not LIVE_ENABLED or not SS_DIR:
+        raise RuntimeError("live disabled")
+    import glob as _glob
+    import datetime as _dt
+
+    today = _dt.date.today().isoformat()
+    todays = os.path.join(str(SS_DIR), f"intraday_signals_{today}.json")
+    if os.path.exists(todays):
+        path = todays
+    else:
+        files = sorted(_glob.glob(os.path.join(str(SS_DIR), "intraday_signals_*.json")))
+        if not files:
+            raise RuntimeError("no intraday signals file")
+        path = files[-1]
+
+    with open(path) as f:
+        raw = json.load(f)
+
+    out_cands = []
+    for cand in raw.get("candidates") or []:
+        c = dict(cand)
+        # The React Intraday page reads `setup`; the signal file provides `setup_type`.
+        if "setup" not in c:
+            c["setup"] = c.get("setup_type")
+        out_cands.append(c)
+
+    file_date = raw.get("market_date") or (
+        os.path.basename(path).replace("intraday_signals_", "").replace(".json", "")
+    )
+    return {
+        "as_of": raw.get("generated_at") or raw.get("as_of"),
+        "market_date": file_date,
+        "changed_count": raw.get("changed_count", 0),
+        "candidates": out_cands,
+        "source": "live",
+        "stale": file_date != today,
+    }
+
+
+# ── Entry confirmation (real entry_report — matches Streamlit TAB 4 "Entry") ──
+# get_entry_confirmation() fetches a live price per opportunity to classify each
+# into IN-ZONE (entry_ready) / CHASING (wait) / NOT-YET (watch), so it is slow.
+# A background subprocess precomputes it into a disk cache, remapped into the
+# exact shape the React Entry page expects. The screener's Entry tab renders the
+# SAME get_entry_confirmation output, so the terminal matches it by construction.
+_ENTRY_PRECOMPUTE = r"""
+import json, sys, os, time, datetime
+
+outpath = sys.argv[1]
+ssdir = sys.argv[2]
+
+from journal import get_open_trades
+from opportunity_finder import get_top_opportunities_from_snapshot
+from entry_report import get_entry_confirmation
+
+opps = get_top_opportunities_from_snapshot() or []
+try:
+    trades = get_open_trades() or []
+except Exception:
+    trades = []
+
+by_sym = {}
+for o in opps:
+    s = o.get("symbol")
+    if s and s not in by_sym:
+        by_sym[s] = o
+
+d = get_entry_confirmation(open_trades=trades, opportunities=opps) or {}
+groups = d.get("groups") or {}
+stats = d.get("stats") or {}
+nifty = d.get("nifty_now") or {}
+
+
+def _card(it):
+    sym = it.get("symbol")
+    src = by_sym.get(sym) or {}
+    return {
+        "symbol": sym,
+        "name": src.get("name") or src.get("company") or sym,
+        "sector": src.get("sector") or "Other",
+        "score": it.get("score"),
+        "confidence_pct": it.get("confidence_pct"),
+        "price": it.get("current_price"),
+        "zone_low": it.get("zone_low"),
+        "zone_high": it.get("zone_high"),
+        "stop": it.get("stop"),
+        "target_1": it.get("target_1"),
+        "target_2": it.get("target_2"),
+        "rr_ratio": it.get("rr_ratio"),
+        "adx": it.get("adx"),
+        "rsi": src.get("rsi"),
+        "vol_ratio": it.get("vol_ratio"),
+        "ret_1m": it.get("ret_1m"),
+        "setup": it.get("setup_type") or src.get("setup_type") or src.get("setup"),
+        "risk_level": src.get("risk_level") or src.get("risk"),
+        "expected_holding_days": it.get("expected_holding_days"),
+        "verdict": it.get("verdict"),
+        "why": it.get("why_narrative") or src.get("why"),
+    }
+
+
+def _cards(items):
+    return [_card(x) for x in (items or [])]
+
+
+out = {
+    "generated_at": d.get("generated_at"),
+    "as_of": datetime.datetime.now().strftime("%Y-%m-%dT%H:%M:%S"),
+    "ts": time.time(),
+    "source": "live",
+    "signal": d.get("overall_signal"),
+    "sizing_pct": d.get("sizing_pct"),
+    "reason": d.get("verdict_sentence"),
+    "nifty": {"price": nifty.get("price"), "chg_pct": nifty.get("chg_from_prev_close")},
+    "counts": {
+        "ready": stats.get("entry_ready", len(groups.get("entry_ready") or [])),
+        "wait": stats.get("wait", len(groups.get("wait") or [])),
+        "watch": stats.get("watch", len(groups.get("watch") or [])),
+    },
+    "entry_ready": _cards(groups.get("entry_ready")),
+    "wait": _cards(groups.get("wait")),
+    "watch": _cards(groups.get("watch")),
+}
+
+tmp = outpath + ".tmp"
+with open(tmp, "w") as f:
+    json.dump(out, f, default=str)
+os.replace(tmp, outpath)
+print("OK")
+"""
+
+
+def _spawn_entry_refresh() -> None:
+    """Kick off a non-blocking background precompute of the entry cache. Guards
+    against stacking refreshes; self-heals if a prior spawn wedged."""
+    if not SS_DIR:
+        return
+    now = time.time()
+    if _entry_refresh["running"] and (now - _entry_refresh["started"]) < _ENTRY_REFRESH_TIMEOUT:
+        return
+    try:
+        py = _resolve_python(SS_DIR)
+        _entry_refresh["running"] = True
+        _entry_refresh["started"] = now
+        proc = subprocess.Popen(
+            [py, "-c", _ENTRY_PRECOMPUTE, _ENTRY_CACHE_PATH, str(SS_DIR)],
+            cwd=str(SS_DIR),
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            start_new_session=True,
+        )
+
+        def _reap():
+            try:
+                proc.wait(timeout=_ENTRY_REFRESH_TIMEOUT)
+            except Exception:
+                try:
+                    proc.kill()
+                except Exception:
+                    pass
+            finally:
+                _entry_refresh["running"] = False
+
+        threading.Thread(target=_reap, daemon=True).start()
+    except Exception as exc:  # noqa: BLE001
+        _entry_refresh["running"] = False
+        logger.info("entry refresh spawn failed (%s)", exc)
+
+
+def get_entry_live() -> Dict[str, Any]:
+    """Serve the precomputed Entry-confirmation cache (the same
+    entry_report.get_entry_confirmation() output the Streamlit 'Entry' tab
+    renders): market signal + sizing + NIFTY + entry_ready/wait/watch groups.
+    Triggers a background refresh when stale but always returns the last good
+    cache instantly. Raises when no usable cache exists yet so the caller falls
+    back to the baked demo entry data."""
+    if not LIVE_ENABLED or not SS_DIR:
+        raise RuntimeError("live disabled")
+    data = None
+    if os.path.exists(_ENTRY_CACHE_PATH):
+        try:
+            with open(_ENTRY_CACHE_PATH) as f:
+                data = json.load(f)
+        except Exception:
+            data = None
+    stale = True
+    if data:
+        age = time.time() - float(data.get("ts") or 0)
+        stale = age > _ENTRY_TTL
+    if stale:
+        _spawn_entry_refresh()
+    if not data or not (
+        data.get("entry_ready") or data.get("wait") or data.get("watch")
+        or data.get("signal")
+    ):
+        raise RuntimeError("entry cache not ready")
+    data["stale"] = stale
+    data.setdefault("source", "live")
+    return data
+
+
+# ── IPO tracker (GMP + listings) ───────────────────────────────────
+# ipo.get_ipo_data() scrapes GMP (IPO Watch) and prices (yfinance) — a slow,
+# network-heavy call — so a background subprocess precomputes it into a disk
+# cache, transformed into the exact shape the React IPO page expects.
+_IPO_PRECOMPUTE = r"""
+import json, sys, os, time, datetime, re
+
+outpath = sys.argv[1]
+import ipo as ipomod
+raw = ipomod.get_ipo_data() or {}
+
+
+def _est_num(v, pb):
+    # "₹166 (20.28%)" -> 166.0 ; fall back to the (numeric) price band
+    if isinstance(v, (int, float)):
+        return float(v)
+    m = re.search(r"([0-9][0-9,]*(?:\.[0-9]+)?)", str(v or ""))
+    if m:
+        try:
+            return float(m.group(1).replace(",", ""))
+        except Exception:
+            pass
+    return pb if isinstance(pb, (int, float)) else None
+
+
+def _band_str(pb):
+    if isinstance(pb, (int, float)):
+        return "\u20b9%g" % pb
+    return str(pb) if pb else "\u2014"
+
+
+_MONTHS = {
+    "jan": 1, "january": 1, "feb": 2, "february": 2, "mar": 3, "march": 3,
+    "apr": 4, "april": 4, "may": 5, "jun": 6, "june": 6, "jul": 7, "july": 7,
+    "aug": 8, "august": 8, "sep": 9, "sept": 9, "september": 9, "oct": 10,
+    "october": 10, "nov": 11, "november": 11, "dec": 12, "december": 12,
+}
+
+
+def _parse_ipo_window(s):
+    # Parse a subscription-window string ('12-14 August', '28 August - 1
+    # September', '14 August') into (open_date, close_date). Returns
+    # (None, None) when it can't be parsed confidently.
+    if not s:
+        return None, None
+    txt = str(s)
+    months = []
+    for m in re.finditer(r"[A-Za-z]+", txt):
+        w = m.group(0).lower()
+        if w in _MONTHS:
+            months.append((m.start(), _MONTHS[w]))
+    days = [(m.start(), int(m.group(0))) for m in re.finditer(r"\d{1,2}", txt)]
+    if not months or not days:
+        return None, None
+
+    def _month_for(pos):
+        after = [mn for (mp, mn) in months if mp >= pos]
+        return after[0] if after else months[-1][1]
+
+    o_day, o_mon = days[0][1], _month_for(days[0][0])
+    c_day, c_mon = days[-1][1], _month_for(days[-1][0])
+    yr = datetime.date.today().year
+    try:
+        od = datetime.date(yr, o_mon, o_day)
+        cd = datetime.date(yr, c_mon, c_day)
+    except ValueError:
+        return None, None
+    if cd < od:                                    # wraps a year boundary
+        cd = datetime.date(yr + 1, c_mon, c_day)
+    if (datetime.date.today() - cd).days > 180:    # data is next year's cycle
+        od = od.replace(year=od.year + 1)
+        cd = cd.replace(year=cd.year + 1)
+    return od, cd
+
+
+def _derive_status(dates_str, scraped):
+    # Reconcile the scraped IPO status with its own subscription dates — the
+    # IPO Watch 'status' column is often stale ('Open' days after the window
+    # closed). Falls back to the scraped label when dates can't be parsed.
+    od, cd = _parse_ipo_window(dates_str)
+    if not cd:
+        return scraped
+    today = datetime.date.today()
+    if today > cd:
+        return "Closed"
+    if od and today < od:
+        return "Upcoming"
+    return "Open"
+
+
+def _open_only(items):
+    # mirror the Streamlit IPO tab (hide closed), but derive the status from the
+    # subscription dates so stale 'Open' rows past their window are dropped too.
+    out = []
+    for i in items or []:
+        st = _derive_status(i.get("dates"), i.get("status"))
+        if (st or "").strip().lower() == "closed":
+            continue
+        it = dict(i)
+        it["status"] = st
+        out.append(it)
+    return out
+
+
+def _conv(items):
+    out = []
+    for it in items or []:
+        pb = it.get("price_band")
+        out.append({
+            "name": it.get("name"),
+            "type": it.get("type"),
+            "status": it.get("status"),
+            "rec": it.get("rec"),
+            "rec_reason": it.get("rec_reason"),
+            "price_band": _band_str(pb),
+            "dates": it.get("dates"),
+            "gmp": it.get("gmp"),
+            "gmp_pct": it.get("gmp_pct"),
+            "est_listing": _est_num(it.get("est_listing"), pb),
+            "trend": it.get("trend"),
+        })
+    return out
+
+
+mainboard = _conv(_open_only(raw.get("mainboard")))
+sme = _conv(_open_only(raw.get("sme")))
+recent = []
+for r in (raw.get("recent") or [])[:10]:
+    recent.append({
+        "name": r.get("name"),
+        "ipo_price": r.get("ipo_price"),
+        "listing_price": r.get("listing_price"),
+        "live_price": r.get("live_price"),
+        "listing_gain": r.get("listing_gain"),
+        "verdict": r.get("verdict"),
+    })
+
+# Synthesize a watchlist the page can render: open/upcoming names worth applying.
+watch = [m["name"] for m in mainboard if str(m.get("rec", "")).upper().startswith("APPLY")][:10]
+if not watch:
+    watch = [m["name"] for m in mainboard[:6]]
+
+# Never overwrite a good cache with an empty one when the GMP source times out.
+if not (mainboard or sme):
+    print("EMPTY")
+    sys.exit(0)
+
+out = {
+    "as_of": datetime.datetime.now().strftime("%Y-%m-%dT%H:%M:%S"),
+    "ts": time.time(),
+    "source": "live",
+    "mainboard": mainboard,
+    "sme": sme,
+    "recent": recent,
+    "watchlist": watch,
+    "note": "Live IPO data \u00b7 GMP via IPO Watch, prices via yfinance. GMP is an unofficial grey-market indicator, not investment advice.",
+    "error": raw.get("error"),
+}
+tmp = outpath + ".tmp"
+with open(tmp, "w") as f:
+    json.dump(out, f, default=str)
+os.replace(tmp, outpath)
+print("OK")
+"""
+
+
+def _spawn_ipo_refresh() -> None:
+    """Non-blocking background refresh of the IPO cache; guarded/self-healing."""
+    if not SS_DIR:
+        return
+    now = time.time()
+    if _ipo_refresh["running"] and (now - _ipo_refresh["started"]) < _IPO_REFRESH_TIMEOUT:
+        return
+    try:
+        py = _resolve_python(SS_DIR)
+        _ipo_refresh["running"] = True
+        _ipo_refresh["started"] = now
+        proc = subprocess.Popen(
+            [py, "-c", _IPO_PRECOMPUTE, _IPO_CACHE_PATH],
+            cwd=str(SS_DIR),
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            start_new_session=True,
+        )
+
+        def _reap():
+            try:
+                proc.wait(timeout=_IPO_REFRESH_TIMEOUT)
+            except Exception:
+                try:
+                    proc.kill()
+                except Exception:
+                    pass
+            finally:
+                _ipo_refresh["running"] = False
+
+        threading.Thread(target=_reap, daemon=True).start()
+    except Exception as exc:  # noqa: BLE001
+        _ipo_refresh["running"] = False
+        logger.info("ipo refresh spawn failed (%s)", exc)
+
+
+def get_ipo_live() -> Dict[str, Any]:
+    """Serve the precomputed live IPO cache (mainboard/SME/recent/watchlist);
+    refresh in the background when stale. Raises when no cache exists yet so the
+    caller falls back to the baked demo IPO seed."""
+    if not LIVE_ENABLED:
+        raise RuntimeError("live disabled")
+    data = None
+    if os.path.exists(_IPO_CACHE_PATH):
+        try:
+            with open(_IPO_CACHE_PATH) as f:
+                data = json.load(f)
+        except Exception:
+            data = None
+    stale = True
+    if data:
+        age = time.time() - float(data.get("ts") or 0)
+        stale = age > _IPO_TTL
+    # An empty/errored cache (GMP source was down) must keep trying to refresh.
+    if data and not (data.get("mainboard") or data.get("sme")):
+        stale = True
+    if stale:
+        _spawn_ipo_refresh()
+    if not data or not (data.get("mainboard") or data.get("sme")):
+        raise RuntimeError("ipo cache not ready")
+    data["stale"] = stale
+    data.setdefault("source", "live")
+    return data
+
+
+# ── Strategy Decision (VIVEK primary + CONFLUENCE + OUR shadow + Kronos) ──
+# Mirrors the swing_screener morning brief's "📋 Strategy Decision" panel:
+#   • VIVEK PRIMARY / CONFLUENCE / OUR RESEARCH-SHADOW — phase9.db (cheap)
+#   • 🤖 KRONOS DISCOVERIES — daily_engine.pipeline(run_kronos=True) over ~nifty100,
+#     which forecasts in a SEPARATE torch venv (minutes-slow), so we precompute the
+#     whole panel in a background subprocess and serve the atomic JSON cache fast.
+# Kronos stays research/discovery only — it never creates a BUY and never affects
+# any score, exactly like the source panel's footer states.
+_STRATEGY_PRECOMPUTE = r"""
+import json, sys, os, time, datetime
+
+outpath = sys.argv[1]
+out = {
+    "as_of": datetime.datetime.now().strftime("%Y-%m-%dT%H:%M:%S"),
+    "ts": time.time(),
+    "source": "live",
+    "errors": {},
+}
+
+
+def safe(name, fn, default):
+    try:
+        return fn()
+    except Exception as e:
+        out["errors"][name] = "%s: %s" % (type(e).__name__, e)
+        return default
+
+
+# 1) Phase 9 — VIVEK primary action + CONFLUENCE + OUR shadow (read-only sqlite).
+def _load_phase9():
+    from phase9_morning_section import (
+        get_phase9_morning_data, get_vivek_primary_action, _format_time_ist,
+    )
+    p9 = get_phase9_morning_data() or {}
+    va = get_vivek_primary_action(p9) or {}
+    run_log = p9.get("run_log") or {}
+
+    def _sig(row):
+        pnl = row.get("unrealized_pnl")
+        if pnl is None:
+            pnl = row.get("net_pnl")
+        return {
+            "symbol": row.get("symbol"),
+            "signal_time": _format_time_ist(row.get("signal_timestamp")),
+            "pnl": pnl,
+        }
+
+    action = va.get("action", "WAIT")
+    reason = va.get("reason", "no_confirmed_buy")
+    if action == "TRADE":
+        label, sub = "CONFIRMED_BUY", "Paper position created"
+    elif reason == "stale_data":
+        label, sub = "STALE DATA", "Cannot confirm entries"
+    else:
+        label, sub = "WAIT", "No CONFIRMED_BUY today"
+
+    conf = sorted({str(s).upper() for s in (p9.get("confluence") or []) if s})
+    conf_set = set(conf)
+    our_rows = []
+    for r in (p9.get("our_crossups") or []):
+        if str(r.get("symbol", "")).upper() in conf_set:
+            continue
+        our_rows.append({
+            "symbol": r.get("symbol"),
+            "our_score": r.get("our_score"),
+            "vivek_state": r.get("vivek_state") or "HOLD",
+        })
+
+    return {
+        "run": {
+            "run_timestamp": run_log.get("run_timestamp"),
+            "data_source": run_log.get("data_source") or "—",
+            "symbols_processed": run_log.get("symbols_processed") or 0,
+            "data_fresh": bool(run_log.get("data_fresh")),
+            "status": run_log.get("status"),
+            "market_reason": run_log.get("market_reason"),
+        },
+        "stale_data": bool(va.get("stale")),
+        "vivek_primary": {
+            "action": action, "reason": reason, "label": label, "sub": sub,
+            "signals": [_sig(r) for r in (va.get("signals") or [])],
+            "open_positions": [_sig(r) for r in (va.get("open_positions") or [])],
+        },
+        "confluence": conf,
+        "our_shadow": our_rows,
+    }
+
+
+p9payload = safe("phase9", _load_phase9, {
+    "run": {}, "stale_data": False,
+    "vivek_primary": {"action": "WAIT", "reason": "no_data", "label": "WAIT",
+                      "sub": "No morning run yet", "signals": [], "open_positions": []},
+    "confluence": [], "our_shadow": [],
+})
+out.update(p9payload)
+
+
+# 2) Kronos short-horizon (5-20D) discoveries — heavy torch-venv subprocess.
+def _load_kronos():
+    from daily_engine import pipeline as _pipeline
+    from daily_engine import settings as _settings
+    idx = os.environ.get("MORNING_KRONOS_INDEX", _settings.KRONOS_DISCOVERY_INDEX)
+    try:
+        max_u = int(os.environ.get("MORNING_KRONOS_MAX_UNIVERSE", "250"))
+    except ValueError:
+        max_u = 250
+    ctx = _pipeline.run(index=idx, run_kronos=True, run_pretrade=False,
+                        persist=False, top_n=_settings.TOP_N_WATCHLIST, max_universe=max_u)
+    ranked = ctx.get("ranked") or []
+    krecs = [r for r in ranked if r.get("in_kronos")]
+    krecs = sorted(krecs, key=lambda r: -(float((r.get("kronos") or {}).get("score") or 0)))
+
+    def _disc(rec):
+        k = rec.get("kronos") or {}
+        by_h_in = k.get("by_h") or {}
+        by_h = {}
+        for h in (5, 10, 20):
+            cell = by_h_in.get(h) or by_h_in.get(str(h))
+            if cell:
+                by_h[str(h)] = {
+                    "prob_up": cell.get("prob_up"),
+                    "exp_move_pct": cell.get("exp_move_pct"),
+                }
+        our = rec.get("our") or None
+        if our:
+            our = {"score": our.get("score"), "state": our.get("state")}
+        return {
+            "symbol": rec.get("symbol"),
+            "category": rec.get("category") or "—",
+            "state": k.get("state") or "—",
+            "score": k.get("score"),
+            "our": our,
+            "vivek": rec.get("vivek") or "—",
+            "by_h": by_h,
+        }
+
+    regime = ctx.get("regime") or {}
+    return {
+        "available": bool(ctx.get("kronos_available", True)),
+        "count": len(krecs),
+        "discoveries": [_disc(r) for r in krecs],
+        "regime": {
+            "label": regime.get("label"), "score": regime.get("score"),
+            "description": regime.get("description"),
+            "emoji": regime.get("emoji"), "color": regime.get("color"),
+        },
+        "universe_size": ctx.get("universe_size"),
+    }
+
+
+kpayload = safe("kronos", _load_kronos, {"available": False, "count": 0,
+                                         "discoveries": [], "regime": {},
+                                         "universe_size": None})
+out["kronos"] = {
+    "available": kpayload.get("available", False),
+    "count": kpayload.get("count", 0),
+    "discoveries": kpayload.get("discoveries") or [],
+}
+out["regime"] = kpayload.get("regime") or {}
+out["universe_size"] = kpayload.get("universe_size")
+
+tmp = outpath + ".tmp"
+with open(tmp, "w") as f:
+    json.dump(out, f, default=str)
+os.replace(tmp, outpath)
+print("OK")
+"""
+
+
+def _spawn_strategy_refresh() -> None:
+    """Kick off a non-blocking background precompute of the strategy cache.
+    Guards against stacking refreshes; self-heals if a prior spawn wedged."""
+    if not SS_DIR:
+        return
+    now = time.time()
+    if _strat_refresh["running"] and (now - _strat_refresh["started"]) < _STRAT_REFRESH_TIMEOUT:
+        return
+    try:
+        py = _resolve_python(SS_DIR)
+        _strat_refresh["running"] = True
+        _strat_refresh["started"] = now
+        proc = subprocess.Popen(
+            [py, "-c", _STRATEGY_PRECOMPUTE, _STRAT_CACHE_PATH],
+            cwd=str(SS_DIR),
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            start_new_session=True,
+        )
+
+        def _reap():
+            try:
+                proc.wait(timeout=_STRAT_REFRESH_TIMEOUT)
+            except Exception:
+                try:
+                    proc.kill()
+                except Exception:
+                    pass
+            finally:
+                _strat_refresh["running"] = False
+
+        threading.Thread(target=_reap, daemon=True).start()
+    except Exception as exc:  # noqa: BLE001
+        _strat_refresh["running"] = False
+        logger.info("strategy refresh spawn failed (%s)", exc)
+
+
+def get_strategy_live() -> Dict[str, Any]:
+    """Serve the precomputed "Strategy Decision" cache (VIVEK primary + CONFLUENCE
+    + OUR shadow + Kronos discoveries). Triggers a background refresh when stale but
+    always returns the last good cache instantly. Raises when no usable cache exists
+    yet so the caller falls back to the baked demo strategy."""
+    if not LIVE_ENABLED:
+        raise RuntimeError("live disabled")
+    data = None
+    if os.path.exists(_STRAT_CACHE_PATH):
+        try:
+            with open(_STRAT_CACHE_PATH) as f:
+                data = json.load(f)
+        except Exception:
+            data = None
+    stale = True
+    if data:
+        age = time.time() - float(data.get("ts") or 0)
+        stale = age > _STRAT_TTL
+    if stale:
+        _spawn_strategy_refresh()
+    # The phase9 half (vivek_primary) is the cheap, always-present backbone; serve
+    # the cache even if Kronos came back empty (shown honestly as "unavailable").
+    if not data or "vivek_primary" not in data:
+        raise RuntimeError("strategy cache not ready")
+    data["stale"] = stale
+    data.setdefault("source", "live")
+    return data
+
+
+def status() -> Dict[str, Any]:
+    return {
+        "live_enabled": LIVE_ENABLED,
+        "swing_screener_dir": str(SS_DIR) if SS_DIR else None,
+        "ttl_seconds": _TTL_SECONDS,
+    }

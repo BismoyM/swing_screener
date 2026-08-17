@@ -38,9 +38,11 @@ intraday_cooldown.json
 intraday_log_*.json
 intraday_universe.json
 
-# V2 React/FastAPI — paused, lives on feature/v2-react-fastapi branch
-frontend/
-backend/
+# V2 React/FastAPI — paused, lives on feature/v2-react-fastapi branch.
+# Root-anchored so these ignore ONLY swing_screener's own top-level dirs,
+# NOT nse-ai-terminal/frontend and nse-ai-terminal/backend (folded-in JS dashboard).
+/frontend/
+/backend/
 
 # Runtime intraday artifacts
 intraday_signals_*.json

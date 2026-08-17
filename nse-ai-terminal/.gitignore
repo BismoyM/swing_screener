@@ -1,0 +1,44 @@
+# ── Dependencies ──────────────────────────────
+node_modules/
+frontend/node_modules/
+backend/venv/
+**/__pycache__/
+*.py[cod]
+
+# ── Build output ──────────────────────────────
+frontend/dist/
+frontend/build/
+.vite/
+
+# ── Env / secrets ─────────────────────────────
+.env
+.env.local
+.env.*.local
+backend/.env
+frontend/.env
+
+# ── Live-bridge runtime caches (never commit — regenerated on demand) ─
+backend/.intel_cache.json
+backend/.ipo_cache.json
+backend/.entry_cache.json
+backend/.prices_cache.json
+
+# ── Logs ──────────────────────────────────────
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# ── Editor / OS ───────────────────────────────
+.DS_Store
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# ── Test / coverage ───────────────────────────
+coverage/
+.pytest_cache/
+smoke.cjs
+probe.cjs
+backend/.strategy_cache.json
