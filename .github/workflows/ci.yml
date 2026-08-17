@@ -1,63 +1,85 @@
 name: CI
 
-# ---------------------------------------------------------------------------
-# WHAT THIS WORKFLOW TEACHES
-#   - "on:" triggers: run on push, on pull request, and on a manual button.
-#   - jobs + steps + reusable "actions" (checkout, setup-python).
-#   - pip caching to make repeat runs fast.
-#   - a dependency-free syntax check that is always meaningful.
+# ===========================================================================
+# CONTINUOUS INTEGRATION for the consolidated monorepo.
 #
-# This workflow is SAFE: it uses no secrets and never touches the broker API,
-# live trading, emails, or your databases.
-# ---------------------------------------------------------------------------
+# Three independent, parallel jobs — one per part of the repo:
+#   1. python-screener : root Python app (Streamlit dashboard, daily_engine, ...)
+#   2. frontend        : React/Vite dashboard  (nse-ai-terminal/frontend)
+#   3. backend         : FastAPI bridge         (nse-ai-terminal/backend)
+#
+# SAFE: no secrets, no broker API, no live trading, no deploy.
+# ===========================================================================
 
 on:
   push:
     branches: [ main ]
   pull_request:
     branches: [ main ]
-  workflow_dispatch:        # adds a "Run workflow" button in the Actions tab
+  workflow_dispatch:
 
-# If you push again while a run is in progress, cancel the older run.
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   # -------------------------------------------------------------------------
-  # JOB 1 — syntax check. Fast, needs NO dependencies, always meaningful.
-  # `compileall` byte-compiles every .py file and fails on syntax errors.
+  # 1) Python swing-screener — syntax check (no deps) + best-effort tests.
   # -------------------------------------------------------------------------
-  syntax:
+  python-screener:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: '3.9'      # matches your local venv (3.9.6)
-      - name: Byte-compile all Python (syntax check)
-        run: python -m compileall -q .
-
-  # -------------------------------------------------------------------------
-  # JOB 2 — install deps + run tests.
-  # Marked best-effort for now: some tests import modules that expect
-  # credentials.py (gitignored, absent on CI), so collection can fail.
-  # Once you add the needed GitHub Secrets (see README.md) OR skip those tests
-  # on CI, delete "continue-on-error: true" to make tests blocking.
-  # -------------------------------------------------------------------------
-  tests:
-    runs-on: ubuntu-latest
-    continue-on-error: true
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.9'
-          cache: 'pip'               # caches downloaded wheels between runs
-      - name: Install dependencies
+          python-version: '3.9'        # matches your local venv (3.9.6)
+          cache: 'pip'
+      - name: Byte-compile screener (syntax check, excludes folded JS app)
+        run: python -m compileall -q -x 'nse-ai-terminal|venv|node_modules' .
+      # Tests are best-effort for now: some import credentials.py (gitignored,
+      # absent on CI). Add the secrets or skip those on CI, then drop
+      # continue-on-error to make tests blocking.
+      - name: Install deps + run tests (best-effort)
+        continue-on-error: true
         run: |
           python -m pip install --upgrade pip
-          pip install -r requirements.txt
-          pip install pytest
-      - name: Run tests
-        run: pytest -q
+          pip install -r requirements.txt pytest
+          pytest -q
+
+  # -------------------------------------------------------------------------
+  # 2) React / Vite frontend — install + production build.
+  # -------------------------------------------------------------------------
+  frontend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: nse-ai-terminal/frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: nse-ai-terminal/frontend/package-lock.json
+      - run: npm ci
+      - run: npm run build
+      - name: Upload built site
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-dist
+          path: nse-ai-terminal/frontend/dist
+          if-no-files-found: error
+
+  # -------------------------------------------------------------------------
+  # 3) FastAPI backend — syntax check. (Does not import the screener stack,
+  #    so we only byte-compile; a full import needs the root requirements.)
+  # -------------------------------------------------------------------------
+  backend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Byte-compile backend (syntax check)
+        run: python -m compileall -q nse-ai-terminal/backend
