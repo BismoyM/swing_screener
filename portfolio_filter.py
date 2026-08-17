@@ -74,6 +74,13 @@ class FilteredCandidate:
     sector: str
     market_cap_cr: Optional[float]
     notes: List[str] = field(default_factory=list)   # portfolio-context flags
+    # Evidence-gate labelling (never affects the conviction score).
+    tier: str = "RESEARCH_CANDIDATE"
+    tier_label: str = "Research Candidate"
+    tier_rank: int = 1
+    ts: int = 0                           # transformation score (structural signals)
+    scale_band: str = "UNKNOWN"
+    scale_constrained: bool = False
 
 
 @dataclass
@@ -94,6 +101,7 @@ class PortfolioFilterResult:
     shortlist:    List[FilteredCandidate]                 # the TOP 5–7
     already_held: List[FilteredCandidate] = field(default_factory=list)
     waitlist:     List[FilteredCandidate] = field(default_factory=list)  # dropped, with reason
+    review:       List[FilteredCandidate] = field(default_factory=list)  # data-incomplete → not ranked
     context:      Optional[PortfolioContext] = None
 
 
@@ -128,6 +136,24 @@ def _sector_of(profile) -> str:
     if sec and str(sec).strip() and str(sec) != "Unknown":
         return str(sec)
     return "Unknown"
+
+
+def _candidate_from(profile, gate=None) -> "FilteredCandidate":
+    """Build a FilteredCandidate carrying the evidence-gate label (read-only)."""
+    sym = str(getattr(profile, "symbol", "")).upper().strip()
+    score = int(getattr(profile, "multibagger_radar_score", 0) or 0)
+    cand = FilteredCandidate(
+        symbol=sym, profile=profile, conviction_score=score,
+        sector=_sector_of(profile), market_cap_cr=getattr(profile, "market_cap_cr", None),
+    )
+    if gate is not None:
+        cand.tier = gate.tier
+        cand.tier_label = gate.base_label
+        cand.tier_rank = gate.rank
+        cand.ts = gate.ts
+        cand.scale_band = gate.scale_band
+        cand.scale_constrained = gate.scale_constrained
+    return cand
 
 
 # ── Core filter ────────────────────────────────────────────────────────────────
@@ -166,14 +192,39 @@ def filter_portfolio(
     held = {s.upper().strip() for s in (held_symbols
                                         if held_symbols is not None else _held_symbols())}
 
-    # Conviction ranking (primary: score desc, tie-break: lower risk first).
-    # Stable + non-mutating — we sort a copy of the references.
+    # ── Evidence gate (pure; never mutates the conviction score) ──────────
+    # Grade every profile: label tier from TS, scale awareness, completeness.
+    from research.evidence_gate import evaluate_profile
+    graded = [(p, evaluate_profile(p)) for p in profiles if p is not None]
+    gate_of = {id(p): g for p, g in graded}
+
+    # Data-incomplete names are pulled OUT of ranking entirely — they go to a
+    # REVIEW bucket rather than competing as ranked peers (a candidate must be
+    # complete enough to rank; incomplete → DATA INCOMPLETE / REVIEW).
+    review: List[FilteredCandidate] = []
+    rankable: List[object] = []
+    for p, g in graded:
+        if g.data_incomplete:
+            c = _candidate_from(p, g)
+            c.notes.append(g.note or "data incomplete — review before ranking")
+            review.append(c)
+        else:
+            rankable.append(p)
+
+    # Ranking: **evidence tier first**, then conviction (score desc), then lower
+    # risk. `order_rank` encodes the minimum-evidence gate (TS 0–1 research, 2–3
+    # watch, 4–5 high-potential) and demotes scale-constrained mega/large-caps
+    # by one band. This stops a high-Conviction / TS-0 name topping the
+    # multibagger shortlist — WITHOUT multiplying Conviction × TS or altering the
+    # score. Stable + non-mutating (sorts a copy of the references).
     def _rank_key(p):
+        g = gate_of.get(id(p))
+        order = g.order_rank if g is not None else 1
         score = int(getattr(p, "multibagger_radar_score", 0) or 0)
         risk = int(getattr(p, "score_risk", 100) or 100)
-        return (-score, risk)
+        return (-order, -score, risk)
 
-    ranked = sorted([p for p in profiles if p is not None], key=_rank_key)
+    ranked = sorted(rankable, key=_rank_key)
 
     # Sector exposure already in the book (steers diversification).
     held_sector_count: Dict[str, int] = {}
@@ -190,12 +241,8 @@ def filter_portfolio(
         sym = str(getattr(p, "symbol", "")).upper().strip()
         sector = _sector_of(p)
         mcap = getattr(p, "market_cap_cr", None)
-        score = int(getattr(p, "multibagger_radar_score", 0) or 0)
 
-        cand = FilteredCandidate(
-            symbol=sym, profile=p, conviction_score=score,
-            sector=sector, market_cap_cr=mcap,
-        )
+        cand = _candidate_from(p, gate_of.get(id(p)))
 
         # 1. Existing exposure — you already own it; not a NEW research candidate.
         if sym in held:
@@ -262,8 +309,12 @@ def filter_portfolio(
         sector_cap=sector_cap,
     )
 
-    # Annotate each shortlisted name with a position-fit note (context only).
+    # Annotate each shortlisted name with its evidence tier + a position-fit note.
     for cand in shortlist:
+        tier_note = "{}: TS {} — {}".format(cand.tier_label, cand.ts, cand.tier)
+        if cand.scale_constrained:
+            tier_note += " · scale-constrained ({})".format(cand.scale_band)
+        cand.notes.insert(0, tier_note)
         if ctx.portfolio_full:
             cand.notes.append("portfolio full ({}/{} slots) — research/watchlist only"
                               .format(ctx.held_count, max_positions))
@@ -275,5 +326,6 @@ def filter_portfolio(
         shortlist=shortlist,
         already_held=already_held,
         waitlist=waitlist,
+        review=review,
         context=ctx,
     )

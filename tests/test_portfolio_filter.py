@@ -26,6 +26,14 @@ def _prof(sym, score, sector, mcap, risk=30):
     )
 
 
+def _profg(sym, score, sector, mcap, ts, completeness=80, risk=30):
+    """A profile carrying evidence-gate inputs (TS + data completeness)."""
+    p = _prof(sym, score, sector, mcap, risk=risk)
+    p.transformation_count = ts
+    p.data_completeness_pct = completeness
+    return p
+
+
 def _many(n=9):
     sectors = ["Defence", "Pharma", "IT", "Auto", "Chemicals",
                "Realty", "Energy", "Banks", "FMCG"]
@@ -82,3 +90,54 @@ def test_empty_input_no_crash():
     res = filter_portfolio([], held_symbols=set())
     assert res.shortlist == []
     assert res.context is not None
+
+
+# ── Evidence-gate integration (tier-first ordering + review bucket) ─────────────
+def test_evidence_tier_outranks_higher_conviction_ts0():
+    # High-conviction/TS-0 (CHENNPETRO-like) must NOT top a lower-conviction TS4.
+    profs = [
+        _profg("CHENNPETRO", 90, "Energy", 20_000, ts=0),
+        _profg("THYRO",      75, "Pharma", 5_000,  ts=5),
+    ]
+    res = filter_portfolio(profs, held_symbols=set(), sector_cap=5,
+                           target_min=1, target_max=7)
+    syms = [c.symbol for c in res.shortlist]
+    assert syms.index("THYRO") < syms.index("CHENNPETRO")
+
+
+def test_data_incomplete_routed_to_review_not_shortlist():
+    profs = _many(5) + [_profg("BADDATA", 95, "IT", 4000, ts=5, completeness=10)]
+    res = filter_portfolio(profs, held_symbols=set(), sector_cap=5)
+    assert "BADDATA" not in [c.symbol for c in res.shortlist]
+    assert "BADDATA" in [c.symbol for c in res.review]
+
+
+def test_scale_constrained_megacap_demoted_below_smallcap_peer():
+    # Same TS, but the mega-cap is demoted one evidence band for ordering.
+    profs = [
+        _profg("MEGA4",  88, "Telecom",   1_240_000, ts=4),   # scale-constrained
+        _profg("SMALL4", 60, "Chemicals", 3_000,     ts=4),   # genuine small-cap
+    ]
+    res = filter_portfolio(profs, held_symbols=set(), sector_cap=5,
+                           target_min=1, target_max=7)
+    syms = [c.symbol for c in res.shortlist]
+    assert syms.index("SMALL4") < syms.index("MEGA4")
+
+
+def test_shortlist_carries_tier_labels():
+    profs = [_profg("A", 80, "IT", 4000, ts=4),
+             _profg("B", 70, "Pharma", 3000, ts=2)]
+    res = filter_portfolio(profs, held_symbols=set(), sector_cap=5,
+                           target_min=1, target_max=7)
+    tiers = {c.symbol: c.tier for c in res.shortlist}
+    assert tiers["A"] == "HIGH_POTENTIAL_TRANSFORMATION"
+    assert tiers["B"] == "MULTIBAGGER_WATCH"
+
+
+def test_tier_ordering_does_not_mutate_score():
+    profs = [_profg("A", 90, "IT", 4000, ts=0),
+             _profg("B", 60, "Pharma", 3000, ts=5)]
+    res = filter_portfolio(profs, held_symbols=set(), sector_cap=5,
+                           target_min=1, target_max=7)
+    for c in res.shortlist + res.review + res.waitlist:
+        assert c.conviction_score == c.profile.multibagger_radar_score

@@ -136,6 +136,11 @@ def simple_rows(result: PortfolioFilterResult) -> List[Dict]:
             "score":      int(getattr(p, "multibagger_radar_score", 0) or 0),
             "company":    getattr(p, "company_name", "") or "",
             "market_cap_cr": getattr(p, "market_cap_cr", None),
+            "tier":       cand.tier,
+            "tier_label": cand.tier_label,
+            "ts":         cand.ts,
+            "scale_band": cand.scale_band,
+            "scale_constrained": cand.scale_constrained,
             "notes":      list(cand.notes),
         })
     return rows
@@ -310,7 +315,12 @@ def format_shortlist(pr: PipelineResult) -> str:
     lines.append("")
 
     for i, r in enumerate(pr.shortlist_rows, 1):
+        tier_txt = r.get("tier_label", "")
+        if r.get("scale_constrained"):
+            tier_txt += " · scale-constrained"
         lines.append("  {}. {}  —  {}".format(i, r["symbol"], r["theme"]))
+        if tier_txt:
+            lines.append("      Evidence  : {}  (TS {})".format(tier_txt, r.get("ts", 0)))
         lines.append("      Thesis    : {}".format(r["thesis"]))
         lines.append("      Conviction: {}".format(r["conviction"]))
         lines.append("      Main risk : {}".format(r["main_risk"]))
@@ -319,6 +329,9 @@ def format_shortlist(pr: PipelineResult) -> str:
     if pr.result and pr.result.already_held:
         held = ", ".join(c.symbol for c in pr.result.already_held)
         lines.append("  Already held (skipped): {}".format(held))
+    if pr.result and pr.result.review:
+        rev = ", ".join(c.symbol for c in pr.result.review)
+        lines.append("  DATA INCOMPLETE / REVIEW (not ranked): {}".format(rev))
     for n in pr.notes:
         lines.append("  • {}".format(n))
     lines.append("=" * 74)
@@ -333,6 +346,11 @@ def _result_to_dict(pr: PipelineResult) -> Dict:
         "stage2_count":  pr.stage2_count,
         "shortlist":     pr.shortlist_rows,
         "already_held":  [c.symbol for c in (pr.result.already_held if pr.result else [])],
+        "review":        [
+            {"symbol": c.symbol, "tier": c.tier,
+             "note": (c.notes[0] if c.notes else "")}
+            for c in (pr.result.review if pr.result else [])
+        ],
         "context":       asdict(ctx) if ctx else None,
         "notes":         pr.notes,
     }

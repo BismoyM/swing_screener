@@ -113,6 +113,14 @@ def _profile_to_dict(p: CompanyRadarProfile) -> dict:
         # Scores
         "multibagger_radar_score": p.multibagger_radar_score,
         "radar_classification": p.radar_classification,
+        # Evidence gate (label tier — never affects the score)
+        "multibagger_tier": getattr(p, "multibagger_tier", "RESEARCH_CANDIDATE"),
+        "multibagger_tier_label": getattr(p, "multibagger_tier_label", "Research Candidate"),
+        "multibagger_tier_rank": getattr(p, "multibagger_tier_rank", 1),
+        "scale_band": getattr(p, "scale_band", "UNKNOWN"),
+        "scale_constrained": getattr(p, "scale_constrained", False),
+        "data_incomplete": getattr(p, "data_incomplete", False),
+        "evidence_gate_note": getattr(p, "evidence_gate_note", ""),
         "score_business_transformation": p.score_business_transformation,
         "score_earnings_inflection": p.score_earnings_inflection,
         "score_runway_proxy": p.score_runway_proxy,
@@ -608,6 +616,40 @@ def _short_risk(c: dict) -> str:
 
 # ── Radar Table view ─────────────────────────────────────────────────────────
 
+_TIER_COLOR = {
+    "HIGH_POTENTIAL_TRANSFORMATION": "#4CAF50",
+    "MULTIBAGGER_WATCH": "#8BC34A",
+    "RESEARCH_CANDIDATE": "#FF9800",
+    "DATA_INCOMPLETE": "#777",
+}
+
+
+def _tier_order_key(c: dict) -> tuple:
+    """Evidence-tier-first ordering (mirrors evidence_gate.order_rank).
+
+    Structural-transformation evidence (tier) leads, then conviction score.
+    Scale-constrained large/mega-caps are demoted one band. Display only —
+    never changes the frozen Conviction V2 score.
+    """
+    rank = int(c.get("multibagger_tier_rank", 1) or 1)
+    order = max(1, rank - 1) if c.get("scale_constrained") else rank
+    score = int(c.get("multibagger_radar_score", 0) or 0)
+    return (-order, -score)
+
+
+def _tier_badge_html(c: dict) -> str:
+    tier  = c.get("multibagger_tier", "RESEARCH_CANDIDATE")
+    label = c.get("multibagger_tier_label", "Research Candidate")
+    color = _TIER_COLOR.get(tier, "#777")
+    ts    = c.get("transformation_count", 0)
+    txt   = f"{label} · TS {ts}"
+    if c.get("scale_constrained"):
+        txt += " · scale-constrained"
+    return (f'<span style="background:{color}22;color:{color};border:1px solid {color}66;'
+            f'padding:3px 10px;border-radius:12px;font-size:11px;font-weight:700;'
+            f'margin-left:6px">{txt}</span>')
+
+
 def _render_radar_table(candidates: list) -> None:
     if not candidates:
         st.info("No candidates loaded. Run a scan or check data availability.")
@@ -616,8 +658,11 @@ def _render_radar_table(candidates: list) -> None:
     top_n_opt = st.selectbox("Show", ["Top 5", "Top 10", "Top 20", "All"], index=1, key="radar_top_n")
     top_n = {"Top 5": 5, "Top 10": 10, "Top 20": 20}.get(top_n_opt, len(candidates)) if top_n_opt else 10
 
-    filtered = [c for c in candidates if not c.get("_error")][:top_n]
-    if not filtered:
+    usable     = [c for c in candidates if not c.get("_error")]
+    incomplete = [c for c in usable if c.get("data_incomplete")]
+    complete   = sorted([c for c in usable if not c.get("data_incomplete")], key=_tier_order_key)
+    filtered   = complete[:top_n]
+    if not filtered and not incomplete:
         st.info("No candidates match the current filters.")
         return
 
@@ -658,6 +703,7 @@ def _render_radar_table(candidates: list) -> None:
             f'border:1px solid {cl_color}55;'
             f'padding:3px 10px;border-radius:12px;font-size:11px;font-weight:600">'
             f'{theme}</span>'
+            f'{_tier_badge_html(c)}'
             f'</div>'
 
             f'<div style="font-size:12px;color:#888;font-style:italic;'
@@ -714,8 +760,32 @@ def _render_radar_table(candidates: list) -> None:
         unsafe_allow_html=True,
     )
 
-
-# ── Company Deep Dive view ────────────────────────────────────────────────────
+    # ── DATA INCOMPLETE / REVIEW ─────────────────────────────────────────────
+    # Incomplete profiles are shown but NOT ranked as peers (a candidate must be
+    # complete enough to rank; otherwise it is flagged for review).
+    if incomplete:
+        inc_rows = ""
+        for c in incomplete:
+            note = c.get("evidence_gate_note", "") or "Incomplete profile — review before ranking."
+            inc_rows += (
+                f'<div style="padding:6px 0;border-bottom:1px solid rgba(255,255,255,0.04)">'
+                f'<span style="font-size:12px;font-weight:700;color:#ddd;margin-right:8px">'
+                f'{c.get("symbol","")}</span>'
+                f'<span style="font-size:11px;color:#888">{c.get("company_name","")}</span>'
+                f'<div style="font-size:11px;color:#777;margin-top:2px">{note}</div>'
+                f'</div>'
+            )
+        st.markdown(
+            f'<div style="background:rgba(119,119,119,0.06);'
+            f'border:1px solid rgba(119,119,119,0.25);border-radius:8px;'
+            f'padding:14px 18px;margin-top:14px">'
+            f'<div style="font-size:11px;font-weight:700;letter-spacing:1px;'
+            f'color:#999;margin-bottom:10px">⚠ DATA INCOMPLETE / REVIEW '
+            f'({len(incomplete)}) — not ranked in the shortlist</div>'
+            f'{inc_rows}'
+            f'</div>',
+            unsafe_allow_html=True,
+        )
 
 def _render_company_deep_dive(candidates: list) -> None:
     symbols = [c.get("symbol", "") for c in candidates if not c.get("_error")]

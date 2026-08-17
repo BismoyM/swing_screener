@@ -176,6 +176,17 @@ def finalize_profile(profile) -> None:
         profile.data_completeness_pct,
     )
 
+    # Evidence gate (label tier + scale + completeness — never touches the score)
+    from research.evidence_gate import evaluate_profile
+    gate = evaluate_profile(profile)
+    profile.multibagger_tier = gate.tier
+    profile.multibagger_tier_label = gate.base_label
+    profile.multibagger_tier_rank = gate.rank
+    profile.scale_band = gate.scale_band
+    profile.scale_constrained = gate.scale_constrained
+    profile.data_incomplete = gate.data_incomplete
+    profile.evidence_gate_note = gate.note
+
     # Narrative
     profile.why_on_radar = build_why_on_radar(profile)
     profile.top_risks = build_top_risks(profile)

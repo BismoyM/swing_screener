@@ -173,6 +173,19 @@ class CompanyRadarProfile:
     multibagger_radar_score: int = 0
     radar_classification: str = "INSUFFICIENT_DATA"
 
+    # ── EVIDENCE GATE (label tier — NEVER affects the conviction score) ────
+    # Separates "good company" from "transformation candidate" from
+    # "high-potential transformation" using TS (transformation_count) as a
+    # minimum-evidence gate, plus scale + completeness awareness. See
+    # research/evidence_gate.py. TS itself is `transformation_count` above.
+    multibagger_tier: str = "RESEARCH_CANDIDATE"
+    multibagger_tier_label: str = "Research Candidate"
+    multibagger_tier_rank: int = 1
+    scale_band: str = "UNKNOWN"          # MEGA | LARGE | MID | SMALL | MICRO | UNKNOWN
+    scale_constrained: bool = False      # large/mega-cap → not an asymmetric multibagger
+    data_incomplete: bool = False        # gated out of the ranked shortlist → review
+    evidence_gate_note: str = ""
+
     # ── Narrative ─────────────────────────────────────────────────────────
     why_on_radar: str = ""
     what_must_happen: List[str] = field(default_factory=list)
