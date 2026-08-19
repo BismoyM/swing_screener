@@ -183,6 +183,9 @@ class CompanyRadarProfile:
     multibagger_tier_rank: int = 1
     scale_band: str = "UNKNOWN"          # MEGA | LARGE | MID | SMALL | MICRO | UNKNOWN
     scale_constrained: bool = False      # large/mega-cap → not an asymmetric multibagger
+    scale_asymmetry: str = "UNKNOWN"     # HIGH | MEDIUM | LOW | UNKNOWN (credible path to 2x)
+    cyclicality: str = "UNKNOWN"         # STRUCTURAL | CYCLICAL | UNKNOWN (context only)
+    multibagger_section: str = "DISCOVERY"  # SHORTLIST | WATCHLIST | DISCOVERY | REVIEW
     data_incomplete: bool = False        # gated out of the ranked shortlist → review
     evidence_gate_note: str = ""
 

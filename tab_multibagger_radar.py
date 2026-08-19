@@ -49,9 +49,21 @@ def _write_radar_disk_cache(data: List[dict]) -> None:
     if not data or (isinstance(data, list) and data and data[0].get("_error")):
         return
     try:
+        ts = time.time()
+        blob = {"ts": ts, "data": data}
+        # Embed the canonical run-metadata contract so the artifact is
+        # self-describing and BOTH frontends read one run identity/versions
+        # (source of truth). Never let a metadata error block the cache write.
+        try:
+            import multibagger_run as _mrun
+            blob["run_metadata"] = _mrun.build_run_metadata(
+                ts, data, source="live_scan"
+            ).to_dict()
+        except Exception:
+            pass
         tmp = _RADAR_CACHE_FILE + ".tmp"
         with open(tmp, "w") as fh:
-            json.dump({"ts": time.time(), "data": data}, fh, default=str)
+            json.dump(blob, fh, default=str)
         os.replace(tmp, _RADAR_CACHE_FILE)
     except Exception:
         try:
@@ -80,7 +92,19 @@ def _load_radar_candidates(_dummy: int = 0) -> List[dict]:
         return cached
     try:
         from services.multibagger_service import get_radar_candidates
-        profiles = get_radar_candidates(n=30)
+        # Source the scan universe from the corrected multi-path Discovery Funnel
+        # (discovery_queue.json) so the tab researches the SAME candidates the
+        # pipeline does — this is what surfaces the structural mid-caps the old
+        # cheap-score triage dropped. Falls back to the service default
+        # (opportunity_finder) when the queue is missing/empty. Does NOT touch
+        # Conviction V2 / TS / the evidence gate — only which symbols are scanned.
+        universe = None
+        try:
+            from discovery_funnel import get_research_queue_symbols
+            universe = get_research_queue_symbols(top_n=80) or None
+        except Exception:
+            universe = None
+        profiles = get_radar_candidates(universe=universe, n=30)
         result = [_profile_to_dict(p) for p in profiles]
     except Exception as exc:
         return [{"_error": str(exc)}]
@@ -119,6 +143,9 @@ def _profile_to_dict(p: CompanyRadarProfile) -> dict:
         "multibagger_tier_rank": getattr(p, "multibagger_tier_rank", 1),
         "scale_band": getattr(p, "scale_band", "UNKNOWN"),
         "scale_constrained": getattr(p, "scale_constrained", False),
+        "scale_asymmetry": getattr(p, "scale_asymmetry", "UNKNOWN"),
+        "cyclicality": getattr(p, "cyclicality", "UNKNOWN"),
+        "multibagger_section": getattr(p, "multibagger_section", "DISCOVERY"),
         "data_incomplete": getattr(p, "data_incomplete", False),
         "evidence_gate_note": getattr(p, "evidence_gate_note", ""),
         "score_business_transformation": p.score_business_transformation,
@@ -642,7 +669,7 @@ def _tier_badge_html(c: dict) -> str:
     label = c.get("multibagger_tier_label", "Research Candidate")
     color = _TIER_COLOR.get(tier, "#777")
     ts    = c.get("transformation_count", 0)
-    txt   = f"{label} · TS {ts}"
+    txt   = f"{label} · Active Signals {ts}"
     if c.get("scale_constrained"):
         txt += " · scale-constrained"
     return (f'<span style="background:{color}22;color:{color};border:1px solid {color}66;'
@@ -650,19 +677,135 @@ def _tier_badge_html(c: dict) -> str:
             f'margin-left:6px">{txt}</span>')
 
 
+_ASYM_COLOR = {"HIGH": "#4CAF50", "MEDIUM": "#FFB300", "LOW": "#EF5350", "UNKNOWN": "#777"}
+
+
+def _asym_badge_html(c: dict) -> str:
+    asym  = c.get("scale_asymmetry", "UNKNOWN")
+    color = _ASYM_COLOR.get(asym, "#777")
+    return (f'<span style="background:{color}18;color:{color};border:1px solid {color}55;'
+            f'padding:2px 9px;border-radius:12px;font-size:10.5px;font-weight:700;'
+            f'margin-left:6px">Scale asym: {asym}</span>')
+
+
+def _section_of(c: dict) -> str:
+    """Bucket a candidate for display: REVIEW / SHORTLIST / WATCHLIST / DISCOVERY."""
+    if c.get("data_incomplete"):
+        return "REVIEW"
+    return c.get("multibagger_section", "DISCOVERY")
+
+
+def _render_shortlist_card(c: dict, rank: int, medals: dict) -> None:
+    """Rich hero card for a qualified Multibagger-shortlist candidate."""
+    cl_color               = _CLASSIFICATION_COLOR.get(c.get("radar_classification"), "#555")
+    medal                  = medals.get(rank, str(rank))
+    theme                  = _theme_label(c)
+    conf_label, conf_color = _confidence_label(c)
+    stars                  = _potential_stars(c.get("multibagger_radar_score", 0))
+    risk_lbl               = _short_risk(c)
+    thesis                 = (c.get("why_on_radar", "") or "Research pending.")[:220]
+
+    st.markdown(
+        f'<div style="background:rgba(255,255,255,0.025);'
+        f'border:1px solid rgba(255,255,255,0.07);border-left:4px solid {cl_color};'
+        f'border-radius:8px;padding:14px 18px;margin-bottom:10px">'
+
+        f'<div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap">'
+        f'<span style="font-size:26px;line-height:1">{medal}</span>'
+        f'<span style="font-size:17px;font-weight:700;color:var(--text-color,#eee)">'
+        f'{c.get("company_name","")}</span>'
+        f'<span style="font-size:11px;color:#555">'
+        f'{c.get("symbol","")} &nbsp;·&nbsp; {c.get("sector","")}</span>'
+        f'</div>'
+
+        f'<div style="margin-top:7px">'
+        f'<span style="background:{cl_color}22;color:{cl_color};'
+        f'border:1px solid {cl_color}55;'
+        f'padding:3px 10px;border-radius:12px;font-size:11px;font-weight:600">'
+        f'{theme}</span>'
+        f'{_tier_badge_html(c)}'
+        f'{_asym_badge_html(c)}'
+        f'</div>'
+
+        f'<div style="font-size:12px;color:#888;font-style:italic;'
+        f'margin-top:9px;line-height:1.55;'
+        f'border-left:2px solid rgba(255,255,255,0.1);padding-left:10px">'
+        f'&ldquo;{thesis}&rdquo;</div>'
+
+        f'<div style="display:flex;gap:18px;flex-wrap:wrap;margin-top:10px;'
+        f'font-size:11px;color:#555">'
+        f'<div><span style="color:#666;letter-spacing:0.3px">Potential&nbsp;</span>'
+        f'<span style="color:#FFD700;letter-spacing:1px">{stars}</span></div>'
+        f'<div><span style="color:#666;letter-spacing:0.3px">Confidence&nbsp;</span>'
+        f'<span style="color:{conf_color};font-weight:700">{conf_label}</span></div>'
+        f'<div><span style="color:#666;letter-spacing:0.3px">Key Risk&nbsp;</span>'
+        f'<span style="color:#F44336;font-weight:600">{risk_lbl}</span></div>'
+        f'</div>'
+
+        f'</div>',
+        unsafe_allow_html=True,
+    )
+
+
+def _compact_row_html(c: dict) -> str:
+    """One dense row for Watchlist / Discovery candidates."""
+    ts    = c.get("transformation_count", 0)
+    cyc   = c.get("cyclicality", "UNKNOWN")
+    asym  = c.get("scale_asymmetry", "UNKNOWN")
+    score = int(c.get("multibagger_radar_score", 0) or 0)
+    acolor = _ASYM_COLOR.get(asym, "#777")
+    thesis = (c.get("why_on_radar", "") or "")[:150]
+    cyc_txt = f" · {cyc.title()}" if cyc and cyc != "UNKNOWN" else ""
+    return (
+        f'<div style="padding:8px 0;border-bottom:1px solid rgba(255,255,255,0.05)">'
+        f'<span style="font-size:12.5px;font-weight:700;color:var(--text-color,#ddd)">'
+        f'{c.get("symbol","")}</span>'
+        f'<span style="font-size:11px;color:#666;margin-left:8px">{c.get("sector","")}</span>'
+        f'<span style="float:right;font-size:11px;color:#888">'
+        f'Active Signals {ts}{cyc_txt} · '
+        f'<span style="color:{acolor}">asym {asym}</span> · '
+        f'conv {score}</span>'
+        + (f'<div style="font-size:11px;color:#777;font-style:italic;margin-top:3px;'
+           f'line-height:1.5">{thesis}</div>' if thesis else '')
+        + '</div>'
+    )
+
+
+def _render_compact_section(rows: list, *, title: str, color: str, note: str) -> None:
+    if not rows:
+        return
+    body = "".join(_compact_row_html(c) for c in rows)
+    st.markdown(
+        f'<div style="background:rgba(255,255,255,0.02);'
+        f'border:1px solid {color}22;border-left:3px solid {color};border-radius:8px;'
+        f'padding:14px 18px;margin-top:14px">'
+        f'<div style="font-size:12px;font-weight:700;letter-spacing:0.6px;'
+        f'color:{color};margin-bottom:4px">{title} ({len(rows)})</div>'
+        f'<div style="font-size:10.5px;color:#666;margin-bottom:10px">{note}</div>'
+        f'{body}'
+        f'</div>',
+        unsafe_allow_html=True,
+    )
+
+
 def _render_radar_table(candidates: list) -> None:
     if not candidates:
         st.info("No candidates loaded. Run a scan or check data availability.")
         return
 
-    top_n_opt = st.selectbox("Show", ["Top 5", "Top 10", "Top 20", "All"], index=1, key="radar_top_n")
-    top_n = {"Top 5": 5, "Top 10": 10, "Top 20": 20}.get(top_n_opt, len(candidates)) if top_n_opt else 10
+    top_n_opt = st.selectbox("Discovery rows", ["Top 5", "Top 10", "Top 20", "All"], index=1, key="radar_top_n")
+    top_n = {"Top 5": 5, "Top 10": 10, "Top 20": 20}.get(top_n_opt, 9999) if top_n_opt else 10
 
     usable     = [c for c in candidates if not c.get("_error")]
     incomplete = [c for c in usable if c.get("data_incomplete")]
     complete   = sorted([c for c in usable if not c.get("data_incomplete")], key=_tier_order_key)
-    filtered   = complete[:top_n]
-    if not filtered and not incomplete:
+
+    # Qualification-then-ranking: partition by the transformation-evidence gate.
+    shortlist  = [c for c in complete if _section_of(c) == "MULTIBAGGER_SHORTLIST"]
+    watchlist  = [c for c in complete if _section_of(c) == "TRANSFORMATION_WATCHLIST"]
+    discovery  = [c for c in complete if _section_of(c) == "DISCOVERY"]
+
+    if not complete and not incomplete:
         st.info("No candidates match the current filters.")
         return
 
@@ -676,88 +819,79 @@ def _render_radar_table(candidates: list) -> None:
 
     medals = {1: "🥇", 2: "🥈", 3: "🥉"}
 
-    for rank, c in enumerate(filtered, 1):
-        cl_color               = _CLASSIFICATION_COLOR.get(c.get("radar_classification"), "#555")
-        medal                  = medals.get(rank, str(rank))
-        theme                  = _theme_label(c)
-        conf_label, conf_color = _confidence_label(c)
-        stars                  = _potential_stars(c.get("multibagger_radar_score", 0))
-        risk_lbl               = _short_risk(c)
-        thesis                 = (c.get("why_on_radar", "") or "Research pending.")[:220]
-
+    # ── 🔥 MULTIBAGGER SHORTLIST (TS 4-5 with structural evidence) ────────────
+    st.markdown(
+        '<div style="font-size:14px;font-weight:800;letter-spacing:0.5px;color:#4CAF50;'
+        'margin:6px 0 4px">🔥 MULTIBAGGER SHORTLIST</div>'
+        '<div style="font-size:10.5px;color:#666;margin-bottom:10px">'
+        'Passed the transformation-evidence gate (4+ active signals, structural). '
+        'Ranked by Conviction V2 — scale asymmetry shown as context.</div>',
+        unsafe_allow_html=True,
+    )
+    if shortlist:
+        for rank, c in enumerate(shortlist, 1):
+            _render_shortlist_card(c, rank, medals)
+    else:
         st.markdown(
-            f'<div style="background:rgba(255,255,255,0.025);'
-            f'border:1px solid rgba(255,255,255,0.07);border-left:4px solid {cl_color};'
-            f'border-radius:8px;padding:14px 18px;margin-bottom:10px">'
+            '<div style="background:rgba(119,119,119,0.06);border:1px dashed #555;'
+            'border-radius:8px;padding:16px 18px;margin-bottom:10px;font-size:12px;'
+            'color:#999">No strong multibagger candidates today. No stock currently '
+            'clears the transformation-evidence gate — preferable to labelling ordinary '
+            'quality companies as multibaggers.</div>',
+            unsafe_allow_html=True,
+        )
 
-            f'<div style="display:flex;align-items:baseline;gap:10px;flex-wrap:wrap">'
-            f'<span style="font-size:26px;line-height:1">{medal}</span>'
-            f'<span style="font-size:17px;font-weight:700;color:var(--text-color,#eee)">'
-            f'{c.get("company_name","")}</span>'
-            f'<span style="font-size:11px;color:#555">'
-            f'{c.get("symbol","")} &nbsp;·&nbsp; {c.get("sector","")}</span>'
-            f'</div>'
-
-            f'<div style="margin-top:7px">'
-            f'<span style="background:{cl_color}22;color:{cl_color};'
-            f'border:1px solid {cl_color}55;'
-            f'padding:3px 10px;border-radius:12px;font-size:11px;font-weight:600">'
-            f'{theme}</span>'
-            f'{_tier_badge_html(c)}'
-            f'</div>'
-
-            f'<div style="font-size:12px;color:#888;font-style:italic;'
-            f'margin-top:9px;line-height:1.55;'
-            f'border-left:2px solid rgba(255,255,255,0.1);padding-left:10px">'
-            f'&ldquo;{thesis}&rdquo;</div>'
-
-            f'<div style="display:flex;gap:18px;flex-wrap:wrap;margin-top:10px;'
-            f'font-size:11px;color:#555">'
-            f'<div><span style="color:#666;letter-spacing:0.3px">Potential&nbsp;</span>'
-            f'<span style="color:#FFD700;letter-spacing:1px">{stars}</span></div>'
-            f'<div><span style="color:#666;letter-spacing:0.3px">Confidence&nbsp;</span>'
-            f'<span style="color:{conf_color};font-weight:700">{conf_label}</span></div>'
-            f'<div><span style="color:#666;letter-spacing:0.3px">Key Risk&nbsp;</span>'
-            f'<span style="color:#F44336;font-weight:600">{risk_lbl}</span></div>'
-            f'</div>'
-
+    # ── WHY THESE STOCKS? (shortlist only) ───────────────────────────────────
+    if shortlist:
+        rows_html = ""
+        for rank, c in enumerate(shortlist, 1):
+            medal      = medals.get(rank, str(rank))
+            symbol     = c.get("symbol", "")
+            signals    = c.get("active_transformations", [])
+            fin_labels = [
+                s.get("label", "") for s in signals
+                if s.get("evidence_quality") == "DERIVED" and s.get("direction") == "POSITIVE"
+            ][:2]
+            sec_labels = [
+                _THEME_DISPLAY.get(s.get("label", ""), s.get("label", "")) for s in signals
+                if s.get("evidence_quality") == "SECTOR_CLASSIFIED"
+            ][:1]
+            reason = " &nbsp;·&nbsp; ".join(fin_labels + sec_labels) or "See deep dive"
+            rows_html += (
+                f'<div style="padding:5px 0;border-bottom:1px solid rgba(255,255,255,0.04)">'
+                f'<span style="font-size:13px">{medal}</span>'
+                f'<span style="font-size:12px;font-weight:600;color:var(--text-color,#ddd);'
+                f'margin:0 8px">{symbol}</span>'
+                f'<span style="font-size:11px;color:#666">{reason}</span>'
+                f'</div>'
+            )
+        st.markdown(
+            f'<div style="background:rgba(255,255,255,0.02);'
+            f'border:1px solid rgba(255,255,255,0.06);border-radius:8px;'
+            f'padding:14px 18px;margin-top:14px">'
+            f'<div style="font-size:11px;font-weight:700;letter-spacing:1px;'
+            f'color:#555;margin-bottom:10px">WHY THESE STOCKS?</div>'
+            f'{rows_html}'
             f'</div>',
             unsafe_allow_html=True,
         )
 
-    # ── "WHY THESE STOCKS?" summary ──────────────────────────────────────────
-    rows_html = ""
-    for rank, c in enumerate(filtered, 1):
-        medal      = medals.get(rank, str(rank))
-        symbol     = c.get("symbol", "")
-        signals    = c.get("active_transformations", [])
-        fin_labels = [
-            s.get("label", "") for s in signals
-            if s.get("evidence_quality") == "DERIVED" and s.get("direction") == "POSITIVE"
-        ][:2]
-        sec_labels = [
-            _THEME_DISPLAY.get(s.get("label", ""), s.get("label", "")) for s in signals
-            if s.get("evidence_quality") == "SECTOR_CLASSIFIED"
-        ][:1]
-        reason = " &nbsp;·&nbsp; ".join(fin_labels + sec_labels) or "See deep dive"
-        rows_html += (
-            f'<div style="padding:5px 0;border-bottom:1px solid rgba(255,255,255,0.04)">'
-            f'<span style="font-size:13px">{medal}</span>'
-            f'<span style="font-size:12px;font-weight:600;color:var(--text-color,#ddd);'
-            f'margin:0 8px">{symbol}</span>'
-            f'<span style="font-size:11px;color:#666">{reason}</span>'
-            f'</div>'
-        )
+    # ── 📋 TRANSFORMATION WATCHLIST (TS 2-3, or a cyclical high-TS spike) ─────
+    _render_compact_section(
+        watchlist,
+        title="📋 TRANSFORMATION WATCHLIST",
+        color="#8BC34A",
+        note="Early / partial structural evidence (few active signals), or a high-signal spike that "
+             "looks cyclical rather than structural. Not yet shortlist-eligible.",
+    )
 
-    st.markdown(
-        f'<div style="background:rgba(255,255,255,0.02);'
-        f'border:1px solid rgba(255,255,255,0.06);border-radius:8px;'
-        f'padding:14px 18px;margin-top:14px">'
-        f'<div style="font-size:11px;font-weight:700;letter-spacing:1px;'
-        f'color:#555;margin-bottom:10px">WHY THESE STOCKS?</div>'
-        f'{rows_html}'
-        f'</div>',
-        unsafe_allow_html=True,
+    # ── 🔎 DISCOVERY CANDIDATES (TS 0-1 — quant-interesting only) ─────────────
+    _render_compact_section(
+        discovery[:top_n],
+        title="🔎 DISCOVERY CANDIDATES",
+        color="#FF9800",
+        note="Quantitatively interesting (growth / value / quality) but no transformation "
+             "evidence yet. A high Conviction score alone does not make a multibagger.",
     )
 
     # ── DATA INCOMPLETE / REVIEW ─────────────────────────────────────────────
@@ -786,6 +920,7 @@ def _render_radar_table(candidates: list) -> None:
             f'</div>',
             unsafe_allow_html=True,
         )
+
 
 def _render_company_deep_dive(candidates: list) -> None:
     symbols = [c.get("symbol", "") for c in candidates if not c.get("_error")]
@@ -1552,6 +1687,31 @@ def render_multibagger_radar_tab() -> None:
         strong_transforms = 0
         undiscovered      = 0
         last_updated      = "—"
+
+    # ── Current-run badge (canonical run identity — one source of truth) ─────
+    # Loaded through the shared multibagger_run loader so the dashboard and the
+    # terminal display the SAME run_id / evaluation_date / versions.
+    try:
+        import multibagger_run as _mrun
+        _run = _mrun.load_current_run()
+    except Exception:
+        _run = None
+    if _run is not None:
+        _m = _run.metadata
+        st.markdown(
+            f'<div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;'
+            f'margin-bottom:8px;font-size:10px;letter-spacing:0.5px">'
+            f'<span style="background:rgba(33,150,243,0.14);color:#5BB4FF;'
+            f'border:1px solid rgba(33,150,243,0.3);border-radius:4px;'
+            f'padding:2px 8px;font-weight:800">● {_m.cohort_label}</span>'
+            f'<span style="color:#666">run <b style="color:#aaa">{_m.run_id}</b></span>'
+            f'<span style="color:#666">eval <b style="color:#aaa">{_m.evaluation_date}</b></span>'
+            f'<span style="color:#666">status <b style="color:#aaa">{_m.status}</b></span>'
+            f'<span style="color:#666">conviction <b style="color:#aaa">{_m.conviction_version}</b> · '
+            f'selection <b style="color:#aaa">{_m.selection_version}</b></span>'
+            f'</div>',
+            unsafe_allow_html=True,
+        )
 
     st.markdown(
         f'<div style="background:rgba(255,255,255,0.025);'

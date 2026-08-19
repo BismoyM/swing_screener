@@ -92,6 +92,24 @@ def _all_yes_answer_set() -> _LLMAnswerSet:
     ])
 
 
+def _all_yes_structural_answer_set() -> _LLMAnswerSet:
+    """All-YES with question-SPECIFIC structural evidence from a first-party source,
+    so every YES survives the evidence-quality validator (unlike the generic-financial
+    _all_yes_answer_set, whose YES answers are correctly downgraded)."""
+    ev = {
+        "new_growth_engine": "We are launching a new specialty genomics segment.",
+        "expansion": "We commissioned a new plant, adding production capacity.",
+        "structurally_larger_opportunity": "Import substitution structurally expands the addressable market.",
+        "durable_vs_cyclical": "70% of revenue is recurring annuity income under multi-year contracts.",
+        "path_to_larger_earnings": "Management guidance to reach INR 2000 cr by FY28 as new capacity comes online.",
+    }
+    return _LLMAnswerSet(answers=[
+        _LLMAnswer(question_id=qid, answer="YES", evidence=ev[qid],
+                   source="BSE: Concall Transcript (2026-05-14)", confidence="high")
+        for qid in _TS_IDS
+    ])
+
+
 def _all_unknown_answer_set() -> _LLMAnswerSet:
     return _LLMAnswerSet(answers=[
         _LLMAnswer(question_id=qid, answer="UNKNOWN", evidence="",
@@ -180,7 +198,7 @@ def test_ts_score_mixed():
 # ─── 2. _validate_answers: anti-fabrication guard ────────────────────────────
 
 def test_validate_all_yes_with_evidence():
-    raw = _all_yes_answer_set()
+    raw = _all_yes_structural_answer_set()
     answers = _validate_answers(raw)
     assert len(answers) == 5
     assert all(a.answer == "YES" for a in answers)
@@ -305,7 +323,7 @@ def test_node_synthesize_uses_llm_when_available(monkeypatch):
     monkeypatch.setattr(langchain_nim, "available", lambda force=False: True)
     monkeypatch.setattr(
         langchain_nim, "grounded_structured",
-        lambda **kw: _all_yes_answer_set()
+        lambda **kw: _all_yes_structural_answer_set()
     )
     state = _minimal_state()
     state["evidence"] = [
@@ -315,7 +333,7 @@ def test_node_synthesize_uses_llm_when_available(monkeypatch):
     result = node_synthesize(state)
     ts_answers = result.get("profile", {}).get("_ts_answers", [])
     assert result["ai_used"] is True
-    # YES without empty evidence should remain YES (evidence was provided in mock)
+    # YES with question-specific structural evidence should remain YES
     yes_count = sum(1 for a in ts_answers if a["answer"] == "YES")
     assert yes_count == 5
 
@@ -441,7 +459,7 @@ def test_graph_full_run_with_llm(monkeypatch):
     monkeypatch.setattr(langchain_nim, "available", lambda force=False: True)
     monkeypatch.setattr(
         langchain_nim, "grounded_structured",
-        lambda **kw: _all_yes_answer_set()
+        lambda **kw: _all_yes_structural_answer_set()
     )
 
     graph = build_graph()

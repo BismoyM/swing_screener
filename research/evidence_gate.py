@@ -61,9 +61,36 @@ TIER_HIGH_POTENTIAL = "HIGH_POTENTIAL_TRANSFORMATION"
 _TIER_LABEL = {
     TIER_DATA_INCOMPLETE: "Data Incomplete / Review",
     TIER_RESEARCH_CANDIDATE: "Research Candidate",
-    TIER_MULTIBAGGER_WATCH: "Multibagger Watch",
-    TIER_HIGH_POTENTIAL: "High-Potential Transformation",
+    TIER_MULTIBAGGER_WATCH: "Transformation Watch",
+    TIER_HIGH_POTENTIAL: "High Transformation Potential",
 }
+
+# ── Scale asymmetry (deterministic HIGH/MEDIUM/LOW — NOT a numeric score) ────────
+# "Good company" vs "credible path to 2x". A very large company needs a much larger
+# absolute value creation to multibag, so smaller caps carry more asymmetry. This is
+# context only; it never alters Conviction V2 (market cap already lives in Re-rating
+# Room). Derived from the scale band, with a strong-transformation mid-cap allowed to
+# read HIGH (small/mid-cap + strong transformation -> HIGH).
+SCALE_ASYMMETRY_HIGH = "HIGH"
+SCALE_ASYMMETRY_MEDIUM = "MEDIUM"
+SCALE_ASYMMETRY_LOW = "LOW"
+SCALE_ASYMMETRY_UNKNOWN = "UNKNOWN"
+
+# ── Output sections (qualification, then ranking) ───────────────────────────────
+SECTION_SHORTLIST = "MULTIBAGGER_SHORTLIST"     # TS>=4 with genuine structural evidence
+SECTION_WATCHLIST = "TRANSFORMATION_WATCHLIST"  # TS 2-3, or a non-structural high-TS spike
+SECTION_DISCOVERY = "DISCOVERY"                 # TS 0-1 — quant-interesting only
+SECTION_REVIEW = "REVIEW"                       # data-incomplete — not ranked
+
+_SECTION_LABEL = {
+    SECTION_SHORTLIST: "Multibagger Shortlist",
+    SECTION_WATCHLIST: "Transformation Watchlist",
+    SECTION_DISCOVERY: "Discovery Candidates",
+    SECTION_REVIEW: "Data Incomplete / Review",
+}
+
+# The Multibagger shortlist qualifies only names with strong transformation evidence.
+MULTIBAGGER_SHORTLIST_MIN_TS = HIGH_POTENTIAL_MIN_TS   # TS >= 4
 
 # Display ordering rank: higher = stronger structural evidence.
 # DATA_INCOMPLETE is not rankable (kept out of the multibagger shortlist).
@@ -88,7 +115,18 @@ class EvidenceGate:
     data_incomplete: bool
     scale_band: str                 # MEGA | LARGE | MID | SMALL | MICRO | UNKNOWN
     scale_constrained: bool         # large/mega-cap → not an asymmetric multibagger
+    scale_asymmetry: str            # HIGH | MEDIUM | LOW | UNKNOWN (credible path to 2x)
     note: str                       # short human explanation of the verdict
+
+    def section(self, *, structural: bool = True) -> str:
+        """Output section for this verdict (qualification gate).
+
+        Only HIGH_POTENTIAL (TS>=4) with genuine structural evidence enters the
+        Multibagger shortlist; a non-structural high-TS name — an explicit
+        cyclical business or a purely-financial spike (structural=False) — is
+        demoted to the watchlist.
+        """
+        return section_for(self.tier, structural=structural)
 
     @property
     def order_rank(self) -> int:
@@ -125,6 +163,47 @@ def scale_band(market_cap_cr: Optional[float]) -> str:
 def is_scale_constrained(market_cap_cr: Optional[float]) -> bool:
     """True for large/mega-caps that need an enormous absolute move to multibag."""
     return market_cap_cr is not None and market_cap_cr >= SCALE_CONSTRAINED_MIN_CR
+
+
+def scale_asymmetry(market_cap_cr: Optional[float], ts: Optional[int] = 0) -> str:
+    """Deterministic HIGH/MEDIUM/LOW asymmetry (credible path to 2x). NOT a score.
+
+    small/micro-cap                       -> HIGH
+    mid-cap + strong transformation (TS4+) -> HIGH   (else MEDIUM)
+    large/mega-cap                         -> LOW
+    unknown market cap                     -> UNKNOWN
+    """
+    band = scale_band(market_cap_cr)
+    if band == "UNKNOWN":
+        return SCALE_ASYMMETRY_UNKNOWN
+    if band in ("MEGA", "LARGE"):
+        return SCALE_ASYMMETRY_LOW
+    if band == "MID":
+        return SCALE_ASYMMETRY_HIGH if int(ts or 0) >= MULTIBAGGER_SHORTLIST_MIN_TS \
+            else SCALE_ASYMMETRY_MEDIUM
+    return SCALE_ASYMMETRY_HIGH   # SMALL, MICRO
+
+
+def section_for(tier: str, *, structural: bool = True) -> str:
+    """Map an evidence tier to an output section (the qualification gate).
+
+    DATA_INCOMPLETE  -> REVIEW
+    HIGH_POTENTIAL   -> SHORTLIST (genuine structural) | WATCHLIST (non-structural:
+                        cyclical or financial-only)
+    MULTIBAGGER_WATCH-> WATCHLIST
+    RESEARCH         -> DISCOVERY
+    """
+    if tier == TIER_DATA_INCOMPLETE:
+        return SECTION_REVIEW
+    if tier == TIER_HIGH_POTENTIAL:
+        return SECTION_SHORTLIST if structural else SECTION_WATCHLIST
+    if tier == TIER_MULTIBAGGER_WATCH:
+        return SECTION_WATCHLIST
+    return SECTION_DISCOVERY
+
+
+def section_label(section: str) -> str:
+    return _SECTION_LABEL.get(section, section)
 
 
 def _base_tier_from_ts(ts: int) -> str:
@@ -166,6 +245,7 @@ def evaluate(
     ts_val = int(ts or 0)
     band = scale_band(market_cap_cr)
     constrained = is_scale_constrained(market_cap_cr)
+    asymmetry = scale_asymmetry(market_cap_cr, ts_val)
 
     # ── Completeness gate: incomplete → REVIEW, never ranked as a peer. ──────────
     # Unknown completeness (None) is NOT treated as incomplete on its own; we only
@@ -194,6 +274,7 @@ def evaluate(
             data_incomplete=True,
             scale_band=band,
             scale_constrained=constrained,
+            scale_asymmetry=asymmetry,
             note="Incomplete profile ({}) — review before ranking.".format(
                 "; ".join(reasons)),
         )
@@ -228,6 +309,7 @@ def evaluate(
         data_incomplete=False,
         scale_band=band,
         scale_constrained=constrained,
+        scale_asymmetry=asymmetry,
         note=note,
     )
 

@@ -50,6 +50,10 @@ class PipelineResult:
     stage2_count: int
     result: Optional[PortfolioFilterResult]   # Stage 3 output
     shortlist_rows: List[Dict]                # the simple TOP 5–7 rows
+    # Three-level output (qualification then ranking).
+    watchlist_rows: List[Dict] = field(default_factory=list)   # TS 2-3
+    discovery_rows: List[Dict] = field(default_factory=list)   # TS 0-1
+    review_rows:    List[Dict] = field(default_factory=list)   # data-incomplete
     notes: List[str] = field(default_factory=list)
 
 
@@ -117,33 +121,50 @@ def _main_risk(profile) -> str:
     return _one_line(risks[0]) if risks else "—"
 
 
+def _row_from_profile(p, cand=None) -> Dict:
+    """Build one user-facing row from a profile (and optional FilteredCandidate).
+
+    Carries the evidence-gate labels (tier, TS, scale asymmetry, cyclicality,
+    section) so every surface can present the qualification transparently.
+    """
+    return {
+        "symbol":       str(getattr(p, "symbol", "") or (cand.symbol if cand else "")),
+        "theme":        _theme_label(p),
+        "thesis":       _one_line(getattr(p, "why_on_radar", None)),
+        "thesis_source": "template",
+        "conviction":   _conviction_label(p),
+        "main_risk":    _main_risk(p),
+        "score":        int(getattr(p, "multibagger_radar_score", 0) or 0),
+        "company":      getattr(p, "company_name", "") or "",
+        "market_cap_cr": getattr(p, "market_cap_cr", None),
+        "tier":         getattr(p, "multibagger_tier", "RESEARCH_CANDIDATE"),
+        "tier_label":   getattr(p, "multibagger_tier_label", "Research Candidate"),
+        "ts":           int(getattr(p, "transformation_count", 0) or 0),
+        "scale_band":   getattr(p, "scale_band", "UNKNOWN"),
+        "scale_constrained": bool(getattr(p, "scale_constrained", False)),
+        "scale_asymmetry": getattr(p, "scale_asymmetry", "UNKNOWN"),
+        "cyclicality":  getattr(p, "cyclicality", "UNKNOWN"),
+        "section":      getattr(p, "multibagger_section", "DISCOVERY"),
+        "notes":        list(cand.notes) if cand is not None else [],
+    }
+
+
 def simple_rows(result: PortfolioFilterResult) -> List[Dict]:
     """Map the Stage-3 shortlist to the deliberately-simple user-facing rows.
 
-    Columns: SYMBOL · THEME · ONE-LINE THESIS · CONVICTION · MAIN RISK.
-    The heavy scoring / evidence stays behind the scenes on the profile object.
+    Columns: SYMBOL · THEME · ONE-LINE THESIS · CONVICTION · MAIN RISK plus the
+    evidence-gate labels. The heavy scoring stays behind the scenes on the profile.
     """
-    rows: List[Dict] = []
-    for cand in result.shortlist:
-        p = cand.profile
-        rows.append({
-            "symbol":     cand.symbol,
-            "theme":      _theme_label(p),
-            "thesis":     _one_line(getattr(p, "why_on_radar", None)),
-            "thesis_source": "template",
-            "conviction": _conviction_label(p),
-            "main_risk":  _main_risk(p),
-            "score":      int(getattr(p, "multibagger_radar_score", 0) or 0),
-            "company":    getattr(p, "company_name", "") or "",
-            "market_cap_cr": getattr(p, "market_cap_cr", None),
-            "tier":       cand.tier,
-            "tier_label": cand.tier_label,
-            "ts":         cand.ts,
-            "scale_band": cand.scale_band,
-            "scale_constrained": cand.scale_constrained,
-            "notes":      list(cand.notes),
-        })
-    return rows
+    return [_row_from_profile(cand.profile, cand) for cand in result.shortlist]
+
+
+def _rows_from_profiles(profiles: List[object]) -> List[Dict]:
+    """Context rows (watchlist / discovery / review), ranked by conviction desc."""
+    ordered = sorted(
+        [p for p in profiles if p is not None],
+        key=lambda p: -int(getattr(p, "multibagger_radar_score", 0) or 0),
+    )
+    return [_row_from_profile(p) for p in ordered]
 
 
 def _candidate_facts(profile) -> Dict:
@@ -266,8 +287,24 @@ def run_pipeline(
             shortlist_rows=[], notes=notes,
         )
 
-    # Stage 3 (portfolio filter)
-    result = portfolio_stage(profiles, shortlist_min=shortlist_min,
+    # Stage 3 — QUALIFICATION then RANKING.
+    # Partition the Conviction V2 profiles by evidence section, then feed ONLY the
+    # Multibagger-shortlist-eligible names (TS>=4 with structural evidence) to the
+    # frozen portfolio filter. TS 2-3 -> watchlist, TS 0-1 -> discovery,
+    # data-incomplete -> review. The Conviction V2 score is never changed.
+    from research.evidence_gate import (
+        SECTION_SHORTLIST, SECTION_WATCHLIST, SECTION_DISCOVERY, SECTION_REVIEW,
+    )
+
+    def _sec(p):
+        return getattr(p, "multibagger_section", SECTION_DISCOVERY)
+
+    eligible   = [p for p in profiles if _sec(p) == SECTION_SHORTLIST]
+    watch      = [p for p in profiles if _sec(p) == SECTION_WATCHLIST]
+    discovery  = [p for p in profiles if _sec(p) == SECTION_DISCOVERY]
+    review     = [p for p in profiles if _sec(p) == SECTION_REVIEW]
+
+    result = portfolio_stage(eligible, shortlist_min=shortlist_min,
                              shortlist_max=shortlist_max)
     rows = simple_rows(result)
 
@@ -276,34 +313,55 @@ def run_pipeline(
     if use_ai is not False:
         apply_ai_narration(result, rows, notes)
 
-    if len(rows) < shortlist_min:
-        notes.append("Only {} candidate(s) cleared the portfolio filter "
+    if not rows:
+        notes.append("No strong multibagger candidates today "
+                     "({} transformation-watch, {} discovery). Preferable to "
+                     "filling the shortlist with ordinary quality companies."
+                     .format(len(watch), len(discovery)))
+    elif len(rows) < shortlist_min:
+        notes.append("Only {} name(s) passed the transformation gate "
                      "(target was {}).".format(len(rows), shortlist_min))
 
     return PipelineResult(
         built_at=built_at,
         stage1_symbols=stage1, stage1_count=len(stage1),
         stage2_profiles=profiles, stage2_count=len(profiles),
-        result=result, shortlist_rows=rows, notes=notes,
+        result=result, shortlist_rows=rows,
+        watchlist_rows=_rows_from_profiles(watch),
+        discovery_rows=_rows_from_profiles(discovery),
+        review_rows=_rows_from_profiles(review),
+        notes=notes,
     )
 
 
 # ── Rendering ───────────────────────────────────────────────────────────────────
+def _fmt_shortlist_card(i: int, r: Dict) -> List[str]:
+    tier_txt = r.get("tier_label", "")
+    if r.get("scale_constrained"):
+        tier_txt += " · scale-constrained"
+    out = ["  {}. {}  —  {}".format(i, r["symbol"], r["theme"])]
+    out.append("      Conviction     : {}".format(r["conviction"]))
+    out.append("      Transformation : TS {}/5  ({})".format(r.get("ts", 0), tier_txt))
+    out.append("      Scale asymmetry: {}".format(r.get("scale_asymmetry", "UNKNOWN")))
+    out.append("      Why now        : {}".format(r["thesis"]))
+    out.append("      Main risk      : {}".format(r["main_risk"]))
+    out.append("")
+    return out
+
+
+def _fmt_compact(r: Dict) -> str:
+    return ("  • {:<12} TS {}/5 · {} · asym {} · conviction {}"
+            .format(r["symbol"], r.get("ts", 0), r.get("cyclicality", "UNKNOWN"),
+                    r.get("scale_asymmetry", "UNKNOWN"), r.get("score", 0)))
+
+
 def format_shortlist(pr: PipelineResult) -> str:
-    """Plain-text TOP 5–7 — the only thing the user needs to read."""
+    """Plain-text three-level output: shortlist / watchlist / discovery / review."""
     lines: List[str] = []
     lines.append("=" * 74)
-    lines.append("  TODAY'S MULTIBAGGER CANDIDATES TO RESEARCH")
+    lines.append("  TODAY'S MULTIBAGGER RADAR — QUALIFIED BY TRANSFORMATION EVIDENCE")
     lines.append("  {}".format(pr.built_at))
     lines.append("=" * 74)
-
-    if not pr.shortlist_rows:
-        lines.append("")
-        lines.append("  No candidates.")
-        for n in pr.notes:
-            lines.append("  • {}".format(n))
-        lines.append("=" * 74)
-        return "\n".join(lines)
 
     ctx = pr.result.context if pr.result else None
     if ctx:
@@ -312,26 +370,46 @@ def format_shortlist(pr: PipelineResult) -> str:
                          ctx.held_count, ctx.max_positions, ctx.free_slots,
                          ctx.cash_available, ctx.capital))
         lines.append("  (Research / watchlist only — not connected to any broker order.)")
-    lines.append("")
 
-    for i, r in enumerate(pr.shortlist_rows, 1):
-        tier_txt = r.get("tier_label", "")
-        if r.get("scale_constrained"):
-            tier_txt += " · scale-constrained"
-        lines.append("  {}. {}  —  {}".format(i, r["symbol"], r["theme"]))
-        if tier_txt:
-            lines.append("      Evidence  : {}  (TS {})".format(tier_txt, r.get("ts", 0)))
-        lines.append("      Thesis    : {}".format(r["thesis"]))
-        lines.append("      Conviction: {}".format(r["conviction"]))
-        lines.append("      Main risk : {}".format(r["main_risk"]))
+    # 🔥 MULTIBAGGER SHORTLIST
+    lines.append("")
+    lines.append("  MULTIBAGGER SHORTLIST (TS 4-5, structural evidence)")
+    lines.append("  " + "-" * 70)
+    if pr.shortlist_rows:
+        for i, r in enumerate(pr.shortlist_rows, 1):
+            lines.extend(_fmt_shortlist_card(i, r))
+    else:
+        lines.append("  No strong multibagger candidates today.")
+        lines.append("")
+
+    # 📋 TRANSFORMATION WATCHLIST
+    if pr.watchlist_rows:
+        lines.append("  TRANSFORMATION WATCHLIST (TS 2-3 — early structural evidence)")
+        lines.append("  " + "-" * 70)
+        for r in pr.watchlist_rows:
+            lines.append(_fmt_compact(r))
+        lines.append("")
+
+    # 🔎 DISCOVERY CANDIDATES
+    if pr.discovery_rows:
+        lines.append("  DISCOVERY CANDIDATES (TS 0-1 — quant-interesting, no "
+                     "transformation evidence yet)")
+        lines.append("  " + "-" * 70)
+        for r in pr.discovery_rows:
+            lines.append(_fmt_compact(r))
+        lines.append("")
+
+    # DATA INCOMPLETE / REVIEW
+    if pr.review_rows:
+        lines.append("  DATA INCOMPLETE / REVIEW (not ranked)")
+        lines.append("  " + "-" * 70)
+        for r in pr.review_rows:
+            lines.append("  • {:<12} {}".format(r["symbol"], (r.get("notes") or [""])[0]))
         lines.append("")
 
     if pr.result and pr.result.already_held:
         held = ", ".join(c.symbol for c in pr.result.already_held)
         lines.append("  Already held (skipped): {}".format(held))
-    if pr.result and pr.result.review:
-        rev = ", ".join(c.symbol for c in pr.result.review)
-        lines.append("  DATA INCOMPLETE / REVIEW (not ranked): {}".format(rev))
     for n in pr.notes:
         lines.append("  • {}".format(n))
     lines.append("=" * 74)
@@ -345,12 +423,10 @@ def _result_to_dict(pr: PipelineResult) -> Dict:
         "stage1_count":  pr.stage1_count,
         "stage2_count":  pr.stage2_count,
         "shortlist":     pr.shortlist_rows,
+        "watchlist":     pr.watchlist_rows,
+        "discovery":     pr.discovery_rows,
+        "review":        pr.review_rows,
         "already_held":  [c.symbol for c in (pr.result.already_held if pr.result else [])],
-        "review":        [
-            {"symbol": c.symbol, "tier": c.tier,
-             "note": (c.notes[0] if c.notes else "")}
-            for c in (pr.result.review if pr.result else [])
-        ],
         "context":       asdict(ctx) if ctx else None,
         "notes":         pr.notes,
     }

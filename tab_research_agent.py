@@ -230,6 +230,11 @@ def _render_profile_card(st, p: dict, signoffs: dict) -> None:
     sym = str(p.get("symbol", "?")).upper()
     company = p.get("company") or "(company name not fetched)"
     ts_score = int(p.get("ts_score", 0) or 0)
+    ts_answers = p.get("ts_answers", []) or []
+    ts_validated_yes = int(p.get("ts_validated_yes",
+                                 sum(1 for a in ts_answers
+                                     if str(a.get("answer", "")).upper() == "YES")) or 0)
+    total_q = len(ts_answers) or 5
     ready = bool(p.get("ready_for_conviction_v2"))
     needs = bool(p.get("needs_human_review"))
     unknown = p.get("unknown_count", "?")
@@ -239,13 +244,16 @@ def _render_profile_card(st, p: dict, signoffs: dict) -> None:
     decision = (signoffs.get(sym, {}) or {}).get("decision", "pending")
     dec_icon = {"approved": "🟢 approved", "rejected": "🔴 rejected"}.get(decision, "🟡 pending")
 
-    title = "%s · %s  —  TS %d/100  ·  %s" % (sym, company, ts_score, dec_icon)
+    # Honest headline: evidence-validated YES out of 5 — NOT the raw /100.
+    title = "%s · %s  —  %d/%d validated YES  ·  %s" % (sym, company, ts_validated_yes, total_q, dec_icon)
     with st.expander(title, expanded=False):
         if sample:
             st.caption("⚠️ SAMPLE profile (demo data — not a live research run)")
         c1, c2, c3, c4 = st.columns(4)
-        c1.metric("TS score", "%d/100" % ts_score)
-        c2.metric("Ready for V2", "yes" if ready else "no")
+        c1.metric("Validated YES", "%d/%d" % (ts_validated_yes, total_q),
+                  help="Evidence-validated YES answers. A truthful 2/5 beats a fabricated 5/5.")
+        c2.metric("TS score (V2 input)", "%d/100" % ts_score,
+                  help="Conviction-V2 component: YES=20, UNKNOWN=10, NO=0 — from VALIDATED answers.")
         c3.metric("Unknowns", unknown)
         c4.metric("AI used", "yes" if ai_used else "no")
 
@@ -256,21 +264,47 @@ def _render_profile_card(st, p: dict, signoffs: dict) -> None:
             st.info("Flagged for human review (thin evidence or no core data).")
 
         st.markdown("**Transformation-Story checklist**")
+        _QUAL_ICON = {"DIRECT": "🟢 DIRECT", "SUPPORTING": "🟡 SUPPORTING",
+                      "WEAK": "🟠 WEAK", "INSUFFICIENT": "⚪ INSUFFICIENT"}
         for a in p.get("ts_answers", []):
             qid = a.get("question_id", "?")
             ans = str(a.get("answer", "UNKNOWN")).upper()
             icon = ANSWER_ICON.get(ans, "?")
             conf = a.get("confidence", "low")
+            qual = str(a.get("evidence_quality", "") or "").upper()
+            qual_badge = _QUAL_ICON.get(qual, qual or "—")
             ev = (a.get("evidence") or "").strip() or "_(no supporting evidence)_"
             src = (a.get("source") or "").strip() or "—"
-            st.markdown("%s **%s** &nbsp; `%s` · conf: %s" % (icon, TS_LABELS.get(qid, qid), ans, conf))
+            page = (a.get("source_page") or a.get("page") or "").strip()
+            pub = (a.get("publication_date") or "").strip()
+            reason = (a.get("reasoning") or "").strip()
+            st.markdown("%s **%s** &nbsp; `%s` · evidence: %s · conf: %s"
+                        % (icon, TS_LABELS.get(qid, qid), ans, qual_badge, conf))
+            meta = "evidence: %s<br/>source: <code>%s</code>" % (ev, src)
+            if page:
+                meta += " · page: <code>%s</code>" % page
+            if pub:
+                meta += " · published: <code>%s</code>" % pub
+            if reason:
+                meta += "<br/><i>why: %s</i>" % reason
             st.markdown("<div style='margin:-6px 0 8px 26px;color:#94a3b8;font-size:0.9em'>"
-                        "evidence: %s<br/>source: <code>%s</code></div>"
-                        % (ev, src), unsafe_allow_html=True)
+                        "%s</div>" % meta, unsafe_allow_html=True)
 
         cov = p.get("coverage", {}) or {}
         if cov:
-            st.caption("coverage: " + ", ".join("%s=%s" % (k, "✓" if v else "✗") for k, v in cov.items()))
+            st.caption("coverage (source available): "
+                       + ", ".join("%s=%s" % (k, "✓" if v else "✗") for k, v in cov.items()))
+        # Honest usage line: sources that actually back a validated YES (not merely available).
+        used = []
+        for a in (p.get("ts_answers", []) or []):
+            if str(a.get("answer", "")).upper() == "YES":
+                s = (a.get("source") or "").strip()
+                if s and s not in used:
+                    used.append(s)
+        if used:
+            st.caption("cited by a validated YES: " + "; ".join(used[:4]))
+        else:
+            st.caption("cited by a validated YES: none — all checks are UNKNOWN/NO (research-only).")
 
         # ── human sign-off control ────────────────────────────────────────────
         st.markdown("**Human sign-off**")

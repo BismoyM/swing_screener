@@ -38,6 +38,7 @@ from pydantic import BaseModel, Field
 
 import langchain_nim
 import research_tools
+import research_evidence_validator as evidence_validator
 
 logger = logging.getLogger(__name__)
 
@@ -89,6 +90,10 @@ class TSAnswer(BaseModel):
     source: str = ""
     source_page: str = ""             # page citation when the evidence is a disclosure
     confidence: str = "low"           # low | medium | high
+    # Evidence-quality validation (research_evidence_validator):
+    evidence_quality: str = ""        # DIRECT | SUPPORTING | WEAK | INSUFFICIENT
+    reasoning: str = ""               # why this answer stands / was downgraded
+    publication_date: str = ""        # ISO date pulled from the source label
 
 
 class ResearchProfile(BaseModel):
@@ -106,8 +111,13 @@ class ResearchProfile(BaseModel):
     #
     # ts_score: 0–100. Consumed by Conviction V2 as the TS component.
     # YES=20 pts, UNKNOWN=10 pts, NO=0 pts per question (5 questions × 20 = 100 max).
+    # ONLY evidence-validated YES answers earn 20 pts — unsupported YES are
+    # downgraded to UNKNOWN before scoring (see _validate_answers).
     # ready_for_conviction_v2: True when unknown_count < 3 (enough clarity to feed V2).
     ts_score: int = 0
+    # ts_validated_yes: 0–5 — the honest headline count of evidence-validated YES
+    # answers. This is what the UI shows ("X/5"); ts_score (0–100) stays the V2 input.
+    ts_validated_yes: int = 0
     ready_for_conviction_v2: bool = False
 
 
@@ -407,7 +417,16 @@ def _validate_answers(raw: Optional[_LLMAnswerSet],
         answers.append(TSAnswer(question_id=qid, question=_TS_MAP[qid], answer=ans,
                                 evidence=evidence, source=source, source_page=source_page,
                                 confidence=conf))
-    return answers
+
+    # ── evidence-quality validation (QUESTION -> EVIDENCE fit) ──────────────────
+    # A credible source does NOT mean the answer is supported. Downgrade any YES/NO
+    # whose cited evidence does not specifically support THAT question (generic
+    # revenue/EBITDA/margin growth, generic capex, generic sector labels, single-
+    # period metrics), attach evidence_quality + reasoning + publication_date, set
+    # confidence from evidence quality, and flag cross-question evidence reuse.
+    # DOWNGRADE-ONLY: this never creates a YES, so it cannot inflate the TS score.
+    validated = evidence_validator.revalidate_answers([a.model_dump() for a in answers])
+    return [TSAnswer(**a) for a in validated]
 
 
 def node_synthesize(state: ResearchState) -> ResearchState:
@@ -449,6 +468,9 @@ def node_finalize(state: ResearchState) -> ResearchState:
 
     _score_map = {"YES": 20, "UNKNOWN": 10, "NO": 0}
     ts_score = sum(_score_map.get(a.answer.upper(), 0) for a in ts_answers)
+    # Honest 0-5 headline: count of evidence-VALIDATED YES answers (ts_answers are
+    # already validated in _validate_answers). ts_score (0-100) stays the V2 input.
+    ts_validated_yes = sum(1 for a in ts_answers if a.answer.upper() == "YES")
 
     # Human review is required when evidence is too thin (>=3 UNKNOWN or no core
     # data) OR when the profile is high-conviction (ts_score >= HUMAN_SIGNOFF_TS_SCORE)
@@ -467,6 +489,7 @@ def node_finalize(state: ResearchState) -> ResearchState:
         needs_human_review=needs_human, ai_used=state.get("ai_used", False),
         generated_at=datetime.now(timezone.utc).isoformat(timespec="seconds"),
         ts_score=ts_score,
+        ts_validated_yes=ts_validated_yes,
         ready_for_conviction_v2=(unknown < 3),
     )
     return {"profile": profile.model_dump(), "status": "needs_human" if needs_human else "done"}

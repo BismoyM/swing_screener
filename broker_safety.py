@@ -32,6 +32,7 @@ __all__ = [
     "EXECUTION_MODES",
     "DAILY_LOSS_LIMIT_PCT",
     "MAX_CONSECUTIVE_LOSSES",
+    "INVOLUNTARY_EXIT_REASONS",
     "KillSwitch",
     "DailyRiskLimits",
     "BrokerSafetyLayer",
@@ -42,6 +43,12 @@ __all__ = [
 EXECUTION_MODES = {"paper", "semi_auto", "live"}
 DAILY_LOSS_LIMIT_PCT: float = 2.0    # Halt if daily P&L < -2% of starting capital
 MAX_CONSECUTIVE_LOSSES: int = 3      # Pause after N straight losing trades
+
+# Involuntary / system-driven exits that must NOT count toward the consecutive-loss
+# streak. A REGIME exit is a market-wide "flatten to cash on a bear-regime flip",
+# not a strategy stock-pick loss — so a single bear-day flush that books several
+# exits at once should not spuriously trip the consecutive-loss pause guard.
+INVOLUNTARY_EXIT_REASONS = {"REGIME"}
 
 # NSE market hours (IST, 24-hour)
 _MARKET_OPEN  = time(9, 15)
@@ -230,25 +237,43 @@ class DailyRiskLimits:
         return round(pnl / starting_capital * 100, 2)
 
     @staticmethod
+    def _count_consecutive_losses(rows) -> int:
+        """
+        Pure counting logic for the consecutive-loss streak.
+
+        `rows` is an iterable of (net_pnl, exit_reason) ordered most-recent-first.
+        Involuntary exits (INVOLUNTARY_EXIT_REASONS, e.g. a REGIME flatten-to-cash)
+        are skipped transparently — they neither add to nor reset the streak, since
+        they are risk-management actions rather than strategy stock-pick outcomes.
+        Counting continues until a genuine strategy winner (net_pnl >= 0) breaks it.
+        """
+        count = 0
+        for net_pnl, exit_reason in rows:
+            if (exit_reason or "").strip().upper() in INVOLUNTARY_EXIT_REASONS:
+                continue
+            if net_pnl is not None and net_pnl < 0:
+                count += 1
+            else:
+                break
+        return count
+
+    @staticmethod
     def get_consecutive_losses() -> int:
         """
-        Count consecutive losing trades from the most recent exit backwards.
-        Stops counting as soon as a winner is found.
+        Count consecutive genuine losing trades from the most recent exit backwards.
+
+        Stops counting as soon as a strategy winner is found. Involuntary REGIME
+        (bear-regime flatten) exits are excluded — see _count_consecutive_losses.
         """
         try:
             from paper_engine import _connect
             conn = _connect()
             try:
                 rows = conn.execute(
-                    "SELECT net_pnl FROM exits ORDER BY created_at DESC LIMIT 20"
+                    "SELECT net_pnl, exit_reason FROM exits "
+                    "ORDER BY created_at DESC LIMIT 20"
                 ).fetchall()
-                count = 0
-                for row in rows:
-                    if row[0] < 0:
-                        count += 1
-                    else:
-                        break
-                return count
+                return DailyRiskLimits._count_consecutive_losses(rows)
             finally:
                 conn.close()
         except Exception:

@@ -28,7 +28,39 @@ import outcome_store as store
 
 # ── configuration ───────────────────────────────────────────────────────────
 HORIZONS: Sequence[int] = (30, 90, 180, 365, 730)          # forward windows (days)
-THRESHOLDS: Sequence[int] = (30, 50, 100, 200, 300)        # return % hit thresholds
+# Cumulative return-% hit thresholds (>= t). The system's success bar is NOT 2x:
+# a +30–50% forward return is already a meaningful win, so +40 is tracked as a
+# first-class threshold alongside the 2x+/3x+ (multibagger) buckets.
+THRESHOLDS: Sequence[int] = (30, 40, 50, 100, 200, 300)     # return % hit thresholds (>=)
+
+# ── Forward-return outcome ladder (mutually-exclusive distribution bands) ─────
+# A recommendation is judged by WHERE its forward return lands, not only on the
+# 2x (+100%) bucket. Bands are [low, high): low inclusive, high exclusive, so a
+# +40.0% return is a "strong_win" (40–50) and a +30.0% is a "good_win" (30–40).
+# `low=None` = open below (losses); `high=None` = open above (300%+). Ordered
+# worst→best. The 2x+/3x+ bands are PRESERVED as the "multibagger" outcomes —
+# they are the exceptional result, not the minimum bar for a successful pick.
+DISTRIBUTION_BANDS: Sequence[Tuple[str, Optional[float], Optional[float], str]] = (
+    ("loss",         None,    0.0,  "❌ Loss"),
+    ("flat",          0.0,   20.0,  "⚪ Weak / no meaningful win"),
+    ("positive",     20.0,   30.0,  "🟡 Positive"),
+    ("good_win",     30.0,   40.0,  "🟢 Good win"),
+    ("strong_win",   40.0,   50.0,  "🟢 Strong win"),
+    ("major_winner", 50.0,  100.0,  "🔥 Major winner"),
+    ("multibagger", 100.0,  200.0,  "💎 Multibagger / 2×+"),
+    ("three_x",     200.0,  300.0,  "🚀 3×+"),
+    ("exceptional", 300.0,   None,  "🚀🚀 Exceptional"),
+)
+DISTRIBUTION_BAND_KEYS: Sequence[str] = tuple(b[0] for b in DISTRIBUTION_BANDS)
+DISTRIBUTION_BAND_LABELS: Dict[str, str] = {b[0]: b[3] for b in DISTRIBUTION_BANDS}
+DISTRIBUTION_BAND_RANGES: Dict[str, Tuple[Optional[float], Optional[float]]] = {
+    b[0]: (b[1], b[2]) for b in DISTRIBUTION_BANDS
+}
+
+# A "meaningful win" is +30% or better — the primary success measure. The 2x+
+# (multibagger) bar is preserved as the exceptional, not the minimum, outcome.
+MEANINGFUL_WIN_MIN_PCT = 30
+MULTIBAGGER_MIN_PCT = 100
 
 LARGE_CAP_MIN_CR = 20000.0     # ₹cr — large-cap floor
 MID_CAP_MIN_CR = 5000.0        # ₹cr — mid-cap floor (below → small)
@@ -66,10 +98,50 @@ def pct_return(entry: Optional[float], future: Optional[float]) -> Optional[floa
 
 
 def classify_thresholds(return_pct: Optional[float]) -> Dict[str, Optional[bool]]:
-    """Map a return to boolean threshold hits. None return → all None (unknown)."""
+    """Map a return to boolean cumulative threshold hits (>= t). None return → all
+    None (unknown)."""
     if return_pct is None:
         return {f"hit_{t}": None for t in THRESHOLDS}
     return {f"hit_{t}": bool(return_pct >= t) for t in THRESHOLDS}
+
+
+def classify_distribution_bucket(return_pct: Optional[float]) -> Optional[str]:
+    """Map a forward return to exactly ONE mutually-exclusive ladder band key.
+
+    Bands are [low, high) (low inclusive, high exclusive) — see DISTRIBUTION_BANDS.
+    Returns the band key (e.g. "good_win"); None return / non-finite → None
+    (unknown / not measurable)."""
+    if return_pct is None:
+        return None
+    try:
+        import math
+        if not math.isfinite(return_pct):
+            return None
+    except Exception:
+        return None
+    for key, low, high, _label in DISTRIBUTION_BANDS:
+        if (low is None or return_pct >= low) and (high is None or return_pct < high):
+            return key
+    return None
+
+
+def distribution_label(return_pct: Optional[float]) -> Optional[str]:
+    """Human ladder label (e.g. "🟢 Good win") for a forward return, or None."""
+    key = classify_distribution_bucket(return_pct)
+    return DISTRIBUTION_BAND_LABELS.get(key) if key else None
+
+
+def is_meaningful_win(return_pct: Optional[float]) -> Optional[bool]:
+    """+30% or better = a meaningful win (the primary success bar). None → None."""
+    if return_pct is None:
+        return None
+    try:
+        import math
+        if not math.isfinite(return_pct):
+            return None
+    except Exception:
+        return None
+    return bool(return_pct >= MEANINGFUL_WIN_MIN_PCT)
 
 
 def _to_date(value: Any) -> Optional[date]:
@@ -253,7 +325,12 @@ def snapshot_today(db_path: str = store.DEFAULT_DB, *, as_of: Optional[date] = N
             entry_price=entry_price,
             entry_price_source=source,
             meta_json={"our_score": _get(p, "our_score"),
-                       "primary_theme": _get(p, "primary_theme")},
+                       "primary_theme": _get(p, "primary_theme"),
+                       "scale_asymmetry": _get(p, "scale_asymmetry"),
+                       "cyclicality": _get(p, "cyclicality"),
+                       "multibagger_tier": _get(p, "multibagger_tier"),
+                       "multibagger_section": _get(p, "multibagger_section"),
+                       "transformation_count": _get(p, "transformation_count")},
         )
         snapshot_ids.append(sid)
     return snapshot_ids

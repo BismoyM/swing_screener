@@ -172,12 +172,15 @@ def test_nim_returns_none_still_degrades(monkeypatch, canned_tools):
 
 def test_nim_answers_are_applied(monkeypatch, canned_tools):
     monkeypatch.setattr(langchain_nim, "available", lambda *a, **k: True)
+    # NIM answers flow through — YES answers backed by question-specific structural
+    # evidence survive validation; generic-financial YES would be downgraded (covered
+    # in tests/test_ai_research_evidence_quality.py).
     ans = _answer_set([
-        ("new_growth_engine", "YES", "Revenue growth 42%"),
+        ("new_growth_engine", "YES", "We launched a new specialty export vertical."),
         ("expansion", "NO", "No capacity data but stable"),
         ("structurally_larger_opportunity", "UNKNOWN", ""),
-        ("durable_vs_cyclical", "YES", "ROCE 21%"),
-        ("path_to_larger_earnings", "YES", "EPS uptrend"),
+        ("durable_vs_cyclical", "YES", "70% recurring annuity revenue under multi-year contracts."),
+        ("path_to_larger_earnings", "YES", "Guidance to reach INR 2000 cr by FY28 as new capacity comes online."),
     ])
     monkeypatch.setattr(langchain_nim, "grounded_structured", lambda **k: ans)
     prof = agent.research_one("FOO", use_cache=False, persist=False)

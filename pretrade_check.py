@@ -10,7 +10,7 @@ Usage:
 
 Checks run (10 points):
     1.  Market regime       (BULL/SIDEWAYS/BEAR)
-    2.  Open position count (vs MAX_POSITIONS = 5)
+    2.  Open position count (vs MAX_POSITIONS = 10)
     3.  Duplicate position  (already holding this symbol?)
     4.  Earnings risk       (any earnings in next 10 days?)
     5.  Price vs EMA21      (uptrend present?)
@@ -650,6 +650,34 @@ def run_pretrade_check(symbol: str,
     else:
         checks.append((PASS_ICON,
             f"Portfolio health NORMAL — full sizing (₹{BASE_RISK:,} risk per trade)", 'pass'))
+
+    # ── Check 11: Discipline — 1 trade/day + no re-buy ──────────
+    # Hard behavioural guardrail set after the 2026-08-19 tilt day.
+    try:
+        from journal import get_trades_on_date
+        today_str = date.today().isoformat()
+        activity = get_trades_on_date(today_str)
+        entered_today = activity['entered']
+        exited_today  = activity['exited']
+
+        # Re-buy guard: did we SELL this exact symbol today?
+        sold_today = [t for t in exited_today
+                      if (t.get('symbol') or '').upper() == symbol.upper()]
+        if sold_today:
+            checks.append((FAIL_ICON,
+                f"You SOLD {symbol} today — NO re-buying what you just sold "
+                f"(tilt rule). Wait for a fresh session and a clean setup.", 'fail'))
+        elif entered_today:
+            names = ", ".join(sorted({(t.get('symbol') or '?') for t in entered_today}))
+            checks.append((FAIL_ICON,
+                f"Already opened a trade today ({names}) — 1 trade/day limit reached. "
+                f"Stop. Review tomorrow.", 'fail'))
+        else:
+            checks.append((PASS_ICON,
+                "Discipline: no trade opened yet today — 1-trade/day slot available", 'pass'))
+    except Exception as _e:
+        checks.append((WARN_ICON,
+            f"Could not verify 1-trade/day rule ({_e}) — check journal manually", 'warn'))
 
     # ── Verdict ─────────────────────────────────────────────────
     fails = sum(1 for _, _, lvl in checks if lvl == 'fail')

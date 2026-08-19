@@ -21,7 +21,7 @@ snapshots(snapshot_id, snapshot_date, symbol, cohort, rank, conviction_score,
           entry_price, entry_price_source, meta_json, created_at)
 outcomes(outcome_id, snapshot_id, horizon_days, target_date, as_of_date,
          future_price, future_price_source, return_pct, max_drawdown_pct,
-         hit_30, hit_50, hit_100, hit_200, hit_300, status, computed_at)
+         hit_30, hit_40, hit_50, hit_100, hit_200, hit_300, status, computed_at)
 benchmark_prices(index_name, price_date, close)
 """
 from __future__ import annotations
@@ -44,9 +44,12 @@ _SNAPSHOT_COLS = (
 )
 _OUTCOME_UPDATE_COLS = (
     "target_date", "as_of_date", "future_price", "future_price_source", "return_pct",
-    "max_drawdown_pct", "hit_30", "hit_50", "hit_100", "hit_200", "hit_300",
+    "max_drawdown_pct", "hit_30", "hit_40", "hit_50", "hit_100", "hit_200", "hit_300",
     "status", "computed_at",
 )
+
+# Cumulative return-% hit columns on the outcomes table (>= threshold).
+_HIT_COLS = ("hit_30", "hit_40", "hit_50", "hit_100", "hit_200", "hit_300")
 
 _SCHEMA = """
 CREATE TABLE IF NOT EXISTS snapshots (
@@ -83,6 +86,7 @@ CREATE TABLE IF NOT EXISTS outcomes (
     return_pct          REAL,
     max_drawdown_pct    REAL,
     hit_30              INTEGER,
+    hit_40              INTEGER,
     hit_50              INTEGER,
     hit_100             INTEGER,
     hit_200             INTEGER,
@@ -128,6 +132,20 @@ def connect(db_path: str = DEFAULT_DB):
 def init_db(db_path: str = DEFAULT_DB) -> None:
     with connect(db_path) as conn:
         conn.executescript(_SCHEMA)
+        _migrate(conn)
+
+
+def _migrate(conn) -> None:
+    """Idempotent additive migrations for RECOMPUTABLE outcome telemetry only.
+
+    Never touches immutable snapshot rows. Adds later-introduced cumulative hit
+    columns (e.g. hit_40) to an already-existing outcomes table so historical
+    databases keep working; the values are re-derived on the next
+    ``update_outcomes`` run (raw return_pct is preserved untouched)."""
+    existing = {r["name"] for r in conn.execute("PRAGMA table_info(outcomes)").fetchall()}
+    for col in _HIT_COLS:
+        if col not in existing:
+            conn.execute("ALTER TABLE outcomes ADD COLUMN %s INTEGER" % col)
 
 
 # ── snapshots (IMMUTABLE, insert-only) ──────────────────────────────────────
@@ -225,7 +243,7 @@ def upsert_outcome(db_path: str = DEFAULT_DB, *, snapshot_id: int, horizon_days:
     data["status"] = status
     if not data.get("computed_at"):
         data["computed_at"] = _now()
-    for bc in ("hit_30", "hit_50", "hit_100", "hit_200", "hit_300"):
+    for bc in _HIT_COLS:
         if data.get(bc) is not None:
             data[bc] = 1 if data[bc] else 0
     with connect(db_path) as conn:
@@ -264,8 +282,8 @@ def get_outcome_rows(db_path: str = DEFAULT_DB, cohort: Optional[str] = None,
                      status: Optional[str] = None) -> List[Dict[str, Any]]:
     """Joined snapshot+outcome rows — the workhorse the report reads from."""
     q = ("SELECT s.*, o.horizon_days, o.target_date, o.as_of_date, o.future_price, "
-         "o.future_price_source, o.return_pct, o.max_drawdown_pct, o.hit_30, o.hit_50, "
-         "o.hit_100, o.hit_200, o.hit_300, o.status AS outcome_status "
+         "o.future_price_source, o.return_pct, o.max_drawdown_pct, o.hit_30, o.hit_40, "
+         "o.hit_50, o.hit_100, o.hit_200, o.hit_300, o.status AS outcome_status "
          "FROM outcomes o JOIN snapshots s ON s.snapshot_id = o.snapshot_id WHERE 1=1")
     args: List[Any] = []
     if cohort is not None:

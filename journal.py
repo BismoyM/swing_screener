@@ -186,6 +186,26 @@ def get_all_trades(limit: int = 50) -> list:
         return [dict(r) for r in rows]
 
 
+def get_trades_on_date(date_str: str) -> dict:
+    """Return trades that were ENTERED or EXITED on the given date (YYYY-MM-DD).
+
+    Used to enforce the 1-trade-a-day / no-re-buy discipline rule.
+    Returns {'entered': [...], 'exited': [...]} lists of dicts.
+    """
+    with _connect() as conn:
+        _init_db(conn)
+        entered = conn.execute(
+            "SELECT * FROM trades WHERE entry_date=? ORDER BY id", (date_str,)
+        ).fetchall()
+        exited = conn.execute(
+            "SELECT * FROM trades WHERE exit_date=? ORDER BY id", (date_str,)
+        ).fetchall()
+        return {
+            'entered': [dict(r) for r in entered],
+            'exited':  [dict(r) for r in exited],
+        }
+
+
 def get_stats() -> dict:
     """
     Compute aggregate P&L stats from all closed trades.

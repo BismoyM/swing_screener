@@ -179,6 +179,41 @@ class _AngelDataProvider:
             pass
 
     @classmethod
+    def health(cls, probe: bool = True, probe_symbol: str = "RELIANCE") -> str:
+        """Return the Angel data-source health: HEALTHY / EXPIRED / UNAVAILABLE.
+
+        UNAVAILABLE — SmartApi not installed, or credentials not configured.
+        EXPIRED     — configured, but a fresh connect/login is failing, or a live
+                      probe is rejected (stale token that cannot be refreshed).
+        HEALTHY     — connected; with probe=True a live data probe also succeeded.
+
+        The probe reuses get_ltp(), which self-invalidates an expired token, so a
+        HEALTHY result means the very next price/candle call will use fresh Angel
+        data. Never raises.
+        """
+        try:
+            from SmartApi import SmartConnect  # noqa: F401
+        except Exception:
+            return ANGEL_UNAVAILABLE
+        if not _angel_credentials_configured():
+            return ANGEL_UNAVAILABLE
+        try:
+            if not cls._connect():
+                return ANGEL_EXPIRED
+            if not probe:
+                return ANGEL_HEALTHY
+            price = cls.get_ltp(probe_symbol)
+            if price is None and not cls._ok:
+                # The probe hit an expired token and self-invalidated it. If the
+                # credentials can still refresh (fresh TOTP login), do so and
+                # re-probe — a recoverable stale token is HEALTHY, not EXPIRED.
+                if cls._connect():
+                    price = cls.get_ltp(probe_symbol)
+            return ANGEL_HEALTHY if price is not None else ANGEL_EXPIRED
+        except Exception:
+            return ANGEL_EXPIRED
+
+    @classmethod
     def get_ltp(cls, symbol: str) -> Optional[float]:
         """Fetch live price for one NSE equity symbol."""
         if not cls._connect():
@@ -475,6 +510,63 @@ def get_data_source() -> str:
     if _AngelDataProvider._connect():
         return "angel"
     return "yfinance"
+
+
+# ── Data-source health ─────────────────────────────────────────────────────────
+# Health states surfaced to the pipeline / UI so price- and conviction-dependent
+# fields can be marked STALE instead of silently trusting an expired Angel token.
+ANGEL_HEALTHY = "HEALTHY"          # authenticated; a live probe returned data
+ANGEL_EXPIRED = "EXPIRED"          # configured, but token invalid / login failing
+ANGEL_UNAVAILABLE = "UNAVAILABLE"  # not configured / SmartApi missing
+
+
+def _angel_credentials_configured() -> bool:
+    """True when the mandatory Angel credentials are present (values not logged)."""
+    try:
+        import credentials as cr
+        return all([
+            getattr(cr, "ANGEL_API_KEY", ""),
+            getattr(cr, "ANGEL_CLIENT_ID", ""),
+            getattr(cr, "ANGEL_PASSWORD", ""),
+        ])
+    except Exception:
+        return False
+
+
+def angel_health(probe: bool = True) -> str:
+    """Angel data-source health: HEALTHY / EXPIRED / UNAVAILABLE.
+
+    Pass probe=False for a cheap check (connect/credentials only, no network
+    fetch); probe=True additionally confirms a live price came back.
+    """
+    return _AngelDataProvider.health(probe=probe)
+
+
+def data_health(probe: bool = True) -> Dict[str, object]:
+    """Structured market-data health for the pipeline / outcome engine / UI.
+
+    Returns::
+
+        {
+          "angel":        "HEALTHY" | "EXPIRED" | "UNAVAILABLE",
+          "price_source": "angel" | "yfinance",
+          "price_stale":  bool,   # True unless Angel is HEALTHY — price/candle,
+                                  # momentum-attention and Kronos pillars are then
+                                  # degraded (yfinance prices / no intraday path)
+          "checked_at":   ISO-8601 timestamp,
+        }
+
+    Callers MUST NOT treat price_stale=True data as fresh; surface it and mark
+    conviction/price-dependent fields accordingly.
+    """
+    status = angel_health(probe=probe)
+    healthy = status == ANGEL_HEALTHY
+    return {
+        "angel": status,
+        "price_source": "angel" if healthy else "yfinance",
+        "price_stale": not healthy,
+        "checked_at": datetime.now().isoformat(timespec="seconds"),
+    }
 
 
 def get_ltp(symbol: str) -> Optional[float]:
@@ -868,6 +960,10 @@ class MarketDataProvider:
     def source() -> str:
         return get_data_source()
 
+    @staticmethod
+    def health(probe: bool = True) -> Dict[str, object]:
+        return data_health(probe=probe)
+
 
 # ── CLI diagnostic ─────────────────────────────────────────────────────────────
 
@@ -879,6 +975,7 @@ if __name__ == "__main__":
     if cmd == "status":
         src = get_data_source()
         print(f"Data source : {src.upper()}")
+        print(f"Angel health: {angel_health()}")
         print(f"Market open : {'YES' if is_market_open() else 'NO'}")
 
         nifty = get_nifty()

@@ -41,7 +41,12 @@ class TSAnswer(BaseModel):
     answer: str = "UNKNOWN"           # "YES" | "NO" | "UNKNOWN"
     evidence: str = ""                # direct quote/paraphrase of supporting fact
     source: str = ""                  # fact source label
-    confidence: str = "low"           # "low" | "medium" | "high"
+    page: str = ""                    # source page(s) for disclosure evidence, e.g. "14" or "14-16"
+    source_page: str = ""             # agent's page-citation field (kept for round-trip)
+    confidence: str = "low"           # "low" | "medium" | "high" — reflects EVIDENCE quality
+    evidence_quality: str = ""        # "DIRECT" | "SUPPORTING" | "WEAK" | "INSUFFICIENT"
+    reasoning: str = ""               # why this answer stands / was downgraded to UNKNOWN
+    publication_date: str = ""        # ISO date of the cited source (point-in-time provenance)
 
 
 # ── Full research profile schema ──────────────────────────────────────────────
@@ -60,8 +65,14 @@ class ResearchProfile(BaseModel):
 
     # KEY FIELD for Conviction V2 consumption:
     # YES=20, UNKNOWN=10, NO=0 per question; 5 questions → 0-100 range.
-    # This is the TS component of the Conviction V2 formula.
+    # This is the TS component of the Conviction V2 formula. Only evidence-VALIDATED
+    # YES answers earn 20 pts (unsupported YES are downgraded to UNKNOWN upstream).
     ts_score: int = Field(default=0, ge=0, le=100)
+
+    # Honest 0-5 headline: count of evidence-validated YES answers. The AI Research
+    # Center displays this ("X/5"); ts_score (0-100) remains the V2 input. A truthful
+    # 2/5 is better than a fabricated 5/5.
+    ts_validated_yes: int = Field(default=0, ge=0, le=5)
 
     # Handoff gate: True when unknown_count < 3 (enough clarity for Conviction V2)
     ready_for_conviction_v2: bool = False
@@ -95,6 +106,8 @@ class ResearchProfile(BaseModel):
             company=d.get("company", ""),
             ts_answers=answers,
             ts_score=d.get("ts_score", cls.compute_ts_score(answers)),
+            ts_validated_yes=d.get("ts_validated_yes",
+                                   sum(1 for a in answers if a.answer.upper() == "YES")),
             ready_for_conviction_v2=d.get("ready_for_conviction_v2", False),
             evidence=d.get("evidence", []),
             coverage=d.get("coverage", {}),
