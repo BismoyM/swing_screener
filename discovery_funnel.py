@@ -157,6 +157,10 @@ class DiscoveryCandidate:
     source:            str = "deep"          # "deep" (per-company) | "snapshot"
     qtr_sales_var:     Optional[float] = None
     qtr_profit_var:    Optional[float] = None
+    # ── multi-path discovery provenance ──
+    discovered_by:     List[str] = field(default_factory=list)   # archetype paths that surfaced it
+    path_scores:       Dict[str, float] = field(default_factory=dict)  # per-path 0-100 score
+    priority_score:    float = 0.0          # union ordering (best path + multi-path lift)
 
 
 # ── Gate 3: signal detection ──────────────────────────────────────────────────
@@ -356,6 +360,268 @@ def _evaluate_from_snapshot(symbol: str, row: dict) -> Optional[DiscoveryCandida
         qtr_profit_var=row.get("qtr_profit_var"),
         source="snapshot",
     )
+
+
+# ── Multi-path candidate discovery (archetypes) ────────────────────────────────
+# WHY: the single cheap-score triage (size + low-PE biased) systematically ranked
+# high-growth structural mid-caps BELOW the deep-enrich cutoff, so Stage 2 never
+# saw them (NETWEB/MTARTECH/SYRMA-type names). Multi-path discovery runs several
+# complementary archetype scorers over the SAME gated universe and takes the UNION
+# (deduped, with provenance), so a company can be surfaced by ANY path. This is a
+# broader-but-manageable candidate POOL — NOT the final ranking (Conviction V2 +
+# the evidence gate still decide the shortlist downstream).
+
+PATH_VALUE = "VALUE"              # cheap / re-rating
+PATH_GROWTH = "GROWTH"            # earnings inflection / acceleration
+PATH_STRUCTURAL = "STRUCTURAL"    # structural transformation (theme + quality growth)
+PATH_THEMATIC = "THEMATIC"        # thematic / capacity expansion
+PATH_TURNAROUND = "TURNAROUND"    # profit inflection off a weak base
+DISCOVERY_PATHS = (PATH_VALUE, PATH_GROWTH, PATH_STRUCTURAL, PATH_THEMATIC,
+                   PATH_TURNAROUND)
+
+# Sectors with genuine multi-year structural / capacity tailwinds (config
+# taxonomy). Used by the STRUCTURAL and THEMATIC paths so premium (high-PE)
+# growth names are not filtered out the way the single cheap score did.
+STRUCTURAL_THEME_SECTORS = {
+    "Defence", "Semiconductor", "EV", "Railways", "Capital-Goods", "IT",
+    "New-Age", "Diagnostics", "Biotech", "Telecom-Infra", "Cables-Wires",
+    "Aviation", "Exchange-Fintech", "Consumer-Durables", "Auto-Ancillary",
+    "Pharma",
+}
+
+
+def _clamp100(v: float) -> float:
+    return max(0.0, min(100.0, v))
+
+
+def _size_pts_for(mcap: Optional[float]) -> float:
+    """Smaller cap = more re-rating room (within the size gate)."""
+    if mcap is None or mcap <= 0:
+        return 0.0
+    if mcap <= MIN_MARKET_CAP_CR:
+        return 100.0
+    if mcap >= MAX_MARKET_CAP_CR:
+        return 0.0
+    return (1 - (mcap - MIN_MARKET_CAP_CR) / (MAX_MARKET_CAP_CR - MIN_MARKET_CAP_CR)) * 100
+
+
+def _cheap_pts_for(pe: Optional[float]) -> float:
+    """Lower PE = cheaper. Neutral (50) when PE is unknown."""
+    if pe is None or pe <= 0:
+        return 50.0
+    if pe <= 15:
+        return 100.0
+    if pe >= 80:
+        return 0.0
+    return (1 - (pe - 15) / (80 - 15)) * 100
+
+
+def path_scores_for(row: dict, sector: str) -> Dict[str, float]:
+    """Return {path: 0-100 score} for every archetype the row QUALIFIES for.
+
+    Uses snapshot fields only (qtr growth, ROCE, PE, market cap, quarterly
+    profit/sales). Guards keep each path meaningful; the score orders names
+    WITHIN a path. GROWTH / STRUCTURAL / THEMATIC / TURNAROUND are deliberately
+    PE- and size-tolerant (within the size gate), which is what lets premium
+    structural mid-caps survive discovery. VALUE preserves the legacy cheap
+    archetype so nothing that used to be found is lost.
+    """
+    qsv = row.get("qtr_sales_var")
+    qpv = row.get("qtr_profit_var")
+    roce = row.get("roce")
+    pe = row.get("pe")
+    mcap = row.get("market_cap_cr")
+    np_qtr = row.get("np_qtr")
+    sales_qtr = row.get("sales_qtr")
+
+    rev = _clamp100((qsv / 40.0) * 100) if qsv is not None else 0.0
+    earn = _clamp100((qpv / 50.0) * 100) if qpv is not None else 0.0
+    quality = _clamp100((roce / 30.0) * 100) if roce is not None else 0.0
+    size = _size_pts_for(mcap)
+    cheap = _cheap_pts_for(pe)
+    thematic = sector in STRUCTURAL_THEME_SECTORS
+    theme_bonus = 100.0 if thematic else 0.0
+
+    # A loss-making quarter (np<0) disqualifies the growth/turnaround archetypes;
+    # unknown np is treated as neutral (not disqualifying).
+    profitable = (np_qtr is None) or (np_qtr > 0)
+    has_growth = (qsv is not None and qsv >= 10) or (qpv is not None and qpv >= 10)
+
+    scores: Dict[str, float] = {}
+
+    # VALUE / RE-RATING — cheap + quality, not shrinking (legacy archetype).
+    if pe is not None and 0 < pe <= 40 and (roce is None or roce >= 12) \
+            and not (qsv is not None and qsv < -5):
+        scores[PATH_VALUE] = round(cheap * 0.45 + quality * 0.30 + rev * 0.15
+                                   + size * 0.10, 1)
+
+    # EARNINGS INFLECTION / GROWTH — strong acceleration; PE- and size-tolerant.
+    if profitable and ((qpv is not None and qpv >= 20) or (qsv is not None and qsv >= 20)):
+        scores[PATH_GROWTH] = round(earn * 0.45 + rev * 0.35 + quality * 0.20, 1)
+
+    # STRUCTURAL TRANSFORMATION — quality growth in a structural theme; PE-tolerant.
+    if has_growth and (thematic or (roce is not None and roce >= 20)):
+        scores[PATH_STRUCTURAL] = round(quality * 0.30 + rev * 0.25 + earn * 0.20
+                                        + theme_bonus * 0.25, 1)
+
+    # THEMATIC / CAPACITY EXPANSION — thematic sector + revenue (capacity->sales).
+    if thematic and (qsv is not None and qsv >= 10):
+        scores[PATH_THEMATIC] = round(theme_bonus * 0.40 + rev * 0.35 + earn * 0.25, 1)
+
+    # TURNAROUND — strong profit inflection, now profitable (base-effect guarded).
+    if profitable and np_qtr is not None and np_qtr > 0 \
+            and (sales_qtr is None or sales_qtr >= 20) \
+            and (qpv is not None and qpv >= 50):
+        scores[PATH_TURNAROUND] = round(earn * 0.55 + quality * 0.25 + rev * 0.20, 1)
+
+    return scores
+
+
+def _snapshot_reject_reason(symbol: str, row: dict) -> Optional[str]:
+    """Return the Gate 2-5 rejection reason for telemetry, or None if it passes."""
+    sector = _sector_for(symbol)
+    btype = _business_type(symbol, sector)
+    mcap = row.get("market_cap_cr")
+    if mcap is None or mcap < MIN_MARKET_CAP_CR or mcap > MAX_MARKET_CAP_CR:
+        return "size"
+    fired = _snapshot_signals(row)
+    if not fired:
+        return "no_signal"
+    if btype == "CYCLICAL" and not (GROWTH_SIGNALS & set(fired)):
+        return "cyclical"
+    pe = row.get("pe")
+    if pe is not None and (pe <= 0 or pe > MAX_PE):
+        return "valuation"
+    return None
+
+
+@dataclass
+class MultiPathTelemetry:
+    """Explainable funnel counters for the multi-path discovery run."""
+    universe_size:      int
+    in_snapshot:        int
+    gated_pass:         int
+    gate_losses:        Dict[str, int]        # size / no_signal / cyclical / valuation / no_path
+    per_path_qualified: Dict[str, int]        # path -> #candidates that qualified
+    per_path_selected:  Dict[str, int]        # path -> #selected (top-K)
+    overlap_histogram:  Dict[str, int]        # "#paths" -> #names in the union
+    union_size:         int
+    elapsed_sec:        float
+
+
+def run_discovery_multipath(
+    universe: Optional[List[str]] = None,
+    per_path_top_n: int = 80,
+    max_total: int = 250,
+    persist: bool = True,
+) -> "tuple":
+    """Full-universe multi-path Discovery Funnel (union of archetype paths).
+
+    Applies Gates 2-5 from the bulk snapshot, scores each survivor on every
+    archetype path, takes the TOP-``per_path_top_n`` per path, and returns the
+    de-duplicated UNION (capped at ``max_total``) with per-name provenance
+    (``discovered_by``) and per-path scores. Persists to discovery_queue.json in
+    the same shape the pipeline already reads (so Stage 2 picks it up unchanged),
+    plus a ``multipath`` telemetry block.
+
+    Returns:
+        (candidates, MultiPathTelemetry)
+    """
+    try:
+        from screener_bulk import load_snapshot
+        snap = load_snapshot()
+    except Exception as exc:
+        logger.error("discovery(multipath): snapshot load failed: %s", exc)
+        return [], None
+    if not snap:
+        logger.error("discovery(multipath): snapshot empty — run screener_bulk.py first")
+        return [], None
+
+    if universe is None:
+        try:
+            import universe as _u
+            universe = _u.get_universe()
+        except Exception as exc:
+            logger.error("discovery(multipath): universe load failed: %s", exc)
+            return [], None
+
+    t0 = time.time()
+    gate_losses: Dict[str, int] = {k: 0 for k in
+                                   ("size", "no_signal", "cyclical", "valuation", "no_path")}
+    in_snapshot = 0
+    candidates: List[DiscoveryCandidate] = []
+
+    for sym in universe:
+        row = snap.get(sym) or snap.get(sym.upper())
+        if not row:
+            continue
+        in_snapshot += 1
+        reason = _snapshot_reject_reason(sym, row)
+        if reason:
+            gate_losses[reason] += 1
+            continue
+        cand = _evaluate_from_snapshot(sym, row)
+        if cand is None:
+            continue
+        cand.path_scores = path_scores_for(row, cand.sector)
+        if not cand.path_scores:
+            gate_losses["no_path"] += 1
+            continue
+        candidates.append(cand)
+
+    gated_pass = len(candidates)
+
+    # Per-path top-K selection (each path ranks by its OWN score — no single
+    # cheap-score ranking is allowed to dominate).
+    per_path_qualified: Dict[str, int] = {}
+    per_path_selected: Dict[str, int] = {}
+    for path in DISCOVERY_PATHS:
+        ranked = sorted((c for c in candidates if path in c.path_scores),
+                        key=lambda c: c.path_scores[path], reverse=True)
+        per_path_qualified[path] = len(ranked)
+        chosen = ranked[:per_path_top_n]
+        for c in chosen:
+            if path not in c.discovered_by:
+                c.discovered_by.append(path)
+        per_path_selected[path] = len(chosen)
+
+    # UNION = every candidate surfaced by at least one path.
+    union = [c for c in candidates if c.discovered_by]
+
+    # Priority = strongest archetype fit + a small multi-path lift (a name found
+    # by several archetypes is more robust). Ordering only — not a conviction.
+    for c in union:
+        best = max(c.path_scores[p] for p in c.discovered_by)
+        c.priority_score = round(best + 4.0 * (len(c.discovered_by) - 1), 1)
+        c.discovery_score = c.priority_score   # keep downstream sorts consistent
+    union.sort(key=lambda c: c.priority_score, reverse=True)
+    if len(union) > max_total:
+        union = union[:max_total]
+
+    overlap: Dict[str, int] = {}
+    for c in union:
+        k = str(len(c.discovered_by))
+        overlap[k] = overlap.get(k, 0) + 1
+
+    elapsed = time.time() - t0
+    tele = MultiPathTelemetry(
+        universe_size=len(universe),
+        in_snapshot=in_snapshot,
+        gated_pass=gated_pass,
+        gate_losses=gate_losses,
+        per_path_qualified=per_path_qualified,
+        per_path_selected=per_path_selected,
+        overlap_histogram=overlap,
+        union_size=len(union),
+        elapsed_sec=round(elapsed, 1),
+    )
+    logger.info("discovery(multipath): %d gated-pass, union=%d in %.1fs | %s",
+                gated_pass, len(union), elapsed, per_path_selected)
+
+    if persist:
+        _save_queue(union, len(universe), elapsed,
+                    extra={"mode": "multipath", "multipath": asdict(tele)})
+    return union, tele
 
 
 def run_discovery_snapshot(
@@ -588,7 +854,7 @@ def run_discovery(
 
 
 def _save_queue(candidates: List[DiscoveryCandidate], universe_size: int,
-                elapsed: float) -> None:
+                elapsed: float, extra: Optional[dict] = None) -> None:
     try:
         payload = {
             "built_at":      datetime.now().isoformat(),
@@ -597,6 +863,8 @@ def _save_queue(candidates: List[DiscoveryCandidate], universe_size: int,
             "elapsed_sec":   round(elapsed, 1),
             "candidates":    [asdict(c) for c in candidates],
         }
+        if extra:
+            payload.update(extra)
         _QUEUE_FILE.write_text(json.dumps(payload, indent=2, default=str))
         logger.info("discovery: persisted %d candidates -> %s",
                     len(candidates), _QUEUE_FILE.name)
@@ -644,14 +912,22 @@ if __name__ == "__main__":
                     help="scan full universe (~28 min first run)")
     ap.add_argument("--snapshot", action="store_true",
                     help="full-universe fast path via bulk screen snapshot (no scraping)")
+    ap.add_argument("--multipath", action="store_true",
+                    help="full-universe MULTI-PATH discovery (value/growth/structural/"
+                         "thematic/turnaround union with provenance)")
+    ap.add_argument("--per-path", type=int, default=80,
+                    help="top-N candidates per discovery path (multipath)")
     ap.add_argument("--enrich", type=int, default=None, metavar="N",
                     help="deep-enrich top-N of the snapshot queue (real 5y CAGR + Gate 6)")
     ap.add_argument("--workers", type=int, default=3)
     ap.add_argument("--show", type=int, default=30, help="rows to print")
     args = ap.parse_args()
 
+    _tele = None
     if args.enrich:
         cands = enrich_shortlist(top_n=args.enrich, max_workers=args.workers)
+    elif args.multipath:
+        cands, _tele = run_discovery_multipath(per_path_top_n=args.per_path)
     elif args.snapshot:
         cands = run_discovery_snapshot()
     else:
@@ -661,6 +937,23 @@ if __name__ == "__main__":
     print(f"\n{'='*80}")
     print(f"  DISCOVERY FUNNEL — {len(cands)} companies passed all gates")
     print(f"{'='*80}")
+    if _tele is not None:
+        print(f"  MULTI-PATH: gated-pass={_tele.gated_pass}  union={_tele.union_size}")
+        print(f"  per-path selected : {_tele.per_path_selected}")
+        print(f"  gate losses       : {_tele.gate_losses}")
+        print(f"  overlap (#paths→n): {_tele.overlap_histogram}")
+        print(f"  {'-'*76}")
+        print(f"  {'#':>2}  {'SYMBOL':<12} {'PRIO':>6}  {'MCAP Cr':>9}  {'PE':>5} "
+              f"{'ROCE':>5}  DISCOVERED_BY")
+        print(f"  {'-'*76}")
+        for i, c in enumerate(cands[:args.show], 1):
+            print(f"  {i:>2}  {c.symbol:<12} {c.priority_score:>6.1f}  "
+                  f"{(c.market_cap_cr or 0):>9,.0f}  {_fmt(c.pe):>5} "
+                  f"{_fmt(c.roce):>5}  {','.join(c.discovered_by)}")
+        print()
+        print(f"  Research queue -> feed top-N to Stage 2 (Conviction V2).")
+        print(f"  Persisted to: discovery_queue.json")
+        raise SystemExit(0)
     print(f"  {'#':>2}  {'SYMBOL':<12} {'SCORE':>6}  {'MCAP Cr':>9}  {'ROCE':>5} "
           f"{'Sal5y':>6} {'PAT5y':>6}  {'TYPE':<10} SIGNALS")
     print(f"  {'-'*76}")

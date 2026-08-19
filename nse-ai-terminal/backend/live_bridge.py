@@ -1690,6 +1690,26 @@ def _conclusion_for(ts_score: Optional[float], ready: bool) -> str:
     return "WEAK"
 
 
+def _honest_citation_line(ts_answers: List[Dict[str, Any]]) -> str:
+    """Truthful citation sentence: only claim sources that actually back a
+    VALIDATED YES answer. Never states 'every claim is cited to filing sources'
+    when no such evidence survived validation (fixes the prior overclaim)."""
+    try:
+        import research_evidence_validator as _rev
+        return _rev.citation_summary(ts_answers)
+    except Exception:
+        yes = [a for a in (ts_answers or []) if str(a.get("answer", "")).upper() == "YES"]
+        srcs, seen = [], set()
+        for a in yes:
+            s = str(a.get("source") or "").strip()
+            if s and s not in seen:
+                seen.add(s)
+                srcs.append(s)
+        if not srcs:
+            return "No transformation-story claim met the evidence bar; all answers are UNKNOWN/NO."
+        return "Validated YES answers are cited to: " + "; ".join(srcs[:4]) + "."
+
+
 def _ai_research_from(raw: Dict[str, Any], symbol: str) -> Dict[str, Any]:
     research = raw.get("research") or {}
     profiles = research.get("profiles") or []
@@ -1711,6 +1731,11 @@ def _ai_research_from(raw: Dict[str, Any], symbol: str) -> Dict[str, Any]:
     ready = bool(prof.get("ready_for_conviction_v2"))
     unknown = prof.get("unknown_count")
     n_yes = sum(1 for a in ts_answers if str(a.get("answer")).upper() == "YES")
+    # Honest 0-5 headline: evidence-validated YES answers (falls back to counting
+    # surviving YES for older profiles written before ts_validated_yes existed).
+    ts_validated_yes = prof.get("ts_validated_yes")
+    if ts_validated_yes is None:
+        ts_validated_yes = n_yes
     verdicts = [{
         "key": f"TS{i + 1}",
         "question_id": a.get("question_id"),
@@ -1720,7 +1745,13 @@ def _ai_research_from(raw: Dict[str, Any], symbol: str) -> Dict[str, Any]:
         "source": a.get("source") or "",
         "source_page": a.get("source_page"),
         "confidence": a.get("confidence") or "",
+        "evidence_quality": a.get("evidence_quality") or "",
+        "reasoning": a.get("reasoning") or "",
+        "publication_date": a.get("publication_date") or "",
     } for i, a in enumerate(ts_answers)]
+
+    # Honest citation line: only claim sources that actually back a validated YES.
+    citation_line = _honest_citation_line(ts_answers)
 
     coverage = prof.get("coverage") or {}
     provenance = prof.get("provenance") or {}
@@ -1746,6 +1777,8 @@ def _ai_research_from(raw: Dict[str, Any], symbol: str) -> Dict[str, Any]:
         "name": company,
         "stages": ["Planning", "Gathering evidence", "Assessing", "Synthesizing", "Finalizing"],
         "transformation_score": ts_score,
+        "ts_validated_yes": ts_validated_yes,
+        "ts_total_questions": len(ts_answers),
         "conclusion": conclusion,
         "ready_for_conviction": ready,
         "needs_human_review": bool(prof.get("needs_human_review")),
@@ -1758,12 +1791,12 @@ def _ai_research_from(raw: Dict[str, Any], symbol: str) -> Dict[str, Any]:
         "provenance": provenance,
         "verdicts": verdicts,
         "verdict_summary": (
-            f"{company} scores {ts_score}/100 on the transformation-story rubric — "
-            f"{n_yes} of {len(ts_answers)} checks answered YES from primary evidence"
-            + (f", {unknown} unresolved" if unknown else "")
-            + (". Ready for conviction (V2)." if ready else ". Not yet conviction-ready.")
-            + " Every claim is cited to concall/filing sources; decision-support only — a human "
-            "must sign off before any capital is committed."
+            f"{company}: {ts_validated_yes}/{len(ts_answers)} transformation-story checks are "
+            f"evidence-validated YES"
+            + (f" ({unknown} unresolved/UNKNOWN)" if unknown else "")
+            + f". TS component for Conviction V2 = {ts_score}/100. "
+            + citation_line
+            + " Decision-support only — a human must sign off before any capital is committed."
         ),
         "risks": risks,
         "researched_symbols": available,
@@ -1776,37 +1809,65 @@ def _research_agent_from(raw: Dict[str, Any]) -> Dict[str, Any]:
     profiles = research.get("profiles") or []
     if not profiles:
         raise RuntimeError("no research profiles on disk")
+    # Human sign-off decisions (the review-queue state) — read the SAME sidecar
+    # the Streamlit dashboard writes so both frontends stay in lock-step.
+    try:
+        import tab_research_agent as _tra
+        signoffs = _tra.load_signoffs()
+        signoff_ts = int(getattr(_tra, "HUMAN_SIGNOFF_TS_SCORE", 60))
+    except Exception:
+        signoffs, signoff_ts = {}, 60
     summ = research.get("summary") or {}
     out_profiles: List[Dict[str, Any]] = []
     for p in profiles:
         ts_answers = p.get("ts_answers") or []
+        sym = (p.get("symbol") or "").upper()
+        so = signoffs.get(sym, {}) or {}
         out_profiles.append({
-            "symbol": (p.get("symbol") or "").upper(),
+            "symbol": sym,
             "company": p.get("company") or p.get("symbol"),
             "ts_score": p.get("ts_score"),
+            "ts_validated_yes": p.get("ts_validated_yes",
+                                      sum(1 for a in ts_answers
+                                          if str(a.get("answer") or "").upper() == "YES")),
+            "ts_total": len(ts_answers),
             "ready": bool(p.get("ready_for_conviction_v2")),
             "ai_used": bool(p.get("ai_used")),
             "unknown_count": p.get("unknown_count"),
             "needs_human_review": bool(p.get("needs_human_review")),
             "generated_at": p.get("generated_at"),
+            "coverage": p.get("coverage") or {},
+            "decision": so.get("decision", "pending"),
+            "signoff_note": so.get("note", ""),
             "answers": [{
                 "question": a.get("question"),
                 "answer": str(a.get("answer") or "UNKNOWN").upper(),
                 "confidence": a.get("confidence") or "",
                 "evidence": a.get("evidence") or "",
                 "source": a.get("source") or "",
+                "evidence_quality": a.get("evidence_quality") or "",
+                "reasoning": a.get("reasoning") or "",
+                "publication_date": a.get("publication_date") or "",
             } for a in ts_answers],
         })
     out_profiles.sort(key=lambda x: (x["ts_score"] or 0), reverse=True)
+    signed = sum(1 for p in out_profiles if p["decision"] in ("approved", "rejected"))
+    n = len(out_profiles)
+    avg = summ.get("avg_ts_score")
+    if avg is None and n:
+        avg = round(sum(int(p["ts_score"] or 0) for p in out_profiles) / n, 1)
     summary = {
-        "total": summ.get("total") or len(out_profiles),
+        "total": summ.get("total") or n,
         "ready": summ.get("ready") or sum(1 for p in out_profiles if p["ready"]),
-        "avg_ts_score": summ.get("avg_ts_score"),
+        "avg_ts_score": avg,
         "ai_used": summ.get("ai_used") or sum(1 for p in out_profiles if p["ai_used"]),
-        "needs_review": summ.get("needs_review"),
-        "signed_off": summ.get("signed_off"),
+        "needs_review": summ.get("needs_review")
+            if summ.get("needs_review") is not None
+            else sum(1 for p in out_profiles if p["needs_human_review"]),
+        "signed_off": signed,
     }
-    return {"summary": summary, "profiles": out_profiles, "source": "live"}
+    return {"summary": summary, "profiles": out_profiles,
+            "signoff_threshold": signoff_ts, "source": "live"}
 
 
 _HEALTH_LABELS = {

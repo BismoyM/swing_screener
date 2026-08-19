@@ -52,7 +52,7 @@ try:
     )
 except Exception:                                        # pragma: no cover
     _CAPITAL = 300_000
-    _MAX_POSITIONS = 5
+    _MAX_POSITIONS = 10
     _MAX_STOCKS_PER_SECTOR = 2
 
 # A multibagger research candidate must clear a basic liquidity floor. Stage 1's

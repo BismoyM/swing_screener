@@ -36,8 +36,11 @@ export const endpoints = {
   mf: () => api.get("/mf").then((r) => r.data),
   intel: () => api.get("/intel").then((r) => r.data),
   radar: () => api.get("/radar").then((r) => r.data),
+  radarValidation: () => api.get("/radar/validation").then((r) => r.data),
   strategyCenter: () => api.get("/strategy-center").then((r) => r.data),
   intraday: () => api.get("/intraday").then((r) => r.data),
   ipo: () => api.get("/ipo").then((r) => r.data),
   researchAgentProfiles: () => api.get("/research-agent/profiles").then((r) => r.data),
+  researchSignoffs: () => api.get("/research-agent/signoffs").then((r) => r.data),
+  researchSignoff: (body) => api.post("/research-agent/signoff", body).then((r) => r.data),
 };

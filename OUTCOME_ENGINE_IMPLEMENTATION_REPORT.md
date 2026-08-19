@@ -60,8 +60,14 @@ upsert as prices arrive):
 ```
 outcome_id, snapshot_id, horizon_days, target_date, as_of_date, future_price,
 future_price_source, return_pct, max_drawdown_pct,
-hit_30, hit_50, hit_100, hit_200, hit_300, status, computed_at
+hit_30, hit_40, hit_50, hit_100, hit_200, hit_300, status, computed_at
 ```
+
+> `hit_40` was added in the outcome-ladder update. `init_db()` runs an **idempotent
+> additive migration** (`_migrate`) that `ALTER TABLE`s any missing `hit_*` column
+> onto an existing `outcomes` table — recomputable telemetry only, never touching an
+> immutable snapshot. Raw `return_pct` is preserved untouched, so all report metrics
+> (distribution + cumulative rates) are re-derived from it on historical rows.
 
 **`benchmark_prices`** — index close cache (`PRIMARY KEY(index_name, price_date)`).
 
@@ -78,12 +84,52 @@ hit_30, hit_50, hit_100, hit_200, hit_300, status, computed_at
 - **Market-cap buckets (₹cr, configurable):** `large ≥ 20000`, `mid 5000–20000`,
   `small < 5000`, `unknown` (no cap).
 - **Forward horizons:** 30 / 90 / 180 / 365 / 730 days.
-- **Return thresholds:** +30 / +50 / +100 / +200 / +300 %.
+- **Cumulative return thresholds (≥):** +30 / **+40** / +50 / +100 / +200 / +300 %.
 - **Benchmarks:** Nifty (`^NSEI`) and Midcap (`^NSEMDCP50`), compared over each
   snapshot's *own* window (apples-to-apples), then averaged.
-- **Report answers:** Top-5 / Top-10 "2x" (≥+100%) rate, +30/50/100/200/300% rates,
-  median / average / worst / best return, average & worst max-drawdown; α vs control,
-  α vs Nifty, α vs Midcap; Kronos-confirmed vs non-confirmed segmentation.
+- **Report answers:** Top-5 / Top-10 "2x" (≥+100%) rate, cumulative ≥30/40/50/100/200/300%
+  rates, the full mutually-exclusive **outcome-ladder distribution**, median / average /
+  worst / best return, average & worst max-drawdown; α vs control, α vs Nifty, α vs Midcap;
+  per-rung cumulative **hit-rate edge** (pp) vs control/Nifty/Midcap; Kronos-confirmed vs
+  non-confirmed segmentation.
+
+### Forward-return distribution ladder — success ≠ only 2x
+
+The engine judges a pick by **where its forward return lands**, not solely on the
++100% (2x) bucket. A +30–50% forward return is already a *meaningful win*; the
+2x+/3x+ buckets are preserved as the **exceptional** outcome, not the minimum bar.
+
+| Forward return | Band (`classify_distribution_bucket`) | Label |
+|---|---|---|
+| < 0% | `loss` | ❌ Loss |
+| 0–20% | `flat` | ⚪ Weak / no meaningful win |
+| 20–30% | `positive` | 🟡 Positive |
+| 30–40% | `good_win` | 🟢 Good win |
+| 40–50% | `strong_win` | 🟢 Strong win |
+| 50–100% | `major_winner` | 🔥 Major winner |
+| 100–200% | `multibagger` | 💎 Multibagger / 2×+ |
+| 200–300% | `three_x` | 🚀 3×+ |
+| 300%+ | `exceptional` | 🚀🚀 Exceptional |
+
+Bands are `[low, high)` (low inclusive, high exclusive) and **partition** the cohort.
+`MEANINGFUL_WIN_MIN_PCT = 30` is the primary success bar; `MULTIBAGGER_MIN_PCT = 100`
+is preserved as the exceptional bar.
+
+- **`cohort_stats`** now returns `meaningful_win_rate` (≥30%), `multibagger_rate` (≥100%),
+  `rate_40`, a `cumulative` map `{threshold: rate}`, and a `distribution` histogram
+  (per-band `n` / `pct` / `label`). Cumulative rates are derived from raw `return_pct`
+  so they are correct on every stored row.
+- **`benchmark_ladder`** produces the same cumulative + distribution for Nifty/Midcap
+  over each cohort window, so the index can be laddered on the exact measured horizons.
+- **`compare`** adds `hit_edge_vs_control` / `hit_edge_vs_nifty` / `hit_edge_vs_midcap`
+  — the per-rung cumulative hit-rate edge in percentage points (Radar − other).
+- **`format_ladder_report`** renders the distribution histogram (Radar vs Control) plus
+  the cumulative hit-rate ladder with edges vs control/Nifty/Midcap.
+
+> **Measurement only.** This is a pure reporting/labelling layer. It computes no score
+> and never feeds back into Discovery / Conviction V2 / TS / Portfolio Filter / VIVEK /
+> OUR / Kronos. Existing frozen cohorts and raw outcomes are preserved; the new metrics
+> apply to reporting over both historical and future data.
 
 ### `ts_score` clarification
 The research agent deliberately emits **no numeric TS score** (only YES/NO/UNKNOWN

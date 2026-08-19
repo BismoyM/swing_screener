@@ -17,7 +17,7 @@ try:
     _MAX_RISK = int(CAPITAL * RISK_PER_TRADE_PCT / 100)
 except ImportError:
     CAPITAL       = 300_000
-    MAX_POSITIONS = 5
+    MAX_POSITIONS = 10
     _MAX_RISK     = 3_000
 
 

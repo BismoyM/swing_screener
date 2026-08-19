@@ -62,8 +62,11 @@ def test_pct_return_and_thresholds():
     assert tr.pct_return(0, 250) is None          # guard divide-by-zero
     # +35% return: hits +30 only, nothing higher (edge case 1)
     thr = tr.classify_thresholds(35.0)
-    assert thr == {"hit_30": True, "hit_50": False, "hit_100": False,
-                   "hit_200": False, "hit_300": False}
+    assert thr == {"hit_30": True, "hit_40": False, "hit_50": False,
+                   "hit_100": False, "hit_200": False, "hit_300": False}
+    # +40% exactly hits +30 and +40 (inclusive), not +50
+    thr40 = tr.classify_thresholds(40.0)
+    assert thr40["hit_30"] is True and thr40["hit_40"] is True and thr40["hit_50"] is False
     # exact boundary is inclusive
     assert tr.classify_thresholds(50.0)["hit_50"] is True
     # unknown return -> all None (never counts as a hit)
@@ -148,6 +151,7 @@ def test_threshold_classification_via_update(db):
     o365 = store.get_outcomes(db, horizon_days=365)[0]
     assert o365["status"] == "complete"
     assert o365["hit_30"] == 1 and o365["hit_50"] == 1 and o365["hit_100"] == 1
+    assert o365["hit_40"] == 1                       # +150% clears the +40 rung too
     assert o365["hit_200"] == 0 and o365["hit_300"] == 0
 
 
@@ -288,9 +292,18 @@ def test_cohort_stats_math(db):
     # only A doubles -> +100% rate = 1/3
     assert stats["rate_100"] == round(1 / 3, 4)
     assert stats["rate_30"] == round(2 / 3, 4)     # A and B
+    assert stats["rate_40"] == round(1 / 3, 4)     # only A(+150); B lands ~+39% (<40)
+    assert stats["meaningful_win_rate"] == round(2 / 3, 4)   # >=30% headline
+    assert stats["multibagger_rate"] == round(1 / 3, 4)      # >=100%
     assert stats["top5_2x_rate"] == round(1 / 3, 4)
     assert stats["best_return"] > 140 and stats["worst_return"] < 0
     assert stats["median_return"] is not None
+    # mutually-exclusive distribution: A=multibagger, B=good_win(~+39%), C=loss(-20)
+    dist = stats["distribution"]
+    assert dist["multibagger"]["n"] == 1
+    assert dist["good_win"]["n"] == 1
+    assert dist["loss"]["n"] == 1
+    assert sum(b["n"] for b in dist.values()) == 3          # bands partition the cohort
 
 
 # ── Kronos metadata isolation ────────────────────────────────────────────────
@@ -483,3 +496,127 @@ def test_report_excludes_nan_return(db):
     stats = rep.cohort_stats(db, cohort="radar_top10", horizon_days=365)
     assert stats["measured"] == 0                        # NaN excluded
     assert stats["avg_return"] is None
+
+
+# ── outcome ladder: mutually-exclusive distribution bands (30–50%+ = a win) ──
+def test_classify_distribution_bucket_boundaries():
+    # [low, high): low inclusive, high exclusive across the whole ladder
+    assert tr.classify_distribution_bucket(-0.01) == "loss"
+    assert tr.classify_distribution_bucket(0.0) == "flat"
+    assert tr.classify_distribution_bucket(19.99) == "flat"
+    assert tr.classify_distribution_bucket(20.0) == "positive"
+    assert tr.classify_distribution_bucket(29.99) == "positive"
+    assert tr.classify_distribution_bucket(30.0) == "good_win"
+    assert tr.classify_distribution_bucket(39.99) == "good_win"
+    assert tr.classify_distribution_bucket(40.0) == "strong_win"
+    assert tr.classify_distribution_bucket(49.99) == "strong_win"
+    assert tr.classify_distribution_bucket(50.0) == "major_winner"
+    assert tr.classify_distribution_bucket(99.99) == "major_winner"
+    assert tr.classify_distribution_bucket(100.0) == "multibagger"   # 2x+ preserved
+    assert tr.classify_distribution_bucket(199.99) == "multibagger"
+    assert tr.classify_distribution_bucket(200.0) == "three_x"       # 3x+ preserved
+    assert tr.classify_distribution_bucket(299.99) == "three_x"
+    assert tr.classify_distribution_bucket(300.0) == "exceptional"
+    assert tr.classify_distribution_bucket(1000.0) == "exceptional"
+    # unknown / non-finite -> None (never counted)
+    assert tr.classify_distribution_bucket(None) is None
+    assert tr.classify_distribution_bucket(float("nan")) is None
+    # every band key is labelled
+    for key in tr.DISTRIBUTION_BAND_KEYS:
+        assert key in tr.DISTRIBUTION_BAND_LABELS
+
+
+def test_is_meaningful_win_and_label():
+    assert tr.is_meaningful_win(29.99) is False
+    assert tr.is_meaningful_win(30.0) is True          # +30% is the success bar
+    assert tr.is_meaningful_win(45.0) is True
+    assert tr.is_meaningful_win(None) is None
+    assert tr.distribution_label(42.0) == tr.DISTRIBUTION_BAND_LABELS["strong_win"]
+    assert tr.distribution_label(150.0) == tr.DISTRIBUTION_BAND_LABELS["multibagger"]
+    assert tr.distribution_label(None) is None
+
+
+def test_store_hit40_roundtrip_and_migration(tmp_path):
+    import sqlite3
+    p = str(tmp_path / "o.db")
+    store.init_db(p)
+    sid = store.insert_snapshot(p, snapshot_date="2023-01-02", symbol="Z",
+                                cohort="radar_top10", rank=1, entry_price=100.0)
+    store.upsert_outcome(p, snapshot_id=sid, horizon_days=365, status="complete",
+                         return_pct=42.0, **tr.classify_thresholds(42.0))
+    row = store.get_outcome_rows(p, cohort="radar_top10", horizon_days=365)[0]
+    assert row["hit_30"] == 1 and row["hit_40"] == 1 and row["hit_50"] == 0
+    # simulate a pre-hit_40 database, then confirm init_db migrates it back in
+    conn = sqlite3.connect(p)
+    conn.execute("ALTER TABLE outcomes DROP COLUMN hit_40")
+    conn.commit(); conn.close()
+    cols = {r[1] for r in sqlite3.connect(p).execute("PRAGMA table_info(outcomes)").fetchall()}
+    assert "hit_40" not in cols
+    store.init_db(p)                                   # idempotent additive migration
+    store.init_db(p)                                   # run twice — still fine
+    cols2 = {r[1] for r in sqlite3.connect(p).execute("PRAGMA table_info(outcomes)").fetchall()}
+    assert "hit_40" in cols2
+
+
+def _seed_complete(db, cohort, rets, *, snap="2023-01-02", target="2024-01-02",
+                   horizon=365, ranked=True):
+    for i, r in enumerate(rets, 1):
+        sid = store.insert_snapshot(db, snapshot_date=snap, symbol=f"{cohort[:3].upper()}{i}",
+                                    cohort=cohort, rank=(i if ranked else None),
+                                    market_cap_cr=8000, entry_price=100.0)
+        store.upsert_outcome(db, snapshot_id=sid, horizon_days=horizon, status="complete",
+                             target_date=target, return_pct=float(r),
+                             **tr.classify_thresholds(float(r)))
+
+
+def test_cohort_distribution_partitions_and_cumulative(db):
+    _seed_complete(db, "radar_top10", [-10, 12, 25, 35, 45, 60, 80, 120, 150, 250])
+    s = rep.cohort_stats(db, cohort="radar_top10", horizon_days=365)
+    assert s["measured"] == 10
+    # cumulative (>=) rates derived from raw returns
+    assert s["cumulative"] == {30: 0.7, 40: 0.6, 50: 0.5, 100: 0.3, 200: 0.1, 300: 0.0}
+    assert s["meaningful_win_rate"] == 0.7 and s["multibagger_rate"] == 0.3
+    # distribution bands partition the cohort exactly
+    counts = {k: v["n"] for k, v in s["distribution"].items()}
+    assert counts["loss"] == 1 and counts["flat"] == 1 and counts["positive"] == 1
+    assert counts["good_win"] == 1 and counts["strong_win"] == 1
+    assert counts["major_winner"] == 2 and counts["multibagger"] == 2
+    assert counts["three_x"] == 1 and counts["exceptional"] == 0
+    assert sum(counts.values()) == s["measured"]
+
+
+def test_hit_rate_edges_vs_control_and_benchmarks(db):
+    _seed_complete(db, "radar_top10", [-10, 12, 25, 35, 45, 60, 80, 120, 150, 250])
+    _seed_complete(db, "control", [-20, -5, 5, 8, 11, 15, 22, 28, 33, 40], ranked=False)
+    # identical window for every row -> deterministic benchmark returns
+    store.record_benchmark(db, index_name="NIFTY", price_date="2023-01-02", close=1000.0)
+    store.record_benchmark(db, index_name="NIFTY", price_date="2024-01-02", close=1110.0)   # +11%
+    store.record_benchmark(db, index_name="MIDCAP", price_date="2023-01-02", close=500.0)
+    store.record_benchmark(db, index_name="MIDCAP", price_date="2024-01-02", close=590.0)   # +18%
+    cmp = rep.compare(db, cohort="radar_top10", horizon_days=365)
+    # Radar >=30 = 0.7, control >=30 = 0.2  ->  +50.0pp edge
+    assert cmp["hit_edge_vs_control"][30] == 50.0
+    assert cmp["hit_edge_vs_control"][100] == 30.0
+    # benchmarks never clear +30 in this window -> full Radar edge
+    assert cmp["hit_edge_vs_nifty"][30] == 70.0
+    assert cmp["hit_edge_vs_midcap"][30] == 70.0
+    # benchmark ladder exposes per-index cumulative + distribution
+    bl = cmp["benchmark_ladder"]
+    assert bl["NIFTY"]["cumulative"][30] == 0.0
+    assert bl["MIDCAP"]["distribution"]["flat"]["n"] == bl["MIDCAP"]["n"]  # +18% = flat band
+    # backward-compatible average alpha still present
+    assert cmp["alpha_vs_control"] is not None and cmp["alpha_vs_nifty"] is not None
+
+
+def test_format_ladder_report_runs(db):
+    # empty DB: graceful placeholder
+    txt0 = rep.format_ladder_report(db)
+    assert "FORWARD-RETURN DISTRIBUTION LADDER" in txt0
+    assert "no completed outcomes yet" in txt0
+    # populated: renders bands + cumulative ladder
+    _seed_complete(db, "radar_top10", [-10, 35, 45, 120, 250])
+    _seed_complete(db, "control", [5, 8, 11, 15, 22], ranked=False)
+    txt = rep.format_ladder_report(db, cohorts=("radar_top10",), horizons=(365,))
+    assert "Meaningful win (>=30%)" in txt
+    assert "Multibagger / 2×+" in txt
+    assert "Cumulative" in txt and ">=100" in txt

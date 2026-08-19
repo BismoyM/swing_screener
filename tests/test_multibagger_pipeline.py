@@ -14,16 +14,31 @@ if _ROOT not in sys.path:
     sys.path.insert(0, _ROOT)
 
 import multibagger_pipeline as mp
+from research.evidence_gate import evaluate, section_for
 
 
 def _prof(sym, score, sector, mcap, theme=None, why="", risks=None,
-          cls="ACCELERATING"):
-    return NS(
+          cls="ACCELERATING", ts=4, cyclicality="STRUCTURAL"):
+    """A Stage-2-like profile double carrying the evidence-gate labels that
+    conviction_stage (via finalize_profile) would have populated."""
+    p = NS(
         symbol=sym, multibagger_radar_score=score, score_risk=25,
         sector=sector, market_cap_cr=mcap, company_name=sym + " Ltd",
         primary_theme=theme, secondary_themes=[], why_on_radar=why,
         top_risks=risks or [], radar_classification=cls,
+        transformation_count=ts,
     )
+    g = evaluate(ts, 80, mcap)
+    p.multibagger_tier = g.tier
+    p.multibagger_tier_label = g.base_label
+    p.multibagger_tier_rank = g.rank
+    p.scale_band = g.scale_band
+    p.scale_constrained = g.scale_constrained
+    p.scale_asymmetry = g.scale_asymmetry
+    p.data_incomplete = g.data_incomplete
+    p.cyclicality = cyclicality
+    p.multibagger_section = section_for(g.tier, structural=(cyclicality == "STRUCTURAL"))
+    return p
 
 
 def test_simple_rows_mapping():
@@ -72,8 +87,26 @@ def test_run_pipeline_orchestration(monkeypatch):
     assert pr.stage2_count == 6
     assert 5 <= len(pr.shortlist_rows) <= 7
     txt = mp.format_shortlist(pr)
-    assert "MULTIBAGGER CANDIDATES" in txt
+    assert "MULTIBAGGER SHORTLIST" in txt
     assert "AAA" in txt
+
+
+def test_qualification_gate_routes_by_evidence(monkeypatch):
+    # A high-conviction TS0 name must NOT enter the shortlist; a lower-conviction
+    # TS5 structural name must; a TS2 name lands on the watchlist.
+    fake = [
+        _prof("HICONV_TS0", 92, "Energy", 20000, ts=0, cyclicality="UNKNOWN"),
+        _prof("STRONG_TS5", 70, "Pharma", 5000, ts=5, theme="PHARMA"),
+        _prof("WATCH_TS2",  75, "Auto", 4000, ts=2, theme="AUTO"),
+    ]
+    monkeypatch.setattr(mp, "conviction_stage", lambda s, top_n=10, max_workers=3: fake)
+    pr = mp.run_pipeline(symbols=["A", "B", "C"], shortlist_min=1, shortlist_max=7)
+    short = [r["symbol"] for r in pr.shortlist_rows]
+    watch = [r["symbol"] for r in pr.watchlist_rows]
+    disc = [r["symbol"] for r in pr.discovery_rows]
+    assert "STRONG_TS5" in short
+    assert "HICONV_TS0" not in short and "HICONV_TS0" in disc
+    assert "WATCH_TS2" in watch
 
 
 def test_run_pipeline_empty_discovery():

@@ -23,6 +23,13 @@ try:
 except Exception:  # pragma: no cover
     _SEED = {}
 
+# Live radar candidates cache written by the swing_screener Multibagger Radar
+# (services.multibagger_service.get_radar_candidates) — the SAME source the
+# Streamlit dashboard renders. Reading it at request time keeps the terminal's
+# /radar in sync with the dashboard instead of serving the frozen seed snapshot.
+_REPO_ROOT = Path(__file__).resolve().parent.parent.parent
+_RADAR_CACHE_PATH = _REPO_ROOT / ".radar_candidates_cache.json"
+
 
 def _now():
     return datetime.now(IST)
@@ -815,12 +822,413 @@ def get_intel():
     return _seed_get("intel", {"sectors": [], "money_flow": {}})
 
 
+# ── Multibagger Radar: mirror of the Streamlit tab (tab_multibagger_radar.py) ──
+# The terminal reproduces the same evidence-gate sections, shortlist cards, deep
+# dive, themes and summary bar the dashboard renders — driven from the SAME live
+# cache the dashboard writes. Label/colour logic below mirrors the dashboard's
+# helpers so the two frontends stay in lock-step.
+
+_RADAR_SECTION_ORDER = {"SHORTLIST": 0, "WATCHLIST": 1, "DISCOVERY": 2, "REVIEW": 3}
+
+_RADAR_CLASSIFICATION_COLOR = {
+    "EARLY_TRANSFORMATION": "#2196F3",
+    "ACCELERATING": "#4CAF50",
+    "SCALING": "#FF9800",
+    "WATCH": "#9E9E9E",
+    "HIGH_RISK": "#F44336",
+    "INSUFFICIENT_DATA": "#607D8B",
+}
+_RADAR_CLASSIFICATION_ICON = {
+    "EARLY_TRANSFORMATION": "UNDISCOVERED",
+    "ACCELERATING": "ACCELERATING",
+    "SCALING": "SCALING",
+    "WATCH": "WATCH",
+    "HIGH_RISK": "HIGH RISK",
+    "INSUFFICIENT_DATA": "DATA LIMITED",
+}
+_RADAR_TIER_COLOR = {
+    "HIGH_POTENTIAL_TRANSFORMATION": "#4CAF50",
+    "MULTIBAGGER_WATCH": "#8BC34A",
+    "RESEARCH_CANDIDATE": "#FF9800",
+    "DATA_INCOMPLETE": "#777",
+}
+_RADAR_ASYM_COLOR = {"HIGH": "#4CAF50", "MEDIUM": "#FFB300", "LOW": "#EF5350", "UNKNOWN": "#777"}
+
+_RADAR_THEME_DISPLAY = {
+    "Revenue Acceleration": "Revenue Growth",
+    "Earnings Acceleration": "Earnings Growth",
+    "Margin Expansion": "Margin Improvement",
+    "Operating Leverage": "Operational Efficiency",
+    "Turnaround": "Business Turnaround",
+    "Debt Reduction": "Deleveraging",
+    "ROCE Improvement": "Capital Efficiency",
+    "Defence Indigenisation": "Defence",
+    "Renewable Energy": "Solar / Renewable",
+    "Power Transmission": "Power Infrastructure",
+    "Government Capex Tailwind": "Govt Capex",
+    "Semiconductor Expansion": "Semiconductor",
+    "AI Infrastructure": "AI / Data Centre",
+    "Data Center Expansion": "Data Centre",
+    "Telecom Capex": "Telecom",
+    "Network Infrastructure": "Network Infra",
+}
+
+_RADAR_THEME_DESCRIPTIONS = {
+    "POWER_TRANSMISSION": (
+        "India's power grid upgrade + renewable capacity additions are driving sustained "
+        "demand for transformers, cables, switchgear, and transmission equipment. "
+        "Sector: Power-Renewables, Cables-Wires."
+    ),
+    "RENEWABLE_ENERGY": (
+        "Government targets of 500 GW renewable capacity by 2030 create multi-year tailwind "
+        "for solar, wind, and hybrid energy players. Sector: Power-Renewables."
+    ),
+    "DEFENCE_INDIGENISATION": (
+        "Defence indigenisation mandates (iDEX, DPP, DRDO programs) create order book "
+        "visibility for domestic defence manufacturers. Sector: Defence."
+    ),
+    "GOVERNMENT_CAPEX_TAILWIND": (
+        "Central and state government infrastructure capex (roads, railways, water, smart cities) "
+        "creates multi-year demand for capital goods, EPC, and materials. "
+        "Sectors: Capital-Goods, Railways, Cables-Wires, Infrastructure."
+    ),
+    "SEMICONDUCTOR_EXPANSION": (
+        "India semiconductor policy (₹76,000Cr PLI) aims to build a domestic chip ecosystem. "
+        "Relevant for ATMP, packaging, EMS, and supporting infrastructure. Sector: Semiconductor."
+    ),
+    "AI_INFRASTRUCTURE": (
+        "Global AI infrastructure buildout is driving demand for servers, cooling, power, "
+        "and networking components. Sector: IT, Semiconductor."
+    ),
+    "DATA_CENTER_EXPANSION": (
+        "India's data centre capacity is expanding rapidly with hyperscaler and colocation "
+        "investments. Relevant for power, cooling, and networking suppliers. Sector: IT."
+    ),
+    "TELECOM_CAPEX": (
+        "5G rollout and Jio/Airtel capex cycles drive demand for tower equipment, "
+        "fibre, and active network components. Sectors: Telecom, Telecom-Infra."
+    ),
+    "NETWORK_INFRASTRUCTURE": (
+        "Optical fibre network buildout (BharatNet, enterprise connectivity) creates "
+        "sustained demand for OFC, connectors, and passive networking. Sectors: Telecom-Infra."
+    ),
+}
+
+
+def _radar_section_key(p: dict) -> str:
+    """REVIEW / SHORTLIST / WATCHLIST / DISCOVERY — mirrors tab `_section_of`."""
+    if p.get("data_incomplete"):
+        return "REVIEW"
+    raw = (p.get("multibagger_section") or "DISCOVERY").upper()
+    return {
+        "MULTIBAGGER_SHORTLIST": "SHORTLIST",
+        "TRANSFORMATION_WATCHLIST": "WATCHLIST",
+        "DISCOVERY": "DISCOVERY",
+        "REVIEW": "REVIEW",
+    }.get(raw, "DISCOVERY")
+
+
+def _radar_tier_order_key(p: dict) -> tuple:
+    """Evidence-tier-first ordering (mirrors tab `_tier_order_key`)."""
+    try:
+        rank = int(p.get("multibagger_tier_rank", 1) or 1)
+    except (TypeError, ValueError):
+        rank = 1
+    order = max(1, rank - 1) if p.get("scale_constrained") else rank
+    try:
+        score = int(p.get("multibagger_radar_score", 0) or 0)
+    except (TypeError, ValueError):
+        score = 0
+    return (-order, -score)
+
+
+def _radar_theme_label(p: dict) -> str:
+    primary = p.get("primary_theme") or ""
+    label = _RADAR_THEME_DISPLAY.get(primary, primary)
+    if label:
+        return label
+    for sig in p.get("active_transformations", []) or []:
+        if sig.get("evidence_quality") == "SECTOR_CLASSIFIED" and sig.get("label"):
+            return _RADAR_THEME_DISPLAY.get(sig["label"], sig["label"])
+    return p.get("sector") or "General"
+
+
+def _radar_confidence(p: dict) -> tuple:
+    cl = p.get("radar_classification", "")
+    score = p.get("multibagger_radar_score", 0) or 0
+    if cl == "EARLY_TRANSFORMATION" and score >= 60:
+        return ("HIGH", "#4CAF50")
+    if cl == "ACCELERATING" and score >= 55:
+        return ("HIGH", "#4CAF50")
+    if cl == "SCALING" and score >= 60:
+        return ("MEDIUM-HIGH", "#8BC34A")
+    if cl in ("EARLY_TRANSFORMATION", "ACCELERATING") and score >= 45:
+        return ("MEDIUM", "#FF9800")
+    if cl in ("HIGH_RISK", "INSUFFICIENT_DATA"):
+        return ("LOW", "#F44336")
+    if score >= 55:
+        return ("MEDIUM", "#FF9800")
+    return ("LOW", "#F44336")
+
+
+def _radar_stars(score) -> int:
+    score = score or 0
+    if score >= 75:
+        return 5
+    if score >= 60:
+        return 4
+    if score >= 45:
+        return 3
+    if score >= 30:
+        return 2
+    return 1
+
+
+def _radar_short_risk(p: dict) -> str:
+    risks = p.get("top_risks", []) or []
+    if not risks:
+        return "HIGH RISK" if (p.get("score_risk", 0) or 0) > 70 else "UNKNOWN"
+    raw = (risks[0] or "").lower()
+    if any(k in raw for k in ("valuation", "p/e", "overvalued", "expensive")):
+        return "HIGH VALUATION"
+    if "debt" in raw:
+        return "HIGH DEBT"
+    if "margin" in raw and any(k in raw for k in ("compress", "pressure", "declin")):
+        return "MARGIN PRESSURE"
+    if "execution" in raw:
+        return "EXECUTION"
+    if "liquid" in raw:
+        return "LOW LIQUIDITY"
+    if "competit" in raw:
+        return "COMPETITION"
+    if any(k in raw for k in ("regulation", "policy", "government")):
+        return "POLICY RISK"
+    if any(k in raw for k in ("commodity", "raw material", "input cost")):
+        return "INPUT COST"
+    return (risks[0][:25]).upper()
+
+
+def _radar_why_reasons(p: dict) -> str:
+    """"WHY THESE STOCKS" one-liner: 2 financial + 1 sector theme label."""
+    signals = p.get("active_transformations", []) or []
+    fin = [s.get("label", "") for s in signals
+           if s.get("evidence_quality") == "DERIVED" and s.get("direction") == "POSITIVE"][:2]
+    sec = [_RADAR_THEME_DISPLAY.get(s.get("label", ""), s.get("label", "")) for s in signals
+           if s.get("evidence_quality") == "SECTOR_CLASSIFIED"][:1]
+    return " · ".join([x for x in (fin + sec) if x]) or "See deep dive"
+
+
+def _radar_enrich(p: dict, section: str, rank: int) -> dict:
+    """Pass through the full profile + add the derived card/label fields the
+    terminal needs. Deep Dive reads the same object, so every profile field is
+    preserved verbatim."""
+    cand = dict(p)  # keep all deep-dive fields (trends, pillars, risks, signals…)
+    cl = p.get("radar_classification") or "INSUFFICIENT_DATA"
+    conf_label, conf_color = _radar_confidence(p)
+    cand.update({
+        "section": section,
+        "section_rank": _RADAR_SECTION_ORDER.get(section, 3),
+        "rank": rank,
+        "sector": p.get("sector") or p.get("yf_sector") or p.get("industry") or "—",
+        # aliases used by the table view
+        "conviction_score": p.get("multibagger_radar_score"),
+        "discovery_status": cl,
+        # `transformation_count` = count of active financial+sector signals (0→N,
+        # can exceed 5). This is NOT the 0–5 Transformation Checklist (ts_score),
+        # which only the research profiles carry. Expose it under the correct
+        # name so the UI can label it "Active Signals" and never "TS n/5".
+        "active_signals": p.get("transformation_count"),
+        "why": p.get("why_on_radar"),
+        "entry_price": None,  # research-only — no reference price
+        # derived card fields (mirror the dashboard helpers)
+        "classification": cl,
+        "classification_color": _RADAR_CLASSIFICATION_COLOR.get(cl, "#555"),
+        "classification_icon": _RADAR_CLASSIFICATION_ICON.get(cl, cl),
+        "tier": p.get("multibagger_tier"),
+        "tier_label": p.get("multibagger_tier_label"),
+        "tier_color": _RADAR_TIER_COLOR.get(p.get("multibagger_tier"), "#777"),
+        "asym_color": _RADAR_ASYM_COLOR.get(p.get("scale_asymmetry"), "#777"),
+        "theme_label": _radar_theme_label(p),
+        "confidence_label": conf_label,
+        "confidence_color": conf_color,
+        "potential_stars": _radar_stars(p.get("multibagger_radar_score")),
+        "key_risk": _radar_short_risk(p),
+        "why_reasons": _radar_why_reasons(p),
+    })
+    return cand
+
+
+def _radar_summary(valid: list, blob) -> dict:
+    n = len(valid)
+    strong = sum(1 for c in valid if (c.get("score_business_transformation") or 0) >= 50)
+    undiscovered = sum(1 for c in valid if c.get("radar_classification") == "EARLY_TRANSFORMATION")
+    avg_data = round(sum((c.get("data_completeness_pct") or 0) for c in valid) / n) if n else 0
+    updated = valid[0].get("data_timestamp", "—") if valid else "—"
+    return {
+        "scanned": n,
+        "strong_signals": strong,
+        "undiscovered": undiscovered,
+        "avg_data": avg_data,
+        "updated": updated,
+    }
+
+
+def _radar_themes(valid: list) -> list:
+    """Structural themes present in the universe — mirrors `_render_themes_view`
+    (counts SECTOR_CLASSIFIED signals per theme type)."""
+    counts = {}
+    for c in valid:
+        for sig in c.get("active_transformations", []) or []:
+            if sig.get("evidence_quality") == "SECTOR_CLASSIFIED":
+                t = sig.get("type", "")
+                counts[t] = counts.get(t, 0) + 1
+    out = []
+    for theme_type, description in _RADAR_THEME_DESCRIPTIONS.items():
+        count = counts.get(theme_type, 0)
+        if count == 0:
+            continue
+        companies = [
+            c.get("symbol", "") for c in valid
+            if any(s.get("type") == theme_type and s.get("evidence_quality") == "SECTOR_CLASSIFIED"
+                   for s in (c.get("active_transformations", []) or []))
+        ]
+        out.append({
+            "type": theme_type,
+            "title": theme_type.replace("_", " "),
+            "description": description,
+            "count": count,
+            "companies": companies,
+        })
+    return out
+
+
+def _live_radar():
+    """Build the /radar payload from the live radar cache the dashboard writes.
+
+    Reproduces the Streamlit Multibagger Radar tab: evidence-gate sections
+    (Shortlist → Watchlist → Discovery → Review) ordered by the same
+    tier-first key, enriched shortlist-card fields, a summary bar, structural
+    themes, and every deep-dive field. Returns None when the cache is
+    missing/invalid so callers fall back to the baked seed.
+    """
+    try:
+        blob = json.loads(_RADAR_CACHE_PATH.read_text())
+    except (FileNotFoundError, json.JSONDecodeError, ValueError, OSError):
+        return None
+    rows = blob.get("data") if isinstance(blob, dict) else blob
+    if not isinstance(rows, list) or not rows:
+        return None
+    valid = [p for p in rows if isinstance(p, dict) and not p.get("_error")]
+    if not valid:
+        return None
+
+    complete = sorted([p for p in valid if not p.get("data_incomplete")], key=_radar_tier_order_key)
+    incomplete = [p for p in valid if p.get("data_incomplete")]
+
+    buckets = {"SHORTLIST": [], "WATCHLIST": [], "DISCOVERY": []}
+    for p in complete:
+        buckets.get(_radar_section_key(p), buckets["DISCOVERY"]).append(p)
+
+    candidates = []
+    section_counts = {}
+    for skey in ("SHORTLIST", "WATCHLIST", "DISCOVERY"):
+        for i, p in enumerate(buckets[skey], 1):
+            candidates.append(_radar_enrich(p, skey, i))
+        section_counts[skey] = len(buckets[skey])
+    for i, p in enumerate(incomplete, 1):
+        candidates.append(_radar_enrich(p, "REVIEW", i))
+    if incomplete:
+        section_counts["REVIEW"] = len(incomplete)
+
+    if not candidates:
+        return None
+
+    as_of = ""
+    ts = blob.get("ts") if isinstance(blob, dict) else None
+    if ts:
+        try:
+            as_of = datetime.fromtimestamp(float(ts), IST).strftime("%Y-%m-%d %H:%M IST")
+        except (ValueError, OSError, TypeError, OverflowError):
+            as_of = ""
+
+    # Canonical run identity/metadata — the SAME contract the Streamlit writer
+    # embeds, loaded through the one shared loader so this surface can never
+    # drift from the dashboard's notion of "the current run".
+    run_metadata, cache_key = None, None
+    try:
+        _ensure_repo_path()
+        import multibagger_run as _mrun
+        _meta = _mrun.metadata_from_blob(blob, source="disk_cache")
+        run_metadata = _meta.to_dict()
+        cache_key = _mrun.compute_cache_key(_meta)
+    except Exception:
+        run_metadata, cache_key = None, None
+
+    return {
+        "as_of": as_of,
+        "run_metadata": run_metadata,
+        "cohort_label": (run_metadata or {}).get("cohort_label", "CURRENT RUN"),
+        "cache_key": cache_key,
+        "summary": _radar_summary(valid, blob),
+        "section_counts": section_counts,
+        "themes": _radar_themes(valid),
+        "candidates": candidates,
+    }
+
+
 def get_radar():
+    live = _live_radar()
+    if live is not None:
+        return live
     return _seed_get("radar", {"candidates": []})
+
+
+def get_radar_validation():
+    """Live-Validation subtab: read-only outcome-store overview (mirrors the
+    dashboard's Live Validation view). Never writes/scores. Degrades to
+    {'available': False} when the telemetry store is missing."""
+    try:
+        import radar_feed
+        return radar_feed.build_outcome_overview()
+    except Exception as exc:  # pragma: no cover - defensive
+        return {"available": False, "_error": str(exc)}
 
 
 def get_research_agent():
     return _seed_get("research_agent", {"summary": {}, "profiles": []})
+
+
+def _ensure_repo_path():
+    import sys
+    if str(_REPO_ROOT) not in sys.path:
+        sys.path.insert(0, str(_REPO_ROOT))
+
+
+def get_research_signoffs():
+    """Read the human sign-off sidecar (research_signoff.json) — the SAME file
+    the Streamlit Research Agent tab writes. Read-only."""
+    try:
+        _ensure_repo_path()
+        import tab_research_agent as tra
+        return {"signoffs": tra.load_signoffs(), "threshold": int(getattr(tra, "HUMAN_SIGNOFF_TS_SCORE", 60))}
+    except Exception as exc:  # pragma: no cover - defensive
+        return {"signoffs": {}, "_error": str(exc)}
+
+
+def save_research_signoff(symbol: str, decision: str, note: str = ""):
+    """Record a human sign-off decision (approved / rejected / pending) to the
+    research_signoff.json sidecar via the dashboard's own writer. This is the
+    ONLY thing the terminal writes for research; it never touches profiles,
+    scores, or any trading state."""
+    symbol = (symbol or "").upper().strip()
+    if not symbol:
+        raise ValueError("symbol_required")
+    if decision not in ("pending", "approved", "rejected"):
+        raise ValueError("bad_decision")
+    _ensure_repo_path()
+    import tab_research_agent as tra
+    data = tra.save_signoff(symbol, decision, note=note or "")
+    return {"ok": True, "signoffs": data}
 
 
 def get_strategy():

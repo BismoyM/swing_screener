@@ -245,6 +245,11 @@ async def radar():
     return dd.get_radar()
 
 
+@api_router.get("/radar/validation")
+async def radar_validation():
+    return dd.get_radar_validation()
+
+
 @api_router.get("/strategy-center")
 async def strategy_center():
     return _live_or(live.get_strategy_live, dd.get_strategy)
@@ -263,6 +268,22 @@ async def ipo():
 @api_router.get("/research-agent/profiles")
 async def research_agent_profiles():
     return _live_or(live.get_research_agent, dd.get_research_agent)
+
+
+@api_router.get("/research-agent/signoffs")
+async def research_agent_signoffs():
+    return dd.get_research_signoffs()
+
+
+@api_router.post("/research-agent/signoff")
+async def research_agent_signoff(payload: dict):
+    symbol = (payload or {}).get("symbol", "")
+    decision = (payload or {}).get("decision", "")
+    note = (payload or {}).get("note", "")
+    try:
+        return dd.save_research_signoff(symbol, decision, note)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc))
 
 
 app.include_router(api_router)

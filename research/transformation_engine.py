@@ -252,6 +252,76 @@ def count_active_transformations(signals: List[TransformationSignal]) -> int:
     )
 
 
+# Cyclicality context (never changes TS). A strong financial year alone is not a
+# structural transformation: DERIVED signals are measured financial acceleration
+# (which can be a commodity / cyclical spike), whereas SECTOR_CLASSIFIED signals /
+# a primary theme indicate a structural expansion (new segment, capacity, order
+# pipeline, export, AI/HPC, defence, grid, semiconductors, ...).
+CYCLICALITY_STRUCTURAL = "STRUCTURAL"
+CYCLICALITY_CYCLICAL = "CYCLICAL"
+CYCLICALITY_UNKNOWN = "UNKNOWN"
+
+# Sectors whose earnings are primarily commodity-cycle driven (explicit cyclical
+# evidence). Kept intentionally in sync with discovery_funnel._CYCLICAL_SECTORS.
+# The company's ``sector`` uses the config taxonomy (e.g. "Oil-Gas", "Metals");
+# ``industry`` is the finer yfinance label used as a keyword backstop.
+_CYCLICAL_SECTORS = {
+    "Metals", "Oil-Gas", "Chemicals", "Infra-Cement", "Textiles", "Textile",
+    "Power-Renewables", "Cement", "Sugar", "Mining", "Steel", "Paper",
+    "Commodities",
+}
+_CYCLICAL_INDUSTRY_KEYWORDS = (
+    "refin", "metal", "mining", "steel", "alumin", "cement", "sugar",
+    "paper", "commodit", "petrochem", "fertiliz", "fertil",
+)
+
+
+def _has_explicit_cyclical_evidence(profile) -> bool:
+    """True when the base business is a known commodity-cycle sector/industry.
+
+    This is *explicit* cyclical evidence (a metals / oil & gas / bulk-chemicals /
+    cement business), distinct from a merely strong financial year. Financial
+    acceleration on its own is NOT treated as cyclical here.
+    """
+    sector = str(getattr(profile, "sector", "") or "")
+    if sector in _CYCLICAL_SECTORS:
+        return True
+    industry = str(getattr(profile, "industry", "") or "").lower()
+    return any(kw in industry for kw in _CYCLICAL_INDUSTRY_KEYWORDS)
+
+
+def classify_cyclicality(profile) -> str:
+    """Classify a profile's transformation evidence: structural / cyclical / unknown.
+
+    STRUCTURAL — genuine structural-theme evidence: at least one SECTOR_CLASSIFIED
+                 signal (new segment, capacity, order pipeline, export, AI/HPC,
+                 defence, grid, semiconductors, ...).
+    CYCLICAL   — no structural theme, but explicit cyclical evidence: the base
+                 business is a commodity-cycle sector (metals, oil & gas /
+                 refining, bulk chemicals, cement, ...).
+    UNKNOWN    — financial acceleration alone (DERIVED signals only) or no active
+                 signals at all. A strong financial year is NOT proof of a
+                 structural transformation, so STRUCTURAL is never inferred from it.
+
+    Context flag only. It NEVER changes TS (transformation_count) or any score.
+
+    NOTE: a truthy ``primary_theme`` is deliberately NOT sufficient for
+    STRUCTURAL. ``finalize_profile`` falls back to a *financial* signal label
+    (e.g. "Revenue Acceleration") for ``primary_theme`` when no sector theme
+    exists; treating that as structural is the bug this fix removes — it let
+    purely-financial TS4/5 spikes (e.g. CHENNPETRO) into the Multibagger shortlist.
+    """
+    signals = getattr(profile, "active_transformations", None) or []
+    has_structural = any(
+        getattr(s, "evidence_quality", "") == "SECTOR_CLASSIFIED" for s in signals
+    )
+    if has_structural:
+        return CYCLICALITY_STRUCTURAL
+    if _has_explicit_cyclical_evidence(profile):
+        return CYCLICALITY_CYCLICAL
+    return CYCLICALITY_UNKNOWN
+
+
 def classify_radar(business_score: int, market_attention_score: int,
                    risk_score: int, data_completeness_pct: int) -> str:
     """Map pillar scores to a radar classification."""

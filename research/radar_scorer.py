@@ -177,15 +177,28 @@ def finalize_profile(profile) -> None:
     )
 
     # Evidence gate (label tier + scale + completeness — never touches the score)
-    from research.evidence_gate import evaluate_profile
+    from research.evidence_gate import evaluate_profile, section_for
+    from research.transformation_engine import (
+        classify_cyclicality, CYCLICALITY_STRUCTURAL,
+    )
     gate = evaluate_profile(profile)
     profile.multibagger_tier = gate.tier
     profile.multibagger_tier_label = gate.base_label
     profile.multibagger_tier_rank = gate.rank
     profile.scale_band = gate.scale_band
     profile.scale_constrained = gate.scale_constrained
+    profile.scale_asymmetry = gate.scale_asymmetry
     profile.data_incomplete = gate.data_incomplete
     profile.evidence_gate_note = gate.note
+
+    # Cyclical vs structural (context only — never changes TS). Only genuine
+    # structural evidence qualifies for the Multibagger shortlist. A purely
+    # financial high-TS spike (UNKNOWN) or an explicit cyclical business
+    # (CYCLICAL) is demoted from the shortlist to the watchlist — a strong
+    # financial year is not, by itself, a structural multibagger.
+    profile.cyclicality = classify_cyclicality(profile)
+    structural = profile.cyclicality == CYCLICALITY_STRUCTURAL
+    profile.multibagger_section = section_for(gate.tier, structural=structural)
 
     # Narrative
     profile.why_on_radar = build_why_on_radar(profile)

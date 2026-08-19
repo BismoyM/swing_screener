@@ -89,7 +89,7 @@ try:
     from config import CAPITAL, MAX_POSITIONS
 except Exception as _cfg_err:
     CAPITAL       = 300_000
-    MAX_POSITIONS = 5
+    MAX_POSITIONS = 10
     # Surface on dashboard after page config is set (deferred warning below)
 
 # ── Page config ────────────────────────────────────────────────────────────────
@@ -4941,7 +4941,7 @@ with tab_paper:
         {"label": "Open",
          "value": f'{_pp_npos} / {_pp_risk.get("max_positions", 12)}',
          "sub":   f"Heat: {_heat}"},
-        {"label": "Invested",
+        {"label": "Deployed",
          "value": f'&#8377;{_pp_invested:,.0f}',
          "sub":   f"{_pp_deploy_pct}% deployed"},
         {"label": "Cash",

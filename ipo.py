@@ -239,6 +239,16 @@ def _enrich_recent_with_live_prices(recent: list) -> list:
     return recent
 
 
+def _table_heading(tbl):
+    """Nearest preceding heading text for a <table> — used to tell the
+    Mainboard, SME and Performance (recent) tables apart on ipowatch.in."""
+    for prev in tbl.find_all_previous(['h1', 'h2', 'h3', 'h4', 'caption', 'strong']):
+        txt = prev.get_text(strip=True)
+        if txt:
+            return txt
+    return ''
+
+
 def get_ipo_data():
     """
     Fetch and parse IPO data from ipowatch.in.
@@ -267,19 +277,66 @@ def get_ipo_data():
     soup = BeautifulSoup(resp.text, 'html.parser')
     tables = soup.find_all('table')
 
-    mainboard, sme = [], []
+    mainboard, sme, recent = [], [], []
 
-    # ── Table 0: Live/Upcoming IPOs ──────────────────────────
-    # Cols: IPO Name | GMP | Trend | Price Band | Est.Listing | Date | Type | Status
-    if tables:
-        for row in tables[0].find_all('tr')[1:]:
+    # ipowatch.in now renders SEPARATE tables per board ("Mainboard IPO GMP",
+    # "SME IPO GMP") plus a "…Performance" table for recent listings, and it
+    # dropped the old "Type" column (the 7th column is now "Status"). Classify
+    # each table by its preceding heading, and parse rows defensively so this
+    # keeps working across either the current or the older single-table layout.
+    for tbl in tables:
+        rows = tbl.find_all('tr')
+        if len(rows) < 2:
+            continue
+        header = ' '.join(td.get_text(strip=True).lower()
+                          for td in rows[0].find_all(['th', 'td']))
+        heading = _table_heading(tbl).lower()
+
+        is_recent = ('listing price' in header) or ('performance' in heading) \
+            or ('listed' in heading) or ('recent' in heading)
+        if is_recent:
+            # Cols: IPO Name | IPO Price | GMP (at listing) | Listing Price
+            for row in rows[1:26]:
+                cols = [td.get_text(strip=True) for td in row.find_all(['th', 'td'])]
+                if len(cols) < 4:
+                    continue
+                name, ipo_price_str, _gmp, listing_str = cols[:4]
+                ipo_price = _num(ipo_price_str)
+                listing_price = _num(listing_str)
+                if ipo_price is None or listing_price is None or ipo_price <= 0:
+                    continue
+                gain = round((listing_price - ipo_price) / ipo_price * 100, 1)
+                recent.append({
+                    'name':          name,
+                    'ipo_price':     ipo_price,
+                    'listing_price': listing_price,
+                    'listing_gain':  gain,
+                    'verdict':       _listing_verdict(gain),
+                })
+            continue
+
+        # ── Live / upcoming board table ──────────────────────────────────────
+        # Cols: IPO Name | GMP | Trend | Price Band | Est.Listing | Date | Status
+        board = 'SME' if 'sme' in heading else 'Mainboard'
+        for row in rows[1:]:
             cols = [td.get_text(strip=True) for td in row.find_all(['th', 'td'])]
-            if len(cols) < 8:
+            if len(cols) < 6:
                 continue
-            name, gmp_str, trend, price_band, est_listing, dates, ipo_type, status = cols[:8]
+            name, gmp_str, trend, price_band, est_listing, dates = cols[:6]
+            row_board, status = board, ''
+            if len(cols) >= 8:
+                c6, c7 = cols[6], cols[7]
+                # Old layout: [.., Type, Status]; new layout: [.., Status, LastUpdated].
+                if 'mainboard' in c6.lower() or c6.strip().upper() == 'SME':
+                    row_board = 'SME' if c6.strip().upper() == 'SME' else 'Mainboard'
+                    status = c7
+                else:
+                    status = c6
+            elif len(cols) == 7:
+                status = cols[6]
 
             g_pct = _gmp_pct(gmp_str, price_band)
-            rec, reason = _assess(g_pct, trend, ipo_type)
+            rec, reason = _assess(g_pct, trend, row_board)
 
             entry = {
                 'name':        name,
@@ -289,41 +346,12 @@ def get_ipo_data():
                 'price_band':  _num(price_band),
                 'est_listing': est_listing,
                 'dates':       dates,
-                'type':        ipo_type,
+                'type':        row_board,
                 'status':      status,
                 'rec':         rec,
                 'rec_reason':  reason,
             }
-
-            if 'Mainboard' in ipo_type:
-                mainboard.append(entry)
-            else:
-                sme.append(entry)
-
-    # ── Table 1: Recently Listed IPOs ────────────────────────
-    # Cols: IPO Name | IPO Price | GMP (at listing) | Listing Price
-    recent = []
-    if len(tables) > 1:
-        for row in tables[1].find_all('tr')[1:26]:
-            cols = [td.get_text(strip=True) for td in row.find_all(['th', 'td'])]
-            if len(cols) < 4:
-                continue
-            name, ipo_price_str, _, listing_str = cols[:4]
-
-            ipo_price     = _num(ipo_price_str)
-            listing_price = _num(listing_str)
-
-            if ipo_price is None or listing_price is None or ipo_price <= 0:
-                continue
-
-            gain = round((listing_price - ipo_price) / ipo_price * 100, 1)
-            recent.append({
-                'name':          name,
-                'ipo_price':     ipo_price,
-                'listing_price': listing_price,
-                'listing_gain':  gain,
-                'verdict':       _listing_verdict(gain),
-            })
+            (sme if row_board == 'SME' else mainboard).append(entry)
 
     # Enrich recent listings with live market prices
     recent = _enrich_recent_with_live_prices(recent)

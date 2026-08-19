@@ -29,17 +29,19 @@ export default function PaperTrading() {
   })();
   const [tab, setTab] = useState(initialTab);
 
-  const { data: ov } = useQuery({
+  const { data: ov, refetch: refetchOv } = useQuery({
     queryKey: ["paperOverview"],
     queryFn: endpoints.paperOverview,
     refetchInterval: 60000,
   });
-  const { data: signals } = useQuery({
+  const { data: signals, refetch: refetchSignals } = useQuery({
     queryKey: ["paperSignals"],
     queryFn: endpoints.paperSignals,
     refetchInterval: 60000,
   });
-  const { data: ks } = useQuery({ queryKey: ["killswitch"], queryFn: endpoints.killswitch });
+  const { data: ks, refetch: refetchKs } = useQuery({ queryKey: ["killswitch"], queryFn: endpoints.killswitch });
+  const [refreshing, setRefreshing] = useState(false);
+  const [lastRefreshed, setLastRefreshed] = useState(null);
   const toggle = useMutation({
     mutationFn: () => endpoints.killswitchToggle({ reason: "manual toggle from terminal" }),
     onSuccess: (next) => {
@@ -55,11 +57,23 @@ export default function PaperTrading() {
   const hasBench = ov.benchmark_return_pct != null;
   const alpha = hasBench ? ov.return_pct - ov.benchmark_return_pct : ov.alpha_pct;
   const positions = ov.open_positions || [];
+  const deployed = ov.equity_value != null
+    ? ov.equity_value
+    : Math.max(0, (ov.current_value || 0) - (ov.cash || 0));
+  const deployPct = ov.current_value ? Math.round((deployed / ov.current_value) * 100) : 0;
+  const cashPct = Math.max(0, 100 - deployPct);
 
-  const refresh = () => {
-    qc.invalidateQueries({ queryKey: ["paperOverview"] });
-    qc.invalidateQueries({ queryKey: ["paperSignals"] });
-    qc.invalidateQueries({ queryKey: ["killswitch"] });
+  const refresh = async () => {
+    if (refreshing) return;
+    setRefreshing(true);
+    try {
+      await Promise.all([refetchOv(), refetchSignals(), refetchKs()]);
+      setLastRefreshed(new Date());
+    } catch (e) {
+      console.error("paper refresh failed", e);
+    } finally {
+      setRefreshing(false);
+    }
   };
 
   return (
@@ -78,12 +92,18 @@ export default function PaperTrading() {
             </span>
             <button
               onClick={refresh}
-              title="Refresh paper data"
-              className="flex items-center gap-1.5 px-2.5 h-8 border border-white/[0.08] rounded-sm text-[11px] text-slate-300 hover:bg-[var(--bg-elevated)] transition-colors"
+              disabled={refreshing}
+              title={lastRefreshed ? `Last refreshed ${lastRefreshed.toLocaleTimeString()}` : "Refresh paper data"}
+              className={`flex items-center gap-1.5 px-2.5 h-8 border border-white/[0.08] rounded-sm text-[11px] text-slate-300 transition-colors ${refreshing ? "opacity-60 cursor-wait" : "hover:bg-[var(--bg-elevated)]"}`}
               data-testid="paper-refresh"
             >
-              <RefreshCw size={12} /> Refresh
+              <RefreshCw size={12} className={refreshing ? "animate-spin" : ""} /> {refreshing ? "Refreshing…" : "Refresh"}
             </button>
+            {lastRefreshed && !refreshing && (
+              <span className="hidden md:inline text-[10px] text-slate-500 font-mono" data-testid="paper-refresh-time">
+                {lastRefreshed.toLocaleTimeString()}
+              </span>
+            )}
             <button
               onClick={() => toggle.mutate()}
               disabled={toggle.isPending}
@@ -101,9 +121,11 @@ export default function PaperTrading() {
       />
 
       {/* Hero stats — always visible */}
-      <div className="grid grid-cols-2 md:grid-cols-6 gap-px bg-white/[0.06] border border-white/[0.08] mb-4">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-px bg-white/[0.06] border border-white/[0.08] mb-4">
         <Stat label="Equity" value={fmtINR(ov.current_value, { compact: true })} tone="default" testId="stat-equity" />
         <Stat label="Return" value={fmtPct(ov.return_pct)} tone={ov.return_pct >= 0 ? "bull" : "bear"} testId="stat-return" />
+        <Stat label="Deployed" value={fmtINR(deployed, { compact: true })} sub={`${deployPct}% deployed`} tone="cyan" testId="stat-deployed" />
+        <Stat label="Cash" value={fmtINR(ov.cash, { compact: true })} sub={`${cashPct}% free`} tone="bull" testId="stat-cash" />
         <Stat label="vs Nifty" value={alpha != null ? fmtPct(alpha) : "—"} tone={(alpha ?? 0) >= 0 ? "bull" : "bear"} testId="stat-alpha" />
         <Stat label="Win Rate" value={fmtPct(ov.win_rate_pct)} tone="default" testId="stat-winrate" />
         <Stat label="Profit Factor" value={fmtNum(ov.profit_factor)} tone="cyan" testId="stat-pf" />
@@ -676,12 +698,13 @@ function IntradayTab({ ov, navigate }) {
 }
 
 /* ─────────────────────────── shared bits ─────────────────────────── */
-const Stat = ({ label, value, tone, testId }) => {
+const Stat = ({ label, value, tone, testId, sub }) => {
   const toneCls = { default: "text-white", bull: "text-bull", bear: "text-bear", cyan: "accent-cyan" }[tone];
   return (
     <div className="bg-[var(--bg-card)] p-4" data-testid={testId}>
       <div className="text-[10px] tracking-[0.16em] uppercase text-slate-500 mb-2">{label}</div>
       <div className={`font-mono text-lg font-semibold tabular-nums ${toneCls}`}>{value}</div>
+      {sub ? <div className="font-mono text-[10px] text-slate-500 mt-1">{sub}</div> : null}
     </div>
   );
 };
