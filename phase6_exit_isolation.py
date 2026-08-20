@@ -23,7 +23,7 @@ import csv
 from datetime import date, datetime
 from pathlib import Path
 from typing import List, Optional
-from zoneinfo import ZoneInfo
+from ist import IST
 
 import numpy as np
 import pandas as pd
@@ -432,7 +432,7 @@ def run_comparison(
     decision = _decide(ma, mb, mc)
 
     return {
-        "run_timestamp_ist": datetime.now(ZoneInfo("Asia/Kolkata")).strftime(
+        "run_timestamp_ist": datetime.now(IST).strftime(
             "%Y-%m-%d %H:%M IST"
         ),
         "oos_start":    oos_start,

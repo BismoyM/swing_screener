@@ -12,7 +12,8 @@ import sqlite3
 import sys
 import types
 import unittest
-from datetime import datetime, timedelta, timezone
+from datetime import datetime
+import sys, os; sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
@@ -22,7 +23,7 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-_IST = timezone(timedelta(hours=5, minutes=30))
+from ist import IST as _IST
 
 
 def _make_streamlit_stub() -> types.ModuleType:

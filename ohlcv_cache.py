@@ -22,14 +22,14 @@ import json
 import logging
 import os
 import pickle
-from datetime import datetime, timedelta, timezone
+from datetime import datetime
 from typing import Dict, List, Optional, Tuple
 
 import pandas as pd
 
 logger = logging.getLogger(__name__)
 
-_IST = timezone(timedelta(hours=5, minutes=30))
+from ist import IST as _IST
 _CACHE_DIR = os.path.join(os.path.dirname(__file__), "ohlcv_cache")
 _INVALID_PATH = os.path.join(_CACHE_DIR, "invalid_symbols.json")
 

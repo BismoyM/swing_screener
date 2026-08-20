@@ -12,7 +12,7 @@ from __future__ import annotations
 import logging
 import os
 import sqlite3
-from datetime import datetime, timedelta, timezone
+from datetime import datetime
 from typing import Dict, List, Optional
 
 import streamlit as st
@@ -27,7 +27,7 @@ from ui_components import (
 
 logger = logging.getLogger(__name__)
 
-_IST = timezone(timedelta(hours=5, minutes=30))
+from ist import IST as _IST
 _DB_PATH = "phase9.db"
 
 

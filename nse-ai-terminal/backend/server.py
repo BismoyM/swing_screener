@@ -21,6 +21,7 @@ from dotenv import load_dotenv
 
 import demo_data as dd
 import live_bridge as live
+import analyst as analyst_engine
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / ".env")
@@ -284,6 +285,18 @@ async def research_agent_signoff(payload: dict):
         return dd.save_research_signoff(symbol, decision, note)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
+
+
+@api_router.get("/analyst/intro")
+async def analyst_intro():
+    return analyst_engine.intro()
+
+
+@api_router.post("/analyst/chat")
+async def analyst_chat(payload: dict):
+    message = (payload or {}).get("message", "")
+    history = (payload or {}).get("history") or []
+    return analyst_engine.answer(message, history)
 
 
 app.include_router(api_router)

@@ -4,7 +4,7 @@ import csv
 from datetime import date, datetime, timedelta
 from pathlib import Path
 from typing import Optional
-from zoneinfo import ZoneInfo
+from ist import IST
 
 import numpy as np
 import pandas as pd
@@ -369,7 +369,7 @@ def run_oos_comparison(symbols: list[str], oos_start: date, oos_end: date) -> di
 
     return {
         'run_id': date.today().isoformat(),
-        'run_timestamp_ist': datetime.now(ZoneInfo('Asia/Kolkata')).strftime('%Y-%m-%d %H:%M IST'),
+        'run_timestamp_ist': datetime.now(IST).strftime('%Y-%m-%d %H:%M IST'),
         'oos_start': oos_start,
         'oos_end': oos_end,
         'symbols_requested': len(symbols),

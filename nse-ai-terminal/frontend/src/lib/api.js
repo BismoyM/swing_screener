@@ -43,4 +43,6 @@ export const endpoints = {
   researchAgentProfiles: () => api.get("/research-agent/profiles").then((r) => r.data),
   researchSignoffs: () => api.get("/research-agent/signoffs").then((r) => r.data),
   researchSignoff: (body) => api.post("/research-agent/signoff", body).then((r) => r.data),
+  analystIntro: () => api.get("/analyst/intro").then((r) => r.data),
+  analystChat: (body) => api.post("/analyst/chat", body).then((r) => r.data),
 };
