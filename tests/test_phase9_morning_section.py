@@ -5,7 +5,8 @@ tests/test_phase9_morning_section.py — Phase 9 morning section tests.
 import sqlite3
 import sys
 import uuid
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
+import sys, os; sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..'))
 from pathlib import Path
 
 import pytest
@@ -16,7 +17,7 @@ if str(ROOT) not in sys.path:
 
 import phase9_morning_section as p9
 
-_IST = timezone(timedelta(hours=5, minutes=30))
+from ist import IST as _IST
 _ARTIFACT_DIR = ROOT / "tests" / "_generated_phase9"
 
 
@@ -189,6 +190,64 @@ def test_get_phase9_morning_data_returns_error_dict_when_db_missing(monkeypatch)
     assert data["open_positions"] == []
     assert data["run_log"] is None
     assert data["error"] == "phase9.db not found"
+
+
+def _make_run_log_only_db(path, rows):
+    """Minimal phase9.db with only p9_run_log populated (regression fixture)."""
+    conn = sqlite3.connect(str(path))
+    conn.executescript(
+        """
+        CREATE TABLE p9_vivek_positions (
+            id INTEGER PRIMARY KEY, run_id TEXT, symbol TEXT, signal_date TEXT,
+            signal_timestamp TEXT, status TEXT
+        );
+        CREATE TABLE p9_our_shadow (
+            id INTEGER PRIMARY KEY, run_id TEXT, symbol TEXT, signal_date TEXT,
+            signal_timestamp TEXT, our_crossup INTEGER
+        );
+        CREATE TABLE p9_run_log (
+            id INTEGER PRIMARY KEY, run_id TEXT, run_timestamp TEXT,
+            data_source TEXT, data_fresh INTEGER, symbols_processed INTEGER
+        );
+        """
+    )
+    conn.executemany(
+        "INSERT INTO p9_run_log "
+        "(run_id, run_timestamp, data_source, data_fresh, symbols_processed) "
+        "VALUES (?, ?, ?, ?, ?)",
+        rows,
+    )
+    conn.commit()
+    conn.close()
+
+
+def test_get_phase9_morning_data_picks_latest_run_by_date_not_time_of_day(monkeypatch):
+    # Regression: run_timestamp is a time-of-day-only string ("HH:MM:SS IST")
+    # with no date. An older run at 10:09 must NOT outrank a newer run at 09:25.
+    # Insertion order is deliberately reversed so id DESC alone is not the driver.
+    path = _ARTIFACT_DIR / ("phase9_reg_{0}.db".format(uuid.uuid4().hex))
+    _ARTIFACT_DIR.mkdir(exist_ok=True)
+    _make_run_log_only_db(
+        path,
+        [
+            # newer date, earlier time-of-day, fresh live run
+            ("2026-08-20", "09:25:04 IST", "market_data", 1, 42),
+            # older date, later time-of-day, stale row (data_fresh NULL)
+            ("2026-08-11", "10:09:24 IST", "Angel One", None, 19),
+        ],
+    )
+    monkeypatch.setattr(p9, "_DB_PATH", str(path))
+    try:
+        data = p9.get_phase9_morning_data()
+        run_log = data["run_log"]
+        assert run_log["run_id"] == "2026-08-20"
+        assert run_log["data_source"] == "market_data"
+        assert run_log["symbols_processed"] == 42
+        # freshness must reflect the latest run, not the stale older one
+        assert p9.get_vivek_primary_action(data)["stale"] is False
+    finally:
+        if path.exists():
+            path.unlink()
 
 
 def test_tag_opportunities_returns_confluence_for_symbol_in_both_lists(sample_p9_data):

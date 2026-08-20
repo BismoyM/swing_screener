@@ -36,17 +36,27 @@ export default function Radar() {
   const candidates = data.candidates || [];
   const meta = data.run_metadata || {};
   const cohortLabel = data.cohort_label || "CURRENT RUN";
+  const stale = !!data.stale;
   const updatedLabel = dataUpdatedAt
     ? new Date(dataUpdatedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })
     : "—";
 
   const headerAction = (
     <div className="flex items-center gap-3">
-      <span className="text-[10px] tracking-[0.14em] uppercase text-slate-500" data-testid="radar-updated">Updated {updatedLabel}</span>
+      {stale && (
+        <span
+          className="flex items-center gap-1.5 px-2 h-7 rounded-sm text-[10px] tracking-[0.14em] uppercase border border-[rgba(245,158,11,0.30)] bg-[rgba(245,158,11,0.08)] text-warn"
+          title={`Mirrored radar run is ${data.as_of || "an unknown time"} — older than 6h. This page is a read-only mirror of the swing_screener radar; a fresh scan is produced upstream by the dashboard's 'Refresh Scan', not by the terminal.`}
+          data-testid="radar-stale"
+        >
+          <span className="freshness-dot amber" /> Stale
+        </span>
+      )}
+      <span className="text-[10px] tracking-[0.14em] uppercase text-slate-500" data-testid="radar-updated">Checked {updatedLabel}</span>
       <button
         onClick={() => refetch()}
         disabled={isFetching}
-        title="Refresh radar candidates from backend"
+        title="Re-read the latest radar cache (read-only mirror). Fresh scans are produced upstream by the swing_screener dashboard, not the terminal."
         className="flex items-center gap-1.5 px-2.5 h-8 border border-white/[0.08] rounded-sm text-[11px] text-slate-300 hover:bg-[var(--bg-elevated)] transition-colors disabled:opacity-60 disabled:cursor-wait"
         data-testid="radar-refresh"
       >

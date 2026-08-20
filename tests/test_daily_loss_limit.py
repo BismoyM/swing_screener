@@ -1,0 +1,126 @@
+"""
+Tests for the daily loss-limit guard in intraday_paper_runner.run_scan().
+
+Strategy: mock engine.get_portfolio_state() to control realized_pnl and
+initial_capital, then assert whether run_scan() skips or proceeds to the
+entry path (get_intraday_signals).
+"""
+from __future__ import annotations
+
+from unittest.mock import MagicMock, patch
+
+import pytest
+
+import intraday_paper_runner as runner
+
+
+# ── helpers ─────────────────────────────────────────────────────────────────
+
+def _portfolio(realized_pnl: float, initial_capital: float = 100_000.0) -> dict:
+    return {
+        "cash": initial_capital + realized_pnl,
+        "initial_capital": initial_capital,
+        "realized_pnl": realized_pnl,
+        "unrealized_pnl": 0.0,
+        "open_positions": 0,
+        "total_value": initial_capital + realized_pnl,
+        "total_pnl": realized_pnl,
+        "total_pnl_pct": realized_pnl / initial_capital * 100,
+    }
+
+
+def _patch_run_scan(realized_pnl: float, initial_capital: float = 100_000.0):
+    """Context manager that patches all external I/O in run_scan()."""
+    return [
+        patch("intraday_paper_runner.engine.ensure_db"),
+        patch("intraday_paper_runner._force_close_stale"),
+        patch("intraday_paper_runner._manage_open_positions"),
+        patch("intraday_paper_runner._is_squareoff_time", return_value=False),
+        patch("intraday_paper_runner._entries_allowed", return_value=True),
+        patch(
+            "intraday_paper_runner.engine.get_portfolio_state",
+            return_value=_portfolio(realized_pnl, initial_capital),
+        ),
+    ]
+
+
+# ── tests ────────────────────────────────────────────────────────────────────
+
+def test_entries_blocked_when_loss_limit_hit():
+    """realized_pnl < -2% → run_scan returns without calling get_intraday_signals."""
+    import sys
+    signal_mock = MagicMock(return_value=[])
+    fake_module = MagicMock()
+    fake_module.get_intraday_signals = signal_mock
+
+    patches = _patch_run_scan(realized_pnl=-2_500.0)  # -2.5%, exceeds 2% limit
+    with patches[0], patches[1], patches[2], patches[3], patches[4], patches[5]:
+        with patch("intraday_paper_runner.engine.get_open_positions", return_value=[]):
+            with patch("intraday_paper_runner.engine.get_position_by_symbol", return_value=None):
+                with patch.dict(sys.modules, {"intraday_entry": fake_module}):
+                    summary = runner.run_scan(dry_run=True)
+
+    assert any(s.get("reason") == "daily_loss_limit" for s in summary["skipped"]), \
+        "Expected daily_loss_limit in skipped"
+    signal_mock.assert_not_called()
+
+
+def test_entries_allowed_when_within_limit():
+    """realized_pnl = -1% (within 2% limit) → get_intraday_signals IS called."""
+    import sys
+    signal_mock = MagicMock(return_value=[])
+    fake_module = MagicMock()
+    fake_module.get_intraday_signals = signal_mock
+
+    patches = _patch_run_scan(realized_pnl=-1_000.0)  # -1%, within limit
+    with patches[0], patches[1], patches[2], patches[3], patches[4], patches[5]:
+        with patch("intraday_paper_runner.engine.get_open_positions", return_value=[]):
+            with patch("intraday_paper_runner.engine.get_position_by_symbol", return_value=None):
+                with patch.dict(sys.modules, {"intraday_entry": fake_module}):
+                    summary = runner.run_scan(dry_run=True)
+
+    assert not any(s.get("reason") == "daily_loss_limit" for s in summary["skipped"]), \
+        "Should NOT block when within limit"
+    signal_mock.assert_called_once()
+
+
+def test_entries_allowed_when_pnl_is_zero():
+    """realized_pnl = 0 → entries allowed."""
+    import sys
+    signal_mock = MagicMock(return_value=[])
+    fake_module = MagicMock()
+    fake_module.get_intraday_signals = signal_mock
+
+    patches = _patch_run_scan(realized_pnl=0.0)
+    with patches[0], patches[1], patches[2], patches[3], patches[4], patches[5]:
+        with patch("intraday_paper_runner.engine.get_open_positions", return_value=[]):
+            with patch("intraday_paper_runner.engine.get_position_by_symbol", return_value=None):
+                with patch.dict(sys.modules, {"intraday_entry": fake_module}):
+                    summary = runner.run_scan(dry_run=True)
+
+    assert not any(s.get("reason") == "daily_loss_limit" for s in summary["skipped"])
+    signal_mock.assert_called_once()
+
+
+def test_loss_limit_exactly_at_boundary():
+    """realized_pnl = exactly -2000 (= -2% of 100k) → NOT blocked (strict <)."""
+    import sys
+    signal_mock = MagicMock(return_value=[])
+    fake_module = MagicMock()
+    fake_module.get_intraday_signals = signal_mock
+
+    patches = _patch_run_scan(realized_pnl=-2_000.0)  # exactly at boundary
+    with patches[0], patches[1], patches[2], patches[3], patches[4], patches[5]:
+        with patch("intraday_paper_runner.engine.get_open_positions", return_value=[]):
+            with patch("intraday_paper_runner.engine.get_position_by_symbol", return_value=None):
+                with patch.dict(sys.modules, {"intraday_entry": fake_module}):
+                    summary = runner.run_scan(dry_run=True)
+
+    # exactly at -2% should NOT block (guard uses strict <)
+    assert not any(s.get("reason") == "daily_loss_limit" for s in summary["skipped"]), \
+        "Boundary -2% should not block (guard is strict <)"
+
+
+def test_loss_limit_constant_is_2pct():
+    """DAILY_LOSS_LIMIT_PCT must be 0.02."""
+    assert runner.DAILY_LOSS_LIMIT_PCT == 0.02

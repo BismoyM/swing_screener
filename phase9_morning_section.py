@@ -10,10 +10,10 @@ from __future__ import annotations
 import html
 import os
 import sqlite3
-from datetime import datetime, timedelta, timezone
+from datetime import datetime
 from typing import Any, Dict, List, Optional
 
-_IST = timezone(timedelta(hours=5, minutes=30))
+from ist import IST as _IST
 _DB_PATH = os.path.join(os.path.dirname(os.path.abspath(__file__)), "phase9.db")
 
 _TIER_LABELS = {
@@ -163,8 +163,12 @@ def get_phase9_morning_data() -> dict:
         )
         run_rows = _fetch_all(
             conn,
+            # Order by run_id (ISO date, sorts chronologically) not run_timestamp:
+            # run_timestamp is a time-of-day-only string ("HH:MM:SS IST") with no
+            # date, so a 10:09 run from an earlier day would otherwise outrank a
+            # 09:25 run from today and surface a stale row as "latest".
             "SELECT * FROM p9_run_log "
-            "ORDER BY COALESCE(run_timestamp, '') DESC, id DESC LIMIT 1"
+            "ORDER BY run_id DESC, COALESCE(run_timestamp, '') DESC, id DESC LIMIT 1"
         )
         run_log = run_rows[0] if run_rows else None
 

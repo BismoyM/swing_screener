@@ -51,6 +51,7 @@ RISK_PCT         = 0.01        # 1% of the intraday pool risked per trade
 MAX_POSITION_PCT = 0.33        # max fraction of the pool in a single position
 STOP_PCT         = 0.01        # intraday hard-stop distance (1% below entry)
 TARGET_RR        = 1.5         # reward:risk multiple for the intraday target
+DAILY_LOSS_LIMIT_PCT = 0.02   # halt new entries if today's realized P&L < -2% of capital
 
 # ── Volume-alert entry path (secondary candidate source) ────────────────────
 # intraday_alert.py scans ~3-5K NSE+BSE stocks for volume-spike/price-surge and
@@ -329,6 +330,19 @@ def run_scan(dry_run: bool = False) -> Dict[str, Any]:
     if not _entries_allowed():
         logger.info("Entries not allowed now (market closed or past entry cutoff %s)", ENTRY_CUTOFF)
         _log_summary("scan(no-entry-window)", summary)
+        return summary
+
+    # Daily loss-limit guard — halt new entries if realized P&L has hit the daily floor.
+    _state = engine.get_portfolio_state()
+    _loss_limit = _state["initial_capital"] * DAILY_LOSS_LIMIT_PCT
+    if _state["realized_pnl"] < -_loss_limit:
+        logger.warning(
+            "Daily loss limit hit: realized P&L %.2f < -%.2f (%.1f%% of capital). "
+            "No new entries today.",
+            _state["realized_pnl"], _loss_limit, DAILY_LOSS_LIMIT_PCT * 100,
+        )
+        summary["skipped"].append({"symbol": "*", "reason": "daily_loss_limit"})
+        _log_summary("scan(loss-limit)", summary)
         return summary
 
     try:

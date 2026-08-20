@@ -17,6 +17,7 @@ import {
   SlidersHorizontal,
   Radar as RadarIcon,
   Bot,
+  MessagesSquare,
   ShieldAlert,
 } from "lucide-react";
 
@@ -38,6 +39,7 @@ const items = [
   { to: "/strategy", label: "Strategy Decision", icon: SlidersHorizontal, testId: "nav-strategy" },
   { to: "/radar", label: "Radar", icon: RadarIcon, testId: "nav-radar" },
   { to: "/research-agent", label: "Research Agent", icon: Bot, testId: "nav-research-agent" },
+  { to: "/analyst", label: "Terminal Analyst", icon: MessagesSquare, testId: "nav-analyst" },
 ];
 
 export const Sidebar = () => {

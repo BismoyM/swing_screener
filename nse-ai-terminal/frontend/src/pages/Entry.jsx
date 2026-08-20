@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
+import { RefreshCw } from "lucide-react";
 import { endpoints } from "../lib/api";
 import { fmtNum, fmtPct } from "../lib/format";
 import { Panel } from "../components/Panel";
@@ -53,12 +54,31 @@ const Mini = ({ label, value, tone = "text-slate-200" }) => (
 
 export default function Entry() {
   const navigate = useNavigate();
-  const { data, isLoading } = useQuery({ queryKey: ["entry"], queryFn: endpoints.entry });
+  const { data, isLoading, isFetching, refetch, dataUpdatedAt } = useQuery({ queryKey: ["entry"], queryFn: endpoints.entry });
   if (isLoading || !data) return <div className="p-4"><div className="h-96 terminal-panel animate-pulse" /></div>;
+
+  const updatedLabel = dataUpdatedAt
+    ? new Date(dataUpdatedAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" })
+    : "—";
+
+  const headerAction = (
+    <div className="flex items-center gap-3">
+      <span className="text-[10px] tracking-[0.14em] uppercase text-slate-500" data-testid="entry-updated">Updated {updatedLabel}</span>
+      <button
+        onClick={() => refetch()}
+        disabled={isFetching}
+        title="Refresh entry zones from backend"
+        className="flex items-center gap-1.5 px-2.5 h-8 border border-white/[0.08] rounded-sm text-[11px] text-slate-300 hover:bg-[var(--bg-elevated)] transition-colors disabled:opacity-60 disabled:cursor-wait"
+        data-testid="entry-refresh"
+      >
+        <RefreshCw size={12} className={isFetching ? "animate-spin" : ""} /> Refresh
+      </button>
+    </div>
+  );
 
   return (
     <div className="p-4 min-h-full" data-testid="entry-page">
-      <PageHeader title="Entry" subtitle="Confirmed entry zones · sized by regime" />
+      <PageHeader title="Entry" subtitle="Confirmed entry zones · sized by regime" action={headerAction} />
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 mb-4">
         <div className="lg:col-span-8 terminal-panel p-4">

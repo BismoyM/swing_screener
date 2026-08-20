@@ -19,6 +19,7 @@ import Intraday from "./pages/Intraday";
 import StrategyCenter from "./pages/StrategyCenter";
 import Radar from "./pages/Radar";
 import ResearchAgent from "./pages/ResearchAgent";
+import TerminalAnalyst from "./pages/TerminalAnalyst";
 
 function App() {
   return (
@@ -44,6 +45,7 @@ function App() {
             <Route path="/strategy" element={<StrategyCenter />} />
             <Route path="/radar" element={<Radar />} />
             <Route path="/research-agent" element={<ResearchAgent />} />
+            <Route path="/analyst" element={<TerminalAnalyst />} />
           </Route>
         </Routes>
       </BrowserRouter>

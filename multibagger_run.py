@@ -39,10 +39,10 @@ import hashlib
 import json
 import os
 from dataclasses import dataclass, field, asdict
-from datetime import datetime, timezone, timedelta
+from datetime import datetime
 from typing import Any, Dict, List, Optional
 
-IST = timezone(timedelta(hours=5, minutes=30))
+from ist import IST
 
 # Default location of the shared live-run artifact (repo root).
 DEFAULT_CACHE_PATH = os.path.join(
