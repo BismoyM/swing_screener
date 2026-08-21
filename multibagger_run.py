@@ -152,10 +152,26 @@ def _completeness(candidates: List[dict]) -> float:
     return round(sum(vals) / len(vals) / 100.0, 3)
 
 
+# A run is downgraded to PARTIAL only when data degradation is *broad*. A handful
+# of flaky symbols (transient yfinance failures) in a large scan must not
+# invalidate the whole run — that previously happened on nearly every scan and
+# left the dashboard perpetually "PARTIAL / stale". One incomplete row out of ~30
+# is noise, not a degraded run.
+_PARTIAL_INCOMPLETE_RATIO = 0.15    # tolerate up to ~15% incomplete candidates
+_PARTIAL_COMPLETENESS_FLOOR = 0.6   # ...unless overall data quality is poor
+
+
 def _status(candidates: List[dict], completeness: float) -> str:
     if not candidates:
         return "EMPTY"
-    if any(c.get("data_incomplete") for c in candidates) or completeness < 0.6:
+    incomplete = sum(
+        1 for c in candidates if isinstance(c, dict) and c.get("data_incomplete")
+    )
+    incomplete_ratio = incomplete / len(candidates)
+    if (
+        incomplete_ratio > _PARTIAL_INCOMPLETE_RATIO
+        or completeness < _PARTIAL_COMPLETENESS_FLOOR
+    ):
         return "PARTIAL"
     return "COMPLETE"
 

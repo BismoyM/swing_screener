@@ -75,6 +75,24 @@ def test_status_logic():
     assert complete.status == "COMPLETE"
 
 
+def test_status_tolerates_a_few_flaky_symbols_in_a_large_batch():
+    """One or two transient failures out of ~30 must not flip the run to PARTIAL."""
+    cands = [{"symbol": "S%d" % i, "data_completeness_pct": 90} for i in range(30)]
+    cands[0]["data_incomplete"] = True   # 1/30 = 3% incomplete
+    cands[0]["data_completeness_pct"] = 40
+    meta = mr.build_run_metadata(_TS, cands)
+    assert meta.status == "COMPLETE"
+
+
+def test_status_partial_when_degradation_is_broad():
+    """Above the tolerated ratio, the run is honestly reported as PARTIAL."""
+    cands = [{"symbol": "S%d" % i, "data_completeness_pct": 90} for i in range(30)]
+    for c in cands[:6]:                   # 6/30 = 20% incomplete (> 15%)
+        c["data_incomplete"] = True
+    meta = mr.build_run_metadata(_TS, cands)
+    assert meta.status == "PARTIAL"
+
+
 def test_completeness_is_fraction():
     meta = mr.build_run_metadata(_TS, _CANDS)  # (100 + 80) / 2 / 100 = 0.9
     assert meta.completeness == 0.9
