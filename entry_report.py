@@ -26,6 +26,7 @@ import yfinance as yf
 from datetime import datetime
 
 from opportunity_finder import get_top_opportunities, UNIVERSE as _UNIVERSE
+from pivot_levels import calculate_floor_pivots
 
 try:
     from vivek_entry_section import get_vivek_entry_data, format_vivek_text, format_vivek_html
@@ -206,6 +207,26 @@ def _earnings_days(symbol):
         return None
 
 
+def _prev_day_ohlc(symbol):
+    """Fetch previous session High, Low, Close for pivot calculation. Returns dict or None."""
+    try:
+        from market_data import get_candles
+        df = get_candles(symbol, interval='1d', days=5)
+        if df is not None and len(df) >= 2:
+            row = df.iloc[-2]
+            return {'high': float(row['High']), 'low': float(row['Low']), 'close': float(row['Close'])}
+    except Exception:
+        pass
+    try:
+        df = yf.Ticker(f"{symbol}.NS").history(period='5d')
+        if df is None or len(df) < 2:
+            return None
+        row = df.iloc[-2]
+        return {'high': float(row['High']), 'low': float(row['Low']), 'close': float(row['Close'])}
+    except Exception:
+        return None
+
+
 def _prev_close(symbol):
     """Fetch the previous session's closing price. Angel One → yfinance."""
     try:
@@ -321,6 +342,17 @@ def _zone_verdict(price, zone_low, zone_high):
             return 'SKIP', round(pct_below, 1)
 
 
+def _nearest_pivot_label(price, pivots):
+    """Return label of nearest pivot level to current price (display context)."""
+    if price is None or not pivots:
+        return ''
+    closest = min(pivots.items(), key=lambda kv: abs(kv[1] - price))
+    dist_pct = abs(closest[1] - price) / price * 100
+    if dist_pct < 0.5:
+        return f"near {closest[0]}"
+    return ''
+
+
 def _stars(score):
     """Return a 5-star rating string for the score."""
     if score >= 90:
@@ -426,6 +458,26 @@ def _compute_signal_and_sizing(entry_ready, market, drawdown):
 
 
 # ─────────────────────────────────────────────────────────────
+# FLOOR PIVOT HELPER  (display context only — never affects score)
+# ─────────────────────────────────────────────────────────────
+
+_pivot_cache = {}
+
+
+def _get_floor_pivots(symbol):
+    """Return floor pivot dict for symbol using prev-day OHLC, or None on failure."""
+    if symbol in _pivot_cache:
+        return _pivot_cache[symbol]
+    ohlc = _prev_day_ohlc(symbol)
+    if ohlc is None:
+        _pivot_cache[symbol] = None
+        return None
+    pivots = calculate_floor_pivots(ohlc['high'], ohlc['low'], ohlc['close'])
+    _pivot_cache[symbol] = pivots
+    return pivots
+
+
+# ─────────────────────────────────────────────────────────────
 # MAIN DATA FUNCTION
 # ─────────────────────────────────────────────────────────────
 
@@ -479,8 +531,9 @@ def get_entry_confirmation(open_trades=None, opportunities=None):
     nifty_price, nifty_chg = _nifty_now()
     nifty_now_data = {'price': nifty_price, 'chg_from_prev_close': nifty_chg}
 
-    # Clear price cache so every run fetches fresh data
+    # Clear caches so every run fetches fresh data
     _price_cache.clear()
+    _pivot_cache.clear()
 
     # All qualifying opportunities from the full universe
     # Accept pre-computed list to avoid re-scanning (much faster on refresh)
@@ -539,6 +592,7 @@ def get_entry_confirmation(open_trades=None, opportunities=None):
             'expected_holding_days': o['expected_holding_days'],
             'plan_expired':         plan_expired,
             'pct_to_t1':            pct_to_t1,
+            'floor_pivots':         _get_floor_pivots(sym),
         }
 
         if verdict == 'IN ZONE':
@@ -871,6 +925,14 @@ def format_entry_report(data):
             else:
                 earn_s = f"  🟢 {earn} days away"
             add(f"  Earnings   :{earn_s}")
+
+        pivots = o.get('floor_pivots')
+        if pivots:
+            cp = o.get('current_price')
+            nearest = _nearest_pivot_label(cp, pivots) if cp else ''
+            add(f"  Pivots     : S2 {pivots['S2']}  S1 {pivots['S1']}  "
+                f"P {pivots['P']}  R1 {pivots['R1']}  R2 {pivots['R2']}"
+                + (f"  ← {nearest}" if nearest else ''))
 
         if o.get('plan_expired'):
             add(f"  !! EXPIRED : price passed T1 ₹{o['target_1']:.2f}.")
