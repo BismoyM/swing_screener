@@ -595,6 +595,27 @@ function IntradayTab({ ov, navigate }) {
   const closed = id.closed_trades || [];
   const hhmm = (t) => (t ? String(t).slice(11, 16) : "—");
   const totalPnl = id.total_pnl ?? 0;
+
+  // Daily / previous-session realized P&L, grouped from the same dated closed
+  // trades shown in the table below (read-only mirror — no fabricated numbers).
+  const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+  const fmtDay = (iso) => {
+    const p = String(iso || "").split("-");
+    return p.length === 3 ? `${parseInt(p[2], 10)} ${MONTHS[parseInt(p[1], 10) - 1] || "?"}` : "—";
+  };
+  const byDate = {};
+  for (const c of closed) {
+    const d = String(c.exit_time || "").slice(0, 10);
+    if (!d) continue;
+    if (!byDate[d]) byDate[d] = { pnl: 0, n: 0 };
+    byDate[d].pnl += Number(c.pnl || 0);
+    byDate[d].n += 1;
+  }
+  const todayKey = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
+  const today = byDate[todayKey] || { pnl: 0, n: 0 };
+  const prevKey = Object.keys(byDate).filter((d) => d < todayKey).sort().pop() || null;
+  const prev = prevKey ? byDate[prevKey] : null;
+
   return (
     <div className="space-y-4">
       <div className="text-[11px] text-slate-400 leading-relaxed">
@@ -604,13 +625,15 @@ function IntradayTab({ ov, navigate }) {
       </div>
 
       {/* Hero stats */}
-      <div className="grid grid-cols-2 md:grid-cols-6 gap-px bg-white/[0.06] border border-white/[0.08]">
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-px bg-white/[0.06] border border-white/[0.08]">
         <Stat label="Pool" value={fmtINR(id.starting_capital || 100000, { compact: true })} tone="default" testId="id-stat-pool" />
         <Stat label="Cash" value={fmtINR(id.cash || 0, { compact: true })} tone="default" testId="id-stat-cash" />
         <Stat label="Deployed" value={fmtINR(id.positions_value || 0, { compact: true })} tone="cyan" testId="id-stat-deployed" />
-        <Stat label="Realized" value={fmtINR(id.realized_pnl || 0, { compact: true, sign: true })} tone={(id.realized_pnl ?? 0) >= 0 ? "bull" : "bear"} testId="id-stat-realized" />
+        <Stat label="Realized" value={fmtINR(id.realized_pnl || 0, { compact: true, sign: true })} tone={(id.realized_pnl ?? 0) >= 0 ? "bull" : "bear"} sub="cumulative" testId="id-stat-realized" />
+        <Stat label="Today's P&L" value={fmtINR(today.pnl, { compact: true, sign: true })} tone={today.pnl >= 0 ? "bull" : "bear"} sub={`${fmtDay(todayKey)} · ${today.n} trade${today.n === 1 ? "" : "s"}`} testId="id-stat-today" />
+        <Stat label="Prev Day P&L" value={prev ? fmtINR(prev.pnl, { compact: true, sign: true }) : "—"} tone={prev ? (prev.pnl >= 0 ? "bull" : "bear") : "default"} sub={prev ? `${fmtDay(prevKey)} · ${prev.n} trade${prev.n === 1 ? "" : "s"}` : "no prior session"} testId="id-stat-prevday" />
         <Stat label="Unrealized" value={fmtINR(id.unrealized_pnl || 0, { compact: true, sign: true })} tone={(id.unrealized_pnl ?? 0) >= 0 ? "bull" : "bear"} testId="id-stat-unrealized" />
-        <Stat label="Total P&L" value={fmtPct(id.return_pct || 0)} tone={totalPnl >= 0 ? "bull" : "bear"} testId="id-stat-total" />
+        <Stat label="Total P&L" value={fmtPct(id.return_pct || 0)} tone={totalPnl >= 0 ? "bull" : "bear"} sub="return on pool" testId="id-stat-total" />
       </div>
 
       <Panel title={`Open Intraday Positions · ${positions.length}`} testId="id-positions" className="p-0">
