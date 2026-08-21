@@ -233,6 +233,32 @@ def run_radar() -> None:
         print(f'[radar] FAILED: {e}')
 
 
+def run_angel_auth() -> None:
+    """Proactively verify/refresh the Angel One session before market scans.
+
+    Angel's TOTP auto-login is headless, but the token was only ever re-minted
+    *reactively* — after a call had already failed with AG8001 — so the first
+    scans of the day (radar, paper) ran on an expired token and degraded to
+    PARTIAL. A pre-open health probe self-heals a stale token via fresh TOTP so
+    scans start on live Angel data. No-ops cleanly when Angel isn't configured;
+    data_health() never raises.
+    """
+    ts = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+    try:
+        import market_data as md
+        info = md.data_health(probe=True)
+        status = info.get('angel', '?')
+        source = info.get('price_source', '?')
+        msg = f'[{ts}] angel     token {status}  price_source={source}'
+    except Exception as e:
+        msg = f'[{ts}] angel     refresh FAILED: {e}'
+    print(msg)
+    try:
+        _logger.info(msg)
+    except Exception:
+        pass
+
+
 def run_paper_scan() -> None:
     """Paper trading signal scan — Mon-Fri 10:00 AM."""
     from datetime import date as _date
@@ -375,6 +401,7 @@ _COMMANDS = {
     'health':        run_health,
     'universe':      run_universe,
     'radar':         run_radar,
+    'angel_auth':    run_angel_auth,
     'mf_nav':        run_mf_refresh,
     'paper_scan':    run_paper_scan,
     'paper_monitor': run_paper_monitor,

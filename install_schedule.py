@@ -38,6 +38,7 @@ INTRADAY_ALERT    = os.path.join(SCRIPT_DIR, 'intraday_alert.py')
 # Reports, emails, screener, MF NAV refresh
 JOBS = [
     ('30 8  * * 1-5', 'morning',   'Morning brief      (8:30 AM Mon-Fri, before open)'),
+    ('15 8  * * 1-5', 'angel_auth','Angel token refresh (8:15 AM Mon-Fri, pre-open)'),
     ('0  9  * * 1-5', 'screener',  'NSE Screener       (9:00 AM Mon-Fri)'),
     ('50 9  * * 1-5', 'entry',     'Entry confirm      (9:50 AM Mon-Fri)'),
     ('40 15 * * 1-5', 'eod',       'EOD review         (3:40 PM Mon-Fri)'),
