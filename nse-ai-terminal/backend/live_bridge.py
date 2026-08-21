@@ -2930,7 +2930,7 @@ def _conv(items):
 mainboard = _conv(_open_only(raw.get("mainboard")))
 sme = _conv(_open_only(raw.get("sme")))
 recent = []
-for r in (raw.get("recent") or [])[:10]:
+for r in (raw.get("recent") or [])[:30]:
     recent.append({
         "name": r.get("name"),
         "ipo_price": r.get("ipo_price"),
@@ -2938,7 +2938,109 @@ for r in (raw.get("recent") or [])[:10]:
         "live_price": r.get("live_price"),
         "listing_gain": r.get("listing_gain"),
         "verdict": r.get("verdict"),
+        # Current (not listing-day) performance — already fetched upstream via
+        # yfinance. live_gain_from_ipo = LTP vs IPO price; live_chg_today = today's
+        # move; live_ticker = the resolved NSE symbol (None when unresolvable).
+        "live_gain_from_ipo": r.get("live_gain_from_ipo"),
+        "live_chg_today": r.get("live_chg_today"),
+        "live_ticker": r.get("live_ticker"),
+        "live_source": ("yfinance" if r.get("live_price") is not None else None),
     })
+
+
+def _angel_backfill(rows):
+    # yfinance can't resolve every freshly-listed ticker (new listings, InvIT/REIT
+    # symbol suffixes). Angel One's NSE scrip master usually has them, so for rows
+    # still missing a live price we resolve the symbol against the scrip master
+    # (scored, high-confidence only) and fetch the LTP via Angel — then sanity-check
+    # it against the listing price so a wrong match can never surface a wrong number.
+    missing = [x for x in rows if x.get("live_price") is None]
+    if not missing:
+        return
+    try:
+        import angel_instruments as _ai
+        import market_data as _md
+        _ai._ensure_loaded()
+        master = _ai._symbol_map
+        if not master:
+            return
+    except Exception:
+        return
+    GENERIC = set("LTD LIMITED PVT PRIVATE INDIA INDIAN THE OF AND CO COMPANY ENTERPRISES "
+                  "ENTERPRISE INDUSTRIES INDUSTRY CORP CORPORATION GROUP TRUST INVIT INVITS "
+                  "REIT FUND FUNDS MANAGEMENT TECHNOLOGIES TECHNOLOGY SOLUTIONS SERVICES "
+                  "LEISURE TOURISM PROJECTS GREEN ENERGY HEALTH HEALTHCARE".split())
+    INVIT_HINT = ("INVIT", "INVT", "REIT")
+
+    def _norm(s):
+        return re.sub(r"[^A-Z0-9]", "", (s or "").upper())
+
+    def _sig_words(name):
+        ws = re.sub(r"[^A-Za-z0-9 ]", " ", (name or "").upper()).split()
+        return [w for w in ws if w not in GENERIC and len(w) > 1]
+
+    roots = [(k, _norm(k.split("-")[0])) for k in master.keys()]
+
+    def _resolve(name):
+        ipo_key = _norm(name)
+        words = _sig_words(name)
+        fw = words[0] if words else ""
+        has_invit = bool(re.search(r"INVIT|REIT|TRUST", (name or "").upper()))
+        scored = []
+        for key, root in roots:
+            s = 0
+            if root and ipo_key.startswith(root) and len(root) >= 6:
+                s = max(s, 85)
+            if fw and root.startswith(fw) and len(fw) >= 6:
+                s = max(s, 82)
+            if fw and root.startswith(fw) and len(fw) >= 4:
+                s = max(s, 62)
+            if s > 0 and has_invit and any(h in root for h in INVIT_HINT):
+                s += 20
+            if s > 0:
+                scored.append((s, key))
+        if not scored:
+            return None
+        scored.sort(reverse=True)
+        if scored[0][0] < 80:
+            return None
+        if len(scored) > 1 and scored[1][0] == scored[0][0] and scored[1][1] != scored[0][1]:
+            return None  # ambiguous tie — do not guess
+        return scored[0][1]
+
+    want = {}
+    for x in missing:
+        k = _resolve(x.get("name"))
+        if k:
+            want[x["name"]] = k
+    if not want:
+        return
+    try:
+        prices = _md.get_ltp_bulk(list(set(want.values()))) or {}
+    except Exception:
+        prices = {}
+    for x in missing:
+        k = want.get(x["name"])
+        if not k:
+            continue
+        ltp = prices.get(k)
+        if ltp is None:
+            continue
+        ref = x.get("listing_price") or x.get("ipo_price")
+        if ref and not (0.2 * ref <= ltp <= 5 * ref):
+            continue  # gross mismatch — leave an honest "—"
+        x["live_price"] = round(float(ltp), 2)
+        x["live_ticker"] = k.split("-")[0]
+        x["live_source"] = "angel"
+        ipo_p = x.get("ipo_price")
+        if ipo_p:
+            x["live_gain_from_ipo"] = round((ltp - ipo_p) / ipo_p * 100, 1)
+
+
+try:
+    _angel_backfill(recent)
+except Exception:
+    pass
 
 # Synthesize a watchlist the page can render: open/upcoming names worth applying.
 watch = [m["name"] for m in mainboard if str(m.get("rec", "")).upper().startswith("APPLY")][:10]
