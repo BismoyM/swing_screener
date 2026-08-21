@@ -79,6 +79,8 @@ screener_cookie.txt
 # Multibagger research runtime caches (regenerated locally; not source)
 # radar candidate scan result (cross-process cache so the tab isn't empty on cold start)
 .radar_candidates_cache.json
+# last-known-good market caps (fallback for transient yfinance info failures)
+.market_cap_store.json
 # downloaded BSE concall/investor-PDF cache (large, binary)
 data/disclosures/
 # per-symbol ResearchProfile JSON (authoritative copy lives in outcome_store.db)

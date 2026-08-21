@@ -14,6 +14,7 @@ import pandas as pd
 
 from research.radar_types import CompanyRadarProfile, FinancialTrend
 from research.radar_scorer import finalize_profile
+from research import market_cap_store
 
 logger = logging.getLogger(__name__)
 
@@ -68,6 +69,30 @@ def _close_at(df, offset=-1):
         return _first_scalar(col.iloc[offset])
     except (IndexError, KeyError):
         return None
+
+
+def _resolve_market_cap_cr(symbol, mc_raw):
+    """Market cap (Crores) from a raw yfinance value, with last-known fallback.
+
+    A live value is remembered for future runs. When the live fetch returns
+    nothing (transient ``Ticker.info`` failure) we fall back to the last-known
+    good value instead of returning None — a null would bury the symbol as
+    DATA_INCOMPLETE (rank -1) and flip the whole run to PARTIAL, even though the
+    value is usually fetchable again minutes later (SYRMA, 2026-08-18). Market
+    cap barely moves day-to-day, so reusing a recent real value is far safer
+    than dropping the company from research entirely.
+    """
+    market_cap_cr = round(mc_raw / _INR_CR, 1) if mc_raw else None
+    if market_cap_cr is not None and market_cap_cr > 0:
+        market_cap_store.remember(symbol, market_cap_cr)
+        return market_cap_cr
+    recalled = market_cap_store.recall(symbol)
+    if recalled is not None:
+        logger.info(
+            "market cap for %s unavailable this run — using last-known %.1f Cr",
+            symbol, recalled,
+        )
+    return recalled
 
 
 def _sector_for_symbol(symbol: str) -> str:
@@ -340,9 +365,9 @@ def build_company_profile(symbol: str) -> Optional[CompanyRadarProfile]:
         # 7. Sector
         sector = _sector_for_symbol(symbol)
 
-        # Market cap in Crores
-        mc_raw = fund.get("market_cap")
-        market_cap_cr = round(mc_raw / _INR_CR, 1) if mc_raw else None
+        # Market cap in Crores — resolved with a last-known-good fallback for
+        # transient yfinance info failures (see _resolve_market_cap_cr).
+        market_cap_cr = _resolve_market_cap_cr(symbol, fund.get("market_cap"))
 
         # Latest EBITDA margin
         ebitda_margin_latest_pct = _extract_ebitda_margin_latest(revenue_trend, ebitda_trend)
