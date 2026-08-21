@@ -199,6 +199,40 @@ def run_universe() -> None:
         print(f'[universe] FAILED: {e}')
 
 
+def run_radar() -> None:
+    """Rebuild the Multibagger Radar cache (research only; ~2-4 min).
+
+    Nothing else refreshes the radar's disk cache headlessly — the Streamlit tab
+    only rebuilds it on open and the React terminal merely re-reads it — so
+    without this scheduled job the dashboard silently goes stale (the "I see no
+    change" symptom). Scheduled post-close on trading days and once at weekend.
+    """
+    import time
+    ts = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+    print(f'[{ts}] radar     Starting radar cache rebuild...')
+    t0 = time.monotonic()
+    try:
+        from radar_cache import rebuild_radar_cache
+
+        def _log_progress(msg):
+            stamp = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+            try:
+                _logger.info(f'[{stamp}] {msg}')
+            except Exception:
+                pass
+
+        rows = rebuild_radar_cache(progress=_log_progress)
+        elapsed = round(time.monotonic() - t0)
+        ts2 = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+        print(f'[{ts2}] radar     Done — {len(rows)} candidates in {elapsed}s')
+        try:
+            _logger.info(f'[{ts2}] radar     {len(rows)} candidates  {elapsed}s')
+        except Exception:
+            pass
+    except Exception as e:
+        print(f'[radar] FAILED: {e}')
+
+
 def run_paper_scan() -> None:
     """Paper trading signal scan — Mon-Fri 10:00 AM."""
     from datetime import date as _date
@@ -340,6 +374,7 @@ _COMMANDS = {
     'weekly':        run_weekly,
     'health':        run_health,
     'universe':      run_universe,
+    'radar':         run_radar,
     'mf_nav':        run_mf_refresh,
     'paper_scan':    run_paper_scan,
     'paper_monitor': run_paper_monitor,

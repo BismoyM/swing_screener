@@ -43,6 +43,8 @@ JOBS = [
     ('40 15 * * 1-5', 'eod',       'EOD review         (3:40 PM Mon-Fri)'),
     ('30 21 * * 1-5', 'mf_nav',    'MF NAV refresh     (9:30 PM Mon-Fri)'),
     ('0  7  * * 6',   'universe',  'Universe rebuild   (7:00 AM Saturday)'),
+    ('30 16 * * 1-5', 'radar',     'Radar rebuild      (4:30 PM Mon-Fri, after close)'),
+    ('0  8  * * 6',   'radar',     'Radar rebuild      (8:00 AM Saturday, post-universe)'),
     ('0  9  * * 6',   'weekly',    'Weekly review      (9:00 AM Saturday)'),
     ('30 9  * * 0',   'health',    'System health      (9:30 AM Sunday)'),
 ]
