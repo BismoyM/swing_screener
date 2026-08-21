@@ -29,14 +29,29 @@ load_dotenv(ROOT_DIR / ".env")
 DEMO_MODE = os.environ.get("DEMO_MODE", "true").lower() == "true"
 
 
+def _json_safe(obj):
+    """Recursively replace non-finite floats (NaN/Inf) with None so the payload is
+    always JSON-serialisable. FastAPI/Starlette encode with allow_nan=False and a
+    single stray inf (e.g. profit_factor when there are no losses yet) 500s the whole
+    endpoint. Sanitising centrally protects every route from that class of failure."""
+    import math
+    if isinstance(obj, float):
+        return obj if math.isfinite(obj) else None
+    if isinstance(obj, dict):
+        return {k: _json_safe(v) for k, v in obj.items()}
+    if isinstance(obj, (list, tuple)):
+        return [_json_safe(v) for v in obj]
+    return obj
+
+
 def _live_or(live_fn, fallback_fn):
     """Serve real, dynamic data from the swing_screener platform when available;
     fall back to the baked real-snapshot data on any failure so the API never breaks."""
     try:
-        return live_fn()
+        return _json_safe(live_fn())
     except Exception as exc:  # noqa: BLE001 — any live failure must degrade gracefully
         logger.info("live data unavailable (%s) — serving baked snapshot", exc)
-        return fallback_fn()
+        return _json_safe(fallback_fn())
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(name)s - %(levelname)s - %(message)s")
 logger = logging.getLogger(__name__)
