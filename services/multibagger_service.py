@@ -20,6 +20,56 @@ logger = logging.getLogger(__name__)
 _INR_CR = 1e7   # 1 Crore = 10 million
 
 
+def _first_scalar(value):
+    """Coerce a possibly Series/DataFrame cell to a float scalar, else None.
+
+    yfinance intermittently returns duplicate row labels or MultiIndex/duplicate
+    columns under rate-limiting, so a cell expected to be scalar comes back as a
+    Series/DataFrame — ``float()`` on which raises "cannot convert the series to
+    float" and kills the whole profile. Take the first non-null element instead.
+    """
+    try:
+        if value is None:
+            return None
+        if isinstance(value, pd.DataFrame):
+            value = pd.Series(value.to_numpy().ravel())
+        if isinstance(value, pd.Series):
+            value = value.dropna()
+            if value.empty:
+                return None
+            value = value.iloc[0]
+        if isinstance(value, str):
+            return None
+        if pd.isna(value):
+            return None
+        return float(value)
+    except (TypeError, ValueError):
+        return None
+
+
+def _close_at(df, offset=-1):
+    """Return the Close price at positional ``offset`` as a float, or None.
+
+    Guards against yfinance returning MultiIndex/duplicate 'Close' columns, which
+    make ``df['Close']`` a DataFrame so ``df['Close'].iloc[offset]`` is a Series
+    and ``float()`` on it raises "cannot convert the series to float".
+    """
+    if df is None:
+        return None
+    try:
+        col = df["Close"]
+    except (KeyError, TypeError):
+        return None
+    if isinstance(col, pd.DataFrame):
+        if col.shape[1] == 0:
+            return None
+        col = col.iloc[:, 0]
+    try:
+        return _first_scalar(col.iloc[offset])
+    except (IndexError, KeyError):
+        return None
+
+
 def _sector_for_symbol(symbol: str) -> str:
     """Look up sector from config.SECTOR_MAP. Returns 'Unknown' if not found."""
     try:
@@ -45,6 +95,14 @@ def _extract_trend(ticker_obj, row_labels: list, metric_name: str,
         fin = ticker_obj.financials
         if fin is None or fin.empty:
             return None
+
+        # yfinance can return duplicate row labels / columns under rate-limiting;
+        # collapse to the first occurrence so each cell stays scalar (a duplicate
+        # label makes .loc[label] a DataFrame → float() on a Series later crashes).
+        if fin.index.duplicated().any():
+            fin = fin[~fin.index.duplicated(keep="first")]
+        if fin.columns.duplicated().any():
+            fin = fin.loc[:, ~fin.columns.duplicated(keep="first")]
 
         # Find the correct row label
         values_raw = None
@@ -74,9 +132,9 @@ def _extract_trend(ticker_obj, row_labels: list, metric_name: str,
         for col in cols:
             try:
                 yr = "FY{}".format(pd.Timestamp(col).year)
-                v = float(values_raw[col]) if pd.notna(values_raw[col]) else None
+                v = _first_scalar(values_raw[col])
                 if is_margin and divisor_raw is not None:
-                    d = float(divisor_raw[col]) if pd.notna(divisor_raw[col]) else None
+                    d = _first_scalar(divisor_raw[col])
                     if d is not None and d != 0 and v is not None:
                         v = round((v / d) * 100, 1)   # as %
                     else:
@@ -128,6 +186,11 @@ def _extract_fcf(ticker_obj) -> Optional[float]:
         if cf is None or cf.empty:
             return None
 
+        # Collapse duplicate row labels (see _extract_trend) so .loc[label] stays a
+        # Series and the latest non-null value coerces cleanly to a scalar.
+        if cf.index.duplicated().any():
+            cf = cf[~cf.index.duplicated(keep="first")]
+
         ocf_labels = ['Operating Cash Flow', 'Cash From Operating Activities']
         cap_labels = ['Capital Expenditure', 'Purchase Of Property Plant And Equipment']
 
@@ -136,16 +199,12 @@ def _extract_fcf(ticker_obj) -> Optional[float]:
 
         for label in ocf_labels:
             if label in cf.index:
-                v = cf.loc[label].iloc[0]
-                if pd.notna(v):
-                    ocf_val = float(v)
+                ocf_val = _first_scalar(cf.loc[label])
                 break
 
         for label in cap_labels:
             if label in cf.index:
-                v = cf.loc[label].iloc[0]
-                if pd.notna(v):
-                    cap_val = float(v)
+                cap_val = _first_scalar(cf.loc[label])
                 break
 
         if ocf_val is None:
@@ -266,15 +325,16 @@ def build_company_profile(symbol: str) -> Optional[CompanyRadarProfile]:
         # Price vs 200DMA %
         price_vs_200d_pct = None
         if df is not None and len(df) >= 200 and ema200 is not None and ema200 > 0:
-            price = float(df["Close"].iloc[-1])
-            price_vs_200d_pct = round((price / ema200 - 1) * 100, 1)
+            price = _close_at(df, -1)
+            if price is not None:
+                price_vs_200d_pct = round((price / ema200 - 1) * 100, 1)
 
         # 3M return
         ret_3m_pct = None
         if df is not None and len(df) >= 63:
-            price = float(df["Close"].iloc[-1])
-            price_63 = float(df["Close"].iloc[-63])
-            if price_63 > 0:
+            price = _close_at(df, -1)
+            price_63 = _close_at(df, -63)
+            if price is not None and price_63 is not None and price_63 > 0:
                 ret_3m_pct = round((price / price_63 - 1) * 100, 1)
 
         # 7. Sector
