@@ -1129,29 +1129,92 @@ def _build_ai_summary_html(candidates, regime_label, total_qualified):
     </div>"""
 
 
-def send_telegram(message: str) -> str:
-    """Send a Telegram message. Returns 'sent', 'disabled', or 'failed'."""
+def _telegram_enabled() -> bool:
+    """Whether Telegram delivery is switched on in credentials.py."""
     try:
         from credentials import TELEGRAM_ENABLED
-        if not TELEGRAM_ENABLED:
-            print("Telegram: disabled (TELEGRAM_ENABLED=False in credentials.py)")
-            return "disabled"
+        return bool(TELEGRAM_ENABLED)
     except ImportError:
-        pass  # old credentials.py without the flag — proceed normally
+        return True  # old credentials.py without the flag — proceed normally
 
+
+def _post_telegram(text: str, parse_mode: str = "HTML") -> bool:
+    """Low-level single-message POST to the Telegram Bot API. Returns success."""
+    payload = {"chat_id": CHAT_ID, "text": text}
+    if parse_mode:
+        payload["parse_mode"] = parse_mode
+    data = urllib.parse.urlencode(payload).encode()
     url  = f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage"
-    data = urllib.parse.urlencode({
-        "chat_id":    CHAT_ID,
-        "text":       message,
-        "parse_mode": "HTML",
-    }).encode()
+    req  = urllib.request.Request(url, data=data, method="POST")
+    with urllib.request.urlopen(req, timeout=15) as resp:
+        return resp.status == 200
+
+
+def _split_telegram(text: str, limit: int = 3800):
+    """Split text into <=limit-char chunks on line boundaries.
+
+    Telegram hard-caps a single message at 4096 chars; we stay under that with
+    headroom for HTML entities. Lines are kept intact where possible; a single
+    over-long line is hard-wrapped so nothing is silently dropped.
+    """
+    chunks, cur = [], ""
+    for line in text.split("\n"):
+        while len(line) > limit:               # hard-wrap an over-long single line
+            if cur:
+                chunks.append(cur)
+                cur = ""
+            chunks.append(line[:limit])
+            line = line[limit:]
+        piece = line if not cur else "\n" + line
+        if len(cur) + len(piece) > limit:
+            chunks.append(cur)
+            cur = line
+        else:
+            cur += piece
+    if cur:
+        chunks.append(cur)
+    return chunks or [""]
+
+
+def send_telegram(message: str) -> str:
+    """Send a Telegram message. Returns 'sent', 'disabled', or 'failed'."""
+    if not _telegram_enabled():
+        print("Telegram: disabled (TELEGRAM_ENABLED=False in credentials.py)")
+        return "disabled"
     try:
-        req = urllib.request.Request(url, data=data, method="POST")
-        with urllib.request.urlopen(req, timeout=15) as resp:
-            return "sent" if resp.status == 200 else "failed"
+        return "sent" if _post_telegram(message, "HTML") else "failed"
     except Exception as e:
         print(f"Telegram error: {str(e).replace(BOT_TOKEN, '[REDACTED]') if BOT_TOKEN else str(e)}")
         return "failed"
+
+
+def send_telegram_long(message: str, parse_mode=None) -> str:
+    """Send a long report to Telegram, split across multiple messages.
+
+    Full reports (morning brief, weekly review, radar watchlist, MF NAV) exceed
+    Telegram's 4096-char single-message cap, so they are chunked on line
+    boundaries and sent in order — making Telegram a full mirror of the email.
+
+    ``parse_mode`` defaults to None (plain text) — the safest choice for
+    arbitrary console/report text that may contain '<', '>' or '&'. Pass
+    parse_mode="HTML" for messages deliberately built with <b>/<i> markup.
+    Returns 'sent', 'disabled', or 'failed' ('failed' if any chunk fails).
+    """
+    if not _telegram_enabled():
+        print("Telegram: disabled (TELEGRAM_ENABLED=False in credentials.py)")
+        return "disabled"
+    if not message or not message.strip():
+        return "sent"
+    status = "sent"
+    for chunk in _split_telegram(message):
+        try:
+            ok = _post_telegram(chunk, parse_mode)
+        except Exception as e:
+            print(f"Telegram error: {str(e).replace(BOT_TOKEN, '[REDACTED]') if BOT_TOKEN else str(e)}")
+            ok = False
+        if not ok:
+            status = "failed"
+    return status
 
 
 def send_email(subject: str, html_body: str) -> bool:

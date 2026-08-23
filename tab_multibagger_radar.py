@@ -695,6 +695,82 @@ def _section_of(c: dict) -> str:
     return c.get("multibagger_section", "DISCOVERY")
 
 
+def format_radar_telegram(rows, max_watch: int = 12) -> str:
+    """Render the Multibagger Radar as a Telegram-ready HTML digest.
+
+    Mirrors the dashboard's Radar Table: the same evidence-gate partition
+    (shortlist / watchlist), the same tier-first ordering, and the same
+    potential / confidence / risk labels — condensed to fit Telegram. Sent by
+    ``automate.py radar`` so Telegram carries the identical research cohort the
+    dashboard shows (fixes the "I see no change" blind spot on mobile).
+
+    RESEARCH ONLY — never a buy recommendation.
+    """
+    import html as _h
+    from datetime import datetime as _dt
+
+    rows = rows or []
+    usable     = [c for c in rows if isinstance(c, dict) and not c.get("_error")]
+    incomplete = [c for c in usable if c.get("data_incomplete")]
+    complete   = sorted([c for c in usable if not c.get("data_incomplete")],
+                        key=_tier_order_key)
+    shortlist  = [c for c in complete if _section_of(c) == "MULTIBAGGER_SHORTLIST"]
+    watchlist  = [c for c in complete if _section_of(c) == "TRANSFORMATION_WATCHLIST"]
+
+    label = _dt.now().strftime("%d %b %Y  %H:%M")
+    out = [
+        "\U0001F525 <b>NEXT MULTIBAGGER WATCHLIST</b>  \u2014  " + label,
+        "Scanned {} \u00b7 Shortlist {} \u00b7 Watch {}".format(
+            len(complete), len(shortlist), len(watchlist)),
+        "<i>RESEARCH ONLY \u2014 NOT A BUY RECOMMENDATION</i>",
+    ]
+
+    medals = {1: "\U0001F947", 2: "\U0001F948", 3: "\U0001F949"}
+    if shortlist:
+        out.append("")
+        out.append("<b>\U0001F525 MULTIBAGGER SHORTLIST</b>")
+        for i, c in enumerate(shortlist, 1):
+            sym   = _h.escape(str(c.get("symbol", "?")))
+            sec   = _h.escape(str(c.get("sector") or "\u2014"))
+            theme = _h.escape(str(c.get("primary_theme") or "\u2014"))
+            score = int(c.get("multibagger_radar_score", 0) or 0)
+            sig   = c.get("transformation_count", 0)
+            asym  = c.get("scale_asymmetry", "UNKNOWN")
+            conf  = _confidence_label(c)[0]
+            stars = _potential_stars(score)
+            risk  = _h.escape(_short_risk(c))
+            tag   = medals.get(i, "{}.".format(i))
+            out.append("{} <b>{}</b> \u00b7 {}".format(tag, sym, sec))
+            out.append("    {}  conv {} \u00b7 {} \u00b7 {} signals \u00b7 asym {}".format(
+                stars, score, conf, sig, asym))
+            out.append("    Theme: {} \u00b7 Risk: {}".format(theme, risk))
+
+    if watchlist:
+        out.append("")
+        out.append("<b>\U0001F4CB TRANSFORMATION WATCHLIST</b>")
+        for c in watchlist[:max_watch]:
+            sym   = _h.escape(str(c.get("symbol", "?")))
+            score = int(c.get("multibagger_radar_score", 0) or 0)
+            sig   = c.get("transformation_count", 0)
+            asym  = c.get("scale_asymmetry", "UNKNOWN")
+            cyc   = " \u00b7 Cyclical" if str(c.get("cyclicality", "")).upper() == "CYCLICAL" else ""
+            out.append("\u2022 <b>{}</b> \u2014 {} signals \u00b7 asym {} \u00b7 conv {}{}".format(
+                sym, sig, asym, score, cyc))
+        if len(watchlist) > max_watch:
+            out.append("  \u2026and {} more on the dashboard".format(len(watchlist) - max_watch))
+
+    if incomplete:
+        syms = ", ".join(_h.escape(str(c.get("symbol", "?"))) for c in incomplete[:12])
+        out.append("")
+        out.append("\u26a0 Data incomplete ({}): {}".format(len(incomplete), syms))
+
+    if not shortlist and not watchlist:
+        out.append("")
+        out.append("No qualifying transformation candidates in this run.")
+
+    return "\n".join(out)
+
+
 def _render_shortlist_card(c: dict, rank: int, medals: dict) -> None:
     """Rich hero card for a qualified Multibagger-shortlist candidate."""
     cl_color               = _CLASSIFICATION_COLOR.get(c.get("radar_classification"), "#555")
