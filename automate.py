@@ -24,7 +24,7 @@ import logging.handlers
 from datetime import datetime
 from io import StringIO
 
-from notify import send_email, send_telegram
+from notify import send_email, send_telegram, send_telegram_long
 import morning_brief
 
 # ── Rotating log handler (caps ~/swing_screener_cron.log at 5 MB × 3 backups) ──
@@ -96,7 +96,15 @@ def run_morning() -> None:
     html_body = morning_brief.format_morning_html()
 
     ok_email = send_email(subject, html_body)
-    ok_tg    = send_telegram(f'<b>Morning Brief delivered</b> — {label}')
+    # Mirror the full brief to Telegram (same data as the email), chunked to fit
+    # Telegram's 4096-char cap. Runs after the email so a Telegram hiccup can
+    # never block email delivery.
+    try:
+        brief_text = _capture_stdout(morning_brief.run_full_brief)
+        ok_tg = send_telegram_long('\U0001F4C8 Morning Brief \u2014 ' + label + '\n\n' + brief_text)
+    except Exception as e:
+        print(f'[morning] Telegram brief failed: {e}')
+        ok_tg = 'failed'
 
     _log('morning', ok_email, ok_tg)
 
@@ -172,7 +180,13 @@ def run_weekly() -> None:
     html_body = weekly_review.format_weekly_html()
 
     ok_email = send_email(subject, html_body)
-    ok_tg    = send_telegram(f'<b>Weekly Review delivered</b> — {label}')
+    # Mirror the full weekly review to Telegram (same data as the email).
+    try:
+        review_text = _capture_stdout(weekly_review.print_weekly_review)
+        ok_tg = send_telegram_long('\U0001F5D3 Weekly Review \u2014 ' + label + '\n\n' + review_text)
+    except Exception as e:
+        print(f'[weekly] Telegram review failed: {e}')
+        ok_tg = 'failed'
 
     _log('weekly', ok_email, ok_tg)
 
@@ -229,6 +243,16 @@ def run_radar() -> None:
             _logger.info(f'[{ts2}] radar     {len(rows)} candidates  {elapsed}s')
         except Exception:
             pass
+
+        # Push the same shortlist/watchlist the dashboard shows to Telegram, so
+        # the radar is never silently stale on mobile ("I see no change").
+        try:
+            from tab_multibagger_radar import format_radar_telegram
+            ok_tg = send_telegram_long(format_radar_telegram(rows), parse_mode='HTML')
+        except Exception as _tg_err:
+            print(f'[radar] Telegram digest failed: {_tg_err}')
+            ok_tg = 'failed'
+        _log('radar', None, ok_tg)
     except Exception as e:
         print(f'[radar] FAILED: {e}')
 
@@ -344,9 +368,11 @@ def run_mf_refresh() -> None:
         f"  Total P&L      : {'+' if t_pnl >= 0 else ''}₹{t_pnl:,.0f} ({t_pct:+.1f}%)",
     ]
 
-    html_body = _to_html('\n'.join(lines))
+    text_body = '\n'.join(lines)
+    html_body = _to_html(text_body)
     ok_email  = send_email(subject, html_body)
-    _log('mf_nav', ok_email, 'disabled')
+    ok_tg     = send_telegram_long(text_body)
+    _log('mf_nav', ok_email, ok_tg)
 
 
 def run_health() -> None:
@@ -375,9 +401,9 @@ def run_health() -> None:
 # INTERNAL
 # ─────────────────────────────────────────────────────────────
 
-def _log(report_type: str, ok_email: bool, ok_tg) -> None:
+def _log(report_type: str, ok_email, ok_tg) -> None:
     ts  = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
-    em  = 'OK' if ok_email else 'FAIL'
+    em  = 'N/A' if ok_email is None else ('OK' if ok_email else 'FAIL')
     _tg_map = {'sent': 'OK', 'disabled': 'DISABLED', 'failed': 'FAIL'}
     tg  = _tg_map.get(ok_tg, 'OK' if ok_tg else 'FAIL') if isinstance(ok_tg, str) else ('OK' if ok_tg else 'FAIL')
     msg = f'[{ts}] {report_type:<8}  email={em}  telegram={tg}'
