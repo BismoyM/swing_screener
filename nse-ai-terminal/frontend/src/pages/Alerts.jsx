@@ -1,10 +1,11 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, useRef, useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate } from "react-router-dom";
 import { endpoints } from "../lib/api";
 import { fmtNum, fmtPct, changeColor } from "../lib/format";
 import { PageHeader } from "./Market";
 import { Zap } from "lucide-react";
+import { useLivePrice } from "../lib/useLivePrice";
 
 const tierMeta = {
   CRITICAL: { dot: "bg-[var(--bear)]", text: "text-bear", label: "CRITICAL", order: 0 },
@@ -36,6 +37,7 @@ export default function Alerts() {
   const [lifetime, setLifetime] = useState("All");
   const [sort, setSort] = useState("Score");
 
+  const livePrices = useLivePrice();
   const all = data?.alerts || [];
   const kpis = data?.kpis || {};
   const isDemo = data?.source === "demo";
@@ -150,12 +152,14 @@ export default function Alerts() {
                       {a.exchange && <span className="ml-1.5 text-[9px] text-slate-600 font-mono">{a.exchange}</span>}
                     </td>
                     <td className="px-3 py-2 text-right font-mono text-[13px] text-slate-200 tabular-nums">
-                      {fmtNum(a.price)}
+                      <LiveAlertPrice sym={a.symbol} fallback={a.price} livePrices={livePrices} />
                     </td>
                     <td
-                      className={`px-3 py-2 text-right font-mono text-[12px] tabular-nums ${changeColor(a.price_chg)}`}
+                      className={`px-3 py-2 text-right font-mono text-[12px] tabular-nums ${changeColor(
+                        liveChg(a, livePrices) ?? a.price_chg,
+                      )}`}
                     >
-                      {fmtPct(a.price_chg)}
+                      {fmtPct(liveChg(a, livePrices) ?? a.price_chg)}
                     </td>
                     <td className="px-3 py-2 text-right font-mono text-[12px] accent-cyan tabular-nums">
                       {fmtNum(a.vol_ratio, 1)}×
@@ -190,6 +194,48 @@ export default function Alerts() {
         </div>
       )}
     </div>
+  );
+}
+
+// Returns live day-change % using WS ltp + stored prev_close; null if unavailable.
+function liveChg(alert, prices) {
+  const ltp = prices[alert.symbol];
+  const pc = alert.prev_close;
+  if (ltp == null || !pc) return null;
+  return ((ltp - pc) / pc) * 100;
+}
+
+// Price cell with tick-flash animation + persistent green/red color.
+function LiveAlertPrice({ sym, fallback, livePrices }) {
+  const ltp = livePrices[sym] ?? null;
+  const elRef = useRef(null);
+  const prevRef = useRef(null);
+  const [dir, setDir] = useState(null);
+
+  useEffect(() => {
+    if (ltp === null) return;
+    const prev = prevRef.current;
+    prevRef.current = ltp;
+    if (prev === null || prev === ltp) return;
+    const isUp = ltp > prev;
+    setDir(isUp ? "up" : "down");
+    if (elRef.current) {
+      const cls = isUp ? "tick-up" : "tick-down";
+      const el = elRef.current;
+      el.classList.remove("tick-up", "tick-down");
+      void el.offsetWidth;
+      el.classList.add(cls);
+      const t = setTimeout(() => el.classList.remove(cls), 400);
+      return () => clearTimeout(t);
+    }
+  }, [ltp]);
+
+  const priceCls = dir === "up" ? "text-bull" : dir === "down" ? "text-bear" : "text-slate-200";
+  const display = ltp ?? fallback;
+  return (
+    <span ref={elRef} className={`font-mono tabular-nums ${priceCls}`}>
+      {display != null ? fmtNum(display) : "—"}
+    </span>
   );
 }
 

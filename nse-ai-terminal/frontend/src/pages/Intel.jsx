@@ -5,6 +5,7 @@ import { fmtNum, fmtPct, fmtINR } from "../lib/format";
 import { Panel } from "../components/Panel";
 import { PageHeader } from "./Market";
 import { ChevronDown, ChevronRight, TrendingUp, TrendingDown } from "lucide-react";
+import { LivePrice } from "../components/LivePrice";
 
 const SUBTABS = ["Sector Rotation", "PEAD + Momentum", "Re-entry"];
 
@@ -272,7 +273,7 @@ function ReentryPanel({ rows, isLive }) {
                 <td className="px-3 py-2 text-right font-mono text-[12px] text-slate-300 tabular-nums">{r.original_exit_price == null ? "—" : fmtINR(r.original_exit_price)}</td>
                 <td className="px-3 py-2 text-left text-[12px] text-slate-400">{r.original_exit_date || "—"}</td>
                 <td className="px-3 py-2 text-right font-mono text-[12px] text-slate-300 tabular-nums">{r.days_since_exit ?? "—"}</td>
-                <td className="px-3 py-2 text-right font-mono text-[12px] text-slate-200 tabular-nums">{r.current_price == null ? "—" : fmtINR(r.current_price)}</td>
+                <td className="px-3 py-2 text-right font-mono text-[12px] tabular-nums"><LivePrice symbol={r.symbol} /></td>
                 <td className="px-3 py-2 text-center text-[11px]">{r.near_ema21 ? <span className="text-bull">Yes</span> : <span className="text-slate-500">No</span>}</td>
                 <td className="px-3 py-2 text-right font-mono text-[12px] text-slate-300 tabular-nums">{r.rsi == null ? "—" : fmtNum(r.rsi, 1)}</td>
                 <td className="px-3 py-2 text-right font-mono text-[12px] text-slate-300 tabular-nums">{r.adx == null ? "—" : fmtNum(r.adx, 1)}</td>

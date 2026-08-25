@@ -4,6 +4,7 @@ import { endpoints } from "../lib/api";
 import { fmtNum, fmtPct, fmtINR } from "../lib/format";
 import { Panel, StatCard } from "../components/Panel";
 import { PageHeader } from "./Market";
+import { LivePrice } from "../components/LivePrice";
 
 export default function Journal() {
   const navigate = useNavigate();
@@ -35,7 +36,7 @@ export default function Journal() {
             <table className="w-full border-collapse">
               <thead>
                 <tr className="text-[10px] tracking-[0.14em] uppercase text-slate-500 border-b border-white/[0.08]">
-                  <Th>Symbol</Th><Th l>Setup</Th><Th r>Entry</Th><Th r>Stop</Th><Th r>Target</Th><Th r>Qty</Th><Th r>Days</Th><Th r>Risk</Th>
+                  <Th>Symbol</Th><Th l>Setup</Th><Th r>Entry</Th><Th r>LTP</Th><Th r>Stop</Th><Th r>Target</Th><Th r>Qty</Th><Th r>Days</Th><Th r>Risk</Th>
                 </tr>
               </thead>
               <tbody>
@@ -44,6 +45,7 @@ export default function Journal() {
                     <td className="px-3 py-2 font-mono text-[13px] text-white font-medium">{t.symbol}<div className="text-[10px] text-slate-500">{t.sector}</div></td>
                     <td className="px-3 py-2 text-[11px]"><span className="setup-chip">{t.setup}</span></td>
                     <td className="px-3 py-2 text-right font-mono text-[13px] text-slate-300 tabular-nums">{fmtNum(t.entry)}</td>
+                    <td className="px-3 py-2 text-right font-mono text-[13px] tabular-nums"><LivePrice symbol={t.symbol} /></td>
                     <td className="px-3 py-2 text-right font-mono text-[12px] text-bear tabular-nums">{fmtNum(t.stop)}</td>
                     <td className="px-3 py-2 text-right font-mono text-[12px] text-bull tabular-nums">{t.target ? fmtNum(t.target) : "—"}</td>
                     <td className="px-3 py-2 text-right font-mono text-[13px] text-slate-300 tabular-nums">{t.qty}</td>

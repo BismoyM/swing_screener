@@ -6,6 +6,7 @@ import { fmtNum } from "../lib/format";
 import { PageHeader } from "./Market";
 import { Input } from "../components/ui/input";
 import { Search, ArrowUpDown } from "lucide-react";
+import { LivePrice } from "../components/LivePrice";
 
 const riskTone = {
   Low: "text-bull",
@@ -226,7 +227,7 @@ export default function Screener() {
                   <div className="text-[11px] text-slate-500 truncate max-w-[160px]">{r.name}</div>
                 </td>
                 <td className="px-3 py-2 text-left text-[12px] text-slate-400">{r.sector}</td>
-                <td className="px-3 py-2 text-right font-mono text-[13px] text-slate-200 tabular-nums">{fmtNum(r.price)}</td>
+                <td className="px-3 py-2 text-right text-slate-200 text-[13px]"><LivePrice symbol={r.symbol} /></td>
                 <td className="px-3 py-2 text-right">
                   <ScoreCell score={r.score} />
                 </td>

@@ -4,6 +4,7 @@ import { endpoints } from "../lib/api";
 import { fmtNum, fmtPct } from "../lib/format";
 import { Panel } from "../components/Panel";
 import { PageHeader } from "./Market";
+import { LivePrice } from "../components/LivePrice";
 
 const decisionTone = (d = "") => {
   const u = (d || "").toUpperCase();
@@ -85,7 +86,7 @@ export default function Intraday() {
                   </td>
                   <td className="px-3 py-2 text-right font-mono text-[13px] accent-cyan tabular-nums">{c.score_swing}</td>
                   <td className="px-3 py-2 text-right font-mono text-[12px] text-slate-300 tabular-nums">{c.ics}</td>
-                  <td className="px-3 py-2 text-right font-mono text-[12px] text-slate-200 tabular-nums">{fmtNum(c.price)}</td>
+                  <td className="px-3 py-2 text-right text-slate-200 text-[12px]"><LivePrice symbol={c.symbol} /></td>
                   <td className="px-3 py-2 text-right font-mono text-[12px] text-slate-400 tabular-nums">{fmtNum(c.vwap_level)}</td>
                   <td className="px-3 py-2 text-right font-mono text-[12px] text-slate-400 tabular-nums">{fmtNum(c.rsi, 0)}</td>
                   <td className="px-3 py-2 text-right font-mono text-[12px] text-bear tabular-nums">{fmtNum(c.stop)}</td>

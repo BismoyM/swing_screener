@@ -5,6 +5,7 @@ import { endpoints } from "../lib/api";
 import { fmtNum, fmtPct } from "../lib/format";
 import { Panel } from "../components/Panel";
 import { PageHeader } from "./Market";
+import { LivePrice } from "../components/LivePrice";
 
 const signalTone = (s = "") => {
   const u = (s || "").toUpperCase();
@@ -28,7 +29,7 @@ function EntryCard({ c, onClick, accent }) {
         </div>
       </div>
       <div className="grid grid-cols-3 gap-1.5 text-[11px] mb-2">
-        <Mini label="Price" value={fmtNum(c.price)} />
+        <Mini label="Price" value={<LivePrice symbol={c.symbol} />} />
         <Mini label="R:R" value={`${fmtNum(c.rr_ratio, 1)}`} tone="text-bull" />
         <Mini label="Conf" value={`${c.confidence_pct}%`} />
       </div>

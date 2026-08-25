@@ -3,6 +3,7 @@ import { useParams, Link } from "react-router-dom";
 import { endpoints } from "../lib/api";
 import { fmtNum, fmtPct, fmtINR } from "../lib/format";
 import { Panel } from "../components/Panel";
+import { LivePrice } from "../components/LivePrice";
 import {
   ComposedChart,
   Area,
@@ -93,7 +94,7 @@ export default function StockWorkspace() {
         </div>
         <div className="flex items-center gap-6">
           <div className="text-right">
-            <div className="font-mono text-2xl font-semibold text-white tabular-nums">{fmtINR(data.price)}</div>
+            <div className="font-mono text-2xl font-semibold tabular-nums"><LivePrice symbol={data.symbol} decimals={2} /></div>
             {data.change_pct != null && (
               <div className={`font-mono text-sm ${data.change_pct >= 0 ? "text-bull" : "text-bear"} tabular-nums`}>{fmtPct(data.change_pct)}</div>
             )}

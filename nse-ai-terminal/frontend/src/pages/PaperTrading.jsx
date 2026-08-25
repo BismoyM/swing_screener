@@ -7,6 +7,7 @@ import { Panel } from "../components/Panel";
 import { PageHeader } from "./Market";
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from "recharts";
 import { ShieldCheck, ShieldAlert, RefreshCw } from "lucide-react";
+import { LivePrice } from "../components/LivePrice";
 
 const statusTone = {
   ENTERED: "text-bull",
@@ -262,7 +263,7 @@ function PositionsTab({ ov, positions, navigate }) {
                     <td className="px-3 py-2 text-left text-[11px] text-slate-400">{p.sector || "—"}</td>
                     <td className="px-3 py-2 text-right font-mono text-[13px] text-slate-300 tabular-nums">{p.qty}</td>
                     <td className="px-3 py-2 text-right font-mono text-[13px] text-slate-300 tabular-nums">{fmtNum(p.entry)}</td>
-                    <td className="px-3 py-2 text-right font-mono text-[13px] text-slate-200 tabular-nums">{fmtNum(p.current)}</td>
+                    <td className="px-3 py-2 text-right font-mono text-[13px] tabular-nums"><LivePrice symbol={p.symbol} /></td>
                     <td className="px-3 py-2 text-right font-mono text-[12px] text-bear tabular-nums">{p.stop != null ? fmtNum(p.stop) : "—"}</td>
                     <td className="px-3 py-2 text-right font-mono text-[12px] text-bull tabular-nums">{p.target != null ? fmtNum(p.target) : "—"}</td>
                     <td className={`px-3 py-2 text-right font-mono text-[13px] tabular-nums ${p.pnl >= 0 ? "text-bull" : "text-bear"}`}>{fmtINR(p.pnl, { compact: true, sign: true })}</td>
@@ -642,7 +643,7 @@ function IntradayTab({ ov, navigate }) {
             <table className="w-full border-collapse min-w-[640px]">
               <thead>
                 <tr className="text-[10px] tracking-[0.14em] uppercase text-slate-500 border-b border-white/[0.08]">
-                  <Th left>Symbol</Th><Th>Qty</Th><Th>Entry</Th><Th>Stop</Th><Th>Target</Th><Th>ICS</Th><Th>Entered</Th>
+                  <Th left>Symbol</Th><Th>Qty</Th><Th>Entry</Th><Th>LTP</Th><Th>Stop</Th><Th>Target</Th><Th>ICS</Th><Th>Entered</Th>
                 </tr>
               </thead>
               <tbody>
@@ -666,6 +667,7 @@ function IntradayTab({ ov, navigate }) {
                     </td>
                     <td className="px-3 py-2 text-right font-mono text-[13px] text-slate-300 tabular-nums">{p.qty}</td>
                     <td className="px-3 py-2 text-right font-mono text-[13px] text-slate-300 tabular-nums">{fmtNum(p.entry)}</td>
+                    <td className="px-3 py-2 text-right font-mono text-[13px] tabular-nums"><LivePrice symbol={p.symbol} /></td>
                     <td className="px-3 py-2 text-right font-mono text-[12px] text-bear tabular-nums">{p.stop != null ? fmtNum(p.stop) : "—"}</td>
                     <td className="px-3 py-2 text-right font-mono text-[12px] text-bull tabular-nums">{p.target != null ? fmtNum(p.target) : "—"}</td>
                     <td className="px-3 py-2 text-right font-mono text-[12px] accent-cyan tabular-nums">{p.ics ?? "—"}</td>

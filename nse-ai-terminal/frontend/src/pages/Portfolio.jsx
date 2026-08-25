@@ -5,6 +5,7 @@ import { fmtNum, fmtPct, fmtINR } from "../lib/format";
 import { Panel } from "../components/Panel";
 import { PageHeader } from "./Market";
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip } from "recharts";
+import { LivePrice } from "../components/LivePrice";
 
 const PALETTE = ["#00e5cc", "#7c6bff", "#10b981", "#f59e0b", "#3b82f6", "#ef4444", "#94a3b8", "#22d3ee"];
 
@@ -73,7 +74,7 @@ export default function Portfolio() {
                     <td className="px-3 py-2 text-left text-[12px] text-slate-400">{h.sector}</td>
                     <td className="px-3 py-2 text-right font-mono text-[13px] text-slate-300 tabular-nums">{fmtNum(h.qty, 0)}</td>
                     <td className="px-3 py-2 text-right font-mono text-[13px] text-slate-300 tabular-nums">{fmtNum(h.entry)}</td>
-                    <td className="px-3 py-2 text-right font-mono text-[13px] text-slate-200 tabular-nums">{fmtNum(h.current)}</td>
+                    <td className="px-3 py-2 text-right text-slate-200 text-[13px]"><LivePrice symbol={h.symbol} /></td>
                     <td className="px-3 py-2 text-right font-mono text-[13px] text-slate-200 tabular-nums">{fmtINR(h.current_value, { compact: true })}</td>
                     <td className={`px-3 py-2 text-right font-mono text-[13px] tabular-nums ${h.pnl >= 0 ? "text-bull" : "text-bear"}`}>{fmtINR(h.pnl, { compact: true, sign: true })}</td>
                     <td className={`px-3 py-2 text-right font-mono text-[13px] tabular-nums ${h.pnl_pct >= 0 ? "text-bull" : "text-bear"}`}>{fmtPct(h.pnl_pct)}</td>
@@ -174,7 +175,7 @@ export default function Portfolio() {
                     <td className="px-3 py-2 text-left text-[12px] text-slate-400">{h.sector}</td>
                     <td className="px-3 py-2 text-right font-mono text-[13px] text-slate-300 tabular-nums">{fmtNum(h.shares, 0)}</td>
                     <td className="px-3 py-2 text-right font-mono text-[13px] text-slate-300 tabular-nums">{fmtNum(h.entry)}</td>
-                    <td className="px-3 py-2 text-right font-mono text-[13px] text-slate-200 tabular-nums">{h.current != null ? fmtNum(h.current) : "—"}</td>
+                    <td className="px-3 py-2 text-right text-slate-200 text-[13px]"><LivePrice symbol={h.symbol} /></td>
                     <td className="px-3 py-2 text-right font-mono text-[13px] text-slate-300 tabular-nums">{fmtINR(h.invested, { compact: true })}</td>
                     <td className="px-3 py-2 text-right font-mono text-[13px] text-slate-200 tabular-nums">{h.current_value != null ? fmtINR(h.current_value, { compact: true }) : "—"}</td>
                     <td className={`px-3 py-2 text-right font-mono text-[13px] tabular-nums ${h.pnl == null ? "text-slate-500" : h.pnl >= 0 ? "text-bull" : "text-bear"}`}>{h.pnl != null ? fmtINR(h.pnl, { compact: true, sign: true }) : "—"}</td>

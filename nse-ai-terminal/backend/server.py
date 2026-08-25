@@ -12,10 +12,14 @@ sign-off logs later.
 from __future__ import annotations
 import os
 import logging
+import threading
+import sys
 from pathlib import Path
 from typing import Optional
 
-from fastapi import FastAPI, APIRouter, HTTPException
+import asyncio
+import json as _json
+from fastapi import FastAPI, APIRouter, HTTPException, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
 from dotenv import load_dotenv
 
@@ -312,6 +316,276 @@ async def analyst_chat(payload: dict):
     message = (payload or {}).get("message", "")
     history = (payload or {}).get("history") or []
     return analyst_engine.answer(message, history)
+
+
+# ── Live price WebSocket + Angel One real-time bridge ────────────────
+#
+# Architecture:
+#   Angel One SmartWebSocketV2 (background thread)
+#     → tick → asyncio.Queue (thread-safe bridge)
+#       → _tick_broadcast_loop (drains queue every 250ms)
+#         → all connected browser WebSocket clients
+#
+# Fallback: if Angel One WS is down, _snapshot_broadcast_loop sends the
+# file-based price cache every 5 s so the UI never goes fully dark.
+
+_ws_price_clients: dict = {}       # id(ws) → WebSocket
+_tick_queue: asyncio.Queue = None  # filled by Angel WS thread, drained by asyncio loop
+_angel_loop = None                  # the running asyncio event loop (set at startup)
+
+# ── SS_DIR — swing_screener project root (same resolution as live_bridge) ──
+_SS_DIR = getattr(live, "SS_DIR", None)
+if _SS_DIR and str(_SS_DIR) not in sys.path:
+    sys.path.insert(0, str(_SS_DIR))
+
+
+class _AngelTickerBridge:
+    """
+    Connects to Angel One SmartWebSocketV2 in a daemon thread.
+    Each LTP tick is forwarded to the asyncio event loop via call_soon_threadsafe.
+    Auto-reconnects on close.
+    """
+
+    def __init__(self):
+        self._token_sym: dict = {}   # token_str → symbol
+
+    def start(self, loop: asyncio.AbstractEventLoop, queue: asyncio.Queue) -> None:
+        self._loop  = loop
+        self._queue = queue
+        threading.Thread(target=self._run_with_retry, daemon=True, name="angel-ticker").start()
+
+    def _run_with_retry(self) -> None:
+        import time
+        attempt = 0
+        while True:
+            try:
+                attempt += 1
+                self._connect()
+            except Exception as exc:
+                logger.warning("Angel ticker error (attempt %d): %s", attempt, exc)
+            time.sleep(min(30, 5 * attempt))  # back-off before reconnect
+
+    def _connect(self) -> None:
+        if not _SS_DIR:
+            return
+
+        import warnings
+        warnings.filterwarnings("ignore")
+        import credentials as cr
+        import pyotp
+        from SmartApi import SmartConnect
+        from SmartApi.smartWebSocketV2 import SmartWebSocketV2
+        from angel_instruments import get_symbol_token
+
+        totp   = pyotp.TOTP(cr.ANGEL_TOTP_KEY).now()
+        smart  = SmartConnect(api_key=cr.ANGEL_API_KEY)
+        sess   = smart.generateSession(cr.ANGEL_CLIENT_ID, cr.ANGEL_PASSWORD, totp)
+
+        if not (sess.get("status") and sess.get("data")):
+            raise RuntimeError("Angel One login failed")
+
+        jwt_tok  = sess["data"]["jwtToken"]
+        feed_tok = sess["data"]["feedToken"]
+        logger.info("Angel One WS login OK")
+
+        # ── symbols to subscribe ────────────────────────────────────
+        self._token_sym.clear()
+        symbols = []
+        try:
+            from notify import HOLDINGS_META
+            symbols += list(HOLDINGS_META.keys())
+        except Exception:
+            pass
+        try:
+            import journal
+            for t in (journal.get_open_trades() or []):
+                s = (t.get("symbol") or "").upper()
+                if s and s not in symbols:
+                    symbols.append(s)
+        except Exception:
+            pass
+        try:
+            paper = live.get_paper()
+            for p in (paper.get("open_positions") or []):
+                s = (p.get("symbol") or "").upper()
+                if s and s not in symbols:
+                    symbols.append(s)
+        except Exception:
+            pass
+
+        token_list = []
+        for sym in symbols:
+            tok = get_symbol_token(sym)
+            if tok:
+                self._token_sym[tok] = sym
+                token_list.append(tok)
+
+        if not token_list:
+            raise RuntimeError("No Angel One tokens resolved")
+
+        logger.info("Angel One WS: subscribing %d symbols → %s…", len(token_list), symbols[:4])
+
+        # ── WebSocket callbacks ────────────────────────────────────
+        sws = SmartWebSocketV2(jwt_tok, cr.ANGEL_API_KEY, cr.ANGEL_CLIENT_ID, feed_tok)
+
+        def _on_open(wsapp):
+            sws.subscribe("nse_eq", 1, [{"exchangeType": 1, "tokens": token_list}])
+            logger.info("Angel One WS subscribed")
+            # Fetch initial LTP for any symbol not already in the REST prices cache
+            try:
+                cached = set(live.get_live_prices().get("prices", {}).keys())
+                missing = [sym for sym in self._token_sym.values() if sym not in cached]
+                for sym in missing:
+                    tok = [t for t, s in self._token_sym.items() if s == sym]
+                    if not tok:
+                        continue
+                    try:
+                        r = smart.ltpData("NSE", sym + "-EQ", tok[0])
+                        ltp = float((r.get("data") or {}).get("ltp", 0))
+                        if ltp > 0:
+                            self._loop.call_soon_threadsafe(
+                                self._queue.put_nowait, {"s": sym, "p": ltp}
+                            )
+                            logger.info("Initial LTP for %s: %.2f", sym, ltp)
+                    except Exception:
+                        pass
+            except Exception:
+                pass
+
+        def _on_data(wsapp, msg):
+            try:
+                if isinstance(msg, str):
+                    msg = _json.loads(msg)
+                tok = str(msg.get("token") or "")
+                if not tok:
+                    return
+                ltp = float(msg.get("last_traded_price", 0)) / 100
+                if ltp <= 0:
+                    return
+                sym = self._token_sym.get(tok)
+                if not sym:
+                    return
+                self._loop.call_soon_threadsafe(
+                    self._queue.put_nowait, {"s": sym, "p": ltp}
+                )
+            except Exception:
+                pass
+
+        def _on_error(wsapp, err):
+            logger.warning("Angel WS error: %s", err)
+
+        def _on_close(wsapp):
+            logger.info("Angel WS closed — will reconnect")
+
+        sws.on_open  = _on_open
+        sws.on_data  = _on_data
+        sws.on_error = _on_error
+        sws.on_close = _on_close
+        sws.connect()   # blocks until closed/error — retry loop above handles reconnect
+
+
+_angel_ticker = _AngelTickerBridge()
+
+
+@app.websocket("/ws/prices")
+async def ws_prices(websocket: WebSocket):
+    await websocket.accept()
+    wid = id(websocket)
+    _ws_price_clients[wid] = websocket
+    try:
+        # Send current REST snapshot immediately so the UI isn't blank on connect
+        await _push_snapshot(websocket)
+        while True:
+            try:
+                await asyncio.wait_for(websocket.receive_text(), timeout=25.0)
+            except asyncio.TimeoutError:
+                await websocket.send_text('{"type":"ping"}')
+    except (WebSocketDisconnect, Exception):
+        pass
+    finally:
+        _ws_price_clients.pop(wid, None)
+
+
+async def _push_snapshot(ws: WebSocket) -> None:
+    """Send the file-based price cache snapshot once (on connect or as fallback)."""
+    try:
+        loop = asyncio.get_running_loop()
+        data = await loop.run_in_executor(None, live.get_live_prices)
+        payload = _json.dumps({
+            "type": "prices",
+            "prices": _json_safe(data.get("prices", {})),
+            "indices": _json_safe(data.get("indices", {})),
+            "ts": data.get("as_of", ""),
+        })
+        await ws.send_text(payload)
+    except Exception as exc:
+        logger.debug("snapshot push failed: %s", exc)
+
+
+async def _broadcast_payload(payload: str) -> None:
+    dead = []
+    for wid, ws in list(_ws_price_clients.items()):
+        try:
+            await ws.send_text(payload)
+        except Exception:
+            dead.append(wid)
+    for wid in dead:
+        _ws_price_clients.pop(wid, None)
+
+
+@app.on_event("startup")
+async def _start_price_broadcaster():
+    global _tick_queue, _angel_loop
+    _tick_queue  = asyncio.Queue()
+    _angel_loop  = asyncio.get_running_loop()
+    # Start Angel One WS (background thread → asyncio queue)
+    if _SS_DIR:
+        _angel_ticker.start(_angel_loop, _tick_queue)
+    # Async loops that serve browser clients
+    asyncio.create_task(_tick_broadcast_loop())      # real-time: drains Angel WS queue
+    asyncio.create_task(_snapshot_broadcast_loop())  # fallback: REST cache every 5 s
+
+
+async def _tick_broadcast_loop():
+    """Drain tick queue 4×/s and fan out to all browser WS clients."""
+    while True:
+        await asyncio.sleep(0.25)
+        if _tick_queue is None or _tick_queue.empty() or not _ws_price_clients:
+            continue
+        latest: dict = {}
+        while not _tick_queue.empty():
+            try:
+                t = _tick_queue.get_nowait()
+                latest[t["s"]] = t["p"]
+            except asyncio.QueueEmpty:
+                break
+        if not latest:
+            continue
+        await _broadcast_payload(_json.dumps({"type": "prices", "prices": latest}))
+
+
+async def _snapshot_broadcast_loop():
+    """Send full REST-cache snapshot every 5 s as a fallback / for newly joined clients."""
+    while True:
+        await asyncio.sleep(5)
+        if not _ws_price_clients:
+            continue
+        loop = asyncio.get_running_loop()
+        try:
+            data = await loop.run_in_executor(None, live.get_live_prices)
+            prices  = _json_safe(data.get("prices", {}))
+            indices = _json_safe(data.get("indices", {}))
+            if not prices and not indices:
+                continue
+            payload = _json.dumps({
+                "type": "prices",
+                "prices": prices,
+                "indices": indices,
+                "ts": data.get("as_of", ""),
+            })
+            await _broadcast_payload(payload)
+        except Exception:
+            pass
 
 
 app.include_router(api_router)

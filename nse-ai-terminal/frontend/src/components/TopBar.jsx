@@ -5,6 +5,7 @@ import { fmtNum, fmtPct, changeColor } from "../lib/format";
 import { Search, Activity } from "lucide-react";
 import { FreshnessPill } from "./FreshnessPill";
 import { GlobalSearch } from "./GlobalSearch";
+import { useLivePrice } from "../lib/useLivePrice";
 
 export const TopBar = () => {
   const [now, setNow] = useState(new Date());
@@ -14,6 +15,7 @@ export const TopBar = () => {
     queryFn: endpoints.market,
     refetchInterval: 15000,
   });
+  const livePrices = useLivePrice();
 
   useEffect(() => {
     const t = setInterval(() => setNow(new Date()), 1000);
@@ -32,7 +34,11 @@ export const TopBar = () => {
   }, []);
 
   const ist = now.toLocaleTimeString("en-IN", { timeZone: "Asia/Kolkata", hour12: false });
-  const nifty = market?.indices?.nifty50;
+  const _niftyRest = market?.indices?.nifty50;
+  const _niftyLive = livePrices._nifty50;
+  const nifty = _niftyLive?.value != null
+    ? { value: _niftyLive.value, change_pct: _niftyLive.change_pct }
+    : _niftyRest;
   const vix = market?.indices?.vix;
   const session = market?.session;
   const status = market?.market_status || "CLOSED";
