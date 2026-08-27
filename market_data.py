@@ -130,9 +130,9 @@ class _AngelDataProvider:
             jwt = tm.get("angel")
 
             if jwt:
-                # Reuse today's token
+                # Reuse today's token (strip "Bearer " prefix if stored with it)
                 smart = SmartConnect(api_key=api_key)
-                smart.setAccessToken(jwt)
+                smart.setAccessToken(jwt.replace("Bearer ", "").strip())
                 cls._smart = smart
                 cls._jwt   = jwt
                 cls._ok    = True
@@ -464,6 +464,45 @@ class _YFinanceProvider:
         return result
 
     @classmethod
+    def get_ltp_ticker(cls, ticker: str) -> Optional[float]:
+        """Latest price for a FULL Yahoo ticker incl. exchange suffix (.NS/.BO).
+
+        Unlike get_ltp() (which hardcodes .NS), this uses the ticker verbatim so
+        BSE (.BO) names resolve correctly.
+        """
+        url = (
+            f"https://query2.finance.yahoo.com/v8/finance/chart/{ticker}"
+            f"?interval=1m&range=1d"
+        )
+        data = cls._fetch_json(url)
+        if not data:
+            return None
+        try:
+            price = data["chart"]["result"][0]["meta"]["regularMarketPrice"]
+            return float(price) if price else None
+        except Exception:
+            return None
+
+    @classmethod
+    def get_ltp_tickers(cls, tickers: List[str]) -> Dict[str, float]:
+        """Exchange-aware bulk LTP keyed by full ticker (.NS/.BO), thread-pooled."""
+        from concurrent.futures import ThreadPoolExecutor, as_completed
+        result: Dict[str, float] = {}
+        if not tickers:
+            return result
+        with ThreadPoolExecutor(max_workers=6) as pool:
+            futures = {pool.submit(cls.get_ltp_ticker, t): t for t in tickers}
+            for fut in as_completed(futures):
+                t = futures[fut]
+                try:
+                    price = fut.result()
+                except Exception:
+                    price = None
+                if price is not None:
+                    result[t] = price
+        return result
+
+    @classmethod
     def get_nifty(cls) -> Optional[Dict]:
         """Get Nifty 50 index price from Yahoo Finance."""
         url = (
@@ -599,6 +638,39 @@ def get_ltp_bulk(symbols: List[str]) -> Dict[str, float]:
     if result:
         return result
     return _YFinanceProvider.get_ltp_bulk(symbols)
+
+
+def get_ltp_by_ticker(tickers: List[str]) -> Dict[str, float]:
+    """
+    Exchange-aware live prices keyed by FULL Yahoo ticker (e.g. 'RELIANCE.NS',
+    'OIVL.BO').
+
+    Unlike get_ltp_bulk() — which takes bare symbols and assumes NSE on both the
+    Angel and Yahoo paths — this respects the .NS/.BO suffix, so BSE alerts
+    refresh correctly instead of silently keeping a stale move.
+
+    NSE (.NS) tickers try Angel One first (real-time); BSE (.BO) and any Angel
+    misses fall back to Yahoo. Returns {ticker: price}; missing tickers absent.
+    """
+    tickers = [t for t in dict.fromkeys(tickers) if t]  # de-dupe, drop blanks
+    result: Dict[str, float] = {}
+
+    # Fast path: Angel One for NSE symbols (real-time quotes)
+    nse = [t for t in tickers if t.endswith(".NS")]
+    if nse:
+        try:
+            angel = _AngelDataProvider.get_ltp_bulk([t[:-3] for t in nse])
+        except Exception:
+            angel = {}
+        for sym, price in (angel or {}).items():
+            result[sym + ".NS"] = price
+
+    # Yahoo fallback for BSE (.BO) + any NSE ticker Angel missed
+    missing = [t for t in tickers if t not in result]
+    if missing:
+        result.update(_YFinanceProvider.get_ltp_tickers(missing))
+
+    return result
 
 
 def get_nifty() -> Dict:

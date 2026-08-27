@@ -498,11 +498,29 @@ def _alerts():
         rows.append({
             "symbol": a.get("symbol"), "ticker": a.get("ticker"),
             "exchange": a.get("exchange"), "price": a.get("price"),
-            "price_chg": a.get("price_chg"), "vol_ratio": a.get("vol_ratio"),
+            "price_chg": a.get("price_chg"), "prev_close": a.get("prev_close"),
+            "vol_ratio": a.get("vol_ratio"),
             "volume": a.get("volume"), "avg_vol": a.get("avg_vol"),
             "tier": a.get("tier"), "logged_at": a.get("logged_at"),
             "age_min": age, "score": _score(a, age), "lifetime": life,
         })
+
+    # Refresh price and % move with live LTP (mirrors tab_alerts.py behaviour)
+    # so the Move column shows the current intraday move vs prev_close, not the
+    # stale snapshot from when the alert first fired.
+    try:
+        from market_data import get_ltp_by_ticker as _glbt
+        _alert_tickers = [r["ticker"] for r in rows if r.get("ticker")]
+        _live = _glbt(_alert_tickers) if _alert_tickers else {}
+        for r in rows:
+            ltp = _live.get(r.get("ticker", ""))
+            pc  = r.get("prev_close")
+            if ltp and pc and float(pc) > 0:
+                r["price"]     = ltp
+                r["price_chg"] = round((ltp - float(pc)) / float(pc) * 100, 1)
+    except Exception:
+        pass  # keep stale values on any error
+
     return {"alerts": rows, "log_date": log_date, "log_mtime": log_mtime}
 
 opps, e1 = _safe(_opps)
@@ -1285,14 +1303,40 @@ def _alerts_from(raw: Dict[str, Any]) -> Dict[str, Any]:
     rows = block.get("alerts") or []
     _order = {"CRITICAL": 0, "HIGH": 1, "MEDIUM": 2}
     rows = sorted(rows, key=lambda r: (_order.get(r.get("tier"), 3), -(r.get("score") or 0)))
+
+    # Live-price overlay (exchange-aware, keyed by full .NS/.BO ticker) so the
+    # Alerts tab Move %/Price are live, not frozen at scan time. ticker_prices
+    # is refreshed on a 20s TTL; safe no-op until the cache warms.
+    try:
+        _lp = get_live_prices()
+    except Exception:
+        _lp = None
+    _tprices = (_lp or {}).get("ticker_prices") or {}
+
     out = []
     for i, r in enumerate(rows):
+        price = r.get("price")
+        price_chg = r.get("price_chg")
+        snap = price
+        _tkr = r.get("ticker")
+        _pc = r.get("prev_close")
+        _live_px = _tprices.get(_tkr) if _tkr else None
+        _is_live = False
+        if _live_px and _pc:
+            try:
+                price = round(float(_live_px), 2)
+                price_chg = round((float(_live_px) - float(_pc)) / float(_pc) * 100, 1)
+                _is_live = True
+            except Exception:
+                price, price_chg = snap, r.get("price_chg")
         out.append({
             "id": i + 1,
             "symbol": r.get("symbol"),
             "exchange": r.get("exchange"),
-            "price": r.get("price"),
-            "price_chg": r.get("price_chg"),
+            "price": price,
+            "price_chg": price_chg,
+            "snapshot_price": snap,
+            "live": _is_live,
             "vol_ratio": r.get("vol_ratio"),
             "volume": r.get("volume"),
             "avg_vol": r.get("avg_vol"),
@@ -1503,6 +1547,11 @@ def _intraday_paper_from(raw: Dict[str, Any]) -> Dict[str, Any]:
         "total_pnl": _f(st.get("total_pnl")),
         "return_pct": _f(st.get("total_pnl_pct")),
         "open_count": st.get("open_positions") or len(positions),
+        "today_pnl": _f(st.get("today_pnl")),
+        "today_trades": st.get("today_trades") or 0,
+        "prev_day_pnl": _f(st.get("prev_day_pnl")),
+        "prev_day_trades": st.get("prev_day_trades") or 0,
+        "prev_day_date": st.get("prev_day_date"),
         "open_positions": positions,
         "closed_trades": closed,
     }
@@ -1999,6 +2048,27 @@ try:
     prices = market_data.get_ltp_bulk(syms) or {}
 except Exception:
     prices = {}
+
+# Alert tickers (exchange-aware, incl. BSE) so the Alerts tab shows a LIVE
+# Move %/price instead of the frozen scan-time value. Keyed by full .NS/.BO
+# ticker via get_ltp_by_ticker (Angel for NSE, yfinance fallback for BSE).
+ticker_prices = {}
+try:
+    import glob as _glob
+    _afiles = sorted(_glob.glob("intraday_log_*.json"))
+    if _afiles:
+        with open(_afiles[-1]) as _af:
+            _adata = json.load(_af)
+        _atks, _aseen = [], set()
+        for _a in (_adata if isinstance(_adata, list) else []):
+            _t = _a.get("ticker")
+            if _t and _t not in _aseen:
+                _aseen.add(_t)
+                _atks.append(_t)
+        if _atks:
+            ticker_prices = market_data.get_ltp_by_ticker(_atks) or {}
+except Exception:
+    ticker_prices = {}
 try:
     source = market_data.get_data_source()
 except Exception:
@@ -2069,6 +2139,7 @@ out = {
     "requested": len(syms),
     "count": len(prices),
     "prices": {k: round(float(v), 2) for k, v in prices.items() if v},
+    "ticker_prices": {k: round(float(v), 2) for k, v in ticker_prices.items() if v},
     "indices": indices,
 }
 tmp = outpath + ".tmp"

@@ -355,6 +355,7 @@ def scan_intraday(tickers):
                 "tier":      tier,
                 "price":     round(cur_price, 2),
                 "price_chg": round(price_chg, 1),
+                "prev_close": round(prev_close, 2),
                 "vol_ratio": round(vol_ratio, 1),
                 "volume":    int(today_vol),
                 "avg_vol":   int(avg_vol),

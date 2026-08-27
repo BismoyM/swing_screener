@@ -26,6 +26,7 @@ import datetime
 import streamlit as st
 
 from ui_components import empty_state, section_header
+from market_data import get_ltp_by_ticker
 
 _SCREENER_DIR      = os.path.join(os.path.dirname(__file__), "..", "swing_screener")
 AUTO_REFRESH_SECS  = 300
@@ -403,6 +404,15 @@ def render_alerts_tab():
         )
         return
 
+    # ── Refresh live prices — exchange-aware, keyed by full ticker ──────────
+    # Fixes stale Move %: uses stored .NS/.BO ticker so BSE names refresh too,
+    # with a Yahoo fallback when the Angel token is unavailable.
+    _alert_tickers = [a["ticker"] for a in alerts if a.get("ticker")]
+    try:
+        _live_prices = get_ltp_by_ticker(_alert_tickers) if _alert_tickers else {}
+    except Exception:
+        _live_prices = {}
+
     # ── Enrich alerts with computed fields ────────────────────────────────────
     enriched = []
     for a in alerts:
@@ -416,6 +426,14 @@ def render_alerts_tab():
             lifetime = "NEW"
         else:
             lifetime = "ACTIVE"
+        # Recompute price and move % using live LTP + stored prev_close
+        tkr = a.get("ticker", "")
+        live_ltp = _live_prices.get(tkr)
+        prev_close = a.get("prev_close")
+        if live_ltp and prev_close and prev_close > 0:
+            a = {**a,
+                 "price":     live_ltp,
+                 "price_chg": round((live_ltp - prev_close) / prev_close * 100, 1)}
         enriched.append({**a, "_age": age, "_score": score, "_lifetime": lifetime})
 
     # ── Filter ────────────────────────────────────────────────────────────────
