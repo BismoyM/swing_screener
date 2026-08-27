@@ -1,5 +1,5 @@
 """
-intraday_paper_runner.py — INTRADAY paper-trading runner (separate ₹1L pool).
+intraday_paper_runner.py — INTRADAY paper-trading runner (separate ₹2L pool).
 
 A standalone intraday sibling of vivek_paper_runner.py. It drives the *existing*
 intraday signal engine (intraday_entry.get_intraday_signals) — it does NOT invent
@@ -20,7 +20,7 @@ CLI
     python3 intraday_paper_runner.py monitor    # manage stops/targets only
     python3 intraday_paper_runner.py squareoff  # close everything (EOD)
     python3 intraday_paper_runner.py status     # print portfolio + open positions
-    python3 intraday_paper_runner.py reset       # wipe + restore ₹1L pool
+    python3 intraday_paper_runner.py reset       # wipe + restore ₹2L pool
     (append --dry to scan/monitor/squareoff for a no-write dry run)
 """
 from __future__ import annotations
@@ -45,13 +45,19 @@ logger = logging.getLogger("intraday_paper_runner")
 
 # ── Tunables ────────────────────────────────────────────────────────────────
 TOP_N            = 20          # how many top candidates to score for intraday
-ICS_ENTRY        = 70          # "BUY NOW" threshold in intraday_entry (ICS_BUY)
+ICS_ENTRY        = 78          # "BUY NOW" gate raised 70→78: fewer, higher-conviction
+                              # entries (gross edge was only +₹6/trade vs ₹27 charges)
 MAX_CONCURRENT   = 3           # max simultaneous intraday positions
+MAX_TRADES_PER_DAY = 4         # hard cap on NEW entries per day — kills the overtrading
+                              # that turned +₹405 gross into −₹1,360 net via charges
 RISK_PCT         = 0.01        # 1% of the intraday pool risked per trade
 MAX_POSITION_PCT = 0.33        # max fraction of the pool in a single position
-STOP_PCT         = 0.01        # intraday hard-stop distance (1% below entry)
-TARGET_RR        = 1.5         # reward:risk multiple for the intraday target
-DAILY_LOSS_LIMIT_PCT = 0.02   # halt new entries if today's realized P&L < -2% of capital
+STOP_PCT         = 0.013       # base intraday hard-stop distance 1.3% (was 1.0% →
+                              # whipsawed: 42% of trades hit stop for −₹10,290)
+MIN_STOP_PCT     = 0.006       # never place the stop tighter than 0.6% (avoid noise)
+MAX_STOP_PCT     = 0.018       # never risk more than 1.8% on a structure stop
+TARGET_RR        = 2.2         # 1.5→2.2: a 32% win rate needs ≥2.1 RR to break even gross
+DAILY_LOSS_LIMIT_PCT = 0.02   # halt new entries if TODAY's realized P&L < -2% of capital
 
 # ── Volume-alert entry path (secondary candidate source) ────────────────────
 # intraday_alert.py scans ~3-5K NSE+BSE stocks for volume-spike/price-surge and
@@ -71,6 +77,11 @@ MARKET_OPEN   = time(9, 15)
 ENTRY_CUTOFF  = time(14, 45)   # no NEW entries after this — too little runway
 SQUAREOFF_TIME = time(15, 15)  # force-close all open positions at/after this
 MARKET_CLOSE  = time(15, 30)
+
+# Only take NEW entries in the two high-momentum windows and skip the
+# ~11:00–13:45 midday chop, where 34% of past trades expired flat at square-off
+# (dead capital + round-trip charges for ~zero edge).
+ENTRY_WINDOWS = ((time(9, 20), time(11, 0)), (time(13, 45), time(14, 45)))
 
 CRONTAB_BLOCK = (
     "# Intraday paper trading — scan+manage every 5 min, square off at 15:15\n"
@@ -93,7 +104,10 @@ def _is_market_open(now: Optional[datetime] = None) -> bool:
 
 def _entries_allowed(now: Optional[datetime] = None) -> bool:
     now = now or _now()
-    return _is_market_open(now) and now.time() < ENTRY_CUTOFF
+    if not _is_market_open(now) or now.time() >= ENTRY_CUTOFF:
+        return False
+    t = now.time()
+    return any(lo <= t <= hi for lo, hi in ENTRY_WINDOWS)
 
 
 def _is_squareoff_time(now: Optional[datetime] = None) -> bool:
@@ -111,21 +125,38 @@ def _ltp(symbol: str, fallback: Optional[float] = None) -> Optional[float]:
     return fallback
 
 
-def _build_plan(entry_price: float, signal_stop: Optional[float]) -> Optional[Dict[str, float]]:
+def _build_plan(entry_price: float, signal_stop: Optional[float],
+                vwap_level: Optional[float] = None) -> Optional[Dict[str, float]]:
     """
-    Intraday position plan. Uses a tight % stop (intraday-appropriate) rather than
-    the wide swing stop carried on the signal. Sizing = 1% risk, capped by the
-    per-position value ceiling and available cash.
+    Intraday position plan. Prefers a *structure* stop just under VWAP (a valid
+    breakout holds above VWAP) over a blind fixed %, clamped to
+    [MIN_STOP_PCT, MAX_STOP_PCT] so risk stays bounded. Sizing = 1% risk, capped
+    by the per-position value ceiling and available cash.
     """
     if entry_price <= 0:
         return None
 
     stop_loss = round(entry_price * (1 - STOP_PCT), 2)
-    # If the signal carries a *tighter* stop that is still below entry, respect it.
+
+    # Structure stop: sit just below VWAP when VWAP is under price, clamped so the
+    # risk never tightens past MIN_STOP_PCT nor widens past MAX_STOP_PCT. This cuts
+    # the noise stop-outs a fixed 1% suffered (42% of trades were stopped).
+    if vwap_level:
+        try:
+            v = float(vwap_level)
+            if 0 < v < entry_price:
+                struct   = round(v * 0.999, 2)
+                tightest = round(entry_price * (1 - MIN_STOP_PCT), 2)
+                widest   = round(entry_price * (1 - MAX_STOP_PCT), 2)
+                stop_loss = min(tightest, max(widest, struct))
+        except (TypeError, ValueError):
+            pass
+
+    # If the signal carries a *tighter* stop that is still within the risk cap, respect it.
     if signal_stop is not None:
         try:
             s = float(signal_stop)
-            if entry_price * (1 - 2 * STOP_PCT) <= s < entry_price:
+            if entry_price * (1 - MAX_STOP_PCT) <= s < entry_price:
                 stop_loss = round(max(stop_loss, s), 2)
         except (TypeError, ValueError):
             pass
@@ -169,8 +200,62 @@ def _force_close_stale(dry_run: bool, summary: Dict[str, Any]) -> None:
         logger.info("STALE SQUAREOFF %s @ %.2f (entry_date %s)", symbol, float(px), pos.get("entry_date"))
 
 
+def _apply_trailing_stop(pos: Dict[str, Any], px: float, dry_run: bool,
+                         summary: Dict[str, Any]) -> Optional[float]:
+    """
+    Two-step profit ratchet (previously the stop was static until target/square-off,
+    so winners round-tripped: 22 trades expired flat and 27 gave back a full stop):
+      • at +1.0R → move stop to breakeven (trade becomes risk-free)
+      • at +1.6R → lock in +0.8R
+    R is derived from the target (R = (target-entry)/TARGET_RR) so it survives a
+    stop that has already been moved. Returns the effective stop for this tick.
+    """
+    entry  = float(pos.get("entry_price") or 0)
+    target = pos.get("target")
+    stop   = pos.get("stop_loss")
+    stop_f = float(stop) if stop is not None else None
+    if entry <= 0 or target is None:
+        return stop_f
+    try:
+        R = (float(target) - entry) / TARGET_RR
+    except (TypeError, ValueError, ZeroDivisionError):
+        return stop_f
+    if R <= 0:
+        return stop_f
+
+    desired = stop_f
+    if px >= entry + 1.6 * R:
+        cand = round(entry + 0.8 * R, 2)
+        desired = cand if desired is None else max(desired, cand)
+    elif px >= entry + 1.0 * R:
+        desired = round(entry, 2) if desired is None else max(desired, round(entry, 2))
+
+    if desired is not None and (stop_f is None or desired > stop_f + 0.001):
+        if not dry_run:
+            engine.update_stop(pos["id"], desired)
+        summary.setdefault("trailed", []).append(
+            {"symbol": pos["symbol"], "new_stop": desired, "px": round(px, 2)})
+        logger.info("TRAIL %s stop → %.2f (px %.2f, entry %.2f)",
+                    pos["symbol"], desired, px, entry)
+        return desired
+    return stop_f
+
+
+def _todays_entry_count() -> int:
+    """Count NEW positions opened today (open + already-closed) for the daily cap."""
+    today = date.today().isoformat()
+    n = 0
+    for p in engine.get_open_positions():
+        if str(p.get("entry_date") or "") == today:
+            n += 1
+    for t in engine.get_closed_trades(limit=200):
+        if str(t.get("entry_date") or "") == today:
+            n += 1
+    return n
+
+
 def _manage_open_positions(dry_run: bool, summary: Dict[str, Any]) -> None:
-    """Hard-stop / target check on every open intraday position."""
+    """Trailing ratchet + hard-stop / target check on every open intraday position."""
     for pos in engine.get_open_positions():
         symbol = pos["symbol"]
         px = _ltp(symbol)
@@ -178,7 +263,8 @@ def _manage_open_positions(dry_run: bool, summary: Dict[str, Any]) -> None:
             summary["skipped"].append({"symbol": symbol, "reason": "manage_ltp_unavailable"})
             logger.info("MANAGE %s: LTP unavailable", symbol)
             continue
-        stop_loss = pos.get("stop_loss")
+        # Ratchet the stop up first, then use the (possibly raised) stop for the check.
+        stop_loss = _apply_trailing_stop(pos, px, dry_run, summary)
         target = pos.get("target")
 
         if stop_loss is not None and px <= float(stop_loss):
@@ -332,17 +418,26 @@ def run_scan(dry_run: bool = False) -> Dict[str, Any]:
         _log_summary("scan(no-entry-window)", summary)
         return summary
 
-    # Daily loss-limit guard — halt new entries if realized P&L has hit the daily floor.
+    # Daily loss-limit guard — halt new entries if TODAY's realized P&L hits the floor.
     _state = engine.get_portfolio_state()
     _loss_limit = _state["initial_capital"] * DAILY_LOSS_LIMIT_PCT
-    if _state["realized_pnl"] < -_loss_limit:
+    _today_realized = float(_state.get("today_pnl", 0.0) or 0.0)
+    if _today_realized < -_loss_limit:
         logger.warning(
-            "Daily loss limit hit: realized P&L %.2f < -%.2f (%.1f%% of capital). "
+            "Daily loss limit hit: today's realized P&L %.2f < -%.2f (%.1f%% of capital). "
             "No new entries today.",
-            _state["realized_pnl"], _loss_limit, DAILY_LOSS_LIMIT_PCT * 100,
+            _today_realized, _loss_limit, DAILY_LOSS_LIMIT_PCT * 100,
         )
         summary["skipped"].append({"symbol": "*", "reason": "daily_loss_limit"})
         _log_summary("scan(loss-limit)", summary)
+        return summary
+
+    # Daily trade cap — the single biggest fix for the charge drag (was 13-15/day).
+    _slots = MAX_TRADES_PER_DAY - _todays_entry_count()
+    if _slots <= 0:
+        logger.info("Daily trade cap reached (%d) — no new entries.", MAX_TRADES_PER_DAY)
+        summary["skipped"].append({"symbol": "*", "reason": "daily_trade_cap"})
+        _log_summary("scan(trade-cap)", summary)
         return summary
 
     try:
@@ -355,7 +450,9 @@ def run_scan(dry_run: bool = False) -> Dict[str, Any]:
         return summary
 
     summary["signals_seen"] = len(signals)
-    buy_now = [s for s in signals if str(s.get("decision")).upper() == "BUY NOW"]
+    buy_now = [s for s in signals
+               if str(s.get("decision")).upper() == "BUY NOW"
+               and (s.get("ics") or 0) >= ICS_ENTRY]
     for s in buy_now:
         s.setdefault("source", "ics_top")
     logger.info("Intraday signals: %d scored, %d BUY NOW", len(signals), len(buy_now))
@@ -378,6 +475,7 @@ def run_scan(dry_run: bool = False) -> Dict[str, Any]:
     # Prioritise by ICS (desc); on ties prefer curated top-N over alert-sourced.
     buy_now.sort(key=lambda s: (-(s.get("ics") or 0), 1 if s.get("source") == "alert" else 0))
 
+    _entered_this_run = 0
     for sig in buy_now:
         symbol = sig.get("symbol")
         try:
@@ -385,6 +483,10 @@ def run_scan(dry_run: bool = False) -> Dict[str, Any]:
             if len(open_now) >= MAX_CONCURRENT:
                 summary["skipped"].append({"symbol": symbol, "reason": "max_concurrent"})
                 logger.info("SKIP %s: max concurrent (%d)", symbol, MAX_CONCURRENT)
+                break
+            if _entered_this_run >= _slots:
+                summary["skipped"].append({"symbol": symbol, "reason": "daily_trade_cap"})
+                logger.info("SKIP %s: daily trade cap (%d)", symbol, MAX_TRADES_PER_DAY)
                 break
             if engine.get_position_by_symbol(symbol):
                 summary["skipped"].append({"symbol": symbol, "reason": "already_open"})
@@ -397,7 +499,7 @@ def run_scan(dry_run: bool = False) -> Dict[str, Any]:
                 logger.info("SKIP %s: no price", symbol)
                 continue
 
-            plan = _build_plan(float(entry_price), sig.get("stop"))
+            plan = _build_plan(float(entry_price), sig.get("stop"), sig.get("vwap_level"))
             if not plan:
                 summary["skipped"].append({"symbol": symbol, "reason": "invalid_plan_or_no_cash"})
                 logger.info("SKIP %s: invalid plan / insufficient cash", symbol)
@@ -439,6 +541,7 @@ def run_scan(dry_run: bool = False) -> Dict[str, Any]:
             logger.info("ENTER %s x%d @ %.2f (ICS %s, %s, stop %.2f, target %.2f)%s",
                         symbol, plan["shares"], float(entry_price), sig.get("ics"),
                         source, plan["stop_loss"], plan["target"], " [DRY]" if dry_run else "")
+            _entered_this_run += 1
         except Exception as exc:
             summary["errors"].append({"symbol": symbol, "error": str(exc)})
             logger.exception("Error entering %s", symbol)

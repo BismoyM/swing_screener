@@ -2,7 +2,7 @@
 intraday_paper_engine.py — Self-contained INTRADAY paper-trading ledger.
 
 This is a deliberately isolated module: it owns its OWN SQLite database
-(~/intraday_paper_trading.db) and its OWN capital pool (₹1,00,000 by default),
+(~/intraday_paper_trading.db) and its OWN capital pool (₹2,00,000 by default),
 completely separate from the swing paper engine (paper_engine.py /
 ~/swing_paper_trading.db). Nothing here touches or depends on the swing
 portfolio, so the existing swing paper track record is never disturbed.
@@ -31,7 +31,7 @@ from typing import Dict, List, Optional
 DB_PATH = os.path.expanduser("~/intraday_paper_trading.db")
 
 # Separate paper capital pool for the intraday portion (kept apart from swing).
-INTRADAY_CAPITAL = 100_000.0
+INTRADAY_CAPITAL = 200_000.0
 
 _DB_INITIALIZED = False
 
@@ -268,6 +268,19 @@ def get_portfolio_state() -> Dict:
         open_rows = conn.execute(
             "SELECT symbol, entry_price, shares FROM id_positions WHERE status = 'OPEN'"
         ).fetchall()
+
+        # Daily P&L computed from the full DB — not the truncated closed-trades list
+        today_str = datetime.now().date().isoformat()
+        day_rows = conn.execute(
+            """
+            SELECT date(exit_time) AS d, SUM(pnl) AS dpnl, COUNT(*) AS n
+            FROM id_positions
+            WHERE status = 'CLOSED' AND exit_time IS NOT NULL
+            GROUP BY date(exit_time)
+            ORDER BY d DESC
+            LIMIT 7
+            """,
+        ).fetchall()
     finally:
         conn.close()
 
@@ -278,6 +291,12 @@ def get_portfolio_state() -> Dict:
         px = ltp if ltp is not None else float(r["entry_price"])
         positions_value += px * int(r["shares"])
         unrealized_pnl += (px - float(r["entry_price"])) * int(r["shares"])
+
+    # Build per-day summary from full history
+    daily = [{"date": r["d"], "pnl": round(float(r["dpnl"] or 0), 2), "n": int(r["n"])} for r in day_rows]
+    today_day  = next((d for d in daily if d["date"] == today_str), {"pnl": 0.0, "n": 0})
+    prev_days  = [d for d in daily if d["date"] < today_str]
+    prev_day   = prev_days[0] if prev_days else None
 
     total_value = cash + positions_value
     total_pnl = round(total_value - initial_capital, 2)
@@ -291,6 +310,12 @@ def get_portfolio_state() -> Dict:
         "total_pnl": total_pnl,
         "total_pnl_pct": round(total_pnl / initial_capital * 100, 4) if initial_capital else 0.0,
         "open_positions": len(open_rows),
+        "today_pnl":    today_day["pnl"],
+        "today_trades": today_day["n"],
+        "prev_day_pnl":    prev_day["pnl"] if prev_day else None,
+        "prev_day_trades": prev_day["n"]   if prev_day else None,
+        "prev_day_date":   prev_day["date"] if prev_day else None,
+        "daily_history": daily,
     }
 
 
@@ -411,6 +436,22 @@ def close_position(position_id: int, exit_price: float, reason: str = "manual") 
             "pnl_pct":      pnl_pct,
             "exit_reason":  reason,
         }
+    finally:
+        conn.close()
+
+
+def update_stop(position_id: int, new_stop: float) -> bool:
+    """Adjust the stop-loss on an OPEN intraday position (used for trailing/breakeven)."""
+    ensure_db()
+    conn = _connect()
+    try:
+        cur = conn.cursor()
+        cur.execute(
+            "UPDATE id_positions SET stop_loss = ? WHERE id = ? AND status = 'OPEN'",
+            (round(float(new_stop), 2), int(position_id)),
+        )
+        conn.commit()
+        return cur.rowcount > 0
     finally:
         conn.close()
 
