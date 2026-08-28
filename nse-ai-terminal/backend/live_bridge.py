@@ -118,10 +118,11 @@ _prices_refresh = {"running": False, "started": 0.0}
 _cache: Dict[str, Any] = {}
 
 
-def _cached(key: str, producer):
+def _cached(key: str, producer, ttl: Optional[int] = None):
     now = time.time()
+    ttl = _TTL_SECONDS if ttl is None else ttl
     hit = _cache.get(key)
-    if hit and (now - hit[0] < _TTL_SECONDS):
+    if hit and (now - hit[0] < ttl):
         return hit[1]
     value = producer()
     _cache[key] = (now, value)
@@ -797,7 +798,71 @@ def _analyze_symbol(symbol: str) -> Optional[Dict[str, Any]]:
     return ws
 
 
-# ── transform helpers (mirror demo_data so values stay consistent) ──
+# Tiny single-symbol real-time LTP fetch (swing venv). Lets _overlay_stock_price
+# make ANY Stock Workspace price live — including in-snapshot symbols that fall
+# outside the shared holdings/opps price cache (capped at NSE_PRICES_MAX).
+_LTP_ONE = r"""
+import json, sys
+sym = (sys.argv[1] if len(sys.argv) > 1 else "").upper().strip()
+out = {"sym": sym, "ltp": None}
+tk = sym if sym.endswith((".NS", ".BO")) else sym + ".NS"
+lt = None
+try:
+    import yfinance as yf
+    try:
+        fi = yf.Ticker(tk).fast_info
+        lt = None
+        for k in ("last_price", "lastPrice"):
+            try:
+                lt = fi[k] if hasattr(fi, "__getitem__") else getattr(fi, k, None)
+            except Exception:
+                lt = None
+            if lt:
+                break
+    except Exception:
+        lt = None
+    if lt is None:
+        h = yf.Ticker(tk).history(period="1d")
+        if h is not None and len(h):
+            lt = float(h["Close"].iloc[-1])
+    if lt is not None:
+        out["ltp"] = round(float(lt), 2)
+except Exception as e:
+    out["err"] = "%s: %s" % (type(e).__name__, e)
+sys.stdout.write("<<<NSE_JSON>>>" + json.dumps(out))
+"""
+
+
+def _ondemand_ltp(sym: str) -> Optional[float]:
+    """Real-time LTP for a single symbol via the swing venv, short-TTL cached
+    (_PRICES_TTL). Returns None if unavailable (offline-safe)."""
+    sym = (sym or "").upper().strip()
+    if not sym or not SS_DIR:
+        return None
+
+    def _run():
+        py = _resolve_python(SS_DIR)
+        proc = subprocess.run(
+            [py, "-c", _LTP_ONE, sym],
+            cwd=str(SS_DIR), capture_output=True, text=True,
+            timeout=_SUBPROCESS_TIMEOUT,
+        )
+        o = proc.stdout or ""
+        i = o.find(_SENTINEL)
+        if i == -1:
+            raise RuntimeError((proc.stderr or o)[-200:])
+        return json.loads(o[i + len(_SENTINEL):])
+
+    try:
+        data = _cached("ltp::" + sym, _run, ttl=_PRICES_TTL)
+    except Exception as exc:  # noqa: BLE001
+        logger.info("on-demand LTP failed for %s (%s)", sym, exc)
+        return None
+    v = (data or {}).get("ltp")
+    try:
+        return float(v) if v is not None else None
+    except (TypeError, ValueError):
+        return None
 _SETUP_MAP = {
     "Momentum Swing": "MOMENTUM",
     "First Pullback to EMA21": "PULLBACK",
@@ -2259,6 +2324,23 @@ def _overlay_stock_price(ws: Dict[str, Any]) -> None:
     prices = (lp or {}).get("prices") or {}
     sym = (ws.get("symbol") or "").upper()
     px = prices.get(sym) if prices else None
+    as_of = (lp or {}).get("as_of")
+    source = (lp or {}).get("source")
+    stale = bool((lp or {}).get("stale", True))
+    if not px:
+        # The shared cache only holds holdings/opps/alerts; for ANY other opened
+        # symbol (a searched deep-dive, or an in-snapshot name outside the price
+        # cap) fetch a single real-time LTP so the price is live, not a stale close.
+        lt = _ondemand_ltp(sym)
+        if lt:
+            px = lt
+            source = "ondemand"
+            stale = False
+            try:
+                from datetime import datetime as _dtn
+                as_of = _dtn.now().isoformat(timespec="seconds")
+            except Exception:
+                pass
     if not px:
         ws["price_live"] = False
         return
@@ -2272,9 +2354,9 @@ def _overlay_stock_price(ws: Dict[str, Any]) -> None:
         except Exception:
             pass
     ws["price_live"] = True
-    ws["prices_as_of"] = (lp or {}).get("as_of")
-    ws["prices_source"] = (lp or {}).get("source")
-    ws["prices_stale"] = bool((lp or {}).get("stale", True))
+    ws["prices_as_of"] = as_of
+    ws["prices_source"] = source
+    ws["prices_stale"] = stale
 
 
 def _overlay_market_indices(out: Dict[str, Any]) -> None:
@@ -2359,6 +2441,10 @@ def get_stock(symbol: str) -> Dict[str, Any]:
     # on-demand: score ANY symbol via the platform's own engine (live + fallback)
     ws = _analyze_symbol(sym)
     if ws is not None:
+        try:
+            _overlay_stock_price(ws)
+        except Exception as exc:  # noqa: BLE001
+            logger.info("live stock price overlay skipped (%s)", exc)
         return ws
     raise LookupError(sym)
 

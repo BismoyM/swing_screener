@@ -597,31 +597,26 @@ function IntradayTab({ ov, navigate }) {
   const hhmm = (t) => (t ? String(t).slice(11, 16) : "—");
   const totalPnl = id.total_pnl ?? 0;
 
-  // Daily / previous-session realized P&L, grouped from the same dated closed
-  // trades shown in the table below (read-only mirror — no fabricated numbers).
   const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
   const fmtDay = (iso) => {
     const p = String(iso || "").split("-");
     return p.length === 3 ? `${parseInt(p[2], 10)} ${MONTHS[parseInt(p[1], 10) - 1] || "?"}` : "—";
   };
-  const byDate = {};
-  for (const c of closed) {
-    const d = String(c.exit_time || "").slice(0, 10);
-    if (!d) continue;
-    if (!byDate[d]) byDate[d] = { pnl: 0, n: 0 };
-    byDate[d].pnl += Number(c.pnl || 0);
-    byDate[d].n += 1;
-  }
+
+  // Use authoritative per-day P&L from the backend (full DB, not the 20-trade window)
   const todayKey = new Date().toLocaleDateString("en-CA", { timeZone: "Asia/Kolkata" });
-  const today = byDate[todayKey] || { pnl: 0, n: 0 };
-  const prevKey = Object.keys(byDate).filter((d) => d < todayKey).sort().pop() || null;
-  const prev = prevKey ? byDate[prevKey] : null;
+  const today = {
+    pnl: id.today_pnl ?? 0,
+    n:   id.today_trades ?? 0,
+  };
+  const prevKey = id.prev_day_date || null;
+  const prev = prevKey ? { pnl: id.prev_day_pnl ?? 0, n: id.prev_day_trades ?? 0 } : null;
 
   return (
     <div className="space-y-4">
       <div className="text-[11px] text-slate-400 leading-relaxed">
         Separate intraday paper pool — starts at {fmtINR(id.starting_capital || 100000, { compact: true })},
-        isolated from the swing portfolio. Entries fire on the engine's <span className="text-slate-200">BUY&nbsp;NOW</span> (ICS ≥ 70);
+        isolated from the swing portfolio. Entries fire on the engine's <span className="text-slate-200">BUY&nbsp;NOW</span> (ICS ≥ 78);
         all positions are squared off before close (no overnight risk).
       </div>
 
