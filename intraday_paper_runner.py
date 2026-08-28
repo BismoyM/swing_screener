@@ -4,7 +4,7 @@ intraday_paper_runner.py — INTRADAY paper-trading runner (separate ₹2L pool)
 A standalone intraday sibling of vivek_paper_runner.py. It drives the *existing*
 intraday signal engine (intraday_entry.get_intraday_signals) — it does NOT invent
 any new trading logic. Entries fire only when a candidate clears the engine's
-own "BUY NOW" decision AND the runner's ICS_ENTRY gate (ICS ≥ 72), whether the
+own "BUY NOW" decision AND the runner's ICS_ENTRY gate (ICS ≥ 70), whether the
 candidate comes from today's top-N swing
 snapshot OR from the intraday volume-spike alert scanner (intraday_alert.py):
 alert symbols are re-analysed through the SAME ICS engine and are bought only if
@@ -46,12 +46,13 @@ logger = logging.getLogger("intraday_paper_runner")
 
 # ── Tunables ────────────────────────────────────────────────────────────────
 TOP_N            = 20          # how many top candidates to score for intraday
-ICS_ENTRY        = 72          # "BUY NOW" gate. Evidence-based: the 70-74 ICS
-                               # bucket was the only net-profitable one in the
-                               # trade history; higher gates starved entries
-                               # without improving win-rate. Frequency/charge
-                               # drag is controlled by MAX_TRADES_PER_DAY, not
-                               # by a high ICS bar.
+ICS_ENTRY        = 70          # "BUY NOW" gate. Evidence-based: ICS is quantized
+                               # to multiples of 5, and ICS=70 was the ONLY
+                               # net-profitable bucket in the trade history
+                               # (ICS=75 actually lost money). A gate of 70
+                               # captures it; a 72-75 gate would exclude it.
+                               # Frequency/charge drag is controlled by
+                               # MAX_TRADES_PER_DAY, not by a high ICS bar.
                               # entries (gross edge was only +₹6/trade vs ₹27 charges)
 MAX_CONCURRENT   = 3           # max simultaneous intraday positions
 MAX_TRADES_PER_DAY = 4         # hard cap on NEW entries per day — kills the overtrading
