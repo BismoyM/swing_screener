@@ -616,7 +616,7 @@ function IntradayTab({ ov, navigate }) {
     <div className="space-y-4">
       <div className="text-[11px] text-slate-400 leading-relaxed">
         Separate intraday paper pool — starts at {fmtINR(id.starting_capital || 100000, { compact: true })},
-        isolated from the swing portfolio. Entries fire on the engine's <span className="text-slate-200">BUY&nbsp;NOW</span> (ICS ≥ 78);
+        isolated from the swing portfolio. Entries fire on the engine's <span className="text-slate-200">BUY&nbsp;NOW</span> (ICS ≥ 72);
         all positions are squared off before close (no overnight risk).
       </div>
 
@@ -673,7 +673,7 @@ function IntradayTab({ ov, navigate }) {
             </table>
           </div>
         ) : (
-          <div className="p-6"><Empty icon="⚡" title="No open intraday positions" sub="A BUY NOW (ICS ≥ 70) signal during market hours opens a position here." /></div>
+          <div className="p-6"><Empty icon="⚡" title="No open intraday positions" sub="A BUY NOW (ICS ≥ 72) signal during market hours opens a position here." /></div>
         )}
       </Panel>
 

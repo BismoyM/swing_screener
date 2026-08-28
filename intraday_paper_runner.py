@@ -3,8 +3,9 @@ intraday_paper_runner.py — INTRADAY paper-trading runner (separate ₹2L pool)
 
 A standalone intraday sibling of vivek_paper_runner.py. It drives the *existing*
 intraday signal engine (intraday_entry.get_intraday_signals) — it does NOT invent
-any new trading logic. Entries fire only on the engine's own "BUY NOW"
-(ICS ≥ 70) decision, whether the candidate comes from today's top-N swing
+any new trading logic. Entries fire only when a candidate clears the engine's
+own "BUY NOW" decision AND the runner's ICS_ENTRY gate (ICS ≥ 72), whether the
+candidate comes from today's top-N swing
 snapshot OR from the intraday volume-spike alert scanner (intraday_alert.py):
 alert symbols are re-analysed through the SAME ICS engine and are bought only if
 they independently clear BUY NOW. All book-keeping lives in the isolated
@@ -45,7 +46,12 @@ logger = logging.getLogger("intraday_paper_runner")
 
 # ── Tunables ────────────────────────────────────────────────────────────────
 TOP_N            = 20          # how many top candidates to score for intraday
-ICS_ENTRY        = 78          # "BUY NOW" gate raised 70→78: fewer, higher-conviction
+ICS_ENTRY        = 72          # "BUY NOW" gate. Evidence-based: the 70-74 ICS
+                               # bucket was the only net-profitable one in the
+                               # trade history; higher gates starved entries
+                               # without improving win-rate. Frequency/charge
+                               # drag is controlled by MAX_TRADES_PER_DAY, not
+                               # by a high ICS bar.
                               # entries (gross edge was only +₹6/trade vs ₹27 charges)
 MAX_CONCURRENT   = 3           # max simultaneous intraday positions
 MAX_TRADES_PER_DAY = 4         # hard cap on NEW entries per day — kills the overtrading
@@ -74,14 +80,16 @@ ALERT_ICS_ENTRY   = ICS_ENTRY  # alerts must clear the identical BUY NOW thresho
 
 # ── Session windows (IST) ───────────────────────────────────────────────────
 MARKET_OPEN   = time(9, 15)
-ENTRY_CUTOFF  = time(14, 45)   # no NEW entries after this — too little runway
+ENTRY_CUTOFF  = time(15, 15)   # entries allowed right up to square-off (user pref)
 SQUAREOFF_TIME = time(15, 15)  # force-close all open positions at/after this
 MARKET_CLOSE  = time(15, 30)
 
-# Only take NEW entries in the two high-momentum windows and skip the
-# ~11:00–13:45 midday chop, where 34% of past trades expired flat at square-off
-# (dead capital + round-trip charges for ~zero edge).
-ENTRY_WINDOWS = ((time(9, 20), time(11, 0)), (time(13, 45), time(14, 45)))
+# Continuous entry window (user preference): NEW entries may fire ANY time from
+# the open to square-off. Charge drag is now controlled by the daily trade cap
+# (MAX_TRADES_PER_DAY), not by time-of-day gating. NOTE: a trade opened moments
+# before 15:15 gets squared off almost immediately — tighten ENTRY_CUTOFF if that
+# late-session churn is unwanted.
+ENTRY_WINDOWS = ((MARKET_OPEN, SQUAREOFF_TIME),)
 
 CRONTAB_BLOCK = (
     "# Intraday paper trading — scan+manage every 5 min, square off at 15:15\n"
