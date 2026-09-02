@@ -91,6 +91,18 @@ BACKUP_JOBS = [
     ('30 22 * * *', 'Nightly state backup (10:30 PM daily, all DBs + JSON, verified)'),
 ]
 
+# ── Self-healing watchdog (self_healing.py) ───────────────────────────────────
+# Periodic health check + safe auto-remediation: restarts any of the 3 dev
+# servers (Streamlit/FastAPI/Vite) that stop serving — guarded by a 30-min
+# cooldown and verified afterwards — and refreshes a stale/missing backup.
+# Never touches trading logic or model parameters.
+SELFHEAL_TAG  = '# swing-screener-selfheal'
+SELFHEAL_FILE = os.path.join(SCRIPT_DIR, 'self_healing.py')
+SELFHEAL_JOBS = [
+    # every 15 min, 8 AM–11 PM — recover crashed servers quickly (cooldown-safe)
+    ('*/15 8-23 * * *', 'Self-healing watchdog (servers + backup freshness)'),
+]
+
 
 # ─────────────────────────────────────────────────────────────
 # CRONTAB HELPERS
@@ -143,6 +155,12 @@ def _build_backup_cron_line(cron_expr, tag=BACKUP_TAG):
     return f'{cron_expr}   {cmd}  {tag}'
 
 
+def _build_selfheal_cron_line(cron_expr, tag=SELFHEAL_TAG):
+    """Build a cron line that runs self_healing.py (check + safe auto-heal)."""
+    cmd = f'{PYTHON} {SELFHEAL_FILE} >> {LOG_PATH} 2>&1'
+    return f'{cron_expr}   {cmd}  {tag}'
+
+
 # WARNING: Running this script overwrites ALL cron jobs. Diff against `crontab -l` first.
 def install():
     """Install or update all cron jobs. Idempotent."""
@@ -150,7 +168,7 @@ def install():
     # Remove all old swing-screener jobs
     cleaned  = [l for l in existing if TAG not in l and PAPER_TAG not in l
                 and ALERT_TAG not in l and INTRADAY_ENTRY_TAG not in l
-                and BACKUP_TAG not in l]
+                and BACKUP_TAG not in l and SELFHEAL_TAG not in l]
 
     # Build report jobs
     report_lines  = [_build_cron_line(expr, rtype, TAG) for expr, rtype, _ in JOBS]
@@ -162,8 +180,10 @@ def install():
     ie_lines      = [_build_intraday_entry_cron_line(expr) for expr, _ in INTRADAY_ENTRY_JOBS]
     # Build nightly backup jobs
     backup_lines  = [_build_backup_cron_line(expr) for expr, _ in BACKUP_JOBS]
+    # Build self-healing watchdog jobs
+    selfheal_lines = [_build_selfheal_cron_line(expr) for expr, _ in SELFHEAL_JOBS]
 
-    final = cleaned + report_lines + paper_lines + alert_lines + ie_lines + backup_lines
+    final = cleaned + report_lines + paper_lines + alert_lines + ie_lines + backup_lines + selfheal_lines
     _write_crontab(final)
 
     print(f'Installed {len(JOBS)} report job(s):')
@@ -186,6 +206,10 @@ def install():
     for expr, desc in BACKUP_JOBS:
         print(f'  {expr}  {desc}')
 
+    print(f'\nInstalled {len(SELFHEAL_JOBS)} self-healing job(s):')
+    for expr, desc in SELFHEAL_JOBS:
+        print(f'  {expr}  {desc}')
+
     print(f'\nOutput logged to: {LOG_PATH}')
     print(f'Python          : {PYTHON}')
     print(f'\nPaper trading uses virtual money only — never touches real capital.')
@@ -197,7 +221,7 @@ def remove():
     existing = _read_crontab()
     cleaned  = [l for l in existing if TAG not in l and PAPER_TAG not in l
                 and ALERT_TAG not in l and INTRADAY_ENTRY_TAG not in l
-                and BACKUP_TAG not in l]
+                and BACKUP_TAG not in l and SELFHEAL_TAG not in l]
     removed  = len(existing) - len(cleaned)
 
     if removed == 0:
@@ -216,8 +240,9 @@ def status():
     alert_jobs     = [l for l in existing if ALERT_TAG in l and INTRADAY_ENTRY_TAG not in l]
     ie_jobs        = [l for l in existing if INTRADAY_ENTRY_TAG in l]
     backup_jobs    = [l for l in existing if BACKUP_TAG in l]
+    selfheal_jobs  = [l for l in existing if SELFHEAL_TAG in l]
 
-    if not report_jobs and not paper_jobs and not alert_jobs and not ie_jobs and not backup_jobs:
+    if not report_jobs and not paper_jobs and not alert_jobs and not ie_jobs and not backup_jobs and not selfheal_jobs:
         print('No swing-screener jobs found in crontab.')
         print('Run: python3 install_schedule.py  to install.')
         return
@@ -245,6 +270,11 @@ def status():
     if backup_jobs:
         print(f'\n{len(backup_jobs)} backup job(s):')
         for line in backup_jobs:
+            print(f'  {line}')
+
+    if selfheal_jobs:
+        print(f'\n{len(selfheal_jobs)} self-healing job(s):')
+        for line in selfheal_jobs:
             print(f'  {line}')
 
 
