@@ -92,3 +92,7 @@ pilot_results.json
 
 # adversarial/release certification run logs (transient)
 .cert_logs/
+
+# generated tool output (knowledge-graph / codegraph caches — not source)
+graphify-out/
+nse-ai-terminal/.codegraph/
