@@ -21,6 +21,9 @@ def _portfolio(realized_pnl: float, initial_capital: float = 100_000.0) -> dict:
         "cash": initial_capital + realized_pnl,
         "initial_capital": initial_capital,
         "realized_pnl": realized_pnl,
+        # run_scan()'s daily loss-limit guard reads TODAY's realized P&L
+        # (engine.get_portfolio_state()["today_pnl"]), not all-time realized_pnl.
+        "today_pnl": realized_pnl,
         "unrealized_pnl": 0.0,
         "open_positions": 0,
         "total_value": initial_capital + realized_pnl,
