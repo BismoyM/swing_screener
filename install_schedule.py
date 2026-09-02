@@ -81,6 +81,16 @@ PAPER_JOBS = [
     ('30 15 * * 1-5', 'paper_eod',     'Paper EOD snapshot (3:30 PM Mon-Fri)'),
 ]
 
+# ── Backup jobs (backup_engine.py) ────────────────────────────────────────────
+# Nightly consistent, verified, versioned backup of all trading state DBs +
+# key JSON state. stdlib-only, no network — safe to run headless under cron.
+BACKUP_TAG  = '# swing-screener-backup'
+BACKUP_FILE = os.path.join(SCRIPT_DIR, 'backup_engine.py')
+BACKUP_JOBS = [
+    # 10:30 PM daily — after all market-hours + EOD/MF jobs have written state
+    ('30 22 * * *', 'Nightly state backup (10:30 PM daily, all DBs + JSON, verified)'),
+]
+
 
 # ─────────────────────────────────────────────────────────────
 # CRONTAB HELPERS
@@ -127,13 +137,20 @@ def _build_intraday_entry_cron_line(cron_expr, tag=INTRADAY_ENTRY_TAG):
     return f'{cron_expr}   {cmd}  {tag}'
 
 
+def _build_backup_cron_line(cron_expr, tag=BACKUP_TAG):
+    """Build a cron line that runs backup_engine.py (create + verify + prune)."""
+    cmd = f'{PYTHON} {BACKUP_FILE} >> {LOG_PATH} 2>&1'
+    return f'{cron_expr}   {cmd}  {tag}'
+
+
 # WARNING: Running this script overwrites ALL cron jobs. Diff against `crontab -l` first.
 def install():
     """Install or update all cron jobs. Idempotent."""
     existing = _read_crontab()
     # Remove all old swing-screener jobs
     cleaned  = [l for l in existing if TAG not in l and PAPER_TAG not in l
-                and ALERT_TAG not in l and INTRADAY_ENTRY_TAG not in l]
+                and ALERT_TAG not in l and INTRADAY_ENTRY_TAG not in l
+                and BACKUP_TAG not in l]
 
     # Build report jobs
     report_lines  = [_build_cron_line(expr, rtype, TAG) for expr, rtype, _ in JOBS]
@@ -143,8 +160,10 @@ def install():
     alert_lines   = [_build_alert_cron_line(expr) for expr, _ in ALERT_JOBS]
     # Build intraday entry signal jobs (top 20 only, fast)
     ie_lines      = [_build_intraday_entry_cron_line(expr) for expr, _ in INTRADAY_ENTRY_JOBS]
+    # Build nightly backup jobs
+    backup_lines  = [_build_backup_cron_line(expr) for expr, _ in BACKUP_JOBS]
 
-    final = cleaned + report_lines + paper_lines + alert_lines + ie_lines
+    final = cleaned + report_lines + paper_lines + alert_lines + ie_lines + backup_lines
     _write_crontab(final)
 
     print(f'Installed {len(JOBS)} report job(s):')
@@ -163,6 +182,10 @@ def install():
     for expr, desc in INTRADAY_ENTRY_JOBS:
         print(f'  {expr}  {desc}')
 
+    print(f'\nInstalled {len(BACKUP_JOBS)} backup job(s):')
+    for expr, desc in BACKUP_JOBS:
+        print(f'  {expr}  {desc}')
+
     print(f'\nOutput logged to: {LOG_PATH}')
     print(f'Python          : {PYTHON}')
     print(f'\nPaper trading uses virtual money only — never touches real capital.')
@@ -173,7 +196,8 @@ def remove():
     """Remove all swing-screener cron jobs."""
     existing = _read_crontab()
     cleaned  = [l for l in existing if TAG not in l and PAPER_TAG not in l
-                and ALERT_TAG not in l and INTRADAY_ENTRY_TAG not in l]
+                and ALERT_TAG not in l and INTRADAY_ENTRY_TAG not in l
+                and BACKUP_TAG not in l]
     removed  = len(existing) - len(cleaned)
 
     if removed == 0:
@@ -191,8 +215,9 @@ def status():
     paper_jobs     = [l for l in existing if PAPER_TAG in l]
     alert_jobs     = [l for l in existing if ALERT_TAG in l and INTRADAY_ENTRY_TAG not in l]
     ie_jobs        = [l for l in existing if INTRADAY_ENTRY_TAG in l]
+    backup_jobs    = [l for l in existing if BACKUP_TAG in l]
 
-    if not report_jobs and not paper_jobs and not alert_jobs and not ie_jobs:
+    if not report_jobs and not paper_jobs and not alert_jobs and not ie_jobs and not backup_jobs:
         print('No swing-screener jobs found in crontab.')
         print('Run: python3 install_schedule.py  to install.')
         return
@@ -215,6 +240,11 @@ def status():
     if ie_jobs:
         print(f'\n{len(ie_jobs)} intraday entry signal job(s):')
         for line in ie_jobs:
+            print(f'  {line}')
+
+    if backup_jobs:
+        print(f'\n{len(backup_jobs)} backup job(s):')
+        for line in backup_jobs:
             print(f'  {line}')
 
 
