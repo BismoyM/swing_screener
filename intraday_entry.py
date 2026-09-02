@@ -336,7 +336,43 @@ def get_intraday_signals(top_n: int = 20) -> list[dict]:
         pass  # if market_status unavailable, allow through
 
     symbols  = [c["symbol"] for c in candidates]
-    bars     = _fetch_5m(symbols)
+
+    # Prefer Angel One (real-time) over yfinance (15-min delayed), but fall back
+    # PER SYMBOL. Angel returns a flaky partial subset each call, so an
+    # all-or-nothing fallback would leave the names Angel missed with no candles
+    # (their ICS forced to 0 — they could never qualify, even on a strong day).
+    # Fetch yfinance only for the symbols Angel didn't return, then merge, so
+    # every candidate is actually scored.
+    def _has_bars(df) -> bool:
+        try:
+            return df is not None and len(df) > 0
+        except Exception:
+            return df is not None
+
+    bars: dict = {}
+    try:
+        from intraday_angel_candles import fetch_5m_angel, is_angel_available
+        if is_angel_available():
+            bars = {s: df for s, df in (fetch_5m_angel(symbols) or {}).items()
+                    if _has_bars(df)}
+    except Exception:
+        bars = {}
+
+    angel_n = len(bars)
+    missing = [s for s in symbols if s not in bars]
+    if missing:
+        for s, df in (_fetch_5m(missing) or {}).items():
+            if _has_bars(df):
+                bars[s] = df
+    yf_n = len(bars) - angel_n
+
+    if angel_n and yf_n:
+        data_source = "angel+yfinance"
+    elif angel_n:
+        data_source = "angel"
+    else:
+        data_source = "yfinance"
+
     now_str  = datetime.datetime.now().isoformat(timespec="seconds")
     results  = []
 
@@ -361,6 +397,7 @@ def get_intraday_signals(top_n: int = 20) -> list[dict]:
             "orb_high":    signals.get("_orb_high"),
             "rsi":         signals.get("_rsi"),
             "updated_at":  now_str,
+            "data_source": data_source,
             # extra context from snapshot
             "setup_type":  cand.get("setup_type"),
             "sector":      cand.get("sector"),
