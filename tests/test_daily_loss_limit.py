@@ -40,6 +40,10 @@ def _patch_run_scan(realized_pnl: float, initial_capital: float = 100_000.0):
         patch("intraday_paper_runner._manage_open_positions"),
         patch("intraday_paper_runner._is_squareoff_time", return_value=False),
         patch("intraday_paper_runner._entries_allowed", return_value=True),
+        # Isolate the loss-limit guard from the sibling daily-trade-cap guard,
+        # which otherwise reads the real DB (engine.get_closed_trades) and makes
+        # these tests depend on how many trades cron entered today.
+        patch("intraday_paper_runner._todays_entry_count", return_value=0),
         patch(
             "intraday_paper_runner.engine.get_portfolio_state",
             return_value=_portfolio(realized_pnl, initial_capital),
@@ -57,7 +61,7 @@ def test_entries_blocked_when_loss_limit_hit():
     fake_module.get_intraday_signals = signal_mock
 
     patches = _patch_run_scan(realized_pnl=-2_500.0)  # -2.5%, exceeds 2% limit
-    with patches[0], patches[1], patches[2], patches[3], patches[4], patches[5]:
+    with patches[0], patches[1], patches[2], patches[3], patches[4], patches[5], patches[6]:
         with patch("intraday_paper_runner.engine.get_open_positions", return_value=[]):
             with patch("intraday_paper_runner.engine.get_position_by_symbol", return_value=None):
                 with patch.dict(sys.modules, {"intraday_entry": fake_module}):
@@ -76,7 +80,7 @@ def test_entries_allowed_when_within_limit():
     fake_module.get_intraday_signals = signal_mock
 
     patches = _patch_run_scan(realized_pnl=-1_000.0)  # -1%, within limit
-    with patches[0], patches[1], patches[2], patches[3], patches[4], patches[5]:
+    with patches[0], patches[1], patches[2], patches[3], patches[4], patches[5], patches[6]:
         with patch("intraday_paper_runner.engine.get_open_positions", return_value=[]):
             with patch("intraday_paper_runner.engine.get_position_by_symbol", return_value=None):
                 with patch.dict(sys.modules, {"intraday_entry": fake_module}):
@@ -95,7 +99,7 @@ def test_entries_allowed_when_pnl_is_zero():
     fake_module.get_intraday_signals = signal_mock
 
     patches = _patch_run_scan(realized_pnl=0.0)
-    with patches[0], patches[1], patches[2], patches[3], patches[4], patches[5]:
+    with patches[0], patches[1], patches[2], patches[3], patches[4], patches[5], patches[6]:
         with patch("intraday_paper_runner.engine.get_open_positions", return_value=[]):
             with patch("intraday_paper_runner.engine.get_position_by_symbol", return_value=None):
                 with patch.dict(sys.modules, {"intraday_entry": fake_module}):
@@ -113,7 +117,7 @@ def test_loss_limit_exactly_at_boundary():
     fake_module.get_intraday_signals = signal_mock
 
     patches = _patch_run_scan(realized_pnl=-2_000.0)  # exactly at boundary
-    with patches[0], patches[1], patches[2], patches[3], patches[4], patches[5]:
+    with patches[0], patches[1], patches[2], patches[3], patches[4], patches[5], patches[6]:
         with patch("intraday_paper_runner.engine.get_open_positions", return_value=[]):
             with patch("intraday_paper_runner.engine.get_position_by_symbol", return_value=None):
                 with patch.dict(sys.modules, {"intraday_entry": fake_module}):
