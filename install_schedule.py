@@ -103,6 +103,18 @@ SELFHEAL_JOBS = [
     ('*/15 8-23 * * *', 'Self-healing watchdog (servers + backup freshness)'),
 ]
 
+# ── Self-learning engine (learning_engine.py) ─────────────────────────────────
+# Nightly SHADOW-MODE analysis of realised paper-trade outcomes -> ranked,
+# evidence-backed recommendations written to a review ledger. RECOMMEND-ONLY:
+# it never mutates a gate, config, or model (respects the "no auto-optimise"
+# firewall). A human/Claude accepts or rejects proposals out of band.
+LEARN_TAG  = '# swing-screener-learn'
+LEARN_FILE = os.path.join(SCRIPT_DIR, 'learning_engine.py')
+LEARN_JOBS = [
+    # 11:00 PM daily — after square-off + EOD + nightly backup have settled
+    ('0 23 * * *', 'Shadow self-learning: refresh outcome-based recommendations'),
+]
+
 
 # ─────────────────────────────────────────────────────────────
 # CRONTAB HELPERS
@@ -161,6 +173,12 @@ def _build_selfheal_cron_line(cron_expr, tag=SELFHEAL_TAG):
     return f'{cron_expr}   {cmd}  {tag}'
 
 
+def _build_learn_cron_line(cron_expr, tag=LEARN_TAG):
+    """Build a cron line that runs learning_engine.py (shadow recommendations)."""
+    cmd = f'{PYTHON} {LEARN_FILE} >> {LOG_PATH} 2>&1'
+    return f'{cron_expr}   {cmd}  {tag}'
+
+
 # WARNING: Running this script overwrites ALL cron jobs. Diff against `crontab -l` first.
 def install():
     """Install or update all cron jobs. Idempotent."""
@@ -168,7 +186,8 @@ def install():
     # Remove all old swing-screener jobs
     cleaned  = [l for l in existing if TAG not in l and PAPER_TAG not in l
                 and ALERT_TAG not in l and INTRADAY_ENTRY_TAG not in l
-                and BACKUP_TAG not in l and SELFHEAL_TAG not in l]
+                and BACKUP_TAG not in l and SELFHEAL_TAG not in l
+                and LEARN_TAG not in l]
 
     # Build report jobs
     report_lines  = [_build_cron_line(expr, rtype, TAG) for expr, rtype, _ in JOBS]
@@ -182,8 +201,10 @@ def install():
     backup_lines  = [_build_backup_cron_line(expr) for expr, _ in BACKUP_JOBS]
     # Build self-healing watchdog jobs
     selfheal_lines = [_build_selfheal_cron_line(expr) for expr, _ in SELFHEAL_JOBS]
+    # Build nightly self-learning jobs
+    learn_lines   = [_build_learn_cron_line(expr) for expr, _ in LEARN_JOBS]
 
-    final = cleaned + report_lines + paper_lines + alert_lines + ie_lines + backup_lines + selfheal_lines
+    final = cleaned + report_lines + paper_lines + alert_lines + ie_lines + backup_lines + selfheal_lines + learn_lines
     _write_crontab(final)
 
     print(f'Installed {len(JOBS)} report job(s):')
@@ -210,6 +231,10 @@ def install():
     for expr, desc in SELFHEAL_JOBS:
         print(f'  {expr}  {desc}')
 
+    print(f'\nInstalled {len(LEARN_JOBS)} self-learning job(s):')
+    for expr, desc in LEARN_JOBS:
+        print(f'  {expr}  {desc}')
+
     print(f'\nOutput logged to: {LOG_PATH}')
     print(f'Python          : {PYTHON}')
     print(f'\nPaper trading uses virtual money only — never touches real capital.')
@@ -221,7 +246,8 @@ def remove():
     existing = _read_crontab()
     cleaned  = [l for l in existing if TAG not in l and PAPER_TAG not in l
                 and ALERT_TAG not in l and INTRADAY_ENTRY_TAG not in l
-                and BACKUP_TAG not in l and SELFHEAL_TAG not in l]
+                and BACKUP_TAG not in l and SELFHEAL_TAG not in l
+                and LEARN_TAG not in l]
     removed  = len(existing) - len(cleaned)
 
     if removed == 0:
@@ -241,8 +267,9 @@ def status():
     ie_jobs        = [l for l in existing if INTRADAY_ENTRY_TAG in l]
     backup_jobs    = [l for l in existing if BACKUP_TAG in l]
     selfheal_jobs  = [l for l in existing if SELFHEAL_TAG in l]
+    learn_jobs     = [l for l in existing if LEARN_TAG in l]
 
-    if not report_jobs and not paper_jobs and not alert_jobs and not ie_jobs and not backup_jobs and not selfheal_jobs:
+    if not report_jobs and not paper_jobs and not alert_jobs and not ie_jobs and not backup_jobs and not selfheal_jobs and not learn_jobs:
         print('No swing-screener jobs found in crontab.')
         print('Run: python3 install_schedule.py  to install.')
         return
@@ -275,6 +302,11 @@ def status():
     if selfheal_jobs:
         print(f'\n{len(selfheal_jobs)} self-healing job(s):')
         for line in selfheal_jobs:
+            print(f'  {line}')
+
+    if learn_jobs:
+        print(f'\n{len(learn_jobs)} self-learning job(s):')
+        for line in learn_jobs:
             print(f'  {line}')
 
 
