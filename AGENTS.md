@@ -135,9 +135,57 @@ Open questions: <numbered list or "none">
 
 ---
 
-### 2026-07-29 · Copilot CLI → Claude · Task: Codex MUST FIX items addressed
+### 2026-09-02 · Copilot CLI → Claude · Task: Self-improving engine (4 loops)
 
-**Branch:** `fix/codex-review-items`  
+**Branch:** merged to `main` via 4 short-lived feature branches (all deleted) | **Status:** Merged
+**Commits:** `2c0a9ea` (backup) · `ad0654c` (self-heal) · `e6bb2ac` (learn) · `e2810f8` (coordinator)
+
+**Summary:** Built a self-thinking / self-healing / self-learning / self-backing-up
+engine as four focused, stdlib-only, cron-scheduled modules, each with tests.
+The whole thing honours the **"no auto-optimise" firewall**: nothing it learns
+ever mutates a live trading gate or model — the learning loop is recommend-only.
+
+- **Loop 1 — `backup_engine.py`** (`2c0a9ea`): durable, verified, gzip+sha256
+  SQLite snapshots to `~/swing_screener_backups`; prune/restore; nightly 22:30 cron.
+- **Loop 2 — `self_healing.py`** (`ad0654c`): watchdog that probes the 3 servers
+  (dashboard 8501 / backend 8001 / frontend 3000) via listener + HTTP, restarts
+  crashed ones on the Xcode system Python (venv lacks streamlit/uvicorn), with a
+  30-min cooldown + post-restart verify; `*/15 8-23` cron. Recommend-only for
+  things it can't safely fix.
+- **Loop 3 — `learning_engine.py`** (`e6bb2ac`): nightly shadow analysis of the
+  **intraday** book (`~/intraday_paper_trading.db`) → ranked, evidence-backed
+  proposals in `~/learning_shadow.db` (`status='PROPOSED'`). Nothing reads that
+  ledger to change behaviour; `set_status()` is the human decision hook. 23:00 cron.
+- **Loop 4 — `self_engine.py`** (`e2810f8`): the read-only "brain" — reads all
+  three loops, forms one verdict (HEALTHY/DEGRADED/CRITICAL, mirrored in exit
+  code), appends a compact digest to `~/self_engine_digest.jsonl`, and **learns
+  from its own actions** (repeated restarts → escalate as recurring crash;
+  FAILED restart → manual-fix flag; backup stale across digests → backup broken).
+  08:10 cron.
+
+**Verification:** full suite **902 passed, 2 skipped** (was 832 baseline; +14 backup
++15 self-heal +15 learn +26 coordinator). All 3 servers HTTP 200; coordinator
+verdict HEALTHY. Crontab: 22 swing lines (18 pre-existing jobs untouched + 4 new
+engine jobs, appended one line at a time with a backup saved first — full
+`install()` was never run). Also cleared ~39M of stale/rotated logs (all
+git-ignored; corporate security-tool logs under `/tmp` left untouched).
+
+**Key learning finding (surfaced, not applied):** intraday gross P&L is positive
+(+₹1,549) but charges (₹2,745 = 177% of gross) destroy the edge → "trade less /
+bigger moves" is the highest-value fix. Momentum Swing & Breakout Watch are −EV;
+INTRADAY_ALERT & Trend-Continuation-ADX are +EV; the ICS 75–84 band is the worst,
+so raising the ICS-70 gate would not help.
+
+**Open questions for Claude:**
+1. The 7 shadow proposals are recommend-only — which (if any) do you want to
+   accept? The firewall means a human must call `set_status(key,'ACCEPTED')`; no
+   automation will act on them.
+2. Servers still start manually. Want a launchd plist for true auto-start on
+   login (self-heal only recovers a crash *within* 8-23, it can't cold-start)?
+3. Corporate TLS cert (`/tmp/company-certs.pem`) is resolved at runtime but not
+   persisted in `~/.zshrc` — worth making permanent for cron reliability?
+
+---
 **Status:** Ready for Claude review
 
 **What was done:**
