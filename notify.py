@@ -50,8 +50,8 @@ HOLDINGS = [
     "RADICO",     # Radico Khaitan — premium spirits
     "RELIANCE",   # Reliance Industries
     "ANANTRAJ",   # Anant Raj — data centres + realty
-    "TITAN",      # Titan Company — watches, jewellery, eyewear
     # COALINDIA exited 2026-08-03 at ~₹414, -₹50 loss
+    # TITAN exited 2026-08-26 at ₹5,124, +₹131 (+2.63%)
 ]
 
 # Long-term portfolio alias — same list, used in email labelling and morning brief.
@@ -70,11 +70,12 @@ HOLDINGS_META = {
     "HFCL":      {"entry_price": 212.19,  "entry_date": "2026-05-26", "shares": 22,  "allocated": 4668.25},
     "PARAS":     {"entry_price": 1226.80, "entry_date": "2026-07-13", "shares": 10,  "allocated": 12268.00},
     "RADICO":    {"entry_price": 4032.00, "entry_date": "2026-02-11", "shares": 11,  "allocated": 44352.00},
-    "RELIANCE":  {"entry_price": 1294.15, "entry_date": "2026-07-09", "shares": 52,  "allocated": 67295.90},
-    "TITAN":     {"entry_price": 4992.60, "entry_date": "2026-08-07", "shares": 1,   "allocated": 4992.60},
+    "RELIANCE":  {"entry_price": 1296.76, "entry_date": "2026-07-09", "shares": 63,  "allocated": 81695.88},
     # COALINDIA exited 2026-08-03 at ~₹414 (stop hit), -₹50.34 loss
     # SBCL exited 2026-08-10 at ₹1,025.05 (+₹1,590.50, +18.4%), RSI 87 overbought
-    # Total invested = ₹1,90,362.75  (8 holdings)
+    # TITAN exited 2026-08-26 at ₹5,124.00 (1 sh @ ₹4,992.60, +₹131.40, +2.63%)
+    # RELIANCE updated 2026-08-24: added 11 shares, new avg ₹1,296.76 (was 52@1294.15)
+    # Total invested = ₹1,99,691.03  (7 holdings)
 }
 
 
