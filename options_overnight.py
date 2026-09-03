@@ -71,6 +71,32 @@ UPPER_BOUND = {"confluence_tol_pct": 0.3, "max_dte": 7, "min_touches": 3,
                "wall_ratio": 25.0, "stop_pct": 50.0}
 
 
+def liquid_universe(min_days: int = 200, limit: Optional[int] = None,
+                    exclude: Sequence[str] = ()) -> List[str]:
+    """Every F&O underlying with enough indexed history to be worth replaying.
+
+    Two indices prove nothing about a strategy meant to run on any chain, so the
+    universe run is what turns a suggestive result into a general one: a finding
+    that survives ~200 independent underlyings is not a quirk of NIFTY.
+    """
+    import os
+    import sqlite3
+    db = os.path.expanduser("~/nse_fo_bhavcopy/fo_history.db")
+    if not os.path.exists(db):
+        return []
+    conn = sqlite3.connect(db)
+    try:
+        rows = conn.execute(
+            "SELECT symbol, COUNT(DISTINCT trade_date) d FROM fo_options "
+            "GROUP BY symbol HAVING d >= ? ORDER BY COUNT(*) DESC",
+            (int(min_days),)).fetchall()
+    finally:
+        conn.close()
+    ex = {s.upper() for s in exclude}
+    syms = [r[0] for r in rows if r[0] and r[0].upper() not in ex]
+    return syms[:limit] if limit else syms
+
+
 def _jsonable(obj: Any) -> Any:
     """Dates and numpy scalars are the two things that break json.dump here."""
     if isinstance(obj, (date, datetime)):
@@ -118,7 +144,7 @@ def discover_window(provider: Any,
 
 
 def run(symbols: Sequence[str] = None, quick: bool = False,
-        learn: bool = True, out_dir: str = OUT_DIR) -> Dict:
+        learn: bool = True, out_dir: str = OUT_DIR, seeds: int = 40) -> Dict:
     import options_backtest as bt
 
     symbols = list(symbols or DEFAULT_SYMBOLS)
@@ -158,11 +184,14 @@ def run(symbols: Sequence[str] = None, quick: bool = False,
                 "traceback": traceback.format_exc()}
 
     trades = baseline.get("trades") or []
+    per_symbol = baseline.get("per_symbol") or {}
     result["baseline"] = {
         "stats": baseline.get("stats"),
         "by_symbol": baseline.get("by_symbol"),
         "by_exit_reason": bt.breakdown(trades, "exit_reason"),
         "diagnostics": baseline.get("diagnostics"),
+        "portfolio_gate": baseline.get("portfolio_gate"),
+        "unconstrained_stats": baseline.get("unconstrained_stats"),
         "ohlc_source": dict(getattr(provider, "ohlc_source", {}) or {}),
     }
     n = (baseline.get("stats") or {}).get("trades", 0)
@@ -197,6 +226,38 @@ def run(symbols: Sequence[str] = None, quick: bool = False,
             except Exception as exc:
                 logger.error("upper-bound %s failed: %s", label, exc)
                 result["upper_bound"]["runs"][label] = {"error": str(exc)}
+
+    # -- selection-order sensitivity ---------------------------------------
+    # On a wide universe ~97% of signals are rejected by the portfolio gate, so
+    # the headline is decided by WHICH few got in. Any single ordering -- including
+    # the default alphabetical tie-break -- is an arbitrary artifact. Re-running
+    # under many random orderings turns one number into a distribution, which is
+    # the only honest way to read it. Measured once at -48k mean where the single
+    # alphabetical run showed +48k: the sign itself was an artifact.
+    if not quick and len(symbols) > 5:
+        logger.info("selection-order sensitivity (%d seeds) ...", seeds)
+        try:
+            import statistics as _st
+            cands = baseline.get("candidate_trades") or []
+            nets, pfs = [], []
+            for sd in range(seeds):
+                g = bt.apply_portfolio_limits(cands, base_cfg, seed=sd)
+                stt = bt.compute_stats(g["trades"], base_cfg.capital)
+                nets.append(stt.get("net_pnl") or 0.0)
+                pfs.append(stt.get("profit_factor") or 0.0)
+            nets.sort()
+            result["sensitivity"] = {
+                "seeds": seeds,
+                "net_min": nets[0], "net_max": nets[-1],
+                "net_median": _st.median(nets),
+                "net_mean": round(_st.mean(nets), 2),
+                "net_stdev": round(_st.stdev(nets), 2) if len(nets) > 1 else 0.0,
+                "pf_median": round(_st.median(pfs), 2),
+                "profitable_runs": sum(1 for n in nets if n > 0),
+            }
+        except Exception as exc:
+            logger.error("sensitivity failed: %s", exc)
+            result["sensitivity"] = {"error": str(exc)}
 
     # -- evidence ----------------------------------------------------------
     if learn:
@@ -328,6 +389,55 @@ def render_report(res: Dict) -> str:
                             _fmt(st.get("max_drawdown"), 0)))
             L.append("")
 
+    sens = res.get("sensitivity") or {}
+    if sens and "error" not in sens:
+        L.append("## Selection-order sensitivity")
+        L.append("")
+        L.append("The portfolio gate rejects most signals, so the headline is "
+                 "decided by *which* few got in. Any single ordering is an "
+                 "arbitrary artifact. %d random orderings of the same signals:"
+                 % sens.get("seeds", 0))
+        L.append("")
+        L.append("| Metric | Value |")
+        L.append("|---|---|")
+        for label, key, nd in [("Net min", "net_min", 0),
+                               ("Net median", "net_median", 0),
+                               ("Net mean", "net_mean", 0),
+                               ("Net max", "net_max", 0),
+                               ("Net stdev", "net_stdev", 0),
+                               ("PF median", "pf_median", 2)]:
+            L.append("| %s | %s |" % (label, _fmt(sens.get(key), nd)))
+        L.append("| Profitable runs | %s / %s |"
+                 % (sens.get("profitable_runs"), sens.get("seeds")))
+        L.append("")
+        med = sens.get("net_median")
+        prof = sens.get("profitable_runs") or 0
+        tot = sens.get("seeds") or 1
+        if isinstance(med, (int, float)) and med < 0:
+            L.append("> Median ordering loses money and only %d of %d orderings "
+                     "are profitable. A single favourable ordering is not a "
+                     "result -- the sign of the P&L is an artifact of which "
+                     "signals happened to be picked." % (prof, tot))
+            L.append("")
+
+    gate = (res.get("baseline") or {}).get("portfolio_gate") or {}
+    if gate:
+        rej = gate.get("rejected") or {}
+        L.append("## Portfolio gate")
+        L.append("")
+        L.append("One shared book, not one per underlying. Candidates %s -> "
+                 "accepted %s (rejected: %s)."
+                 % (gate.get("candidates"), gate.get("accepted"),
+                    ", ".join("%s %s" % (k, v) for k, v in sorted(rej.items()))))
+        un = (res.get("baseline") or {}).get("unconstrained_stats") or {}
+        if un.get("trades"):
+            L.append("")
+            L.append("Ungated (all symbols as independent books): %s trades, "
+                     "net %s. Shown only to make the gap visible -- nobody could "
+                     "have taken all of these on one account."
+                     % (_fmt(un.get("trades"), 0), _fmt(un.get("net_pnl"), 0)))
+        L.append("")
+
     ub = res.get("upper_bound") or {}
     runs = ub.get("runs") or {}
     if runs:
@@ -387,6 +497,12 @@ def render_report(res: Dict) -> str:
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--symbols", default=",".join(DEFAULT_SYMBOLS))
+    ap.add_argument("--universe", action="store_true",
+                    help="replay every F&O underlying with enough history")
+    ap.add_argument("--min-days", type=int, default=200)
+    ap.add_argument("--limit", type=int, default=None)
+    ap.add_argument("--seeds", type=int, default=40,
+                    help="selection-order sensitivity runs")
     ap.add_argument("--quick", action="store_true", help="baseline only")
     ap.add_argument("--no-learn", action="store_true")
     ap.add_argument("--out", default=OUT_DIR)
@@ -397,8 +513,17 @@ def main() -> None:
         level=logging.DEBUG if args.verbose else logging.INFO,
         format="%(asctime)s %(levelname)s %(message)s")
 
-    syms = [s.strip().upper() for s in args.symbols.split(",") if s.strip()]
-    res = run(syms, quick=args.quick, learn=not args.no_learn, out_dir=args.out)
+    if args.universe:
+        syms = liquid_universe(min_days=args.min_days, limit=args.limit)
+        if not syms:
+            print("FAILED: no indexed history. Run options_history.py first.")
+            raise SystemExit(1)
+        print("Universe: %d underlyings (>= %d trading days)"
+              % (len(syms), args.min_days))
+    else:
+        syms = [s.strip().upper() for s in args.symbols.split(",") if s.strip()]
+    res = run(syms, quick=args.quick, learn=not args.no_learn,
+              out_dir=args.out, seeds=args.seeds)
     if not res.get("ok"):
         print("FAILED: %s" % res.get("error"))
         raise SystemExit(1)

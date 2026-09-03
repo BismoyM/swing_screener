@@ -703,3 +703,175 @@ def test_adapter_leaves_oi_alone_when_lot_size_missing():
     p = bt.HistoryProvider(module=_FakeHistoryModule(chain=df))
     row = p.get_chain("X", date(2025, 8, 1))[0]
     assert row["oi_lots"] == 900, "no lot size -> cannot convert, must not zero"
+
+
+# ---------------------------------------------------------------------------
+# Portfolio-level capital gate
+#
+# backtest_symbol caps concurrency per underlying. Aggregating many symbols
+# without a shared gate runs N independent books against one capital base --
+# the bug that briefly produced Rs 27 crore of "profit" on Rs 3 lakh.
+# ---------------------------------------------------------------------------
+
+def _pt(sym, entry, exit_, debit, pnl=100.0):
+    return {"symbol": sym, "entry_date": entry, "exit_date": exit_,
+            "total_debit": debit, "net_pnl": pnl, "exit_reason": "TARGET"}
+
+
+def test_portfolio_gate_caps_concurrent_positions():
+    cfg = bt.BacktestConfig(max_concurrent=2, capital=1_000_000)
+    trades = [_pt("A", date(2025, 8, 1), date(2025, 8, 20), 1000),
+              _pt("B", date(2025, 8, 1), date(2025, 8, 20), 1000),
+              _pt("C", date(2025, 8, 1), date(2025, 8, 20), 1000)]
+    out = bt.apply_portfolio_limits(trades, cfg)
+    assert out["accepted"] == 2
+    assert out["rejected"]["max_positions"] == 1
+
+
+def test_portfolio_gate_caps_deployed_capital():
+    cfg = bt.BacktestConfig(max_concurrent=10, capital=10_000)
+    trades = [_pt("A", date(2025, 8, 1), date(2025, 8, 20), 6000),
+              _pt("B", date(2025, 8, 1), date(2025, 8, 20), 6000)]
+    out = bt.apply_portfolio_limits(trades, cfg)
+    assert out["accepted"] == 1
+    assert out["rejected"]["insufficient_capital"] == 1
+
+
+def test_portfolio_gate_frees_capital_when_a_position_closes():
+    """A slot must become reusable once the trade holding it exits."""
+    cfg = bt.BacktestConfig(max_concurrent=1, capital=10_000)
+    trades = [_pt("A", date(2025, 8, 1), date(2025, 8, 5), 6000),
+              _pt("B", date(2025, 8, 10), date(2025, 8, 15), 6000)]
+    out = bt.apply_portfolio_limits(trades, cfg)
+    assert out["accepted"] == 2, "second trade starts after the first exits"
+
+
+def test_portfolio_gate_is_shared_across_symbols():
+    """The whole point: one book, not one book per underlying."""
+    cfg = bt.BacktestConfig(max_concurrent=3, capital=1_000_000)
+    trades = [_pt(s, date(2025, 8, 1), date(2025, 8, 20), 1000)
+              for s in "ABCDEFGHIJ"]
+    out = bt.apply_portfolio_limits(trades, cfg)
+    assert out["accepted"] == 3
+    assert out["rejected"]["max_positions"] == 7
+
+
+def test_portfolio_gate_counts_rejections_rather_than_hiding_them():
+    cfg = bt.BacktestConfig(max_concurrent=1, capital=1_000_000)
+    trades = [_pt("A", date(2025, 8, 1), date(2025, 8, 20), 1000),
+              _pt("B", date(2025, 8, 2), date(2025, 8, 20), 1000)]
+    out = bt.apply_portfolio_limits(trades, cfg)
+    assert out["candidates"] == 2
+    assert sum(out["rejected"].values()) == 1
+
+
+def test_run_backtest_reports_both_gated_and_unconstrained(simple_world):
+    """Unconstrained numbers stay visible as a diagnostic, not as the headline."""
+    provider, bars, _expiry = simple_world
+    cfg = bt.BacktestConfig(lookback_days=40, level_band_pct=30.0,
+                            max_concurrent=1)
+    res = bt.run_backtest(["TEST"], bars[0]["date"], bars[-1]["date"],
+                          cfg, provider)
+    assert "portfolio_gate" in res
+    assert "unconstrained_stats" in res
+    assert res["stats"]["trades"] <= res["unconstrained_stats"]["trades"]
+
+
+def test_portfolio_gate_handles_empty_input():
+    out = bt.apply_portfolio_limits([], bt.BacktestConfig())
+    assert out["accepted"] == 0 and out["candidates"] == 0
+
+
+# ---------------------------------------------------------------------------
+# Tradeability floors
+#
+# Near-zero option prices are the single most dangerous input to this engine:
+# position size divides by net debit, so a Rs 0.002 spread sizes to millions of
+# shares and manufactures crores of fictional profit.
+# ---------------------------------------------------------------------------
+
+def _penny_rows():
+    """Both legs at one tick -- the LT case that produced Rs 10.9 crore."""
+    return [_row(99, "CE", 0.051), _row(101, "CE", 0.049, oi=90000),
+            _row(99, "PE", 0.051), _row(101, "PE", 0.049)]
+
+
+def test_penny_spread_is_refused():
+    sig = {"bias": bt.BULLISH, "strike": 101.0, "kind": "RESISTANCE_CALL_OI"}
+    tr = bt.build_trade("TEST", sig, _penny_rows(), 99.0, date(2025, 3, 3),
+                        date(2025, 3, 27), bt.BacktestConfig(), 200000.0)
+    assert tr is None, "a 0.002 net debit is rounding noise, not a fill"
+
+
+def test_penny_spread_would_have_sized_absurdly_without_the_floor():
+    """Shows the floor is load-bearing, not decorative."""
+    sig = {"bias": bt.BULLISH, "strike": 101.0, "kind": "RESISTANCE_CALL_OI"}
+    cfg = bt.BacktestConfig(min_premium=0.0, min_net_debit=0.0,
+                            max_oi_participation_pct=0.0)
+    tr = bt.build_trade("TEST", sig, _penny_rows(), 99.0, date(2025, 3, 3),
+                        date(2025, 3, 27), cfg, 200000.0)
+    assert tr is not None and tr["lots"] > 10000
+
+
+def test_cheap_short_wing_is_still_allowed():
+    """The floor must not reject normal spreads: cheap wings are the point."""
+    sig = {"bias": bt.BEARISH, "strike": 97.0, "kind": "SUPPORT_PUT_OI"}
+    tr = bt.build_trade("TEST", sig, _rows_std(), 99.0, date(2025, 3, 3),
+                        date(2025, 3, 27), bt.BacktestConfig(), 200000.0)
+    assert tr is not None
+    assert tr["legs"][1]["entry_premium"] < 1.0
+
+
+def test_oi_participation_caps_position_size():
+    """Cannot take more than a few percent of a strike's open interest."""
+    rows = [_row(99, "PE", 4.0, oi=200), _row(97, "PE", 1.0, oi=200)]
+    sig = {"bias": bt.BEARISH, "strike": 97.0, "kind": "SUPPORT_PUT_OI"}
+    cfg = bt.BacktestConfig(max_oi_participation_pct=5.0, min_oi_lots=0)
+    tr = bt.build_trade("TEST", sig, rows, 99.0, date(2025, 3, 3),
+                        date(2025, 3, 27), cfg, 1_000_000.0)
+    if tr is not None:
+        assert tr["lots"] <= 10, "5% of 200 lots OI"
+
+
+def test_oi_participation_disabled_when_set_to_zero():
+    rows = [_row(99, "PE", 4.0, oi=200), _row(97, "PE", 1.0, oi=200)]
+    sig = {"bias": bt.BEARISH, "strike": 97.0, "kind": "SUPPORT_PUT_OI"}
+    a = bt.build_trade("TEST", sig, rows, 99.0, date(2025, 3, 3),
+                       date(2025, 3, 27),
+                       bt.BacktestConfig(max_oi_participation_pct=0.0,
+                                         min_oi_lots=0), 1_000_000.0)
+    b = bt.build_trade("TEST", sig, rows, 99.0, date(2025, 3, 3),
+                       date(2025, 3, 27),
+                       bt.BacktestConfig(max_oi_participation_pct=5.0,
+                                         min_oi_lots=0), 1_000_000.0)
+    if a and b:
+        assert a["lots"] >= b["lots"]
+
+
+def test_legs_carry_oi_for_the_participation_cap():
+    sig = {"bias": bt.BEARISH, "strike": 97.0, "kind": "SUPPORT_PUT_OI"}
+    tr = bt.build_trade("TEST", sig, _rows_std(), 99.0, date(2025, 3, 3),
+                        date(2025, 3, 27), bt.BacktestConfig(), 200000.0)
+    assert tr is not None
+    assert all("oi_lots" in l for l in tr["legs"])
+
+
+def test_selection_seed_changes_which_trades_are_taken():
+    """If seeds all gave the same answer, the sensitivity check would be void."""
+    cfg = bt.BacktestConfig(max_concurrent=2, capital=1_000_000)
+    trades = [_pt(s, date(2025, 8, 1), date(2025, 8, 20), 1000)
+              for s in "ABCDEFGHIJ"]
+    picks = set()
+    for seed in range(8):
+        out = bt.apply_portfolio_limits(trades, cfg, seed=seed)
+        picks.add(tuple(sorted(t["symbol"] for t in out["trades"])))
+    assert len(picks) > 1, "seeding must actually vary the selection"
+
+
+def test_selection_without_seed_is_deterministic():
+    cfg = bt.BacktestConfig(max_concurrent=2, capital=1_000_000)
+    trades = [_pt(s, date(2025, 8, 1), date(2025, 8, 20), 1000)
+              for s in "ABCDEFGHIJ"]
+    a = bt.apply_portfolio_limits(trades, cfg)["trades"]
+    b = bt.apply_portfolio_limits(trades, cfg)["trades"]
+    assert [t["symbol"] for t in a] == [t["symbol"] for t in b]

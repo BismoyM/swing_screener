@@ -65,6 +65,7 @@ import argparse
 import json
 import logging
 import os
+import random
 import sys
 from dataclasses import dataclass, field, asdict
 from datetime import date, datetime, timedelta
@@ -126,6 +127,12 @@ class BacktestConfig:
     slippage_pct: float = SLIPPAGE_PCT
     min_oi_lots: int = MIN_OI_LOTS
     min_volume_lots: int = MIN_VOLUME_LOTS
+
+    # tradeability floors -- see build_trade for why these exist
+    min_premium: float = 1.0          # NSE tick is 0.05; below ~1.0 the
+                                      # bid/ask swamps any modelled edge
+    min_net_debit: float = 0.5        # a 0.002 spread debit is rounding noise
+    max_oi_participation_pct: float = 5.0   # cannot be the whole strike
 
     # execution realism
     entry_delay: int = 1             # signal on D, fill on D+1
@@ -479,7 +486,8 @@ def build_trade(symbol: str, signal: Dict, rows: Sequence[Dict], spot: float,
 
     long_px = _fill(_num(long_row["close"]), "BUY", cfg)
     legs = [{"strike": atm, "option_type": option_type, "side": "BUY",
-             "entry_premium": long_px, "lot_size": lot_size}]
+             "entry_premium": long_px, "lot_size": lot_size,
+             "oi_lots": _num(long_row.get("oi_lots"))}]
 
     # Short leg: prefer the defended wall strike -- that is the whole thesis.
     if cfg.prefer_spread:
@@ -500,16 +508,47 @@ def build_trade(symbol: str, signal: Dict, rows: Sequence[Dict], spot: float,
             if short_px < long_px:
                 legs.append({"strike": short_strike, "option_type": option_type,
                              "side": "SELL", "entry_premium": short_px,
-                             "lot_size": lot_size})
+                             "lot_size": lot_size,
+                             "oi_lots": _num(short_row.get("oi_lots"))})
 
     net_debit_unit = sum((1 if l["side"] == "BUY" else -1) * l["entry_premium"]
                          for l in legs)
     if net_debit_unit <= 0:
         return None
+
+    # Reject prices that are not really prices. NSE's option tick is Rs 0.05, so
+    # a leg quoted at 0.05 has a one-tick bid/ask -- a 100% spread -- and a
+    # spread whose legs are 0.051 and 0.049 nets to Rs 0.002, which is rounding
+    # noise rather than something anyone can transact at. Sizing divides by that
+    # debit, so without this gate the lot count explodes: one LT spread sized to
+    # 17,142 lots (3 million shares) and "made" Rs 10.9 crore.
+    #
+    # The floor applies to the BUY leg only. A cheap short wing is normal and
+    # desirable -- that is what makes a spread cheap -- but the leg you actually
+    # pay for has to be a real, quotable price.
+    long_prem = _num(legs[0].get("entry_premium"))
+    if long_prem is None or long_prem < cfg.min_premium:
+        return None
+    if net_debit_unit < cfg.min_net_debit:
+        return None
+
     debit_per_lot = net_debit_unit * lot_size
 
     risk_amount = cfg.capital * cfg.risk_pct / 100.0
     lots = int(min(risk_amount // debit_per_lot, cash // debit_per_lot))
+
+    # You cannot be an unlimited share of a strike's open interest. Capping
+    # participation is what stops the sizer from assuming infinite depth in a
+    # contract that only has a few hundred lots outstanding.
+    if cfg.max_oi_participation_pct > 0:
+        leg_caps = []
+        for l in legs:
+            oi = _num(l.get("oi_lots"))
+            if oi and oi > 0:
+                leg_caps.append(int(oi * cfg.max_oi_participation_pct / 100.0))
+        if leg_caps:
+            lots = min(lots, max(0, min(leg_caps)))
+
     if lots < 1:
         return None
 
@@ -810,6 +849,76 @@ def breakdown(trades: Sequence[Dict], key: str) -> Dict[str, Dict]:
             sorted(groups.items(), key=lambda kv: -len(kv[1]))}
 
 
+def apply_portfolio_limits(trades: Sequence[Dict],
+                           cfg: BacktestConfig,
+                           seed: Optional[int] = None) -> Dict:
+    """Enforce ONE shared book across all symbols.
+
+    backtest_symbol applies max_concurrent per underlying, which is correct in
+    isolation and badly wrong in aggregate: replaying 201 symbols that way runs
+    201 independent books and reports their combined P&L against a single
+    capital base. That is how this engine briefly claimed Rs 27 crore of profit
+    on Rs 3 lakh of capital -- the trades were individually real, but nobody
+    could have taken all of them.
+
+    So walk the candidates in entry order and admit one only if the portfolio
+    could actually have funded and held it. Rejected trades are counted, not
+    hidden, because a high rejection rate is itself the finding: it means the
+    strategy generates far more signals than the account can act on, and the
+    unconstrained numbers were fiction.
+
+    SELECTION ORDER MATTERS. On a wide universe ~97% of signals are rejected,
+    so the result is decided by which few got in. Ties on the same day are
+    otherwise broken alphabetically by symbol, which is an arbitrary artifact
+    that a reader could mistake for a strategy. Pass `seed` to randomise the
+    tie-break instead; running many seeds shows whether the headline is an edge
+    or an accident of ordering.
+    """
+    cands = [t for t in trades if t.get("entry_date")]
+    if seed is None:
+        cands.sort(key=lambda t: (_as_date(t.get("entry_date")) or date.min,
+                                  str(t.get("symbol") or "")))
+    else:
+        rng = random.Random(seed)
+        order = {id(t): rng.random() for t in cands}
+        cands.sort(key=lambda t: (_as_date(t.get("entry_date")) or date.min,
+                                  order[id(t)]))
+
+    open_pos: List[Dict] = []
+    taken: List[Dict] = []
+    rejected = {"max_positions": 0, "insufficient_capital": 0}
+    deployed = 0.0
+
+    for t in cands:
+        ent = _as_date(t.get("entry_date"))
+        # Release anything that closed on or before this entry.
+        still: List[Dict] = []
+        for o in open_pos:
+            ox = _as_date(o.get("exit_date"))
+            if ox is not None and ent is not None and ox <= ent:
+                deployed -= float(o.get("total_debit") or 0.0)
+            else:
+                still.append(o)
+        open_pos = still
+        deployed = max(0.0, deployed)
+
+        debit = float(t.get("total_debit") or 0.0)
+        if len(open_pos) >= cfg.max_concurrent:
+            rejected["max_positions"] += 1
+            continue
+        if debit > 0 and deployed + debit > cfg.capital:
+            rejected["insufficient_capital"] += 1
+            continue
+
+        open_pos.append(t)
+        deployed += debit
+        taken.append(t)
+
+    taken.sort(key=lambda t: (_as_date(t.get("exit_date")) or date.min))
+    return {"trades": taken, "rejected": rejected,
+            "candidates": len(cands), "accepted": len(taken)}
+
+
 def run_backtest(symbols: Sequence[str], start: date, end: date,
                  cfg: Optional[BacktestConfig] = None,
                  provider: Optional[HistoryProvider] = None) -> Dict:
@@ -832,7 +941,8 @@ def run_backtest(symbols: Sequence[str], start: date, end: date,
         all_trades.extend(res.get("trades") or [])
         total_signals += res.get("signals", 0)
 
-    all_trades.sort(key=lambda t: (t.get("exit_date") or date.min))
+    gate = apply_portfolio_limits(all_trades, cfg)
+    taken = gate["trades"]
     return {
         "config": asdict(cfg),
         "config_label": cfg.label(),
@@ -840,11 +950,16 @@ def run_backtest(symbols: Sequence[str], start: date, end: date,
         "start": start.isoformat() if start else None,
         "end": end.isoformat() if end else None,
         "signals": total_signals,
-        "stats": compute_stats(all_trades, cfg.capital),
-        "by_exit_reason": breakdown(all_trades, "exit_reason"),
-        "by_symbol": breakdown(all_trades, "symbol"),
-        "by_strategy": breakdown(all_trades, "strategy"),
-        "trades": all_trades,
+        "stats": compute_stats(taken, cfg.capital),
+        "portfolio_gate": {k: v for k, v in gate.items() if k != "trades"},
+        "unconstrained_stats": compute_stats(all_trades, cfg.capital),
+        "by_exit_reason": breakdown(taken, "exit_reason"),
+        "by_symbol": breakdown(taken, "symbol"),
+        "by_strategy": breakdown(taken, "strategy"),
+        "trades": taken,
+        # Pre-gate candidates, kept so callers can re-run the portfolio gate
+        # under different selection orders without replaying every symbol.
+        "candidate_trades": all_trades,
         "per_symbol": {k: {kk: vv for kk, vv in v.items() if kk != "trades"}
                        for k, v in per_symbol.items()},
     }

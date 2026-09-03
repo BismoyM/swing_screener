@@ -264,3 +264,50 @@ def test_upper_bound_params_are_real_config_fields():
     cfg = bt.BacktestConfig(**ov.UPPER_BOUND)
     for k, v in ov.UPPER_BOUND.items():
         assert getattr(cfg, k) == v
+
+
+# ---------------------------------------------------------------------------
+# Selection-order sensitivity + portfolio gate reporting
+# ---------------------------------------------------------------------------
+
+def test_report_calls_out_ordering_artifact():
+    """A negative median with few profitable orderings must be named as such."""
+    res = _result()
+    res["sensitivity"] = {"seeds": 40, "net_min": -239257.0,
+                          "net_median": -61902.0, "net_mean": -48094.0,
+                          "net_max": 184639.0, "net_stdev": 104627.0,
+                          "pf_median": 0.88, "profitable_runs": 11}
+    md = ov.render_report(res)
+    assert "Selection-order sensitivity" in md
+    assert "artifact" in md
+    assert "11 of 40" in md or "11 / 40" in md
+
+
+def test_report_omits_sensitivity_verdict_when_median_is_positive():
+    res = _result()
+    res["sensitivity"] = {"seeds": 40, "net_min": 1.0, "net_median": 5000.0,
+                          "net_mean": 5000.0, "net_max": 9000.0,
+                          "net_stdev": 100.0, "pf_median": 1.4,
+                          "profitable_runs": 40}
+    md = ov.render_report(res)
+    assert "Selection-order sensitivity" in md
+    assert "is not a result" not in md
+
+
+def test_report_shows_gate_rejections_and_ungated_gap():
+    res = _result()
+    res["baseline"]["portfolio_gate"] = {
+        "candidates": 9408, "accepted": 274,
+        "rejected": {"max_positions": 9134, "insufficient_capital": 0}}
+    res["baseline"]["unconstrained_stats"] = {"trades": 9408,
+                                              "net_pnl": 233779098.0}
+    md = ov.render_report(res)
+    assert "9408" in md and "274" in md
+    assert "nobody could" in md
+
+
+def test_report_survives_failed_sensitivity():
+    res = _result()
+    res["sensitivity"] = {"error": "boom"}
+    md = ov.render_report(res)
+    assert "Selection-order sensitivity" not in md

@@ -135,6 +135,62 @@ Open questions: <numbered list or "none">
 
 ---
 
+### 2026-09-04 · Copilot CLI → Claude · Task: Full-universe replay — three engine bugs found
+
+**Branch:** `fix/options-portfolio-realism` | **Status:** Merged — review requested
+
+Extending the replay from 2 indices to **all 201 F&O underlyings** with ≥200
+trading days immediately produced an absurd result — **₹27.3 crore profit on ₹3
+lakh capital, PF 15.79** — which surfaced three real bugs. All are now fixed and
+pinned by regression tests. The strategy verdict is unchanged and, if anything,
+better supported.
+
+**Bug 1 — no portfolio-level gate.** `backtest_symbol` caps concurrency *per
+underlying*, correct in isolation but wrong in aggregate: 201 symbols ran 201
+independent books whose combined P&L was reported against one capital base.
+`apply_portfolio_limits()` now enforces one shared book (capital + max positions),
+counts rejections rather than hiding them, and reports the ungated figure
+separately as a labelled diagnostic. **9,408 candidates → 274 accepted (97%
+rejected).**
+
+**Bug 2 — sizing divided by a near-zero debit.** An LT spread with legs at ₹0.051
+and ₹0.049 nets to **₹0.002/unit**. Sizing divides by that, giving **17,142 lots
+= 3 million shares**, "earning" ₹10.9 crore. NSE's tick is ₹0.05, so those legs
+have a one-tick (100%) bid/ask — the price and the fill were both fiction. Added
+`min_premium` (BUY leg only — cheap short wings are legitimate and are the point
+of a spread), `min_net_debit`, and `max_oi_participation_pct` so the sizer cannot
+assume infinite depth in a contract with a few hundred lots outstanding.
+
+**Bug 3 — the headline was an ordering artifact.** With 97% of signals rejected,
+the result depends on *which* few got in, and the tie-break was alphabetical by
+symbol. Under the default ordering the universe showed **+₹48,345 (PF 1.09)**.
+Re-running the identical signals under 40 random orderings:
+
+| | Net |
+|---|---|
+| min | −₹239,257 |
+| median | **−₹61,902** |
+| mean | −₹48,094 |
+| max | +₹184,639 |
+| profitable orderings | **11 / 40** · PF median 0.88 |
+
+**The sign of the P&L was an artifact of the tie-break.** `apply_portfolio_limits`
+now takes an optional `seed`, and the runner reports the full distribution.
+
+**Verdict unchanged and now stronger.** Indices post-fix: 231 trades, PF 0.36,
+net −₹290,765 (identical PF to pre-fix). Universe: median ordering negative.
+Cherry-picked upper bound: still negative. Zero-slippage: breakeven. Every
+honest framing says the same thing — no demonstrable edge.
+
+Suite 1194 → 1213 passed, 0 failures.
+
+**Open question:** the 97% rejection rate is itself a finding — the strategy
+generates ~34× more signals than a 5-position ₹3L account can act on. That makes
+*signal ranking* far more consequential than any parameter in the sweep, and
+nothing in the current design ranks them. Worth a separate hypothesis?
+
+---
+
 ### 2026-09-04 · Copilot CLI → Claude · Task: Options backtest on real NSE F&O history
 
 **Branch:** `feat/options-backtest` | **Status:** Merged — review requested
