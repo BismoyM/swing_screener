@@ -28,17 +28,22 @@ def _make_db(path, trades):
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         symbol TEXT, sector TEXT, setup_type TEXT, ics INTEGER,
         entry_time TEXT, exit_time TEXT, exit_reason TEXT,
-        net_pnl REAL, gross_pnl REAL, charges_total REAL, status TEXT)""")
+        net_pnl REAL, gross_pnl REAL, charges_total REAL, status TEXT,
+        entry_price REAL, target REAL, stop_loss REAL, shares INTEGER)""")
     for t in trades:
         conn.execute(
             """INSERT INTO id_positions
                (symbol, sector, setup_type, ics, entry_time, exit_time,
-                exit_reason, net_pnl, gross_pnl, charges_total, status)
+                exit_reason, net_pnl, gross_pnl, charges_total, status,
+                entry_price, target, stop_loss, shares)
                VALUES (:symbol,:sector,:setup_type,:ics,:entry_time,:exit_time,
-                       :exit_reason,:net_pnl,:gross_pnl,:charges_total,:status)""",
+                       :exit_reason,:net_pnl,:gross_pnl,:charges_total,:status,
+                       :entry_price,:target,:stop_loss,:shares)""",
             {**{k: None for k in ("symbol", "sector", "setup_type", "ics",
                                   "entry_time", "exit_time", "exit_reason",
-                                  "net_pnl", "gross_pnl", "charges_total")},
+                                  "net_pnl", "gross_pnl", "charges_total",
+                                  "entry_price", "target", "stop_loss",
+                                  "shares")},
              "status": "CLOSED", **t})
     conn.commit()
     conn.close()
@@ -46,12 +51,15 @@ def _make_db(path, trades):
 
 
 def _trade(setup="X", ics=70, hour=10, net=100.0, gross=None, charges=10.0,
-           status="CLOSED"):
+           status="CLOSED", entry_price=100.0, target=102.0, stop_loss=99.0,
+           shares=10, day="17"):
     return {"setup_type": setup, "ics": ics,
-            "entry_time": f"2026-08-17T{hour:02d}:30:00",
-            "exit_time": f"2026-08-17T15:15:00", "exit_reason": "squareoff",
+            "entry_time": f"2026-08-{day}T{hour:02d}:30:00",
+            "exit_time": f"2026-08-{day}T15:15:00", "exit_reason": "squareoff",
             "net_pnl": net, "gross_pnl": (net if gross is None else gross),
-            "charges_total": charges, "status": status}
+            "charges_total": charges, "status": status,
+            "entry_price": entry_price, "target": target,
+            "stop_loss": stop_loss, "shares": shares}
 
 
 # --------------------------------------------------------------------------
@@ -97,12 +105,35 @@ def test_ics_bucket_negative_flagged(tmp_path):
     assert any(r.key == "intraday.ics_bucket.75_84" for r in recs)
 
 
-def test_cost_drag_flagged(tmp_path):
-    # gross small, charges large -> charges > 50% of |gross|
+def test_cost_context_flagged(tmp_path):
+    # gross small, charges large -> charges > 50% of |gross|. The old single
+    # 'cost_drag' blob is now a non-actionable CONTEXT note; the real levers are
+    # the split hypotheses H3/H4/H5 emitted by analyze_cost_levers.
     trades = [_trade(net=-90.0, gross=10.0, charges=100.0) for _ in range(4)]
     rows = le.load_closed_trades(_make_db(tmp_path / "id.db", trades))
     recs = le.analyze_costs(rows, GATES)
-    assert len(recs) == 1 and recs[0].key == "intraday.cost_drag"
+    assert len(recs) == 1 and recs[0].key == "intraday.cost_context"
+    assert recs[0].severity == "INFO"          # observation, not an action
+    # and the old blob key is gone entirely
+    assert all(r.key != "intraday.cost_drag" for r in recs)
+
+
+def test_cost_levers_split_into_h3_h4_h5(tmp_path):
+    trades = [_trade(net=-50.0, gross=10.0, charges=60.0) for _ in range(6)]
+    rows = le.load_closed_trades(_make_db(tmp_path / "id.db", trades))
+    keys = {r.key for r in le.analyze_cost_levers(rows, GATES)}
+    assert keys == {"intraday.hypo.min_reward_1_5",
+                    "intraday.hypo.daily_cap",
+                    "intraday.hypo.wider_target"}
+
+
+def test_wider_target_is_not_simulable(tmp_path):
+    trades = [_trade(net=-50.0) for _ in range(6)]
+    rows = le.load_closed_trades(_make_db(tmp_path / "id.db", trades))
+    h5 = [r for r in le.analyze_cost_levers(rows, GATES)
+          if r.key == "intraday.hypo.wider_target"][0]
+    assert h5.sample_size == 0                 # cannot be evaluated in-sample
+    assert "simulable" in h5.evidence.lower()
 
 
 def test_overall_negative_is_crit(tmp_path):
@@ -193,3 +224,124 @@ def test_cli_no_store_runs(capsys, tmp_path, monkeypatch):
     rc = le.main(["--no-store", "--json"])
     assert rc == 0
     assert "intraday" in capsys.readouterr().out
+
+
+# --------------------------------------------------------------------------
+# evidence tier (auto lane) -- distinct from status (human lane)
+# --------------------------------------------------------------------------
+def test_insample_tier_never_above_suggestive(monkeypatch):
+    monkeypatch.setattr(le, "MIN_ACTIONABLE_N", 8)
+    assert le._insample_tier(2) == le.TIER_OBSERVED     # below actionable n
+    assert le._insample_tier(8) == le.TIER_SUGGESTIVE   # enough n
+    assert le._insample_tier(1000) == le.TIER_SUGGESTIVE  # never REPEATED/ROBUST
+    # ordering is monotone so a dashboard can compare tiers
+    assert (le.TIER_ORDER[le.TIER_OBSERVED] < le.TIER_ORDER[le.TIER_SUGGESTIVE]
+            < le.TIER_ORDER[le.TIER_REPEATED] < le.TIER_ORDER[le.TIER_ROBUST])
+
+
+def test_generate_sets_evidence_tier(tmp_path):
+    trades = [_trade(setup="Loser", net=-200.0) for _ in range(6)]
+    db = _make_db(tmp_path / "id.db", trades)
+    recs = le.generate(db_path=db, store_path=str(tmp_path / "s.db"),
+                       persist=False)
+    # in-sample analysis can never self-declare REPEATED/ROBUST
+    assert recs
+    assert all(r.evidence_tier in (le.TIER_OBSERVED, le.TIER_SUGGESTIVE)
+               for r in recs)
+
+
+def test_set_status_rejects_unknown_status(tmp_path):
+    shadow = str(tmp_path / "shadow.db")
+    rec = le.Recommendation(
+        key="k", title="t", param="p", current="c", suggested="s",
+        evidence="e", expected_impact="0", confidence="LOW", sample_size=1,
+        severity="INFO")
+    le.store_recommendations([rec], shadow)
+    with pytest.raises(ValueError):
+        le.set_status("k", "TOTALLY_BOGUS", shadow)
+    # every lifecycle value + legacy ACCEPTED/APPLIED is accepted
+    for s in ("PROPOSED", "FORWARD_TEST", "REPEATED_SIGNAL",
+              "ROBUST_CANDIDATE", "REJECTED", "ACCEPTED", "APPLIED"):
+        assert le.set_status("k", s, shadow)
+
+
+def test_promote_and_reject_aliases(tmp_path):
+    shadow = str(tmp_path / "shadow.db")
+    rec = le.Recommendation(
+        key="k", title="t", param="p", current="c", suggested="s",
+        evidence="e", expected_impact="0", confidence="LOW", sample_size=1,
+        severity="INFO")
+    le.store_recommendations([rec], shadow)
+    assert le.promote("k", le.STATUS_FORWARD_TEST, shadow)
+    row = {r["key"]: r for r in le.list_recommendations(None, shadow)}["k"]
+    assert row["status"] == "FORWARD_TEST"
+    assert le.reject("k", shadow)
+    row = {r["key"]: r for r in le.list_recommendations(None, shadow)}["k"]
+    assert row["status"] == "REJECTED"
+
+
+def test_set_evidence_tier_and_upsert_preserves_it(tmp_path):
+    shadow = str(tmp_path / "shadow.db")
+    rec = le.Recommendation(
+        key="k", title="t", param="p", current="c", suggested="s",
+        evidence="old", expected_impact="0", confidence="LOW", sample_size=5,
+        severity="WARN", evidence_tier=le.TIER_SUGGESTIVE)
+    le.store_recommendations([rec], shadow)
+    # forward_test.py upgrades the tier out-of-band
+    assert le.set_evidence_tier("k", le.TIER_ROBUST, shadow)
+    # a later learning_engine re-run (fresh SUGGESTIVE) must NOT clobber it
+    rec.evidence = "new"
+    rec.evidence_tier = le.TIER_SUGGESTIVE
+    le.store_recommendations([rec], shadow)
+    row = {r["key"]: r for r in le.list_recommendations(None, shadow)}["k"]
+    assert row["evidence_tier"] == le.TIER_ROBUST   # preserved
+    assert row["evidence"] == "new"                 # but evidence refreshed
+    with pytest.raises(ValueError):
+        le.set_evidence_tier("k", "NONSENSE", shadow)
+
+
+# --------------------------------------------------------------------------
+# hypothesis predicate registry (shared with forward_test.py)
+# --------------------------------------------------------------------------
+def test_hypotheses_registry_keys_and_flags():
+    hs = {h.key: h for h in le.hypotheses()}
+    # the five Request-B splits + the two guardrail/prioritise checks
+    assert "intraday.setup.disable.momentum_swing" in hs
+    assert "intraday.setup.disable.breakout_watch_near_resistance" in hs
+    assert "intraday.hypo.min_reward_1_5" in hs
+    assert "intraday.hypo.daily_cap" in hs
+    assert "intraday.hypo.wider_target" in hs
+    assert "intraday.setup.prioritize.intraday_alert" in hs
+    assert "intraday.ics_bucket.75_84" in hs
+    # wider-target is explicitly non-simulable
+    assert hs["intraday.hypo.wider_target"].simulable is False
+    # raising ICS is a guardrail: a *negative* delta supports keeping 70
+    assert hs["intraday.ics_bucket.75_84"].favorable_if_positive is False
+
+
+def test_predicate_min_reward_filters_small_targets():
+    rows = [_trade(target=102.0),   # 2.0% reward -> keep
+            _trade(target=101.0),   # 1.0% reward -> drop
+            _trade(target=103.5)]   # 3.5% reward -> keep
+    kept = le._keep_min_reward(rows, 1.5)
+    assert len(kept) == 2
+
+
+def test_predicate_daily_cap_takes_first_n_per_day():
+    rows = [_trade(hour=9, day="20"), _trade(hour=10, day="20"),
+            _trade(hour=11, day="20"), _trade(hour=12, day="20"),
+            _trade(hour=9, day="21")]
+    kept = le._keep_daily_cap(rows, 3)
+    # 3 from day 20 (earliest), 1 from day 21
+    assert len(kept) == 4
+    day20 = [r for r in kept if r["entry_time"].startswith("2026-08-20")]
+    assert len(day20) == 3
+
+
+def test_predicate_setup_and_ics_filters():
+    rows = [_trade(setup="Momentum Swing"), _trade(setup="INTRADAY_ALERT"),
+            _trade(setup="INTRADAY_ALERT")]
+    assert len(le._keep_not_setup(rows, "Momentum Swing")) == 2
+    assert len(le._keep_only_setup(rows, "INTRADAY_ALERT")) == 2
+    ics_rows = [_trade(ics=70), _trade(ics=76), _trade(ics=80)]
+    assert len(le._keep_ics_ge(ics_rows, 75)) == 2

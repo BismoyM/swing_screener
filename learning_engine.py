@@ -79,10 +79,11 @@ class Recommendation:
     suggested: str
     evidence: str
     expected_impact: str
-    confidence: str      # LOW / MEDIUM / HIGH
+    confidence: str      # LOW / MEDIUM / HIGH  (sample-size bucket only)
     sample_size: int
     severity: str        # INFO / WARN / CRIT
     source: str = "intraday_paper"
+    evidence_tier: str = "OBSERVED"   # OBSERVED/SUGGESTIVE/REPEATED/ROBUST
 
 
 def _confidence(n: int) -> str:
@@ -91,6 +92,39 @@ def _confidence(n: int) -> str:
     if n >= MIN_ACTIONABLE_N:
         return "MEDIUM"
     return "LOW"
+
+
+# --------------------------------------------------------------------------
+# proposal lifecycle (the human decision lane) + evidence tier (auto)
+# --------------------------------------------------------------------------
+# A proposal advances along this ladder only as a *human* promotes it -- the
+# automation only ever writes PROPOSED and refreshes evidence. Every promotion
+# or rejection below is an explicit, out-of-band human decision (the firewall).
+STATUS_PROPOSED         = "PROPOSED"          # observed; not yet acted on
+STATUS_FORWARD_TEST     = "FORWARD_TEST"      # human queued it for paper forward-test
+STATUS_REPEATED_SIGNAL  = "REPEATED_SIGNAL"   # holds across out-of-sample splits
+STATUS_ROBUST_CANDIDATE = "ROBUST_CANDIDATE"  # survives variation + CI; may consider
+STATUS_REJECTED         = "REJECTED"          # ruled out
+_LEGACY_STATUSES = {"ACCEPTED", "APPLIED"}    # kept for backward compatibility
+VALID_STATUSES = {STATUS_PROPOSED, STATUS_FORWARD_TEST, STATUS_REPEATED_SIGNAL,
+                  STATUS_ROBUST_CANDIDATE, STATUS_REJECTED} | _LEGACY_STATUSES
+
+# The evidence tier is DELIBERATELY separate from `status`. It answers "how
+# strong is the evidence right now" so a dashboard never renders a 9-day,
+# single-window pattern as if it were proven. In-sample analysis can only ever
+# reach SUGGESTIVE; REPEATED/ROBUST are earned out-of-sample by forward_test.py.
+TIER_OBSERVED   = "OBSERVED"     # seen in one in-sample window
+TIER_SUGGESTIVE = "SUGGESTIVE"   # enough n and a direction, but CI still spans 0
+TIER_REPEATED   = "REPEATED"     # sign persists across out-of-sample halves
+TIER_ROBUST     = "ROBUST"       # sign persists AND bootstrap CI excludes 0
+TIER_ORDER = {TIER_OBSERVED: 0, TIER_SUGGESTIVE: 1,
+              TIER_REPEATED: 2, TIER_ROBUST: 3}
+
+
+def _insample_tier(n: int) -> str:
+    """Honest tier for a single in-sample window: never above SUGGESTIVE.
+    Repeatability/robustness must be earned out-of-sample (forward_test.py)."""
+    return TIER_SUGGESTIVE if n >= MIN_ACTIONABLE_N else TIER_OBSERVED
 
 
 # --------------------------------------------------------------------------
@@ -128,7 +162,8 @@ def load_closed_trades(db_path: str = INTRADAY_DB) -> List[Dict]:
     try:
         rows = [dict(r) for r in conn.execute(
             """SELECT symbol, sector, setup_type, ics, entry_time, exit_time,
-                      exit_reason, net_pnl, gross_pnl, charges_total, status
+                      exit_reason, net_pnl, gross_pnl, charges_total, status,
+                      entry_price, target, stop_loss, shares
                FROM id_positions
                WHERE status = 'CLOSED' AND net_pnl IS NOT NULL""")]
     except sqlite3.Error:
@@ -145,6 +180,109 @@ def _stats(pnls: List[float]) -> Dict:
     wins = sum(1 for p in pnls if p > 0)
     return {"n": n, "win_rate": round(100 * wins / n, 1),
             "avg": round(sum(pnls) / n, 1), "total": round(sum(pnls), 1)}
+
+
+# --------------------------------------------------------------------------
+# hypothesis predicate registry -- the SINGLE definition of each testable
+# counterfactual, shared by the in-sample analyzers here AND the out-of-sample
+# accumulator in forward_test.py (which imports these). A predicate maps the
+# full closed-trade list to the subset that WOULD have been taken under the
+# hypothesis. Keeping them here (Data tier) lets forward_test.py (Analysis
+# tier) import downward without duplicating logic that could drift.
+# --------------------------------------------------------------------------
+MOMENTUM_SWING = "Momentum Swing"
+BREAKOUT_WATCH = "Breakout Watch (near resistance)"
+INTRADAY_ALERT = "INTRADAY_ALERT"
+MIN_REWARD_PCT = float(os.environ.get("LEARN_MIN_REWARD_PCT", "1.5"))
+DAILY_CAP = int(os.environ.get("LEARN_DAILY_CAP", "3"))
+RAISE_ICS_TO = int(os.environ.get("LEARN_RAISE_ICS_TO", "75"))
+
+
+def _net(rows: List[Dict]) -> float:
+    return sum((r.get("net_pnl") or 0) for r in rows)
+
+
+def _reward_pct(r: Dict) -> Optional[float]:
+    """Target distance as a % of entry, or None if not derivable."""
+    try:
+        e = float(r.get("entry_price"))
+        t = float(r.get("target"))
+        if e > 0 and t:
+            return abs(t - e) / e * 100.0
+    except (TypeError, ValueError):
+        pass
+    return None
+
+
+def _keep_not_setup(rows: List[Dict], setup: str) -> List[Dict]:
+    return [r for r in rows if (r.get("setup_type") or "") != setup]
+
+
+def _keep_only_setup(rows: List[Dict], setup: str) -> List[Dict]:
+    return [r for r in rows if (r.get("setup_type") or "") == setup]
+
+
+def _keep_min_reward(rows: List[Dict], thr: float = MIN_REWARD_PCT) -> List[Dict]:
+    # trades whose reward is unknown cannot demonstrably qualify -> excluded
+    return [r for r in rows if (_reward_pct(r) or 0.0) >= thr]
+
+
+def _keep_daily_cap(rows: List[Dict], cap: int = DAILY_CAP) -> List[Dict]:
+    """Take the first `cap` chronological entries each day (a realistic live
+    rule -- you cannot know a day's later trades in advance)."""
+    seen: Dict[str, int] = defaultdict(int)
+    out: List[Dict] = []
+    for r in sorted(rows, key=lambda x: x.get("entry_time") or ""):
+        day = (r.get("entry_time") or "")[:10]
+        if seen[day] < cap:
+            out.append(r)
+            seen[day] += 1
+    return out
+
+
+def _keep_ics_ge(rows: List[Dict], thr: int = RAISE_ICS_TO) -> List[Dict]:
+    return [r for r in rows if (r.get("ics") or 0) >= thr]
+
+
+@dataclass
+class Hypothesis:
+    key: str            # matches the recommendation key it forward-tests
+    title: str
+    simulable: bool     # can it be evaluated from stored fields?
+    favorable_if_positive: bool  # does net-delta>0 SUPPORT the change?
+    keep: Optional[object] = None  # callable(rows)->kept subset (or None)
+    note: str = ""
+
+
+def hypotheses() -> List["Hypothesis"]:
+    """The canonical set of forward-testable hypotheses (Request B split)."""
+    return [
+        Hypothesis("intraday.setup.disable.momentum_swing",
+                   "H1: remove 'Momentum Swing' entries", True, True,
+                   lambda rows: _keep_not_setup(rows, MOMENTUM_SWING)),
+        Hypothesis("intraday.setup.disable.breakout_watch_near_resistance",
+                   "H2: remove 'Breakout Watch (near resistance)' entries",
+                   True, True,
+                   lambda rows: _keep_not_setup(rows, BREAKOUT_WATCH)),
+        Hypothesis("intraday.hypo.min_reward_1_5",
+                   f"H3: require reward >= {MIN_REWARD_PCT:g}%", True, True,
+                   lambda rows: _keep_min_reward(rows, MIN_REWARD_PCT)),
+        Hypothesis("intraday.hypo.daily_cap",
+                   f"H4: cap entries at {DAILY_CAP}/day", True, True,
+                   lambda rows: _keep_daily_cap(rows, DAILY_CAP),
+                   note="audit: unstable -- flips sign out-of-sample"),
+        Hypothesis("intraday.hypo.wider_target",
+                   "H5: widen the profit target", False, True, None,
+                   note="not simulable from stored fields -- needs price path"),
+        Hypothesis("intraday.setup.prioritize.intraday_alert",
+                   "prioritise 'INTRADAY_ALERT' only", True, True,
+                   lambda rows: _keep_only_setup(rows, INTRADAY_ALERT)),
+        Hypothesis("intraday.ics_bucket.75_84",
+                   f"guardrail: raising ICS to {RAISE_ICS_TO} (expect worse)",
+                   True, False,
+                   lambda rows: _keep_ics_ge(rows, RAISE_ICS_TO),
+                   note="baseline check -- delta<0 SUPPORTS keeping ICS 70"),
+    ]
 
 
 # --------------------------------------------------------------------------
@@ -276,6 +414,10 @@ def analyze_ics_buckets(rows: List[Dict], gates: Dict) -> List[Recommendation]:
 
 
 def analyze_costs(rows: List[Dict], gates: Dict) -> List[Recommendation]:
+    """Emit a non-actionable CONTEXT note about cost drag. The actual levers
+    are the split hypotheses H3/H4/H5 (see analyze_cost_levers) -- we no longer
+    emit one giant 'trade less' blob, because the audit showed the levers behave
+    very differently (min-move holds out-of-sample; daily-cap flips)."""
     gross = sum((r.get("gross_pnl") or 0) for r in rows)
     charges = sum((r.get("charges_total") or 0) for r in rows)
     n = len(rows)
@@ -283,24 +425,81 @@ def analyze_costs(rows: List[Dict], gates: Dict) -> List[Recommendation]:
         return []
     denom = abs(gross) if gross else charges
     frac = charges / denom if denom else 0
-    if frac >= COST_DRAG_FRACTION:
-        return [Recommendation(
-            key="intraday.cost_drag",
-            title="Charges are eating the intraday edge -- trade less",
-            param="intraday trade frequency / min-move filter",
-            current=f"up to {gates['MAX_TRADES_PER_DAY']} entries/day",
-            suggested="lower the daily trade cap and/or raise the minimum "
-                      "expected move so each trade clears its round-trip cost",
-            evidence=f"{n} trades: charges {charges:,.0f} vs gross "
-                     f"{gross:+,.0f} ({frac*100:.0f}% of gross)",
-            expected_impact="cut fixed cost drag that currently dominates gross",
-            confidence=_confidence(n), severity="WARN",
-            sample_size=n)]
-    return []
+    if frac < COST_DRAG_FRACTION:
+        return []
+    gross_sign = "positive" if gross > 0 else "negative"
+    net_driver = "cost-driven" if gross > 0 else "edge-driven"
+    return [Recommendation(
+        key="intraday.cost_context",
+        title="Context: charges are large relative to gross P&L",
+        param="(observation only -- not a single actionable change)",
+        current=f"charges {charges:,.0f} vs gross {gross:+,.0f} "
+                f"({frac*100:.0f}% of gross)",
+        suggested="do NOT act on this as one lever; evaluate the split "
+                  "hypotheses H3/H4/H5 separately (forward-test them)",
+        evidence=f"{n} trades: charges {charges:,.0f}, gross {gross:+,.0f} "
+                 f"({gross_sign}) -> net is {net_driver}",
+        expected_impact="frames the cost problem; the real levers are H3/H4/H5",
+        confidence=_confidence(n), severity="INFO", sample_size=n)]
+
+
+def analyze_cost_levers(rows: List[Dict], gates: Dict) -> List[Recommendation]:
+    """Split the old 'trade less / bigger moves' blob into distinct, separately
+    testable hypotheses (H3 min-move, H4 daily-cap, H5 wider-target). Each is
+    emitted with honest in-sample-only evidence; robustness is earned later,
+    out-of-sample, by forward_test.py -- not asserted here."""
+    n = len(rows)
+    if n < MIN_ACTIONABLE_N:
+        return []
+    actual = _net(rows)
+    recs: List[Recommendation] = []
+
+    # H3 -- require a minimum reward distance (the audit's only lever that held
+    # out-of-sample; still only suggestive).
+    kept = _keep_min_reward(rows, MIN_REWARD_PCT)
+    d = _net(kept) - actual
+    recs.append(Recommendation(
+        key="intraday.hypo.min_reward_1_5",
+        title=f"H3: require reward target >= {MIN_REWARD_PCT:g}%",
+        param="intraday minimum reward-distance filter",
+        current="no explicit minimum-reward filter",
+        suggested=f"only take entries whose target is >= {MIN_REWARD_PCT:g}% away",
+        evidence=f"in-sample keeps {len(kept)}/{n}, net delta {d:+,.0f}",
+        expected_impact=f"{d:+,.0f} on this sample -- forward-test before acting",
+        confidence=_confidence(len(kept)), severity="INFO", sample_size=len(kept)))
+
+    # H4 -- hard daily trade cap. FLAGGED: the audit showed this flips sign
+    # out-of-sample, so it is emitted as a hypothesis to test, not a fix.
+    kept = _keep_daily_cap(rows, DAILY_CAP)
+    d = _net(kept) - actual
+    recs.append(Recommendation(
+        key="intraday.hypo.daily_cap",
+        title=f"H4: cap entries at {DAILY_CAP}/day",
+        param="intraday daily trade cap",
+        current=f"up to {gates['MAX_TRADES_PER_DAY']}/day (not enforced in sample)",
+        suggested=f"hard-cap new entries at {DAILY_CAP}/day",
+        evidence=f"in-sample keeps {len(kept)}/{n}, net delta {d:+,.0f} "
+                 f"(UNSTABLE: flips sign out-of-sample)",
+        expected_impact=f"{d:+,.0f} in-sample but NOT robust -- forward-test only",
+        confidence=_confidence(len(kept)), severity="INFO", sample_size=len(kept)))
+
+    # H5 -- wider target. NOT simulable from stored fields (needs the intraday
+    # price path); can only ever be evaluated prospectively.
+    recs.append(Recommendation(
+        key="intraday.hypo.wider_target",
+        title="H5: widen the profit target",
+        param=f"intraday target multiple (currently RR={gates['TARGET_RR']})",
+        current=f"RR={gates['TARGET_RR']}",
+        suggested="test a wider target on new trades only",
+        evidence="NOT simulable from stored fields -- needs intraday price "
+                 "paths; evaluable only by running it forward",
+        expected_impact="unknown -- requires a prospective forward-test",
+        confidence="LOW", severity="INFO", sample_size=0))
+    return recs
 
 
 ANALYZERS = [analyze_overall, analyze_setups, analyze_time_of_day,
-             analyze_ics_buckets, analyze_costs]
+             analyze_ics_buckets, analyze_costs, analyze_cost_levers]
 
 
 def _rank(recs: List[Recommendation]) -> List[Recommendation]:
@@ -325,7 +524,13 @@ def _store_connect(path: str = SHADOW_DB) -> sqlite3.Connection:
             evidence TEXT, expected_impact TEXT, confidence TEXT,
             sample_size INTEGER, severity TEXT,
             status TEXT DEFAULT 'PROPOSED', source TEXT,
+            evidence_tier TEXT DEFAULT 'OBSERVED',
             created_at TEXT, updated_at TEXT)""")
+    # migrate older ledgers that predate the evidence_tier column
+    cols = {r[1] for r in conn.execute("PRAGMA table_info(recommendations)")}
+    if "evidence_tier" not in cols:
+        conn.execute("ALTER TABLE recommendations "
+                     "ADD COLUMN evidence_tier TEXT DEFAULT 'OBSERVED'")
     conn.commit()
     return conn
 
@@ -333,7 +538,8 @@ def _store_connect(path: str = SHADOW_DB) -> sqlite3.Connection:
 def store_recommendations(recs: List[Recommendation],
                           path: str = SHADOW_DB) -> int:
     """Upsert proposals. New keys -> PROPOSED. Existing keys keep their human
-    status but get refreshed evidence/metrics. Returns rows written."""
+    status AND their (possibly forward-test-upgraded) evidence_tier, but get
+    refreshed evidence/metrics. Returns rows written."""
     conn = _store_connect(path)
     now = _now_iso()
     try:
@@ -342,8 +548,8 @@ def store_recommendations(recs: List[Recommendation],
                 INSERT INTO recommendations
                     (key, title, param, current, suggested, evidence,
                      expected_impact, confidence, sample_size, severity,
-                     status, source, created_at, updated_at)
-                VALUES (?,?,?,?,?,?,?,?,?,?, 'PROPOSED', ?, ?, ?)
+                     status, source, evidence_tier, created_at, updated_at)
+                VALUES (?,?,?,?,?,?,?,?,?,?, 'PROPOSED', ?, ?, ?, ?)
                 ON CONFLICT(key) DO UPDATE SET
                     title=excluded.title, param=excluded.param,
                     current=excluded.current, suggested=excluded.suggested,
@@ -355,7 +561,7 @@ def store_recommendations(recs: List[Recommendation],
                     updated_at=excluded.updated_at
             """, (r.key, r.title, r.param, r.current, r.suggested, r.evidence,
                   r.expected_impact, r.confidence, r.sample_size, r.severity,
-                  r.source, now, now))
+                  r.source, r.evidence_tier, now, now))
         conn.commit()
         return len(recs)
     finally:
@@ -384,13 +590,46 @@ def list_recommendations(status: Optional[str] = "PROPOSED",
 
 
 def set_status(key: str, status: str, path: str = SHADOW_DB) -> bool:
-    """Human decision hook (ACCEPTED / REJECTED / APPLIED). Not called by any
-    automation -- provided for a person or Claude to record a decision."""
+    """Human decision hook: record a promotion/rejection along the lifecycle
+    (PROPOSED -> FORWARD_TEST -> REPEATED_SIGNAL -> ROBUST_CANDIDATE, or
+    REJECTED). Not called by any automation -- this is the explicit, out-of-band
+    human/Claude decision lane that the firewall requires."""
+    if status not in VALID_STATUSES:
+        raise ValueError(
+            f"invalid status {status!r}; expected one of "
+            f"{sorted(VALID_STATUSES)}")
     conn = _store_connect(path)
     try:
         cur = conn.execute(
             "UPDATE recommendations SET status=?, updated_at=? WHERE key=?",
             (status, _now_iso(), key))
+        conn.commit()
+        return cur.rowcount > 0
+    finally:
+        conn.close()
+
+
+# convenient, self-documenting aliases for the human decision lane
+def promote(key: str, status: str, path: str = SHADOW_DB) -> bool:
+    return set_status(key, status, path)
+
+
+def reject(key: str, path: str = SHADOW_DB) -> bool:
+    return set_status(key, STATUS_REJECTED, path)
+
+
+def set_evidence_tier(key: str, tier: str, path: str = SHADOW_DB) -> bool:
+    """Auto lane: forward_test.py upgrades a proposal's evidence tier as data
+    accumulates out-of-sample. Separate from `status` (the human lane) so a
+    dashboard never shows a small-sample pattern as stronger than it is."""
+    if tier not in TIER_ORDER:
+        raise ValueError(
+            f"invalid tier {tier!r}; expected one of {sorted(TIER_ORDER)}")
+    conn = _store_connect(path)
+    try:
+        cur = conn.execute(
+            "UPDATE recommendations SET evidence_tier=?, updated_at=? "
+            "WHERE key=?", (tier, _now_iso(), key))
         conn.commit()
         return cur.rowcount > 0
     finally:
@@ -411,6 +650,9 @@ def generate(db_path: str = INTRADAY_DB, store_path: str = SHADOW_DB,
             if rec.key in seen:
                 continue
             seen.add(rec.key)
+            # honest in-sample tier: never above SUGGESTIVE (repeatability and
+            # robustness are earned out-of-sample by forward_test.py)
+            rec.evidence_tier = _insample_tier(rec.sample_size)
             recs.append(rec)
     recs = _rank(recs)
     if persist and recs:
@@ -429,38 +671,67 @@ def _print(recs: List[Recommendation]) -> None:
     print("=" * 68)
     for r in recs:
         print(f"[{icon.get(r.severity, r.severity)}] {r.title}  "
-              f"({r.confidence}, n={r.sample_size})")
+              f"({r.confidence}, n={r.sample_size}, tier={r.evidence_tier})")
         print(f"    change   : {r.param}")
         print(f"    current  : {r.current}")
         print(f"    suggested: {r.suggested}")
         print(f"    evidence : {r.evidence}")
         print(f"    impact   : {r.expected_impact}")
         print()
-    print("To act on any of these, a human/Claude must decide explicitly; "
-          "record with set_status(key, 'ACCEPTED'|'REJECTED').")
+    print("Evidence tier is auto (OBSERVED<SUGGESTIVE<REPEATED<ROBUST); "
+          "in-sample maxes out at SUGGESTIVE.")
+    print("To promote/reject, a human/Claude decides explicitly, e.g. "
+          "learning_engine.py --promote <key> FORWARD_TEST  |  --reject <key>")
 
 
 def main(argv: Optional[List[str]] = None) -> int:
     ap = argparse.ArgumentParser(description="Shadow-mode self-learning engine")
     ap.add_argument("--list", action="store_true",
                     help="show open (PROPOSED) proposals from the ledger")
+    ap.add_argument("--all", action="store_true",
+                    help="with --list, show every proposal regardless of status")
     ap.add_argument("--no-store", action="store_true",
                     help="analyse and print but write nothing")
     ap.add_argument("--json", action="store_true",
                     help="machine-readable JSON output")
+    ap.add_argument("--promote", nargs=2, metavar=("KEY", "STATUS"),
+                    help="record a human promotion along the lifecycle "
+                         "(PROPOSED/FORWARD_TEST/REPEATED_SIGNAL/"
+                         "ROBUST_CANDIDATE/REJECTED)")
+    ap.add_argument("--reject", metavar="KEY",
+                    help="shortcut to mark a proposal REJECTED")
     args = ap.parse_args(argv)
 
+    if args.promote:
+        key, status = args.promote
+        try:
+            ok = set_status(key, status)
+        except ValueError as e:
+            print(f"error: {e}")
+            return 2
+        print(f"{'updated' if ok else 'no such key'}: {key} -> {status}")
+        return 0 if ok else 1
+
+    if args.reject:
+        ok = set_status(args.reject, STATUS_REJECTED)
+        print(f"{'updated' if ok else 'no such key'}: {args.reject} -> "
+              f"{STATUS_REJECTED}")
+        return 0 if ok else 1
+
     if args.list:
-        open_recs = list_recommendations("PROPOSED")
+        open_recs = list_recommendations(None if args.all else "PROPOSED")
         if args.json:
             print(json.dumps(open_recs, indent=2))
         elif not open_recs:
-            print("No open proposals in the ledger.")
+            print("No matching proposals in the ledger.")
         else:
-            print(f"{len(open_recs)} open proposal(s):")
+            label = "proposal(s)" if args.all else "open proposal(s)"
+            print(f"{len(open_recs)} {label}:")
             for r in open_recs:
                 print(f"  [{r['severity']}] {r['title']}  "
-                      f"({r['confidence']}, n={r['sample_size']})  key={r['key']}")
+                      f"({r['confidence']}, n={r['sample_size']}, "
+                      f"tier={r.get('evidence_tier', 'OBSERVED')}, "
+                      f"status={r.get('status', 'PROPOSED')})  key={r['key']}")
         return 0
 
     recs = generate(persist=not args.no_store)

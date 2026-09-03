@@ -129,6 +129,23 @@ COORD_JOBS = [
     ('10 8 * * *', 'Self-engine coordinator: unified system + learning digest'),
 ]
 
+# ── Forward-test evidence accumulator (forward_test.py) ───────────────────────
+# The out-of-sample layer of the self-learning engine: every night it appends
+# one (day, hypothesis) observation comparing the live book against each shadow
+# hypothesis, then syncs the auto-computed evidence tier
+# (OBSERVED->SUGGESTIVE->REPEATED->ROBUST) into the shadow ledger. RECOMMEND-ONLY:
+# reads the paper book read-only, writes only ~/forward_test.db and the ledger's
+# evidence_tier column — never a gate, model, config, or live position. ROBUST
+# can only be earned from genuinely NEW days beyond the seed, so it can never
+# "learn" an edge off the same historical trades.
+FORWARD_TAG  = '# swing-screener-forward'
+FORWARD_FILE = os.path.join(SCRIPT_DIR, 'forward_test.py')
+FORWARD_JOBS = [
+    # 11:20 PM daily — after the 11:00 shadow-learning refresh has (re)written
+    # the proposals, so --sync-tiers has current keys to annotate
+    ('20 23 * * *', 'Forward-test: accumulate out-of-sample evidence + sync tiers'),
+]
+
 
 # ─────────────────────────────────────────────────────────────
 # CRONTAB HELPERS
@@ -199,6 +216,15 @@ def _build_coord_cron_line(cron_expr, tag=COORD_TAG):
     return f'{cron_expr}   {cmd}  {tag}'
 
 
+def _build_forward_cron_line(cron_expr, tag=FORWARD_TAG):
+    """Build a cron line that runs forward_test.py: accumulate the day's
+    out-of-sample evidence, then sync the computed tiers into the shadow ledger
+    (recommend-only; never touches live behaviour)."""
+    cmd = (f'{PYTHON} {FORWARD_FILE} --accumulate >> {LOG_PATH} 2>&1 && '
+           f'{PYTHON} {FORWARD_FILE} --sync-tiers >> {LOG_PATH} 2>&1')
+    return f'{cron_expr}   {cmd}  {tag}'
+
+
 # WARNING: Running this script overwrites ALL cron jobs. Diff against `crontab -l` first.
 def install():
     """Install or update all cron jobs. Idempotent."""
@@ -207,7 +233,8 @@ def install():
     cleaned  = [l for l in existing if TAG not in l and PAPER_TAG not in l
                 and ALERT_TAG not in l and INTRADAY_ENTRY_TAG not in l
                 and BACKUP_TAG not in l and SELFHEAL_TAG not in l
-                and LEARN_TAG not in l and COORD_TAG not in l]
+                and LEARN_TAG not in l and COORD_TAG not in l
+                and FORWARD_TAG not in l]
 
     # Build report jobs
     report_lines  = [_build_cron_line(expr, rtype, TAG) for expr, rtype, _ in JOBS]
@@ -225,8 +252,10 @@ def install():
     learn_lines   = [_build_learn_cron_line(expr) for expr, _ in LEARN_JOBS]
     # Build coordinator (unified digest) jobs
     coord_lines   = [_build_coord_cron_line(expr) for expr, _ in COORD_JOBS]
+    # Build forward-test accumulator jobs
+    forward_lines = [_build_forward_cron_line(expr) for expr, _ in FORWARD_JOBS]
 
-    final = cleaned + report_lines + paper_lines + alert_lines + ie_lines + backup_lines + selfheal_lines + learn_lines + coord_lines
+    final = cleaned + report_lines + paper_lines + alert_lines + ie_lines + backup_lines + selfheal_lines + learn_lines + coord_lines + forward_lines
     _write_crontab(final)
 
     print(f'Installed {len(JOBS)} report job(s):')
@@ -261,6 +290,10 @@ def install():
     for expr, desc in COORD_JOBS:
         print(f'  {expr}  {desc}')
 
+    print(f'\nInstalled {len(FORWARD_JOBS)} forward-test job(s):')
+    for expr, desc in FORWARD_JOBS:
+        print(f'  {expr}  {desc}')
+
     print(f'\nOutput logged to: {LOG_PATH}')
     print(f'Python          : {PYTHON}')
     print(f'\nPaper trading uses virtual money only — never touches real capital.')
@@ -273,7 +306,8 @@ def remove():
     cleaned  = [l for l in existing if TAG not in l and PAPER_TAG not in l
                 and ALERT_TAG not in l and INTRADAY_ENTRY_TAG not in l
                 and BACKUP_TAG not in l and SELFHEAL_TAG not in l
-                and LEARN_TAG not in l and COORD_TAG not in l]
+                and LEARN_TAG not in l and COORD_TAG not in l
+                and FORWARD_TAG not in l]
     removed  = len(existing) - len(cleaned)
 
     if removed == 0:
@@ -295,8 +329,9 @@ def status():
     selfheal_jobs  = [l for l in existing if SELFHEAL_TAG in l]
     learn_jobs     = [l for l in existing if LEARN_TAG in l]
     coord_jobs     = [l for l in existing if COORD_TAG in l]
+    forward_jobs   = [l for l in existing if FORWARD_TAG in l]
 
-    if not report_jobs and not paper_jobs and not alert_jobs and not ie_jobs and not backup_jobs and not selfheal_jobs and not learn_jobs and not coord_jobs:
+    if not report_jobs and not paper_jobs and not alert_jobs and not ie_jobs and not backup_jobs and not selfheal_jobs and not learn_jobs and not coord_jobs and not forward_jobs:
         print('No swing-screener jobs found in crontab.')
         print('Run: python3 install_schedule.py  to install.')
         return
@@ -339,6 +374,11 @@ def status():
     if coord_jobs:
         print(f'\n{len(coord_jobs)} coordinator job(s):')
         for line in coord_jobs:
+            print(f'  {line}')
+
+    if forward_jobs:
+        print(f'\n{len(forward_jobs)} forward-test job(s):')
+        for line in forward_jobs:
             print(f'  {line}')
 
 

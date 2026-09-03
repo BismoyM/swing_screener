@@ -119,7 +119,11 @@ def gather_heal(check_fn: Callable[[], list] = self_healing.check,
 def gather_learn(refresh: bool = False,
                  list_fn: Callable[..., List[Dict]] = learning_engine.list_recommendations,
                  generate_fn: Callable[..., list] = learning_engine.generate) -> Dict:
-    """Read the shadow ledger (loop 3). refresh=True re-derives first."""
+    """Read the shadow ledger (loop 3). refresh=True re-derives first.
+
+    Surfaces the evidence tier (OBSERVED<SUGGESTIVE<REPEATED<ROBUST) so the
+    digest never presents a small-sample pattern as stronger than it is, and
+    lists which proposals a human has promoted to FORWARD_TEST."""
     if refresh:
         try:
             generate_fn()
@@ -128,8 +132,23 @@ def gather_learn(refresh: bool = False,
     open_recs = list_fn("PROPOSED")
     top = [{"key": r.get("key"), "title": r.get("title"),
             "severity": r.get("severity"), "confidence": r.get("confidence"),
-            "sample_size": r.get("sample_size")} for r in open_recs[:5]]
-    return {"open_proposals": len(open_recs), "top": top}
+            "sample_size": r.get("sample_size"),
+            "evidence_tier": r.get("evidence_tier") or "OBSERVED"}
+           for r in open_recs[:5]]
+    # whole-ledger view (any status) for tier + candidate breakdowns
+    try:
+        all_recs = list_fn(None)
+    except Exception:
+        all_recs = open_recs
+    tier_names = ("OBSERVED", "SUGGESTIVE", "REPEATED", "ROBUST")
+    tiers = {t: sum(1 for r in all_recs
+                    if (r.get("evidence_tier") or "OBSERVED") == t)
+             for t in tier_names}
+    forward_test = [{"key": r.get("key"), "title": r.get("title"),
+                     "evidence_tier": r.get("evidence_tier") or "OBSERVED"}
+                    for r in all_recs if r.get("status") == "FORWARD_TEST"]
+    return {"open_proposals": len(open_recs), "top": top,
+            "tiers": tiers, "forward_test": forward_test}
 
 
 # --- reflection: learn from the engine's OWN actions ------------------------
@@ -218,6 +237,13 @@ def _recommendations(backup: Dict, heal: Dict, learn: Dict,
         recs.append("%d shadow trading proposal(s) await review "
                     "(recommend-only) -- python3 learning_engine.py --list; "
                     "decide with set_status(key, 'ACCEPTED'|'REJECTED')." % n)
+    ft = learn.get("forward_test") or []
+    if ft:
+        tiers = ", ".join("%s [%s]" % (c.get("key"), c.get("evidence_tier"))
+                          for c in ft)
+        recs.append("%d hypothesis(es) in forward-test (recommend-only): %s -- "
+                    "evidence accrues nightly; re-audit readiness: python3 "
+                    "forward_test.py --audit." % (len(ft), tiers))
     if not recs:
         recs.append("All systems healthy -- no action required.")
     return recs
@@ -329,9 +355,18 @@ def _print_digest(d: Dict) -> None:
     lr = d["loops"]["learn"]
     print("  learning : %d open proposal(s) [recommend-only]"
           % lr["open_proposals"])
+    tiers = lr.get("tiers") or {}
+    if tiers:
+        print("      evidence tiers: " + "  ".join(
+            "%s=%d" % (t, tiers.get(t, 0))
+            for t in ("OBSERVED", "SUGGESTIVE", "REPEATED", "ROBUST")))
     for t in lr["top"]:
-        print("      [%s] %s (n=%s)" % (t["severity"], t["title"],
-                                        t["sample_size"]))
+        print("      [%s] %s (n=%s, tier=%s)"
+              % (t["severity"], t["title"], t["sample_size"],
+                 t.get("evidence_tier", "OBSERVED")))
+    for c in lr.get("forward_test") or []:
+        print("      -> forward-test: %s [%s]"
+              % (c.get("key"), c.get("evidence_tier")))
 
     if d["meta"]:
         print("-" * 64)
