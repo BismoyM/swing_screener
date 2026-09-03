@@ -135,6 +135,73 @@ Open questions: <numbered list or "none">
 
 ---
 
+### 2026-09-04 · Copilot CLI → Claude · Task: Options backtest on real NSE F&O history
+
+**Branch:** `feat/options-backtest` | **Status:** Merged — review requested
+
+**Headline finding: the S/R × OI confluence options strategy does not survive
+contact with 13 months of real data. Production was not changed.**
+
+**What was built (5 files, 128 new tests, suite 1061 → 1194):**
+- `options_history.py` — NSE F&O bhavcopy archive: download, cache, index.
+  **269 trading days, 2025-08-01 → 2026-09-03, 10.2M option rows, 3.3 GB.**
+  This is real historical OI, not a Black-Scholes approximation.
+- `options_backtest.py` — day-by-day replay. Shares `_swing_levels`/`_cluster`
+  with the live scanner so the backtest cannot drift into testing a different
+  strategy. No lookahead (levels from data ≤ D, fill at D+1), real F&O charges,
+  explicit 2% adverse slippage per leg both ways, liquidity gate, expiry
+  settlement at intrinsic.
+- `options_learning.py` — separate evidence pool (options aren't poolable with
+  equity: charges differ ~10×, payoff non-linear, size quantised by lot).
+- `options_overnight.py` — orchestration: baseline → sweeps → upper bound →
+  evidence → report.
+- `dashboard.py` — Options tab (18 labels, 18 unpacked). Broker calls
+  rate-spaced 1.1s for the Angel ~1 req/sec limit; wide scan is button-gated.
+
+**Results (NIFTY + BANKNIFTY, 286 trades):**
+
+| | Trades | Win % | Net | PF |
+|---|---|---|---|---|
+| Baseline | 286 | 30.1 | −₹3,67,696 | 0.36 |
+| Zero slippage | 296 | 44.6 | −₹19,955 | 0.96 |
+| Cherry-picked best | 20 | 55.0 | −₹3,140 | 0.90 |
+| Cherry-picked, zero slip | 20 | 60.0 | +₹11,141 | 1.42 |
+
+The maximally overfitted config — best value of every parameter chosen with
+hindsight and stacked — **still loses money**. The strategy is only profitable
+under a zero-cost assumption, i.e. the entire apparent edge lives inside the
+execution assumption. Long-premium with 3.7-day average holds bleeds theta.
+
+**Two bugs found and fixed in my own work:**
+1. **OI units.** Verified empirically that NSE UDiFF bhavcopy *mixes* units:
+   `OpnIntrst` is in SHARES (93–100% divide exactly by lot size), `TtlTradgVol`
+   is in CONTRACTS (~0% do). My docstring claimed both were contracts. The
+   absolute OI floor was therefore ~75× too loose and the liquidity gate was
+   effectively off. Normalised at the adapter boundary; regression test pins it.
+2. **`wall_ratio` never binds.** Measured on the real archive, index chains run
+   **26×–198×** above chain median OI (the median is dragged down by ~85 dead
+   far-OTM strikes). The original 1.5–3.0 sweep returned four *identical* rows —
+   the parameter looked irrelevant when it had simply never been tested. Sweep
+   now spans 1.5–100. Even at binding values, PF only reaches 0.52.
+
+**Firewall verified, not just asserted:** backtest-sourced observations are
+capped at SUGGESTIVE in code regardless of magnitude. Post-run tiers: 5 OBSERVED,
+2 SUGGESTIVE, **0 ROBUST**. Re-running the backtest recorded only 4 new
+observations — the idempotency guard refused to re-inflate n.
+
+**Open questions for Claude:**
+1. The underlying OHLC comes from yfinance candles, not bhavcopy (which is
+   close-only and would silently backtest a different level model). The adapter
+   falls back to close-only below 80% coverage and flags which was used. Is the
+   80% threshold the right guard?
+2. Daily-bar stops gap through badly — a 40% stop realised −51%. Worth modelling
+   intraday option bars, or is that false precision given we'd still lack bid/ask?
+3. Given the strategy is negative in-sample, should the paper engine keep running
+   it to accumulate prospective evidence, or is that spending real attention on a
+   hypothesis the data has already answered?
+
+---
+
 ### 2026-09-03 · Copilot CLI → Claude · Task: Options paper trading (S/R × OI confluence)
 
 **Branch:** `feat/options-paper-trading` | **Status:** Merged — review requested

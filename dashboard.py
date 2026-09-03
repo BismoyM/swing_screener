@@ -1096,6 +1096,289 @@ def _load_paper_analytics():
     }
 
 
+# ── Options Paper Trading Loaders ──────────────────────────────────────────────
+
+@st.cache_data(ttl=60, show_spinner=False)
+def _load_options_book():
+    """Local options paper book (SQLite only, no broker quote calls)."""
+    from options_paper_engine import (
+        get_portfolio_state,
+        get_open_positions,
+        get_closed_trades,
+    )
+    return {
+        "state": get_portfolio_state(),
+        "positions": get_open_positions(),
+        "closed": get_closed_trades(limit=50),
+    }
+
+
+@st.cache_data(ttl=300, show_spinner=False)
+def _load_options_price_map(contracts_key):
+    """Live option premiums for current open legs (broker-quoted, cached 5 min)."""
+    from options_chain import get_quotes
+    contracts = [
+        {"tradingsymbol": sym, "token": token}
+        for sym, token in (contracts_key or ())
+        if sym or token
+    ]
+    try:
+        quotes = get_quotes(contracts) or {}
+    except Exception as exc:
+        return {"prices": {}, "error": str(exc)}
+
+    prices = {}
+    for contract in contracts:
+        token = str(contract.get("token") or "")
+        sym = contract.get("tradingsymbol")
+        quote = quotes.get(token) or (quotes.get(sym) if sym else None) or {}
+        ltp = quote.get("ltp")
+        if ltp is None:
+            continue
+        try:
+            px = float(ltp)
+        except (TypeError, ValueError):
+            continue
+        if token:
+            prices[token] = px
+        if sym:
+            prices[sym] = px
+    return {"prices": prices, "error": None}
+
+
+@st.cache_data(ttl=300, show_spinner=False)
+def _load_options_book_mtm(price_items):
+    """Mark options paper book to quoted premiums when all legs are priced."""
+    from options_paper_engine import get_portfolio_state, mark_to_market
+    price_map = dict(price_items or ())
+    return {
+        "state": get_portfolio_state(price_map=price_map),
+        "mtm": mark_to_market(price_map),
+    }
+
+
+@st.cache_data(ttl=600, show_spinner=False)
+def _load_options_surface(symbols_key=("NIFTY", "BANKNIFTY"), wall_symbol="NIFTY"):
+    """
+    Cached OI confluence surface. Kept in one loader so first-load broker calls
+    are rate-spaced instead of being fired by independent widgets.
+    """
+    import time
+    from options_oi_scanner import scan_symbol, oi_walls
+
+    scans = []
+    calls_made = 0
+    for symbol in (symbols_key or ("NIFTY", "BANKNIFTY")):
+        if calls_made:
+            time.sleep(1.1)
+        try:
+            scans.append(scan_symbol(symbol) or {
+                "symbol": symbol,
+                "error": "data unavailable",
+            })
+        except Exception as exc:
+            scans.append({"symbol": symbol, "error": str(exc)})
+        calls_made += 1
+
+    walls = {}
+    if wall_symbol:
+        if calls_made:
+            time.sleep(1.1)
+        try:
+            walls = oi_walls(wall_symbol) or {}
+        except Exception as exc:
+            walls = {"underlying": wall_symbol, "error": str(exc), "strikes": []}
+
+    return {"scans": scans, "walls": walls}
+
+
+@st.cache_data(ttl=900, show_spinner=False)
+def _load_options_wide_scan(kind="stock", limit=20):
+    """Explicit wider F&O scan; never runs on initial tab load."""
+    from options_oi_scanner import scan
+    try:
+        return scan(symbols=None, limit=int(limit), kind=kind) or []
+    except Exception as exc:
+        return [{"symbol": "F&O", "error": str(exc)}]
+
+
+def _options_contract_key(positions):
+    contracts = set()
+    for pos in positions or []:
+        for leg in pos.get("legs") or []:
+            sym = leg.get("tradingsymbol") or ""
+            token = str(leg.get("token") or "")
+            if sym or token:
+                contracts.add((sym, token))
+    return tuple(sorted(contracts))
+
+
+def _options_leg_summary(legs):
+    parts = []
+    for leg in legs or []:
+        side = (leg.get("side") or "").upper()
+        strike = leg.get("strike")
+        opt_type = leg.get("option_type") or ""
+        premium = leg.get("entry_premium")
+        qty = leg.get("qty")
+        strike_txt = f"{float(strike):.0f}" if strike is not None else "—"
+        prem_txt = f"@ {float(premium):.2f}" if premium is not None else ""
+        qty_txt = f" × {int(qty)}" if qty else ""
+        parts.append(f"{side} {strike_txt}{opt_type} {prem_txt}{qty_txt}".strip())
+    return " · ".join(parts) if parts else "—"
+
+
+def _options_positions_rows(positions, mtm_by_id=None):
+    rows = []
+    mtm_by_id = mtm_by_id or {}
+    today = datetime.date.today()
+    for pos in positions or []:
+        expiry = pos.get("expiry")
+        dte = None
+        if expiry:
+            try:
+                dte = (datetime.date.fromisoformat(str(expiry)[:10]) - today).days
+            except Exception:
+                dte = None
+        mtm = mtm_by_id.get(pos.get("id")) or {}
+        rows.append({
+            "Strategy": pos.get("strategy") or "—",
+            "Underlying": pos.get("underlying") or "—",
+            "Expiry": expiry or "—",
+            "DTE": dte,
+            "Legs": _options_leg_summary(pos.get("legs")),
+            "Debit Paid": pos.get("net_debit_total"),
+            "Current Value": mtm.get("current_value"),
+            "Unrealized P&L": mtm.get("unrealized_pnl"),
+            "Unrealized %": mtm.get("unrealized_pct"),
+            "Max Profit": pos.get("max_profit"),
+            "Breakeven": pos.get("breakeven"),
+            "Target": pos.get("target_premium"),
+            "Stop": pos.get("stop_premium"),
+        })
+    return rows
+
+
+def _options_history_rows(trades):
+    rows = []
+    for trade in trades or []:
+        rows.append({
+            "Strategy": trade.get("strategy") or "—",
+            "Underlying": trade.get("underlying") or "—",
+            "Opened": str(trade.get("opened_at") or "")[:16] or "—",
+            "Closed": str(trade.get("closed_at") or trade.get("exit_time") or "")[:16] or "—",
+            "Exit Reason": trade.get("exit_reason") or "—",
+            "Gross P&L": trade.get("gross_pnl"),
+            "Net P&L": trade.get("net_pnl"),
+            "Charges": trade.get("charges_total"),
+            "Status": trade.get("status") or "—",
+        })
+    return rows
+
+
+def _options_scan_summary_rows(scans):
+    rows = []
+    for scan in scans or []:
+        call_wall = scan.get("call_wall") or {}
+        put_wall = scan.get("put_wall") or {}
+        rows.append({
+            "Symbol": scan.get("symbol") or "—",
+            "Spot": scan.get("spot"),
+            "ATM": scan.get("atm"),
+            "PCR": scan.get("pcr"),
+            "Bias": scan.get("bias") or "—",
+            "Watchlist": bool(scan.get("watchlist")),
+            "Call Wall": call_wall.get("strike"),
+            "Call OI": call_wall.get("oi"),
+            "Call Ratio": call_wall.get("ratio"),
+            "Real Call Wall": bool(call_wall.get("is_wall")) if call_wall else False,
+            "Put Wall": put_wall.get("strike"),
+            "Put OI": put_wall.get("oi"),
+            "Put Ratio": put_wall.get("ratio"),
+            "Real Put Wall": bool(put_wall.get("is_wall")) if put_wall else False,
+        })
+    return rows
+
+
+def _options_match_rows(scans):
+    rows = []
+    for scan in scans or []:
+        if scan.get("error"):
+            continue
+        for match in scan.get("matches") or []:
+            rows.append({
+                "Symbol": scan.get("symbol") or "—",
+                "Kind": match.get("kind") or "—",
+                "Bias": match.get("bias") or "—",
+                "Level": match.get("level"),
+                "Strike": match.get("strike"),
+                "OI": match.get("oi"),
+                "OI Ratio": match.get("oi_ratio"),
+                "Gap %": match.get("gap_pct"),
+                "Touches": match.get("touches"),
+                "Real Wall": bool(match.get("is_wall")),
+                "Source": match.get("level_source") or "—",
+            })
+    return rows
+
+
+def _options_wall_figure(walls):
+    strikes = (walls or {}).get("strikes") or []
+    if not strikes:
+        return None
+    max_oi = max(
+        [float(s.get("call_oi") or 0) for s in strikes] +
+        [float(s.get("put_oi") or 0) for s in strikes] + [1.0]
+    )
+    fig = go.Figure()
+    fig.add_trace(go.Bar(
+        y=[s.get("strike") for s in strikes],
+        x=[s.get("call_oi") for s in strikes],
+        name="Call OI",
+        orientation="h",
+        marker_color="#FF4757",
+        opacity=0.72,
+        hovertemplate="Call %{y}: %{x:,.0f}<extra></extra>",
+    ))
+    fig.add_trace(go.Bar(
+        y=[s.get("strike") for s in strikes],
+        x=[s.get("put_oi") for s in strikes],
+        name="Put OI",
+        orientation="h",
+        marker_color="#00D4AA",
+        opacity=0.72,
+        hovertemplate="Put %{y}: %{x:,.0f}<extra></extra>",
+    ))
+    spot = (walls or {}).get("spot")
+    if spot:
+        fig.add_hline(y=spot, line_dash="dot", line_color="#F59E0B",
+                      annotation_text="Spot", annotation_position="top left")
+    for wall, color, label in (
+        ((walls or {}).get("call_wall"), "#FF4757", "Call wall"),
+        ((walls or {}).get("put_wall"), "#00D4AA", "Put wall"),
+    ):
+        if wall and wall.get("strike") is not None:
+            fig.add_trace(go.Scatter(
+                x=[max_oi * 1.03],
+                y=[wall.get("strike")],
+                mode="markers+text",
+                marker=dict(color=color, size=11, symbol="diamond"),
+                text=[label],
+                textposition="middle right",
+                showlegend=False,
+                hovertemplate=f"{label}: %{{y}}<extra></extra>",
+            ))
+    fig.update_layout(
+        **plotly_layout(),
+        height=420,
+        barmode="group",
+        xaxis_title="Open Interest",
+        yaxis_title="Strike",
+        margin=dict(l=0, r=30, t=10, b=0),
+    )
+    return fig
+
+
 @st.cache_data(ttl=60, show_spinner=False)   # 60s — exit signals need fresh prices
 def _load_exit_signals_fresh():
     """
@@ -1544,7 +1827,7 @@ except Exception:
 
 _TAB_LABELS = [
     "Home", "Market", "Screener", "Entry",
-    "Portfolio", "MF", "Journal", "IPO", "Paper", "Intel", "Intraday", "Alerts", "System",
+    "Portfolio", "MF", "Journal", "IPO", "Paper", "Options", "Intel", "Intraday", "Alerts", "System",
     "Research", "Strategy Center", "Radar", "Research Agent",
 ]
 _tabs = st.tabs(_TAB_LABELS)
@@ -1552,7 +1835,7 @@ if not isinstance(_tabs, (list, tuple)) or len(_tabs) != len(_TAB_LABELS):
     _tabs = tuple(st.container() for _ in _TAB_LABELS)
 
 (tab_home, tab_market, tab_screener, tab_entry,
- tab_portfolio, tab_mf, tab_journal, tab_ipo, tab_paper, tab_intel, tab_intraday, tab_alerts, tab_system,
+ tab_portfolio, tab_mf, tab_journal, tab_ipo, tab_paper, tab_options, tab_intel, tab_intraday, tab_alerts, tab_system,
  tab_research, tab_strategy, tab_radar, tab_research_agent) = _tabs
 
 # ════════════════════════════════════════════════════════════════════════════════
@@ -5665,7 +5948,227 @@ with tab_paper:
 
 
 # ════════════════════════════════════════════════════════════════════════════════
-# TAB 9 — MARKET INTELLIGENCE
+# TAB 9 — OPTIONS  (paper options book + OI confluence)
+# ════════════════════════════════════════════════════════════════════════════════
+with tab_options:
+    st.markdown(section_header("Options Paper Trading"), unsafe_allow_html=True)
+    st.caption(
+        "PAPER ONLY — isolated ₹2,00,000 options book. Live option quotes are "
+        "cached and may be unavailable when the broker session is throttled/expired."
+    )
+
+    try:
+        _opt_book = _load_options_book() or {}
+        _opt_state = _opt_book.get("state") or {}
+        _opt_positions = _opt_book.get("positions") or []
+        _opt_closed = _opt_book.get("closed") or []
+    except Exception:
+        _opt_book, _opt_state, _opt_positions, _opt_closed = {}, {}, [], []
+        st.warning("Options paper book is temporarily unavailable.")
+
+    _opt_contracts = _options_contract_key(_opt_positions)
+    _opt_price_note = ""
+    _opt_mtm = []
+    if _opt_contracts:
+        _quote_pack = _load_options_price_map(_opt_contracts)
+        _price_map = (_quote_pack or {}).get("prices") or {}
+        if (_quote_pack or {}).get("error"):
+            _opt_price_note = "Live option quotes unavailable — broker may be throttled/expired."
+        elif not _price_map:
+            _opt_price_note = "Live option quotes unavailable — showing debit/cost basis only."
+        else:
+            _mtm_pack = _load_options_book_mtm(tuple(sorted(_price_map.items())))
+            _opt_state = (_mtm_pack or {}).get("state") or _opt_state
+            _opt_mtm = (_mtm_pack or {}).get("mtm") or []
+
+    _mtm_by_id = {m.get("position_id"): m for m in _opt_mtm if isinstance(m, dict)}
+    _opt_initial = float(_opt_state.get("initial_capital") or 200000)
+    _opt_cash = float(_opt_state.get("cash") or 0)
+    _opt_cost = float(_opt_state.get("cost_basis") or 0)
+    _opt_pos_val = float(_opt_state.get("positions_value") or 0)
+    _opt_unreal = float(_opt_state.get("unrealized_pnl") or 0)
+    _opt_real = float(_opt_state.get("realized_pnl") or 0)
+    _opt_total = float(_opt_state.get("total_value") or (_opt_cash + _opt_pos_val))
+    _opt_ret = _opt_state.get("return_pct")
+    if _opt_ret is None:
+        _opt_ret = _opt_state.get("total_return_pct")
+    _opt_ret = float(_opt_ret or 0)
+    _opt_marked = bool(_opt_state.get("marked_to_market"))
+
+    _opt_cells = [
+        {"label": "Book Type", "value": "PAPER", "sub": "No live money"},
+        {"label": "Capital", "value": inr(_opt_initial)},
+        {"label": "Cash", "value": inr(_opt_cash)},
+        {"label": "Open Positions", "value": str(int(_opt_state.get("open_positions") or len(_opt_positions)))},
+        {"label": "Cost Basis", "value": inr(_opt_cost)},
+        {"label": "Unrealized P&L", "value": inr(_opt_unreal),
+         "sub": "MTM" if _opt_marked else "cost basis"},
+        {"label": "Realized P&L", "value": inr(_opt_real)},
+        {"label": "Total Value", "value": inr(_opt_total)},
+        {"label": "Return", "value": f"{_opt_ret:+.2f}%"},
+    ]
+    st.markdown(glass_panel(
+        '<div style="font-size:10px;letter-spacing:.1em;text-transform:uppercase;'
+        'color:var(--text-muted);font-family:var(--font-mono);margin-bottom:12px;'
+        'font-weight:600">&#9679; Options PAPER Book &nbsp;·&nbsp; Net P&amp;L includes charges</div>'
+        + kpi_strip(_opt_cells),
+        glow_color=("rgba(0,212,170,.08)" if (_opt_real + _opt_unreal) >= 0 else "rgba(255,71,87,.08)"),
+    ), unsafe_allow_html=True)
+    if _opt_price_note:
+        warn_card(_opt_price_note)
+
+    spacer(12)
+    _ot_book, _ot_scan, _ot_walls, _ot_hist = st.tabs(
+        ["Book", "OI Confluence", "OI Walls", "Trade History"]
+    )
+
+    with _ot_book:
+        st.markdown(section_header("Open Option Positions", count=str(len(_opt_positions))),
+                    unsafe_allow_html=True)
+        if _opt_positions:
+            st.dataframe(
+                pd.DataFrame(_options_positions_rows(_opt_positions, _mtm_by_id)),
+                use_container_width=True,
+                hide_index=True,
+                column_config={
+                    "Debit Paid": st.column_config.NumberColumn(format="₹%.2f"),
+                    "Current Value": st.column_config.NumberColumn(format="₹%.2f"),
+                    "Unrealized P&L": st.column_config.NumberColumn(format="₹%.2f"),
+                    "Unrealized %": st.column_config.NumberColumn(format="%.2f%%"),
+                    "Max Profit": st.column_config.NumberColumn(format="₹%.2f"),
+                    "Breakeven": st.column_config.NumberColumn(format="₹%.2f"),
+                    "Target": st.column_config.NumberColumn(format="₹%.2f"),
+                    "Stop": st.column_config.NumberColumn(format="₹%.2f"),
+                },
+            )
+            st.caption("Targets/stops are premium values from the paper strategy engine.")
+        else:
+            st.markdown(
+                empty_state("🧪", "No open option paper positions",
+                            "The options book is fresh or all strategies are closed.", ""),
+                unsafe_allow_html=True,
+            )
+
+    with _ot_scan:
+        st.markdown(section_header("NIFTY / BANKNIFTY OI Confluence"),
+                    unsafe_allow_html=True)
+        with st.spinner("Loading cached options OI scan…"):
+            _opt_surface = _load_options_surface(("NIFTY", "BANKNIFTY"), "NIFTY") or {}
+        _opt_scans = _opt_surface.get("scans") or []
+        _scan_ok = [s for s in _opt_scans if not s.get("error")]
+        _scan_bad = [s for s in _opt_scans if s.get("error")]
+        for _bad in _scan_bad:
+            st.warning(
+                f"{_bad.get('symbol') or 'Options'}: data unavailable — {_bad.get('error')}"
+            )
+
+        if _scan_ok:
+            st.dataframe(
+                pd.DataFrame(_options_scan_summary_rows(_scan_ok)),
+                use_container_width=True,
+                hide_index=True,
+                column_config={
+                    "Spot": st.column_config.NumberColumn(format="%.2f"),
+                    "ATM": st.column_config.NumberColumn(format="%.0f"),
+                    "PCR": st.column_config.NumberColumn(format="%.3f"),
+                    "Call OI": st.column_config.NumberColumn(format="%.0f"),
+                    "Call Ratio": st.column_config.NumberColumn(format="%.2f"),
+                    "Put OI": st.column_config.NumberColumn(format="%.0f"),
+                    "Put Ratio": st.column_config.NumberColumn(format="%.2f"),
+                },
+            )
+            _match_rows = _options_match_rows(_scan_ok)
+            spacer(8)
+            st.markdown(section_header("S/R × OI Matches", count=str(len(_match_rows))),
+                        unsafe_allow_html=True)
+            if _match_rows:
+                st.dataframe(
+                    pd.DataFrame(_match_rows),
+                    use_container_width=True,
+                    hide_index=True,
+                    column_config={
+                        "Level": st.column_config.NumberColumn(format="%.2f"),
+                        "Strike": st.column_config.NumberColumn(format="%.0f"),
+                        "OI": st.column_config.NumberColumn(format="%.0f"),
+                        "OI Ratio": st.column_config.NumberColumn(format="%.2f"),
+                        "Gap %": st.column_config.NumberColumn(format="%.2f%%"),
+                    },
+                )
+            else:
+                st.info("No confluence matches in the cached scan. This is not a data outage.")
+        elif not _scan_bad:
+            st.info("No cached options scan results yet.")
+
+        spacer(12)
+        _wide_kind = st.selectbox("Wider scan universe", ["stock", "index"], key="opt_wide_kind")
+        _wide_limit = st.slider("Max underlyings", 5, 40, 20, 5, key="opt_wide_limit")
+        if st.button("Scan wider F&O list", key="opt_wide_scan", use_container_width=True):
+            with st.spinner("Running explicit wider options scan…"):
+                _wide = _load_options_wide_scan(_wide_kind, _wide_limit)
+            _wide_bad = [s for s in (_wide or []) if s.get("error")]
+            for _bad in _wide_bad[:3]:
+                st.warning(
+                    f"{_bad.get('symbol') or 'F&O'}: data unavailable — {_bad.get('error')}"
+                )
+            _wide_ok = [s for s in (_wide or []) if not s.get("error")]
+            if _wide_ok:
+                st.dataframe(
+                    pd.DataFrame(_options_scan_summary_rows(_wide_ok)),
+                    use_container_width=True,
+                    hide_index=True,
+                )
+            elif not _wide_bad:
+                st.info("Wider scan completed with no confluence candidates.")
+
+    with _ot_walls:
+        st.markdown(section_header("OI Wall Visualisation"), unsafe_allow_html=True)
+        _walls = (_opt_surface or {}).get("walls") if "_opt_surface" in locals() else None
+        if _walls is None:
+            _walls = (_load_options_surface(("NIFTY", "BANKNIFTY"), "NIFTY") or {}).get("walls") or {}
+        if (_walls or {}).get("error"):
+            st.warning(f"OI wall chart data unavailable — {_walls.get('error')}")
+        else:
+            _wall_fig = _options_wall_figure(_walls)
+            if _wall_fig is not None:
+                _cw = (_walls or {}).get("call_wall") or {}
+                _pw = (_walls or {}).get("put_wall") or {}
+                _wc1, _wc2, _wc3, _wc4 = st.columns(4)
+                _wc1.metric("Underlying", (_walls or {}).get("underlying") or "NIFTY")
+                _wc2.metric("Spot", f"{float((_walls or {}).get('spot') or 0):,.2f}")
+                _wc3.metric("Call Wall", f"{_cw.get('strike') or '—'}",
+                            f"ratio {_cw.get('ratio') or '—'}")
+                _wc4.metric("Put Wall", f"{_pw.get('strike') or '—'}",
+                            f"ratio {_pw.get('ratio') or '—'}")
+                st.plotly_chart(_wall_fig, use_container_width=True,
+                                config={"displayModeBar": False})
+            else:
+                st.info("OI wall strikes are unavailable; not treating this as a no-signal condition.")
+
+    with _ot_hist:
+        st.markdown(section_header("Closed Option Trades", count=str(len(_opt_closed))),
+                    unsafe_allow_html=True)
+        st.caption("Gross and net P&L are both shown because option charges materially affect results.")
+        if _opt_closed:
+            st.dataframe(
+                pd.DataFrame(_options_history_rows(_opt_closed)),
+                use_container_width=True,
+                hide_index=True,
+                column_config={
+                    "Gross P&L": st.column_config.NumberColumn(format="₹%.2f"),
+                    "Net P&L": st.column_config.NumberColumn(format="₹%.2f"),
+                    "Charges": st.column_config.NumberColumn(format="₹%.2f"),
+                },
+            )
+        else:
+            st.markdown(
+                empty_state("📜", "No closed option trades yet",
+                            "Closed spreads and long options will appear here with charges.", ""),
+                unsafe_allow_html=True,
+            )
+
+
+# ════════════════════════════════════════════════════════════════════════════════
+# TAB 10 — MARKET INTELLIGENCE
 # ════════════════════════════════════════════════════════════════════════════════
 with tab_intel:
     if not _STREAMLIT_MOCKED:
