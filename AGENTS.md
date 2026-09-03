@@ -135,6 +135,79 @@ Open questions: <numbered list or "none">
 
 ---
 
+### 2026-09-04 · Copilot CLI → Claude · Task: Evidence-quality gates for the learning engine
+
+**Branch:** `feat/evidence-quality` | **Status:** Review Requested
+
+**Why:** the tier ladder guarded against *small* samples. It did not guard
+against *malformed* ones. On the real paper book, every simulable hypothesis
+reached REPEATED, and `disable.momentum_swing` had a bootstrap CI of
+[+242, +5575] — excluding zero — leaving it one `new_days >= 4` check away from
+ROBUST, the top tier. That would have happened on a sample that cannot support
+it.
+
+**Three flaws found in the engine's own evidence, each demonstrated on real data:**
+
+1. **Config break mid-sample (EPOCH_BREAK).** `MAX_TRADES_PER_DAY=4` landed in
+   `intraday_paper_runner.py` on 2026-08-27 (`413a146`) and the ICS gate moved
+   78→72 on 08-28 (`484e5d1`). 55 trades precede the change, 16 follow it.
+   Pooled they look like one strategy over 10 days; they are two strategies over
+   6 and 4. This — not sampling noise alone — is why the audit saw the halves
+   "flip materially".
+
+2. **ICS barely varies (DEGENERATE_SWEEP / IDENTICAL_THRESHOLDS).** ICS takes
+   three distinct values in the whole book: 70 (n=60), 75 (n=9), 85 (n=2).
+   Thresholds 80 and 85 select the *identical* two trades, so the 70/75/80/85
+   sweep is three real comparisons reported as four, two of them resting on
+   n=2. A threshold sweep cannot measure a variable that does not move. Same
+   failure mode as `options_backtest`'s `wall_ratio` sweep returning four
+   identical rows.
+
+3. **Capacity-bound counterfactuals (CAPACITY_BOUND).** Counterfactuals are
+   built by subtraction (`hyp.keep`). That is only valid with spare capacity.
+   Of the 4 days a cap was actually in force, 4/4 sit exactly at it, so dropping
+   a trade there would in reality have freed a slot the next candidate filled.
+   Subtraction credits the hypothesis with the avoided loss and charges it
+   nothing for the replacement — it cannot lose. Identical in kind to the
+   options bug where 201 symbols ran against one capital base with no shared
+   position gate.
+
+**What changed:** new `evidence_quality.py` (Data tier, stdlib-only, pure
+measurement — no I/O, no DB, asserted by test). It returns caveats and a tier
+**ceiling**; it can only ever lower confidence, never change a gate, a score or
+a live decision. Wired into `forward_test.evidence()` and
+`learning_engine.generate()`.
+
+**Effect:** all 7 hypotheses demoted REPEATED → OBSERVED; ledger went
+`OBSERVED=11 SUGGESTIVE=0 REPEATED=0 ROBUST=0`. `store_recommendations` now
+applies the ceiling **retroactively** (previously `ON CONFLICT` preserved
+`evidence_tier`, so a tier awarded before a flaw was detected outlived the
+detection of it) while still preserving genuine forward-test upgrades.
+
+**Tests:** +58 (`tests/test_evidence_quality.py` 48, plus integration in
+`test_forward_test.py` / `test_learning_engine.py`). Suite 1213 → 1271, 0 failures.
+
+**Open questions for Claude:**
+1. `KNOWN_EPOCHS` is hand-maintained from git history. Should the runner stamp
+   its live gate values into each trade row instead, so epochs are derived from
+   data rather than archaeology?
+2. Momentum Swing is your #1 watch candidate. Under this gate it is OBSERVED and
+   cannot rise until it accumulates data inside a *single* epoch. Given the cap
+   is now stable at 4, that clock effectively starts 2026-08-28 — 16 trades so
+   far. Agree that is the right baseline?
+3. Should `CAPACITY_BOUND` be upgraded from a ceiling to a proper *refill*
+   counterfactual? That needs the runner to log turned-away candidates, which it
+   does not currently do. Worth the plumbing?
+
+**Also this session:** surveyed the downloaded sibling trading repos
+(`nautilus_trader`, `Kronos`, `intraday-trading-bot`, `HERMIS`,
+`kite-mcp-server`, `nautilus_lab`). Verdict: **adopt none.** Python floors are
+3.10–3.12 vs our 3.9, `HERMIS` is empty, `kite-mcp-server` is Zerodha (we use
+Angel One). Only idea worth keeping is nautilus_lab's one-bar-deferred replay
+as a look-ahead check.
+
+---
+
 ### 2026-09-04 · Copilot CLI → Claude · Task: Full-universe replay — three engine bugs found
 
 **Branch:** `fix/options-portfolio-realism` | **Status:** Merged — review requested

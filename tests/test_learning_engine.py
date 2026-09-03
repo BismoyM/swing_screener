@@ -345,3 +345,90 @@ def test_predicate_setup_and_ics_filters():
     assert len(le._keep_only_setup(rows, "INTRADAY_ALERT")) == 2
     ics_rows = [_trade(ics=70), _trade(ics=76), _trade(ics=80)]
     assert len(le._keep_ics_ge(ics_rows, 75)) == 2
+
+
+# --------------------------------------------------------------------------
+# evidence-quality caveats on recommendations (evidence_quality.py)
+# --------------------------------------------------------------------------
+import evidence_quality as eq  # noqa: E402
+
+
+def test_recommendations_carry_epoch_break_caveat(tmp_path):
+    """A book straddling the 2026-08-27/28 config change must be flagged."""
+    trades = ([_trade(setup="Momentum Swing", net=-300.0, day="26")] * 12
+              + [_trade(setup="Momentum Swing", net=-300.0, day="28")] * 12)
+    db = _make_db(tmp_path / "id.db", trades)
+    recs = le.generate(db_path=db, store_path=str(tmp_path / "s.db"),
+                       persist=False)
+    assert recs
+    for r in recs:
+        assert eq.CAVEAT_EPOCH_BREAK in r.quality_caveats
+        assert r.evidence_tier == le.TIER_OBSERVED
+
+
+def test_single_epoch_book_keeps_its_insample_tier(tmp_path):
+    """The gate must not fire on a clean book -- otherwise it blocks everything."""
+    trades = [_trade(setup="Momentum Swing", net=-300.0, day="26")] * 24
+    db = _make_db(tmp_path / "id.db", trades)
+    recs = le.generate(db_path=db, store_path=str(tmp_path / "s.db"),
+                       persist=False)
+    assert recs
+    setup_recs = [r for r in recs if "setup" in r.key and "ics" not in r.key]
+    assert setup_recs
+    for r in setup_recs:
+        assert eq.CAVEAT_EPOCH_BREAK not in r.quality_caveats
+        assert r.evidence_tier == le.TIER_SUGGESTIVE
+
+
+def test_ics_recommendation_flagged_when_ics_barely_varies(tmp_path):
+    """Real shape: ICS is 70 for ~85% of trades, and 80/85 select the same set,
+    so an ICS threshold recommendation cannot rise above OBSERVED."""
+    trades = ([_trade(ics=70, net=50.0, day="26")] * 60
+              + [_trade(ics=75, net=-300.0, day="26")] * 9
+              + [_trade(ics=85, net=-80.0, day="26")] * 2)
+    db = _make_db(tmp_path / "id.db", trades)
+    recs = le.generate(db_path=db, store_path=str(tmp_path / "s.db"),
+                       persist=False)
+    ics_recs = [r for r in recs if "ics" in r.key.lower()]
+    assert ics_recs, [r.key for r in recs]
+    for r in ics_recs:
+        assert eq.CAVEAT_DEGENERATE_SWEEP in r.quality_caveats
+        assert eq.CAVEAT_IDENTICAL_THRESHOLDS in r.quality_caveats
+        assert r.evidence_tier == le.TIER_OBSERVED
+
+
+def _rec(key="k1", tier=le.TIER_OBSERVED, caveats=None):
+    return le.Recommendation(
+        key=key, title="t", param="p", current="c", suggested="s",
+        evidence="e", expected_impact="i", confidence="LOW", sample_size=5,
+        severity="INFO", evidence_tier=tier,
+        quality_caveats=list(caveats or []))
+
+
+def test_store_preserves_forward_test_upgrade_when_clean(tmp_path):
+    """A REPEATED earned out-of-sample must survive a fresh in-sample pass."""
+    db = str(tmp_path / "s.db")
+    le.store_recommendations([_rec()], db)
+    le.set_evidence_tier("k1", le.TIER_REPEATED, db)
+    le.store_recommendations([_rec(tier=le.TIER_OBSERVED)], db)
+    stored = {r["key"]: r for r in le.list_recommendations(path=db, status=None)}
+    assert stored["k1"]["evidence_tier"] == le.TIER_REPEATED
+
+
+def test_store_lowers_stale_tier_when_a_caveat_appears(tmp_path):
+    """A ceiling must apply retroactively: a tier awarded before a flaw was
+    detected cannot outlive the detection of that flaw."""
+    db = str(tmp_path / "s.db")
+    le.store_recommendations([_rec()], db)
+    le.set_evidence_tier("k1", le.TIER_REPEATED, db)
+    le.store_recommendations([_rec(caveats=[eq.CAVEAT_EPOCH_BREAK])], db)
+    stored = {r["key"]: r for r in le.list_recommendations(path=db, status=None)}
+    assert stored["k1"]["evidence_tier"] == le.TIER_OBSERVED
+
+
+def test_store_never_raises_an_existing_tier(tmp_path):
+    db = str(tmp_path / "s.db")
+    le.store_recommendations([_rec(tier=le.TIER_OBSERVED)], db)
+    le.store_recommendations([_rec(tier=le.TIER_SUGGESTIVE)], db)
+    stored = {r["key"]: r for r in le.list_recommendations(path=db, status=None)}
+    assert stored["k1"]["evidence_tier"] == le.TIER_OBSERVED

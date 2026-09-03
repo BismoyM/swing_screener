@@ -1,0 +1,341 @@
+"""Tests for evidence_quality.py -- the evidence-quality gates.
+
+Each of the three gates here was written because it fires on this project's
+real data, so the tests pin both the mechanism and the specific real-world
+shape that motivated it.
+"""
+import pytest
+
+import evidence_quality as eq
+
+
+# --------------------------------------------------------------------------
+# helpers
+# --------------------------------------------------------------------------
+def _t(day, ics=70, setup="A", n=1):
+    """n trades on `day`."""
+    return [{"entry_time": day + "T10:00:00", "ics": ics, "setup_type": setup}
+            for _ in range(n)]
+
+
+# --------------------------------------------------------------------------
+# 1. degenerate sweeps
+# --------------------------------------------------------------------------
+class TestVariationProfile:
+    def test_empty_is_degenerate(self):
+        p = eq.variation_profile([])
+        assert p["degenerate"] is True
+        assert p["n"] == 0
+
+    def test_all_none_is_degenerate(self):
+        p = eq.variation_profile([None, None, None])
+        assert p["degenerate"] is True
+
+    def test_constant_variable_is_degenerate(self):
+        p = eq.variation_profile([70] * 50)
+        assert p["degenerate"] is True
+        assert p["distinct"] == 1
+        assert p["top_share"] == 1.0
+
+    def test_too_few_distinct_values(self):
+        # 3 distinct < MIN_DISTINCT_VALUES (4)
+        p = eq.variation_profile([70, 75, 85] * 10)
+        assert p["degenerate"] is True
+        assert "distinct" in p["reason"]
+
+    def test_mass_concentration_flags_even_with_enough_distinct(self):
+        # 5 distinct values, but 90% sit on one
+        vals = [70] * 90 + [71, 72, 73, 74] + [75] * 6
+        p = eq.variation_profile(vals)
+        assert p["distinct"] >= eq.MIN_DISTINCT_VALUES
+        assert p["degenerate"] is True
+        assert "single value" in p["reason"]
+
+    def test_healthy_variable_is_not_degenerate(self):
+        vals = [70] * 20 + [75] * 20 + [80] * 20 + [85] * 20
+        p = eq.variation_profile(vals)
+        assert p["degenerate"] is False
+        assert p["reason"] == ""
+        assert p["distinct"] == 4
+
+    def test_ignores_none_when_counting(self):
+        p = eq.variation_profile([70, None, 75, None, 80, 85])
+        assert p["n"] == 4
+        assert p["distinct"] == 4
+
+
+class TestThresholdPartitions:
+    def test_detects_identical_partitions(self):
+        # nothing between 80 and 85, so those thresholds keep the same trades
+        vals = [70] * 60 + [75] * 9 + [85] * 2
+        parts = eq.threshold_partitions(vals, [70, 75, 80, 85])
+        assert parts["has_collisions"] is True
+        assert [80, 85] in parts["identical_groups"]
+        assert parts["distinct_partitions"] == 3
+        assert parts["swept"] == 4
+
+    def test_no_collision_when_every_threshold_bites(self):
+        vals = [70, 75, 80, 85]
+        parts = eq.threshold_partitions(vals, [70, 75, 80, 85])
+        assert parts["has_collisions"] is False
+        assert parts["distinct_partitions"] == 4
+
+    def test_kept_counts_are_monotonic_decreasing(self):
+        vals = [70] * 60 + [75] * 9 + [85] * 2
+        parts = eq.threshold_partitions(vals, [70, 75, 80, 85])
+        counts = [parts["kept_counts"][t] for t in (70, 75, 80, 85)]
+        assert counts == sorted(counts, reverse=True)
+        assert counts[0] == 71
+
+    def test_none_values_never_kept(self):
+        parts = eq.threshold_partitions([None, None, 90], [70])
+        assert parts["kept_counts"][70] == 1
+
+
+class TestAssessThresholdSweep:
+    def test_real_ics_shape_is_flagged_both_ways(self):
+        """The actual paper-book ICS distribution: 70 x60, 75 x9, 85 x2."""
+        rows = (_t("2026-08-20", ics=70, n=60)
+                + _t("2026-08-21", ics=75, n=9)
+                + _t("2026-08-22", ics=85, n=2))
+        a = eq.assess_threshold_sweep(rows, "ics", [70, 75, 80, 85])
+        assert eq.CAVEAT_DEGENERATE_SWEEP in a["caveats"]
+        assert eq.CAVEAT_IDENTICAL_THRESHOLDS in a["caveats"]
+        assert a["variation"]["distinct"] == 3
+        assert [80, 85] in a["partitions"]["identical_groups"]
+        assert eq.tier_cap(a["caveats"]) == eq.TIER_OBSERVED
+
+    def test_healthy_sweep_has_no_caveats(self):
+        rows = (_t("2026-08-20", ics=70, n=20) + _t("2026-08-21", ics=75, n=20)
+                + _t("2026-08-24", ics=80, n=20) + _t("2026-08-25", ics=85, n=20))
+        a = eq.assess_threshold_sweep(rows, "ics", [70, 75, 80, 85])
+        assert a["caveats"] == []
+        assert eq.tier_cap(a["caveats"]) is None
+
+
+# --------------------------------------------------------------------------
+# 2. epochs
+# --------------------------------------------------------------------------
+class TestEpoch:
+    def test_contains_respects_half_open_interval(self):
+        ep = eq.Epoch("x", "2026-08-28", "2026-09-01")
+        assert ep.contains("2026-08-28") is True     # start inclusive
+        assert ep.contains("2026-08-31") is True
+        assert ep.contains("2026-09-01") is False    # end exclusive
+        assert ep.contains("2026-08-27") is False
+
+    def test_open_ended_bounds(self):
+        assert eq.Epoch("a", None, "2026-08-28").contains("2020-01-01") is True
+        assert eq.Epoch("b", "2026-08-28", None).contains("2099-01-01") is True
+
+    def test_empty_day_is_not_contained(self):
+        assert eq.Epoch("a", None, None).contains("") is False
+
+    def test_known_epochs_split_on_the_config_change(self):
+        assert eq.epoch_of("2026-08-27") == "uncapped"
+        assert eq.epoch_of("2026-08-28") == "capped_ics72"
+
+    def test_cap_is_none_before_the_cap_existed(self):
+        """Critical distinction: no cap enforced is NOT a cap that was never hit."""
+        assert eq.cap_for_day("2026-08-26") is None
+        assert eq.cap_for_day("2026-09-01") == 4
+
+    def test_as_dict_round_trips_cap(self):
+        d = eq.Epoch("x", "2026-01-01", None, "note", cap=7).as_dict()
+        assert d["cap"] == 7 and d["name"] == "x"
+
+
+class TestAssessEpochs:
+    def test_single_epoch_has_no_caveat(self):
+        rows = _t("2026-09-01", n=4) + _t("2026-09-02", n=4)
+        a = eq.assess_epochs(rows)
+        assert a["spans_break"] is False
+        assert a["caveats"] == []
+
+    def test_spanning_the_break_is_flagged(self):
+        rows = _t("2026-08-26", n=15) + _t("2026-09-01", n=4)
+        a = eq.assess_epochs(rows)
+        assert a["spans_break"] is True
+        assert eq.CAVEAT_EPOCH_BREAK in a["caveats"]
+        assert a["counts"] == {"capped_ics72": 4, "uncapped": 15}
+
+    def test_split_by_epoch_partitions_all_rows(self):
+        rows = _t("2026-08-26", n=15) + _t("2026-09-01", n=4)
+        buckets = eq.split_by_epoch(rows)
+        assert sum(len(v) for v in buckets.values()) == len(rows)
+
+
+# --------------------------------------------------------------------------
+# 3. capacity
+# --------------------------------------------------------------------------
+class TestCapacityProfile:
+    def test_uncapped_days_are_never_at_capacity(self):
+        """The bug this guards: a 15-trade day in an epoch with NO cap must not
+        count as 'at cap 4' just because 15 >= 4."""
+        rows = _t("2026-08-26", n=15)
+        prof = eq.capacity_profile(rows, epochs=eq.KNOWN_EPOCHS)
+        assert prof["days_with_cap"] == 0
+        assert prof["days_at_cap"] == 0
+        assert prof["binding"] is False
+
+    def test_capped_days_at_the_cap_are_binding(self):
+        rows = _t("2026-09-01", n=4) + _t("2026-09-02", n=4)
+        prof = eq.capacity_profile(rows, epochs=eq.KNOWN_EPOCHS)
+        assert prof["days_with_cap"] == 2
+        assert prof["days_at_cap"] == 2
+        assert prof["share_at_cap"] == 1.0
+        assert prof["binding"] is True
+
+    def test_capped_day_below_the_cap_is_not_binding(self):
+        rows = _t("2026-09-01", n=2)
+        prof = eq.capacity_profile(rows, epochs=eq.KNOWN_EPOCHS)
+        assert prof["days_with_cap"] == 1
+        assert prof["days_at_cap"] == 0
+        assert prof["binding"] is False
+
+    def test_share_is_measured_against_days_that_had_a_cap(self):
+        # 1 uncapped day + 1 capped day at the cap -> 1/1, not 1/2
+        rows = _t("2026-08-26", n=15) + _t("2026-09-01", n=4)
+        prof = eq.capacity_profile(rows, epochs=eq.KNOWN_EPOCHS)
+        assert prof["days"] == 2
+        assert prof["days_with_cap"] == 1
+        assert prof["share_at_cap"] == 1.0
+
+    def test_scalar_cap_applies_to_every_day(self):
+        rows = _t("2026-08-26", n=15) + _t("2026-09-01", n=4)
+        prof = eq.capacity_profile(rows, cap=4)
+        assert prof["days_at_cap"] == 2
+
+    def test_no_cap_at_all_is_never_binding(self):
+        prof = eq.capacity_profile(_t("2026-08-26", n=15))
+        assert prof["binding"] is False
+        assert prof["days_with_cap"] == 0
+
+
+class TestAssessCounterfactual:
+    def test_inert_counterfactual_is_flagged(self):
+        rows = _t("2026-09-01", n=4)
+        a = eq.assess_counterfactual(rows, list(rows), epochs=eq.KNOWN_EPOCHS)
+        assert eq.CAVEAT_INERT_COUNTERFACTUAL in a["caveats"]
+        assert a["removed"] == 0
+
+    def test_removal_on_a_binding_day_is_flagged(self):
+        rows = _t("2026-09-01", n=4)
+        a = eq.assess_counterfactual(rows, rows[:2], epochs=eq.KNOWN_EPOCHS)
+        assert eq.CAVEAT_CAPACITY_BOUND in a["caveats"]
+        assert a["removed_on_capped_days"] == 2
+        assert a["bias_direction"] == "favours_hypothesis"
+
+    def test_removal_on_an_uncapped_day_is_not_flagged(self):
+        rows = _t("2026-08-26", n=15)
+        a = eq.assess_counterfactual(rows, rows[:5], epochs=eq.KNOWN_EPOCHS)
+        assert eq.CAVEAT_CAPACITY_BOUND not in a["caveats"]
+        assert a["removed_on_capped_days"] == 0
+
+    def test_counts_by_day_not_object_identity(self):
+        """`keep` predicates may return copies; the gate must still see them."""
+        rows = _t("2026-09-01", n=4)
+        kept = [dict(r) for r in rows[:2]]        # copies, not the same objects
+        a = eq.assess_counterfactual(rows, kept, epochs=eq.KNOWN_EPOCHS)
+        assert a["removed_on_capped_days"] == 2
+
+    def test_mixed_days_only_counts_the_capped_ones(self):
+        rows = _t("2026-08-26", n=15) + _t("2026-09-01", n=4)
+        kept = _t("2026-08-26", n=10) + _t("2026-09-01", n=3)
+        a = eq.assess_counterfactual(rows, kept, epochs=eq.KNOWN_EPOCHS)
+        assert a["removed"] == 6
+        assert a["removed_on_capped_days"] == 1
+
+
+# --------------------------------------------------------------------------
+# observation-level assessment (the forward_test interface)
+# --------------------------------------------------------------------------
+class TestAssessObservations:
+    def test_flags_epoch_break_and_capacity(self):
+        obs = [{"day": "2026-08-26", "n_actual": 15, "n_hypo": 10},
+               {"day": "2026-09-01", "n_actual": 4, "n_hypo": 3}]
+        a = eq.assess_observations(obs)
+        assert eq.CAVEAT_EPOCH_BREAK in a["caveats"]
+        assert eq.CAVEAT_CAPACITY_BOUND in a["caveats"]
+        assert a["removed_on_capped_days"] == 1
+        assert a["tier_cap"] == eq.TIER_OBSERVED
+
+    def test_clean_single_epoch_uncapped_has_no_caveats(self):
+        obs = [{"day": "2026-08-25", "n_actual": 13, "n_hypo": 10},
+               {"day": "2026-08-26", "n_actual": 15, "n_hypo": 12}]
+        a = eq.assess_observations(obs)
+        assert a["caveats"] == []
+        assert a["tier_cap"] is None
+
+    def test_no_removals_is_inert(self):
+        obs = [{"day": "2026-08-25", "n_actual": 13, "n_hypo": 13}]
+        a = eq.assess_observations(obs)
+        assert eq.CAVEAT_INERT_COUNTERFACTUAL in a["caveats"]
+
+    def test_none_n_hypo_rows_are_skipped(self):
+        obs = [{"day": "2026-08-25", "n_actual": 13, "n_hypo": None}]
+        a = eq.assess_observations(obs)
+        assert a["removed_total"] == 0
+
+
+# --------------------------------------------------------------------------
+# tier ceiling
+# --------------------------------------------------------------------------
+class TestTierCap:
+    def test_no_caveats_means_no_cap(self):
+        assert eq.tier_cap([]) is None
+        assert eq.apply_cap(eq.TIER_ROBUST, []) == eq.TIER_ROBUST
+
+    def test_lowest_cap_wins(self):
+        caps = [eq.CAVEAT_CAPACITY_BOUND, eq.CAVEAT_EPOCH_BREAK]
+        assert eq.tier_cap(caps) == eq.TIER_OBSERVED
+
+    def test_capacity_bound_alone_allows_suggestive(self):
+        assert eq.tier_cap([eq.CAVEAT_CAPACITY_BOUND]) == eq.TIER_SUGGESTIVE
+
+    def test_apply_cap_demotes(self):
+        assert eq.apply_cap(eq.TIER_ROBUST,
+                            [eq.CAVEAT_EPOCH_BREAK]) == eq.TIER_OBSERVED
+
+    def test_apply_cap_never_promotes(self):
+        """A cap is a ceiling, never a floor."""
+        assert eq.apply_cap(eq.TIER_OBSERVED,
+                            [eq.CAVEAT_CAPACITY_BOUND]) == eq.TIER_OBSERVED
+
+    def test_unknown_caveat_is_ignored(self):
+        assert eq.tier_cap(["NOT_A_REAL_CAVEAT"]) is None
+
+    def test_every_caveat_has_a_cap_and_an_explanation(self):
+        for c in (eq.CAVEAT_DEGENERATE_SWEEP, eq.CAVEAT_IDENTICAL_THRESHOLDS,
+                  eq.CAVEAT_EPOCH_BREAK, eq.CAVEAT_CAPACITY_BOUND,
+                  eq.CAVEAT_INERT_COUNTERFACTUAL):
+            assert c in eq.CAVEAT_TIER_CAP
+            assert len(eq.explain([c])) == 1
+
+    def test_explain_skips_unknown(self):
+        assert eq.explain(["NOPE"]) == []
+
+
+# --------------------------------------------------------------------------
+# firewall: this module must never write anything or touch live config
+# --------------------------------------------------------------------------
+class TestFirewall:
+    def test_module_exposes_no_write_surface(self):
+        for name in dir(eq):
+            assert not name.startswith(("save_", "write_", "store_", "apply_to",
+                                        "promote", "set_")), name
+
+    def test_source_has_no_io_or_db(self):
+        import pathlib
+        src = pathlib.Path(eq.__file__).read_text()
+        for banned in ("sqlite3", "open(", "os.remove", "requests",
+                       "subprocess"):
+            assert banned not in src, banned
+
+    def test_assess_does_not_mutate_input_rows(self):
+        rows = _t("2026-09-01", n=4)
+        before = [dict(r) for r in rows]
+        eq.assess_counterfactual(rows, rows[:2], epochs=eq.KNOWN_EPOCHS)
+        eq.assess_threshold_sweep(rows, "ics", [70, 75])
+        eq.assess_epochs(rows)
+        assert rows == before

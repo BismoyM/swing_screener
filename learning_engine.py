@@ -39,10 +39,12 @@ import os
 import re
 import sqlite3
 from collections import defaultdict
-from dataclasses import asdict, dataclass
+from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
 from pathlib import Path
 from typing import Dict, List, Optional
+
+import evidence_quality as eq
 
 ROOT = Path(__file__).resolve().parent
 INTRADAY_DB = os.environ.get(
@@ -84,6 +86,8 @@ class Recommendation:
     severity: str        # INFO / WARN / CRIT
     source: str = "intraday_paper"
     evidence_tier: str = "OBSERVED"   # OBSERVED/SUGGESTIVE/REPEATED/ROBUST
+    # why the tier was held down, if it was (see evidence_quality.py)
+    quality_caveats: List[str] = field(default_factory=list)
 
 
 def _confidence(n: int) -> str:
@@ -539,11 +543,24 @@ def store_recommendations(recs: List[Recommendation],
                           path: str = SHADOW_DB) -> int:
     """Upsert proposals. New keys -> PROPOSED. Existing keys keep their human
     status AND their (possibly forward-test-upgraded) evidence_tier, but get
-    refreshed evidence/metrics. Returns rows written."""
+    refreshed evidence/metrics. Returns rows written.
+
+    The stored tier is deliberately NOT replaced by the in-sample tier, because
+    forward_test.py legitimately earns REPEATED/ROBUST out-of-sample and a fresh
+    in-sample pass (which caps at SUGGESTIVE) must not undo that. It IS however
+    lowered to any ceiling the evidence-quality caveats impose: a ceiling has to
+    apply retroactively, otherwise a tier awarded before a flaw was detected
+    would outlive the detection of that flaw."""
     conn = _store_connect(path)
     now = _now_iso()
     try:
         for r in recs:
+            row = conn.execute(
+                "SELECT evidence_tier FROM recommendations WHERE key=?",
+                (r.key,)).fetchone()
+            existing = row[0] if row and row[0] else None
+            tier = (eq.apply_cap(existing, r.quality_caveats)
+                    if existing else r.evidence_tier)
             conn.execute("""
                 INSERT INTO recommendations
                     (key, title, param, current, suggested, evidence,
@@ -558,10 +575,11 @@ def store_recommendations(recs: List[Recommendation],
                     confidence=excluded.confidence,
                     sample_size=excluded.sample_size,
                     severity=excluded.severity, source=excluded.source,
+                    evidence_tier=excluded.evidence_tier,
                     updated_at=excluded.updated_at
             """, (r.key, r.title, r.param, r.current, r.suggested, r.evidence,
                   r.expected_impact, r.confidence, r.sample_size, r.severity,
-                  r.source, r.evidence_tier, now, now))
+                  r.source, tier, now, now))
         conn.commit()
         return len(recs)
     finally:
@@ -645,6 +663,18 @@ def generate(db_path: str = INTRADAY_DB, store_path: str = SHADOW_DB,
     gates = _gates()
     recs: List[Recommendation] = []
     seen = set()
+    caveats: List[str] = []
+    quality: Dict[str, object] = {}
+    ep = eq.assess_epochs(rows)
+    if ep["caveats"]:
+        caveats.extend(ep["caveats"])
+        quality["epochs"] = ep["counts"]
+    # the ICS sweep is only meaningful if ICS actually varies
+    ics = eq.assess_threshold_sweep(rows, "ics", [70, 75, 80, 85])
+    if ics["caveats"]:
+        quality["ics_variation"] = ics["variation"]
+        quality["ics_partitions"] = ics["partitions"]
+
     for analyze in ANALYZERS:
         for rec in analyze(rows, gates):
             if rec.key in seen:
@@ -652,7 +682,14 @@ def generate(db_path: str = INTRADAY_DB, store_path: str = SHADOW_DB,
             seen.add(rec.key)
             # honest in-sample tier: never above SUGGESTIVE (repeatability and
             # robustness are earned out-of-sample by forward_test.py)
-            rec.evidence_tier = _insample_tier(rec.sample_size)
+            tier = _insample_tier(rec.sample_size)
+            # a sweep over a variable that barely moves cannot support even a
+            # SUGGESTIVE claim, so ICS proposals carry that caveat too
+            rec_caveats = list(caveats)
+            if "ics" in rec.key.lower():
+                rec_caveats.extend(ics["caveats"])
+            rec.evidence_tier = eq.apply_cap(tier, rec_caveats)
+            rec.quality_caveats = sorted(set(rec_caveats))
             recs.append(rec)
     recs = _rank(recs)
     if persist and recs:
@@ -677,6 +714,8 @@ def _print(recs: List[Recommendation]) -> None:
         print(f"    suggested: {r.suggested}")
         print(f"    evidence : {r.evidence}")
         print(f"    impact   : {r.expected_impact}")
+        for note in eq.explain(getattr(r, "quality_caveats", []) or []):
+            print(f"    CAVEAT   : {note}")
         print()
     print("Evidence tier is auto (OBSERVED<SUGGESTIVE<REPEATED<ROBUST); "
           "in-sample maxes out at SUGGESTIVE.")

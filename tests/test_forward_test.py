@@ -298,3 +298,81 @@ def test_cli_accumulate_then_summary(tmp_path, capsys, monkeypatch):
     assert "observation" in capsys.readouterr().out
     assert ft.main(["--summary"]) == 0
     assert "intraday" in capsys.readouterr().out
+
+
+# --------------------------------------------------------------------------
+# evidence-quality gate (evidence_quality.py)
+#
+# The gate exists because on the real paper book EVERY simulable hypothesis
+# reached REPEATED, and 'disable momentum swing' had a bootstrap CI excluding
+# zero -- one new-day check away from ROBUST -- on a sample that straddles the
+# 2026-08-27/28 production-config change (daily cap 4 + ICS gate 78->72).
+# --------------------------------------------------------------------------
+import evidence_quality as eq  # noqa: E402
+
+
+def test_quality_gate_demotes_evidence_spanning_a_config_break(tmp_path,
+                                                               monkeypatch):
+    monkeypatch.setattr(ft, "MIN_OOS_DAYS", 2)
+    # losers removed by the hypothesis, spread either side of the 08-28 break
+    trades = []
+    for day in ("25", "26", "28", "29"):
+        trades += [_t(day, setup="Momentum Swing", net=-300.0),
+                   _t(day, setup="INTRADAY_ALERT", net=200.0)]
+    idb = _make_intraday(tmp_path / "id.db", trades)
+    fdb = str(tmp_path / "ft.db")
+    ft.accumulate(db_path=idb, store_path=fdb)
+
+    ev = ft.evidence("intraday.setup.disable.momentum_swing", fdb)
+    assert ev["tier_uncapped"] in (le.TIER_REPEATED, le.TIER_ROBUST)
+    assert ev["tier"] == le.TIER_OBSERVED
+    assert ev["tier_capped_by_quality"] is True
+    assert eq.CAVEAT_EPOCH_BREAK in ev["quality_caveats"]
+    assert ev["quality_notes"]
+
+
+def test_quality_gate_leaves_single_epoch_evidence_alone(tmp_path, monkeypatch):
+    """The gate must not fire on a clean sample, or it would block everything."""
+    monkeypatch.setattr(ft, "MIN_OOS_DAYS", 2)
+    trades = []
+    for day in ("24", "25", "26", "27"):        # all pre-break, all uncapped
+        trades += [_t(day, setup="Momentum Swing", net=-300.0),
+                   _t(day, setup="INTRADAY_ALERT", net=200.0)]
+    idb = _make_intraday(tmp_path / "id.db", trades)
+    fdb = str(tmp_path / "ft.db")
+    ft.accumulate(db_path=idb, store_path=fdb)
+
+    ev = ft.evidence("intraday.setup.disable.momentum_swing", fdb)
+    assert ev["quality_caveats"] == []
+    assert ev["tier_capped_by_quality"] is False
+    assert ev["tier"] == ev["tier_uncapped"]
+
+
+def test_quality_gate_flags_removal_on_a_capacity_bound_day(tmp_path,
+                                                            monkeypatch):
+    monkeypatch.setattr(ft, "MIN_OOS_DAYS", 2)
+    # post-break days sitting exactly at the enforced cap of 4
+    trades = []
+    for day in ("28", "31"):
+        trades += [_t(day, setup="Momentum Swing", net=-300.0)]
+        trades += [_t(day, setup="INTRADAY_ALERT", net=100.0) for _ in range(3)]
+    idb = _make_intraday(tmp_path / "id.db", trades)
+    fdb = str(tmp_path / "ft.db")
+    ft.accumulate(db_path=idb, store_path=fdb)
+
+    ev = ft.evidence("intraday.setup.disable.momentum_swing", fdb)
+    assert eq.CAVEAT_CAPACITY_BOUND in ev["quality_caveats"]
+    # capacity bias alone caps at SUGGESTIVE, not OBSERVED
+    assert le.TIER_ORDER[ev["tier"]] <= le.TIER_ORDER[le.TIER_SUGGESTIVE]
+
+
+def test_quality_gate_never_promotes(tmp_path, monkeypatch):
+    """A caveat is a ceiling. Evidence already at OBSERVED stays there."""
+    monkeypatch.setattr(ft, "MIN_OOS_DAYS", 2)
+    trades = [_t("26", setup="Momentum Swing", net=-300.0),
+              _t("28", setup="INTRADAY_ALERT", net=200.0)]
+    idb = _make_intraday(tmp_path / "id.db", trades)
+    fdb = str(tmp_path / "ft.db")
+    ft.accumulate(db_path=idb, store_path=fdb)
+    ev = ft.evidence("intraday.setup.disable.momentum_swing", fdb)
+    assert ev["tier"] == le.TIER_OBSERVED

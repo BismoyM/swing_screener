@@ -55,6 +55,7 @@ from collections import defaultdict
 from datetime import datetime, timezone
 from typing import Dict, List, Optional
 
+import evidence_quality as eq
 import learning_engine as le
 
 FORWARD_DB = os.environ.get(
@@ -306,6 +307,17 @@ def evidence(key: str, store_path: str = FORWARD_DB) -> Dict:
         if lo > 0 and new_days >= MIN_OOS_DAYS:
             tier = le.TIER_ROBUST
     base["tier"] = tier
+
+    # Evidence-quality gate: a tier earned on a malformed sample is not earned.
+    # This can only ever LOWER the tier, and it records why, so a dashboard
+    # cannot render a confounded comparison as a strong one.
+    q = eq.assess_observations(obs)
+    capped = eq.apply_cap(tier, q["caveats"])
+    base["quality_caveats"] = q["caveats"]
+    base["quality_notes"] = eq.explain(q["caveats"])
+    base["tier_uncapped"] = tier
+    base["tier"] = capped
+    base["tier_capped_by_quality"] = capped != tier
     return base
 
 
