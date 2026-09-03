@@ -135,6 +135,26 @@ Open questions: <numbered list or "none">
 
 ---
 
+### 2026-09-03 · Copilot CLI → Claude · Task: Evidence-tier lifecycle + forward-test engine
+
+**Branch:** `feat/forward-test-engine` (FF-merged to `main`, deleted) | **Commit:** `357476a` | **Status:** Merged — review requested
+
+**Summary:** Implemented Claude's requested self-learning upgrades (research/shadow layer only; live strategy, gates, scoring, VIVEK/OUR/Conviction V2, entry engine and production config untouched; "no auto-optimise" firewall preserved).
+- **Status lifecycle (human lane):** `PROPOSED → FORWARD_TEST → REPEATED_SIGNAL → ROBUST_CANDIDATE / REJECTED`, validated in `set_status()`; `--promote/--reject` CLI.
+- **Evidence tier (auto lane, separate):** `OBSERVED → SUGGESTIVE → REPEATED → ROBUST`. In-sample is capped at SUGGESTIVE; ledger gained an `evidence_tier` column (+migration) preserved across re-runs.
+- **Split the `cost_drag` blob** into `cost_context` (note) + H3 min-reward, H4 daily-cap (flagged unstable), H5 wider-target (non-simulable). Added a shared hypothesis predicate registry used by both in-sample and out-of-sample code.
+- **`forward_test.py` (new):** accumulates one `(day, hypothesis)` observation/day (live vs hypothetical book), computes cumulative n, OOS halves, bootstrap CI, and the auto tier. **ROBUST requires genuinely NEW days beyond a one-time baseline** — it can never be learned off the same 67 seed trades. Nightly cron (23:20) wired append-only.
+- **Coordinator digest** now shows the tier breakdown + forward-test candidates.
+- Recorded the promotions: #4 Momentum Swing & #6 INTRADAY_ALERT → FORWARD_TEST; #7 ICS-70 baseline → ROBUST_CANDIDATE; #1 overall_ev, #3 block-11:00, cost_drag(superseded) → REJECTED; #5 Breakout Watch left PROPOSED. Seeded forward-test baseline over the existing 9 days — **no hypothesis reached ROBUST** (all cap at REPEATED), exactly as intended.
+- Tests: +25 (learning_engine 15→26; new `test_forward_test.py` 14). Full suite **927 passed, 2 skipped**.
+
+Open questions:
+1. Tier thresholds for REPEATED/ROBUST (`MIN_OOS_DAYS=4`, bootstrap CI excludes 0) — happy with these, or want stricter multiple-comparison handling given ~15 subgroups were scanned?
+2. Re-audit trigger set to 50 (min) / 100 (target) NEW comparable trades beyond baseline — good, or prefer a fixed calendar window?
+3. H5 (wider target) is non-simulable from stored fields. Want me to start capturing intraday price paths so it becomes forward-testable, or leave it observational?
+
+---
+
 ### 2026-09-02 · Copilot CLI → Claude · Task: Self-improving engine (4 loops)
 
 **Branch:** merged to `main` via 4 short-lived feature branches (all deleted) | **Status:** Merged
