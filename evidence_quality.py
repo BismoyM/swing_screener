@@ -65,18 +65,29 @@ TIER_ORDER = {TIER_OBSERVED: 0, TIER_SUGGESTIVE: 1,
 CAVEAT_DEGENERATE_SWEEP = "DEGENERATE_SWEEP"
 CAVEAT_IDENTICAL_THRESHOLDS = "IDENTICAL_THRESHOLDS"
 CAVEAT_EPOCH_BREAK = "EPOCH_BREAK"
+CAVEAT_EPOCH_INCONSISTENT = "EPOCH_INCONSISTENT"
 CAVEAT_CAPACITY_BOUND = "CAPACITY_BOUND"
 CAVEAT_INERT_COUNTERFACTUAL = "INERT_COUNTERFACTUAL"
 
+# An informational marker, NOT a caveat: the effect reproduced in every epoch.
+# It carries no tier cap because replication across independently-configured
+# regimes is evidence *for* an effect, not against it.
+NOTE_EPOCH_REPLICATED = "EPOCH_REPLICATED"
+
 # A caveat maps to the highest tier evidence carrying it may still reach.
-# DEGENERATE_SWEEP and EPOCH_BREAK cap at OBSERVED because the comparison is
-# not merely noisy, it is measuring something other than what it claims.
+# DEGENERATE_SWEEP caps at OBSERVED because the comparison is not merely noisy,
+# it is measuring something other than what it claims.
+# EPOCH_BREAK caps at OBSERVED only when the pooled sample was never checked for
+# consistency; if the effect holds in every epoch it is downgraded to
+# NOTE_EPOCH_REPLICATED and stops capping, and if the sign flips between epochs
+# it escalates to EPOCH_INCONSISTENT.
 # CAPACITY_BOUND caps at SUGGESTIVE: the comparison is biased but the direction
 # of the bias is known, so the observation is still worth carrying forward.
 CAVEAT_TIER_CAP = {
     CAVEAT_DEGENERATE_SWEEP: TIER_OBSERVED,
     CAVEAT_IDENTICAL_THRESHOLDS: TIER_OBSERVED,
     CAVEAT_EPOCH_BREAK: TIER_OBSERVED,
+    CAVEAT_EPOCH_INCONSISTENT: TIER_OBSERVED,
     CAVEAT_CAPACITY_BOUND: TIER_SUGGESTIVE,
     CAVEAT_INERT_COUNTERFACTUAL: TIER_OBSERVED,
 }
@@ -364,23 +375,74 @@ def assess_counterfactual(rows: Sequence[Dict], kept: Sequence[Dict],
     }
 
 
+def epoch_consistency(by_epoch: Dict[str, float]) -> Dict:
+    """Does the effect point the same way in every epoch?
+
+    Values must already be sign-normalised so positive == supports the
+    hypothesis. Epochs with a delta of exactly zero carry no direction and are
+    ignored rather than counted as disagreement.
+
+    Pooling across a config change is confounded, but *discarding* the earlier
+    epoch throws away real information. Checking each epoch separately is the
+    honest third option: an effect that reproduces in two independently
+    configured regimes has replicated, which is stronger than the pooled number,
+    while one that flips sign was never a single effect to begin with."""
+    signed = {k: v for k, v in by_epoch.items() if v}
+    directions = set(v > 0 for v in signed.values())
+    return {
+        "by_epoch": dict(by_epoch),
+        "epochs": sorted(by_epoch),
+        "evaluated": sorted(signed),
+        "consistent": len(directions) <= 1,
+        "inconsistent": len(directions) > 1,
+        # replication needs at least two epochs that actually had a direction
+        "replicated": len(signed) >= 2 and len(directions) == 1,
+    }
+
+
 def assess_observations(obs: Sequence[Dict],
-                        epochs: Optional[Sequence[Epoch]] = None) -> Dict:
+                        epochs: Optional[Sequence[Epoch]] = None,
+                        favorable_if_positive: bool = True) -> Dict:
     """Assess stored forward-test observations, one row per day.
 
-    Each row needs `day`, `n_actual` and `n_hypo`. This is the interface
-    forward_test.py uses: the accumulated store keeps daily counts rather than
-    raw trades, which is enough to detect an epoch break and a capacity-bound
-    counterfactual without re-reading the paper book."""
+    Each row needs `day`, `n_actual` and `n_hypo`; `delta` is used when present
+    to check cross-epoch consistency. This is the interface forward_test.py
+    uses: the accumulated store keeps daily counts rather than raw trades, which
+    is enough to detect an epoch break and a capacity-bound counterfactual
+    without re-reading the paper book."""
     days = [o.get("day") for o in obs if o.get("day")]
     caveats = []
+    notes = []
 
     epoch_names = set()
-    for d in days:
-        ep = epoch_for(d, epochs)
-        epoch_names.add(ep.name if ep is not None else "unknown")
+    deltas_by_epoch = defaultdict(float)
+    have_deltas = False
+    for o in obs:
+        day = o.get("day")
+        if not day:
+            continue
+        ep = epoch_for(day, epochs)
+        name = ep.name if ep is not None else "unknown"
+        epoch_names.add(name)
+        if o.get("delta") is not None:
+            have_deltas = True
+            d = o["delta"] if favorable_if_positive else -o["delta"]
+            deltas_by_epoch[name] += d
+
+    consistency = None
     if len(epoch_names) > 1:
-        caveats.append(CAVEAT_EPOCH_BREAK)
+        if have_deltas:
+            consistency = epoch_consistency(dict(deltas_by_epoch))
+            if consistency["inconsistent"]:
+                caveats.append(CAVEAT_EPOCH_INCONSISTENT)
+            elif consistency["replicated"]:
+                notes.append(NOTE_EPOCH_REPLICATED)
+            else:
+                # only one epoch had any direction -- not replication, and not
+                # a contradiction either; the pooled view is still confounded
+                caveats.append(CAVEAT_EPOCH_BREAK)
+        else:
+            caveats.append(CAVEAT_EPOCH_BREAK)
 
     removed_total = 0
     removed_on_capped = 0
@@ -407,6 +469,8 @@ def assess_observations(obs: Sequence[Dict],
         "days": len(days),
         "epochs": sorted(epoch_names),
         "spans_break": len(epoch_names) > 1,
+        "consistency": consistency,
+        "notes": notes,
         "capped_days": sorted(set(capped_days)),
         "removed_total": removed_total,
         "removed_on_capped_days": removed_on_capped,
@@ -447,6 +511,10 @@ def explain(caveats: Iterable[str]) -> List[str]:
         CAVEAT_EPOCH_BREAK:
             "the sample spans a production-config change, so this compares two "
             "different strategies as if they were one",
+        CAVEAT_EPOCH_INCONSISTENT:
+            "the effect points one way before the production-config change and "
+            "the other way after it, so the pooled result is an average of two "
+            "contradictory findings",
         CAVEAT_CAPACITY_BOUND:
             "trades were removed from days the daily cap was binding; in "
             "reality the freed slot would have been refilled, so the "

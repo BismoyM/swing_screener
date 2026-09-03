@@ -666,9 +666,32 @@ def generate(db_path: str = INTRADAY_DB, store_path: str = SHADOW_DB,
     caveats: List[str] = []
     quality: Dict[str, object] = {}
     ep = eq.assess_epochs(rows)
-    if ep["caveats"]:
-        caveats.extend(ep["caveats"])
-        quality["epochs"] = ep["counts"]
+    quality["epochs"] = ep["counts"]
+
+    # If the book straddles a production-config change, decide per hypothesis
+    # whether the effect REPRODUCED across epochs or CONTRADICTED itself. Pooling
+    # blindly is confounded and discarding the older epoch throws away real data;
+    # checking each epoch separately is the honest third option.
+    epoch_caveat_by_key: Dict[str, List[str]] = {}
+    if ep["spans_break"]:
+        buckets = eq.split_by_epoch(rows)
+        for h in hypotheses():
+            if not h.simulable or h.keep is None:
+                continue
+            by_epoch = {}
+            for name, rs in buckets.items():
+                d = _net(h.keep(rs)) - _net(rs)
+                by_epoch[name] = d if h.favorable_if_positive else -d
+            cons = eq.epoch_consistency(by_epoch)
+            if cons["inconsistent"]:
+                epoch_caveat_by_key[h.key] = [eq.CAVEAT_EPOCH_INCONSISTENT]
+            elif cons["replicated"]:
+                epoch_caveat_by_key[h.key] = []      # replicated -> no cap
+            else:
+                epoch_caveat_by_key[h.key] = [eq.CAVEAT_EPOCH_BREAK]
+        # anything without a registered hypothesis was pooled unchecked
+        caveats.append(eq.CAVEAT_EPOCH_BREAK)
+
     # the ICS sweep is only meaningful if ICS actually varies
     ics = eq.assess_threshold_sweep(rows, "ics", [70, 75, 80, 85])
     if ics["caveats"]:
@@ -683,9 +706,11 @@ def generate(db_path: str = INTRADAY_DB, store_path: str = SHADOW_DB,
             # honest in-sample tier: never above SUGGESTIVE (repeatability and
             # robustness are earned out-of-sample by forward_test.py)
             tier = _insample_tier(rec.sample_size)
+            # a hypothesis-backed key uses its own cross-epoch verdict; anything
+            # else falls back to the unchecked-pooling caveat
+            rec_caveats = list(epoch_caveat_by_key.get(rec.key, caveats))
             # a sweep over a variable that barely moves cannot support even a
             # SUGGESTIVE claim, so ICS proposals carry that caveat too
-            rec_caveats = list(caveats)
             if "ics" in rec.key.lower():
                 rec_caveats.extend(ics["caveats"])
             rec.evidence_tier = eq.apply_cap(tier, rec_caveats)

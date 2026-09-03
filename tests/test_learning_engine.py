@@ -353,17 +353,49 @@ def test_predicate_setup_and_ics_filters():
 import evidence_quality as eq  # noqa: E402
 
 
-def test_recommendations_carry_epoch_break_caveat(tmp_path):
-    """A book straddling the 2026-08-27/28 config change must be flagged."""
+def test_recommendations_flagged_when_effect_flips_across_the_break(tmp_path):
+    """Momentum Swing losing before the 08-27/28 config change and winning after
+    it means the pooled recommendation averages two contradictory findings."""
+    trades = ([_trade(setup="Momentum Swing", net=-300.0, day="26")] * 12
+              + [_trade(setup="Momentum Swing", net=400.0, day="28")] * 12)
+    db = _make_db(tmp_path / "id.db", trades)
+    recs = le.generate(db_path=db, store_path=str(tmp_path / "s.db"),
+                       persist=False)
+    flagged = [r for r in recs
+               if eq.CAVEAT_EPOCH_INCONSISTENT in r.quality_caveats]
+    assert flagged, [(r.key, r.quality_caveats) for r in recs]
+    for r in flagged:
+        assert r.evidence_tier == le.TIER_OBSERVED
+
+
+def test_recommendations_not_penalised_when_effect_replicates(tmp_path):
+    """Same sign either side of the break is replication, not confounding."""
     trades = ([_trade(setup="Momentum Swing", net=-300.0, day="26")] * 12
               + [_trade(setup="Momentum Swing", net=-300.0, day="28")] * 12)
     db = _make_db(tmp_path / "id.db", trades)
     recs = le.generate(db_path=db, store_path=str(tmp_path / "s.db"),
                        persist=False)
-    assert recs
-    for r in recs:
-        assert eq.CAVEAT_EPOCH_BREAK in r.quality_caveats
-        assert r.evidence_tier == le.TIER_OBSERVED
+    hyp_keys = {h.key for h in le.hypotheses()}
+    backed = [r for r in recs
+              if r.key == "intraday.setup.disable.momentum_swing"]
+    assert backed, [r.key for r in recs if r.key in hyp_keys]
+    for r in backed:
+        assert eq.CAVEAT_EPOCH_BREAK not in r.quality_caveats
+        assert eq.CAVEAT_EPOCH_INCONSISTENT not in r.quality_caveats
+
+
+def test_unregistered_recommendation_keeps_the_pooling_caveat(tmp_path):
+    """A recommendation with no hypothesis behind it was pooled unchecked, so it
+    must still carry the plain EPOCH_BREAK caveat."""
+    trades = ([_trade(setup="Momentum Swing", net=-300.0, day="26")] * 12
+              + [_trade(setup="Momentum Swing", net=-300.0, day="28")] * 12)
+    db = _make_db(tmp_path / "id.db", trades)
+    recs = le.generate(db_path=db, store_path=str(tmp_path / "s.db"),
+                       persist=False)
+    hyp_keys = {h.key for h in le.hypotheses()}
+    others = [r for r in recs if r.key not in hyp_keys]
+    assert others
+    assert any(eq.CAVEAT_EPOCH_BREAK in r.quality_caveats for r in others)
 
 
 def test_single_epoch_book_keeps_its_insample_tier(tmp_path):

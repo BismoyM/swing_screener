@@ -339,3 +339,74 @@ class TestFirewall:
         eq.assess_threshold_sweep(rows, "ics", [70, 75])
         eq.assess_epochs(rows)
         assert rows == before
+
+
+# --------------------------------------------------------------------------
+# cross-epoch consistency
+#
+# Pooling across a config change is confounded; discarding the older epoch
+# throws away real data. Checking each epoch separately is the honest third
+# option -- and on the real book every hypothesis DID reproduce in both epochs.
+# --------------------------------------------------------------------------
+class TestEpochConsistency:
+    def test_same_sign_is_replication(self):
+        c = eq.epoch_consistency({"uncapped": 1018.0, "capped_ics72": 1754.0})
+        assert c["consistent"] is True
+        assert c["replicated"] is True
+        assert c["inconsistent"] is False
+
+    def test_opposite_signs_are_inconsistent(self):
+        c = eq.epoch_consistency({"uncapped": 1018.0, "capped_ics72": -500.0})
+        assert c["inconsistent"] is True
+        assert c["replicated"] is False
+
+    def test_zero_deltas_are_ignored_not_counted_as_disagreement(self):
+        c = eq.epoch_consistency({"a": 100.0, "b": 0.0})
+        assert c["consistent"] is True
+        # only one epoch carried a direction -> not replication either
+        assert c["replicated"] is False
+
+    def test_single_epoch_is_not_replication(self):
+        c = eq.epoch_consistency({"only": 100.0})
+        assert c["consistent"] is True
+        assert c["replicated"] is False
+
+    def test_all_zero_is_consistent_but_not_replicated(self):
+        c = eq.epoch_consistency({"a": 0.0, "b": 0.0})
+        assert c["consistent"] is True
+        assert c["replicated"] is False
+
+
+class TestObservationsEpochHandling:
+    def _obs(self, day, delta, n_actual=10, n_hypo=8):
+        return {"day": day, "delta": delta,
+                "n_actual": n_actual, "n_hypo": n_hypo}
+
+    def test_replication_removes_the_epoch_cap(self):
+        obs = [self._obs("2026-08-26", 100.0), self._obs("2026-09-01", 120.0)]
+        a = eq.assess_observations(obs)
+        assert eq.NOTE_EPOCH_REPLICATED in a["notes"]
+        assert eq.CAVEAT_EPOCH_BREAK not in a["caveats"]
+        assert eq.CAVEAT_EPOCH_INCONSISTENT not in a["caveats"]
+
+    def test_sign_flip_is_escalated(self):
+        obs = [self._obs("2026-08-26", 100.0), self._obs("2026-09-01", -120.0)]
+        a = eq.assess_observations(obs)
+        assert eq.CAVEAT_EPOCH_INCONSISTENT in a["caveats"]
+        assert a["tier_cap"] == eq.TIER_OBSERVED
+
+    def test_favourable_direction_is_applied_before_comparing(self):
+        """For a guardrail (favorable_if_positive=False) the signs invert, so
+        two raw-negative deltas are a consistent SUPPORTING result."""
+        obs = [self._obs("2026-08-26", -100.0), self._obs("2026-09-01", -120.0)]
+        a = eq.assess_observations(obs, favorable_if_positive=False)
+        assert eq.NOTE_EPOCH_REPLICATED in a["notes"]
+        assert eq.CAVEAT_EPOCH_INCONSISTENT not in a["caveats"]
+
+    def test_missing_deltas_fall_back_to_the_pooling_caveat(self):
+        obs = [{"day": "2026-08-26", "delta": None, "n_actual": 10,
+                "n_hypo": 8},
+               {"day": "2026-09-01", "delta": None, "n_actual": 4,
+                "n_hypo": 3}]
+        a = eq.assess_observations(obs)
+        assert eq.CAVEAT_EPOCH_BREAK in a["caveats"]

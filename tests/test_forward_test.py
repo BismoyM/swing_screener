@@ -311,10 +311,34 @@ def test_cli_accumulate_then_summary(tmp_path, capsys, monkeypatch):
 import evidence_quality as eq  # noqa: E402
 
 
-def test_quality_gate_demotes_evidence_spanning_a_config_break(tmp_path,
-                                                               monkeypatch):
+def test_quality_gate_demotes_evidence_that_flips_across_the_break(tmp_path,
+                                                                   monkeypatch):
+    """Sign flips between epochs -> the pooled number averages two
+    contradictory findings, so it cannot rise above OBSERVED."""
     monkeypatch.setattr(ft, "MIN_OOS_DAYS", 2)
-    # losers removed by the hypothesis, spread either side of the 08-28 break
+    trades = []
+    # before the break: Momentum Swing loses, so removing it HELPS
+    for day in ("25", "26"):
+        trades += [_t(day, setup="Momentum Swing", net=-300.0),
+                   _t(day, setup="INTRADAY_ALERT", net=200.0)]
+    # after the break: Momentum Swing wins, so removing it HURTS
+    for day in ("28", "29"):
+        trades += [_t(day, setup="Momentum Swing", net=400.0),
+                   _t(day, setup="INTRADAY_ALERT", net=-100.0)]
+    idb = _make_intraday(tmp_path / "id.db", trades)
+    fdb = str(tmp_path / "ft.db")
+    ft.accumulate(db_path=idb, store_path=fdb)
+
+    ev = ft.evidence("intraday.setup.disable.momentum_swing", fdb)
+    assert eq.CAVEAT_EPOCH_INCONSISTENT in ev["quality_caveats"]
+    assert ev["tier"] == le.TIER_OBSERVED
+    assert ev["epoch_replicated"] is False
+
+
+def test_replication_across_the_break_is_not_penalised(tmp_path, monkeypatch):
+    """Same sign in both epochs is replication across independently configured
+    regimes -- evidence FOR the effect, so the break must not cap it."""
+    monkeypatch.setattr(ft, "MIN_OOS_DAYS", 2)
     trades = []
     for day in ("25", "26", "28", "29"):
         trades += [_t(day, setup="Momentum Swing", net=-300.0),
@@ -324,11 +348,9 @@ def test_quality_gate_demotes_evidence_spanning_a_config_break(tmp_path,
     ft.accumulate(db_path=idb, store_path=fdb)
 
     ev = ft.evidence("intraday.setup.disable.momentum_swing", fdb)
-    assert ev["tier_uncapped"] in (le.TIER_REPEATED, le.TIER_ROBUST)
-    assert ev["tier"] == le.TIER_OBSERVED
-    assert ev["tier_capped_by_quality"] is True
-    assert eq.CAVEAT_EPOCH_BREAK in ev["quality_caveats"]
-    assert ev["quality_notes"]
+    assert ev["epoch_replicated"] is True
+    assert eq.CAVEAT_EPOCH_BREAK not in ev["quality_caveats"]
+    assert eq.CAVEAT_EPOCH_INCONSISTENT not in ev["quality_caveats"]
 
 
 def test_quality_gate_leaves_single_epoch_evidence_alone(tmp_path, monkeypatch):

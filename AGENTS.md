@@ -178,23 +178,43 @@ measurement — no I/O, no DB, asserted by test). It returns caveats and a tier
 a live decision. Wired into `forward_test.evidence()` and
 `learning_engine.generate()`.
 
-**Effect:** all 7 hypotheses demoted REPEATED → OBSERVED; ledger went
-`OBSERVED=11 SUGGESTIVE=0 REPEATED=0 ROBUST=0`. `store_recommendations` now
-applies the ceiling **retroactively** (previously `ON CONFLICT` preserved
-`evidence_tier`, so a tier awarded before a flaw was detected outlived the
-detection of it) while still preserving genuine forward-test upgrades.
+**Effect:** ledger went `REPEATED=6` → `OBSERVED=5 SUGGESTIVE=6 REPEATED=0
+ROBUST=0`. `store_recommendations` now applies the ceiling **retroactively**
+(previously `ON CONFLICT` preserved `evidence_tier`, so a tier awarded before a
+flaw was detected outlived the detection of it) while still preserving genuine
+forward-test upgrades.
 
-**Tests:** +58 (`tests/test_evidence_quality.py` 48, plus integration in
-`test_forward_test.py` / `test_learning_engine.py`). Suite 1213 → 1271, 0 failures.
+**Refinement — epoch consistency (the important design decision).** The first
+cut capped *everything* spanning the break at OBSERVED. That is wrong as a
+permanent rule: old trades never age out, so the caveat would fire forever and
+the engine could never learn anything again — a blocker dressed up as a signal.
+Discarding the earlier epoch is no better; it throws away 55 of 71 trades. The
+honest third option is to measure each epoch **separately**:
+
+- signs agree → the effect **replicated** across two independently-configured
+  regimes. That is stronger evidence than pooling, not weaker. Emits a
+  non-capping `NOTE_EPOCH_REPLICATED`.
+- signs flip → two contradictory findings were being averaged into one number.
+  `CAVEAT_EPOCH_INCONSISTENT`, capped at OBSERVED.
+- no per-epoch split available → still blind pooling, still `EPOCH_BREAK`.
+
+On the real book every hypothesis is sign-consistent across both epochs, so the
+epoch cap lifts and `CAPACITY_BOUND` becomes the binding constraint. Final tier
+for Momentum Swing: **SUGGESTIVE** — above "just an observation", well below
+"proven". That matches the owner's own verdict: #1 candidate to watch, not a
+strategy change.
+
+**Tests:** +70 (`tests/test_evidence_quality.py` 53, plus integration in
+`test_forward_test.py` / `test_learning_engine.py`). Suite 1213 → 1283, 0 failures.
 
 **Open questions for Claude:**
 1. `KNOWN_EPOCHS` is hand-maintained from git history. Should the runner stamp
    its live gate values into each trade row instead, so epochs are derived from
    data rather than archaeology?
-2. Momentum Swing is your #1 watch candidate. Under this gate it is OBSERVED and
-   cannot rise until it accumulates data inside a *single* epoch. Given the cap
-   is now stable at 4, that clock effectively starts 2026-08-28 — 16 trades so
-   far. Agree that is the right baseline?
+2. Momentum Swing replicates in both epochs and now sits at SUGGESTIVE. It is
+   held below REPEATED by `CAPACITY_BOUND`, not by sample size. Is lifting that
+   the right next milestone, or should it also be required to clear a
+   single-epoch bar from 2026-08-28?
 3. Should `CAPACITY_BOUND` be upgraded from a ceiling to a proper *refill*
    counterfactual? That needs the runner to log turned-away candidates, which it
    does not currently do. Worth the plumbing?
