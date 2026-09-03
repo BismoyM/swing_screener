@@ -47,6 +47,7 @@ stdlib-only, Python 3.9 compatible.
 """
 from __future__ import annotations
 
+import math
 from collections import Counter, defaultdict
 from typing import Dict, Iterable, List, Optional, Sequence, Tuple
 
@@ -68,11 +69,14 @@ CAVEAT_EPOCH_BREAK = "EPOCH_BREAK"
 CAVEAT_EPOCH_INCONSISTENT = "EPOCH_INCONSISTENT"
 CAVEAT_CAPACITY_BOUND = "CAPACITY_BOUND"
 CAVEAT_INERT_COUNTERFACTUAL = "INERT_COUNTERFACTUAL"
+CAVEAT_CI_CROSSES_ZERO = "CI_CROSSES_ZERO"
+CAVEAT_NOT_FAMILY_SIGNIFICANT = "NOT_FAMILY_SIGNIFICANT"
 
 # An informational marker, NOT a caveat: the effect reproduced in every epoch.
 # It carries no tier cap because replication across independently-configured
 # regimes is evidence *for* an effect, not against it.
 NOTE_EPOCH_REPLICATED = "EPOCH_REPLICATED"
+NOTE_CAPACITY_TESTED = "CAPACITY_TESTED"
 
 # A caveat maps to the highest tier evidence carrying it may still reach.
 # DEGENERATE_SWEEP caps at OBSERVED because the comparison is not merely noisy,
@@ -89,6 +93,8 @@ CAVEAT_TIER_CAP = {
     CAVEAT_EPOCH_BREAK: TIER_OBSERVED,
     CAVEAT_EPOCH_INCONSISTENT: TIER_OBSERVED,
     CAVEAT_CAPACITY_BOUND: TIER_SUGGESTIVE,
+    CAVEAT_CI_CROSSES_ZERO: TIER_SUGGESTIVE,
+    CAVEAT_NOT_FAMILY_SIGNIFICANT: TIER_SUGGESTIVE,
     CAVEAT_INERT_COUNTERFACTUAL: TIER_OBSERVED,
 }
 
@@ -100,6 +106,17 @@ MAX_MASS_SHARE = 0.80
 
 def _day_of(row: Dict) -> str:
     return (row.get("entry_time") or "")[:10]
+
+
+def _net_of(row: Dict) -> Optional[float]:
+    """Net P&L after charges, or None if the row does not carry one."""
+    for key in ("net_pnl", "net", "pnl_net"):
+        if row.get(key) is not None:
+            try:
+                return float(row[key])
+            except (TypeError, ValueError):
+                return None
+    return None
 
 
 # --------------------------------------------------------------------------
@@ -335,6 +352,77 @@ def capacity_profile(rows: Sequence[Dict], cap: Optional[int] = None,
     }
 
 
+def refill_adjustment(rows: Sequence[Dict], kept: Sequence[Dict],
+                      removed_on_capped: int) -> Dict:
+    """Bound what the freed slots would have done to the hypothesis's result.
+
+    A subtraction counterfactual assumes a dropped trade leaves the slot empty.
+    On a capped day that is false: the next-ranked candidate takes it. That
+    candidate's outcome is genuinely unknown -- it was never traded -- so the
+    honest treatment is a RANGE, not a point estimate.
+
+    The refill is drawn from the trades the hypothesis PERMITS, not from the
+    ones it removes: a rule that bans a setup does not un-ban it to fill a gap.
+    So the slot is modelled as a random draw from the kept distribution, and the
+    interval is a normal bound on the sum of `k` such draws:
+
+        k * mean(kept)  +/-  1.96 * sd(kept) * sqrt(k)
+
+    Valuing the refill at the mean of the REMOVED trades instead would look more
+    conservative but is degenerate -- when every removed trade sits on a capped
+    day it cancels the raw delta to exactly zero by construction, so no result
+    could ever survive and the bound would measure nothing.
+
+    A finding survives capacity bias only if its sign holds across the whole
+    range. If the range straddles zero, the refill could have undone it."""
+    actual_nets = [n for n in (_net_of(r) for r in rows) if n is not None]
+    kept_nets = [n for n in (_net_of(r) for r in kept) if n is not None]
+
+    if not actual_nets or len(actual_nets) != len(rows):
+        return {"available": False,
+                "reason": "rows do not all carry a net P&L",
+                "raw_delta": None, "slots_refilled": removed_on_capped,
+                "sign_survives": None}
+
+    raw_delta = sum(kept_nets) - sum(actual_nets)
+
+    if removed_on_capped <= 0:
+        return {"available": True,
+                "reason": "no slots were freed on a capped day",
+                "raw_delta": round(raw_delta, 2),
+                "delta_low": round(raw_delta, 2),
+                "delta_high": round(raw_delta, 2),
+                "slots_refilled": 0, "sign_survives": True}
+
+    if not kept_nets:
+        return {"available": False,
+                "reason": "hypothesis keeps no trades to draw a refill from",
+                "raw_delta": round(raw_delta, 2),
+                "slots_refilled": removed_on_capped, "sign_survives": None}
+
+    k = float(removed_on_capped)
+    mean = sum(kept_nets) / float(len(kept_nets))
+    if len(kept_nets) > 1:
+        var = sum((x - mean) ** 2 for x in kept_nets) / float(len(kept_nets) - 1)
+    else:
+        var = 0.0
+    spread = 1.96 * math.sqrt(var * k)
+    centre = raw_delta + k * mean
+    low, high = centre - spread, centre + spread
+    return {
+        "available": True,
+        "reason": "refill modelled as a draw from the trades the hypothesis permits",
+        "raw_delta": round(raw_delta, 2),
+        "delta_low": round(low, 2),
+        "delta_high": round(high, 2),
+        "refill_mean": round(mean, 2),
+        "refill_spread": round(spread, 2),
+        "slots_refilled": removed_on_capped,
+        # the finding survives only if the whole range keeps one sign
+        "sign_survives": (low > 0 and high > 0) or (low < 0 and high < 0),
+    }
+
+
 def assess_counterfactual(rows: Sequence[Dict], kept: Sequence[Dict],
                           cap: Optional[int] = None,
                           epochs: Optional[Sequence[Epoch]] = None) -> Dict:
@@ -361,11 +449,22 @@ def assess_counterfactual(rows: Sequence[Dict], kept: Sequence[Dict],
         rows_by_day = Counter(_day_of(r) for r in rows)
         for day in capped_days:
             removed_on_capped += max(0, rows_by_day[day] - kept_by_day[day])
-        if removed_on_capped:
+
+    # The bias is real, but real is not the same as decisive. Bound it: if the
+    # sign holds across the whole plausible refill range the objection has been
+    # answered and must not keep capping the tier forever.
+    refill = refill_adjustment(rows, kept, removed_on_capped)
+    notes = []
+    if removed_on_capped:
+        if refill.get("sign_survives"):
+            notes.append(NOTE_CAPACITY_TESTED)
+        else:
             caveats.append(CAVEAT_CAPACITY_BOUND)
 
     return {
         "capacity": prof,
+        "notes": notes,
+        "refill": refill,
         "n_actual": len(rows),
         "n_hypo": len(kept),
         "removed": removed,
@@ -402,7 +501,8 @@ def epoch_consistency(by_epoch: Dict[str, float]) -> Dict:
 
 def assess_observations(obs: Sequence[Dict],
                         epochs: Optional[Sequence[Epoch]] = None,
-                        favorable_if_positive: bool = True) -> Dict:
+                        favorable_if_positive: bool = True,
+                        capacity_sign_survives: Optional[bool] = None) -> Dict:
     """Assess stored forward-test observations, one row per day.
 
     Each row needs `day`, `n_actual` and `n_hypo`; `delta` is used when present
@@ -463,7 +563,13 @@ def assess_observations(obs: Sequence[Dict],
     if removed_total == 0:
         caveats.append(CAVEAT_INERT_COUNTERFACTUAL)
     if removed_on_capped:
-        caveats.append(CAVEAT_CAPACITY_BOUND)
+        # The daily store keeps counts, not P&L, so it cannot bound the refill
+        # itself. When the caller has run that bound on the raw book and the
+        # sign held, the objection is answered; otherwise assume the worst.
+        if capacity_sign_survives:
+            notes.append(NOTE_CAPACITY_TESTED)
+        else:
+            caveats.append(CAVEAT_CAPACITY_BOUND)
 
     return {
         "days": len(days),
@@ -503,6 +609,12 @@ def apply_cap(tier: str, caveats: Iterable[str]) -> str:
 def explain(caveats: Iterable[str]) -> List[str]:
     """Plain-language reason per caveat, for the report and the dashboard."""
     text = {
+        CAVEAT_CI_CROSSES_ZERO:
+            "the confidence interval includes zero, so the effect is not "
+            "distinguishable from no effect at all",
+        CAVEAT_NOT_FAMILY_SIGNIFICANT:
+            "several hypotheses were scanned at once; this one does not survive "
+            "the correction for that, so it may be the best of a noisy set",
         CAVEAT_DEGENERATE_SWEEP:
             "the swept variable barely varies, so the sweep cannot measure it",
         CAVEAT_IDENTICAL_THRESHOLDS:

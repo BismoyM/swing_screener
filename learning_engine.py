@@ -689,6 +689,11 @@ def generate(db_path: str = INTRADAY_DB, store_path: str = SHADOW_DB,
                 epoch_caveat_by_key[h.key] = []      # replicated -> no cap
             else:
                 epoch_caveat_by_key[h.key] = [eq.CAVEAT_EPOCH_BREAK]
+            # the freed-slot objection, bounded rather than assumed fatal
+            cf = eq.assess_counterfactual(rows, h.keep(rows),
+                                          epochs=eq.KNOWN_EPOCHS)
+            epoch_caveat_by_key[h.key].extend(
+                c for c in cf["caveats"] if c == eq.CAVEAT_CAPACITY_BOUND)
         # anything without a registered hypothesis was pooled unchecked
         caveats.append(eq.CAVEAT_EPOCH_BREAK)
 

@@ -410,3 +410,113 @@ class TestObservationsEpochHandling:
                 "n_hypo": 3}]
         a = eq.assess_observations(obs)
         assert eq.CAVEAT_EPOCH_BREAK in a["caveats"]
+
+
+# --------------------------------------------------------------------------
+# refill bound
+#
+# The capacity flaw was previously only flagged. Flagging it forever means the
+# objection can never be answered and nothing can ever be promoted. Bounding it
+# turns "this might be biased" into "here is how much, and here is whether it
+# matters".
+# --------------------------------------------------------------------------
+def _r(net, day="2026-08-28"):
+    return {"entry_time": day + "T09:30:00", "net_pnl": net}
+
+
+class TestRefillBound:
+    def test_no_freed_slots_leaves_the_delta_untouched(self):
+        rows = [_r(100.0), _r(-50.0)]
+        b = eq.refill_adjustment(rows, rows, 0)
+        assert b["delta_low"] == b["delta_high"] == 0.0
+        assert b["sign_survives"] is True
+
+    def test_bound_is_centred_on_the_delta_plus_the_expected_refill(self):
+        rows = [_r(-300.0), _r(100.0), _r(100.0), _r(100.0)]
+        b = eq.refill_adjustment(rows, rows[1:], 1)
+        centre = (b["delta_low"] + b["delta_high"]) / 2.0
+        assert abs(centre - (b["raw_delta"] + 1 * b["refill_mean"])) < 1e-6
+
+    def test_bound_widens_around_that_centre(self):
+        kept = [_r(300.0), _r(-100.0), _r(250.0), _r(-50.0)]
+        rows = [_r(-400.0)] + kept
+        b = eq.refill_adjustment(rows, kept, 1)
+        assert b["delta_low"] < b["delta_high"]
+        assert b["refill_spread"] > 0
+
+    def test_refilling_with_a_losing_permitted_trade_erases_the_gain(self):
+        """Dropping a loser to make room for another loser is not an edge."""
+        rows = [_r(-300.0), _r(-300.0), _r(-300.0), _r(-300.0)]
+        b = eq.refill_adjustment(rows, rows[1:], 1)
+        # kept are all -300 with zero spread, so the refill exactly cancels
+        assert b["delta_high"] <= 0
+        assert b["sign_survives"] is False
+
+    def test_sign_survives_when_the_permitted_trades_are_reliably_good(self):
+        rows = [_r(-5000.0)] + [_r(200.0)] * 8
+        b = eq.refill_adjustment(rows, rows[1:], 1)
+        assert b["sign_survives"] is True
+
+    def test_a_volatile_kept_distribution_widens_the_bound(self):
+        """Refill uncertainty scales with the spread of what is permitted."""
+        tight = eq.refill_adjustment([_r(-1000.0)] + [_r(100.0)] * 8,
+                                     [_r(100.0)] * 8, 1)
+        wide = eq.refill_adjustment([_r(-1000.0)] + [_r(100.0)] * 8,
+                                    [_r(1200.0), _r(-1000.0)] * 4, 1)
+        assert wide["refill_spread"] > tight["refill_spread"]
+
+    def test_more_freed_slots_widen_the_bound(self):
+        kept = [_r(300.0), _r(-100.0), _r(250.0), _r(-50.0)]
+        rows = [_r(-400.0)] + kept
+        one = eq.refill_adjustment(rows, kept, 1)
+        three = eq.refill_adjustment(rows, kept, 3)
+        assert three["refill_spread"] > one["refill_spread"]
+
+    def test_rows_without_pnl_are_reported_unavailable_not_guessed(self):
+        rows = [{"entry_time": "2026-08-28T09:30:00"}]
+        b = eq.refill_adjustment(rows, [], 1)
+        assert b["available"] is False
+        assert b["sign_survives"] is None
+
+    def test_keeping_nothing_is_unavailable_rather_than_zero(self):
+        rows = [_r(-100.0), _r(-100.0)]
+        b = eq.refill_adjustment(rows, [], 1)
+        assert b["available"] is False
+
+    def test_copies_give_the_same_bound_as_the_originals(self):
+        """`keep` is free to return copies; the bound must not depend on
+        object identity."""
+        rows = [_r(-300.0), _r(100.0), _r(140.0), _r(90.0)]
+        direct = eq.refill_adjustment(rows, rows[1:], 1)
+        copied = eq.refill_adjustment(rows, [dict(r) for r in rows[1:]], 1)
+        assert direct["delta_low"] == copied["delta_low"]
+        assert direct["delta_high"] == copied["delta_high"]
+
+
+class TestCapacityIsBoundedNotAssumed:
+    def test_survivable_bias_is_a_note_not_a_cap(self):
+        rows = ([_r(-5000.0)] + [_r(200.0)] * 8)
+        a = eq.assess_counterfactual(rows, rows[1:], cap=4)
+        assert eq.CAVEAT_CAPACITY_BOUND not in a["caveats"]
+        assert eq.NOTE_CAPACITY_TESTED in a["notes"]
+
+    def test_decisive_bias_still_caps(self):
+        rows = [_r(-300.0)] * 4
+        a = eq.assess_counterfactual(rows, rows[1:], cap=4)
+        assert eq.CAVEAT_CAPACITY_BOUND in a["caveats"]
+        assert eq.tier_cap(a["caveats"]) == eq.TIER_SUGGESTIVE
+
+    def test_uncapped_day_is_never_capacity_bound(self):
+        rows = [_r(-300.0)] * 4
+        a = eq.assess_counterfactual(rows, rows[1:], cap=None)
+        assert eq.CAVEAT_CAPACITY_BOUND not in a["caveats"]
+
+
+class TestStatisticalCaveats:
+    def test_both_statistical_caveats_cap_at_suggestive(self):
+        assert eq.tier_cap([eq.CAVEAT_CI_CROSSES_ZERO]) == eq.TIER_SUGGESTIVE
+        assert eq.tier_cap([eq.CAVEAT_NOT_FAMILY_SIGNIFICANT]) == eq.TIER_SUGGESTIVE
+
+    def test_both_are_explained_in_plain_language(self):
+        for c in (eq.CAVEAT_CI_CROSSES_ZERO, eq.CAVEAT_NOT_FAMILY_SIGNIFICANT):
+            assert eq.explain([c]), c

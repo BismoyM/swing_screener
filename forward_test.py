@@ -87,16 +87,35 @@ def evaluate_day(day_rows: List[Dict], hyp: "le.Hypothesis") -> Dict:
     `delta` is (hypothetical net - actual net). It is stored raw; the favourable
     direction is applied later using hyp.favorable_if_positive so a guardrail
     like 'raising ICS' is scored correctly (there, a NEGATIVE delta is the
-    supportive result)."""
+    supportive result).
+
+    `delta_low`/`delta_high` bound that delta once the freed slot is assumed to
+    be refilled. They are computed HERE, while the day's raw trades are in hand,
+    rather than re-derived later from the store -- the store keeps counts, not
+    P&L, and a bound recomputed against a different book would not describe this
+    observation."""
     actual_net = le._net(day_rows)
     if not hyp.simulable or hyp.keep is None:
         return {"actual_net": actual_net, "hypo_net": None, "delta": None,
                 "n_actual": len(day_rows), "n_hypo": None,
+                "delta_low": None, "delta_high": None,
                 "simulable": 0, "favorable_if_positive": int(hyp.favorable_if_positive)}
     kept = hyp.keep(day_rows)
     hypo_net = le._net(kept)
+    delta = hypo_net - actual_net
+
+    day = eq._day_of(day_rows[0]) if day_rows else ""
+    cap = eq.cap_for_day(day, eq.KNOWN_EPOCHS) if day else None
+    at_cap = bool(cap and len(day_rows) >= cap)
+    freed = max(0, len(day_rows) - len(kept)) if at_cap else 0
+    bound = eq.refill_adjustment(day_rows, kept, freed)
+    lo = bound.get("delta_low")
+    hi = bound.get("delta_high")
+
     return {"actual_net": actual_net, "hypo_net": hypo_net,
-            "delta": hypo_net - actual_net,
+            "delta": delta,
+            "delta_low": lo if lo is not None else delta,
+            "delta_high": hi if hi is not None else delta,
             "n_actual": len(day_rows), "n_hypo": len(kept),
             "simulable": 1, "favorable_if_positive": int(hyp.favorable_if_positive)}
 
@@ -114,6 +133,13 @@ def _connect(path: str = FORWARD_DB) -> sqlite3.Connection:
             simulable INTEGER, favorable_if_positive INTEGER,
             created_at TEXT, updated_at TEXT,
             PRIMARY KEY (day, key))""")
+    # added after the first stores were written; ALTER is the only way to reach
+    # an existing file, and a duplicate-column error just means it is present
+    for _col in ("delta_low REAL", "delta_high REAL"):
+        try:
+            conn.execute("ALTER TABLE observations ADD COLUMN %s" % _col)
+        except sqlite3.OperationalError:
+            pass
     conn.execute("""
         CREATE TABLE IF NOT EXISTS meta (
             key TEXT PRIMARY KEY, value TEXT)""")
@@ -161,18 +187,21 @@ def accumulate(db_path: str = le.INTRADAY_DB, store_path: str = FORWARD_DB,
                     INSERT INTO observations
                         (day, key, actual_net, hypo_net, delta, n_actual,
                          n_hypo, simulable, favorable_if_positive,
-                         created_at, updated_at)
-                    VALUES (?,?,?,?,?,?,?,?,?,?,?)
+                         delta_low, delta_high, created_at, updated_at)
+                    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)
                     ON CONFLICT(day, key) DO UPDATE SET
                         actual_net=excluded.actual_net,
                         hypo_net=excluded.hypo_net, delta=excluded.delta,
                         n_actual=excluded.n_actual, n_hypo=excluded.n_hypo,
                         simulable=excluded.simulable,
                         favorable_if_positive=excluded.favorable_if_positive,
+                        delta_low=excluded.delta_low,
+                        delta_high=excluded.delta_high,
                         updated_at=excluded.updated_at
                 """, (d, hyp.key, ev["actual_net"], ev["hypo_net"], ev["delta"],
                       ev["n_actual"], ev["n_hypo"], ev["simulable"],
-                      ev["favorable_if_positive"], now, now))
+                      ev["favorable_if_positive"], ev.get("delta_low"),
+                      ev.get("delta_high"), now, now))
                 written += 1
         # stamp the baseline exactly once, from the full known book
         if _get_meta(conn, "baseline_day") is None:
@@ -223,9 +252,14 @@ def _load_observations(key: Optional[str] = None,
 # evidence + tier computation (the whole point)
 # --------------------------------------------------------------------------
 def _bootstrap_ci(values: List[float], iters: int = BOOTSTRAP_ITERS,
-                  seed: int = 12345) -> (float, float):
-    """95% bootstrap CI on the SUM of per-day values (resampling days). Small
-    day-counts are exactly why we bootstrap rather than trust a normal CI."""
+                  seed: int = 12345, alpha: float = 0.05) -> (float, float):
+    """Bootstrap CI on the SUM of per-day values (resampling days). Small
+    day-counts are exactly why we bootstrap rather than trust a normal CI.
+
+    `alpha` is two-sided and defaults to the conventional 5%. Pass a smaller
+    value to widen the interval for multiple comparisons: scanning N hypotheses
+    at 5% each means roughly N*0.05 expected false positives, so the family-wise
+    interval is the one that should gate a promotion."""
     if not values:
         return (0.0, 0.0)
     rng = random.Random(seed)
@@ -235,8 +269,9 @@ def _bootstrap_ci(values: List[float], iters: int = BOOTSTRAP_ITERS,
         s = sum(values[rng.randrange(n)] for _ in range(n))
         sums.append(s)
     sums.sort()
-    lo = sums[int(0.025 * (iters - 1))]
-    hi = sums[int(0.975 * (iters - 1))]
+    half = max(alpha, 1.0 / iters) / 2.0
+    lo = sums[int(half * (iters - 1))]
+    hi = sums[int((1.0 - half) * (iters - 1))]
     return (lo, hi)
 
 
@@ -262,6 +297,11 @@ def evidence(key: str, store_path: str = FORWARD_DB) -> Dict:
             "simulable": simulable, "favorable_if_positive": fav_pos,
             "total_delta_favorable": 0.0, "oos_first": 0.0, "oos_second": 0.0,
             "repeated": False, "new_days": 0, "ci_low": 0.0, "ci_high": 0.0,
+            "ci_family_low": 0.0, "ci_family_high": 0.0, "family_size": 1,
+            "stat_caveats": [], "quality_caveats": [], "quality_notes": [],
+            "epoch_consistency": None, "epoch_replicated": False,
+            "capacity_tested": False, "tier_capped_by_quality": False,
+            "tier_uncapped": le.TIER_OBSERVED,
             "tier": le.TIER_OBSERVED,
             "note": (hyp.note if hyp else "")}
 
@@ -294,6 +334,17 @@ def evidence(key: str, store_path: str = FORWARD_DB) -> Dict:
     lo, hi = _bootstrap_ci(fav)
     base["ci_low"], base["ci_high"] = round(lo, 2), round(hi, 2)
 
+    # Family-wise interval. Every hypothesis in the register is evaluated on the
+    # same book at the same time, so the per-hypothesis 95% interval is the
+    # wrong yardstick: at 5% each, a register of N produces about N*0.05 false
+    # positives by construction. Bonferroni is crude but it is the honest floor,
+    # and the alternative -- quoting the uncorrected interval -- is what makes a
+    # scan of six subgroups look like six independent discoveries.
+    family = max(1, len(le.hypotheses()))
+    flo, fhi = _bootstrap_ci(fav, alpha=0.05 / family)
+    base["family_size"] = family
+    base["ci_family_low"], base["ci_family_high"] = round(flo, 2), round(fhi, 2)
+
     # tier ladder
     tier = le.TIER_OBSERVED
     if len(usable) >= 2 and total != 0:
@@ -308,19 +359,58 @@ def evidence(key: str, store_path: str = FORWARD_DB) -> Dict:
             tier = le.TIER_ROBUST
     base["tier"] = tier
 
+    # An effect the interval cannot separate from zero is not a repeated signal,
+    # however consistently its sign happens to have landed.
+    stat_caveats = []
+    if usable and lo <= 0 <= hi:
+        stat_caveats.append(eq.CAVEAT_CI_CROSSES_ZERO)
+    elif usable and family > 1 and flo <= 0 <= fhi:
+        stat_caveats.append(eq.CAVEAT_NOT_FAMILY_SIGNIFICANT)
+    base["stat_caveats"] = stat_caveats
+
     # Evidence-quality gate: a tier earned on a malformed sample is not earned.
     # This can only ever LOWER the tier, and it records why, so a dashboard
     # cannot render a confounded comparison as a strong one.
-    q = eq.assess_observations(obs, favorable_if_positive=fav_pos)
-    capped = eq.apply_cap(tier, q["caveats"])
-    base["quality_caveats"] = q["caveats"]
-    base["quality_notes"] = eq.explain(q["caveats"])
+    #
+    # The capacity objection is bounded against the raw book rather than assumed
+    # fatal: the daily store holds counts, not P&L, so the refill range has to
+    # be computed from the trades themselves.
+    cap_survives = _capacity_sign_survives(obs, fav_pos)
+    q = eq.assess_observations(obs, favorable_if_positive=fav_pos,
+                               capacity_sign_survives=cap_survives)
+    all_caveats = list(q["caveats"]) + stat_caveats
+    capped = eq.apply_cap(tier, all_caveats)
+    base["quality_caveats"] = all_caveats
+    base["quality_notes"] = eq.explain(all_caveats)
     base["epoch_consistency"] = q["consistency"]
     base["epoch_replicated"] = eq.NOTE_EPOCH_REPLICATED in (q["notes"] or [])
+    base["capacity_tested"] = eq.NOTE_CAPACITY_TESTED in (q["notes"] or [])
     base["tier_uncapped"] = tier
     base["tier"] = capped
     base["tier_capped_by_quality"] = capped != tier
     return base
+
+
+def _capacity_sign_survives(obs, favorable_if_positive=True):
+    """Does the result hold once every freed slot is assumed to be refilled?
+
+    Aggregates the per-day bounds recorded at observation time. Returns
+    True/False when the store can answer and None when it cannot -- and None is
+    treated as unproven by the caller, so a gap here can only ever make the gate
+    stricter, never looser."""
+    lows, highs = [], []
+    for o in obs:
+        lo, hi = o.get("delta_low"), o.get("delta_high")
+        if lo is None or hi is None:
+            continue
+        if not favorable_if_positive:
+            lo, hi = -hi, -lo
+        lows.append(lo)
+        highs.append(hi)
+    if not lows:
+        return None
+    total_low, total_high = sum(lows), sum(highs)
+    return (total_low > 0 and total_high > 0) or (total_low < 0 and total_high < 0)
 
 
 def summary(store_path: str = FORWARD_DB) -> List[Dict]:

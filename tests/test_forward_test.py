@@ -372,8 +372,29 @@ def test_quality_gate_leaves_single_epoch_evidence_alone(tmp_path, monkeypatch):
 
 def test_quality_gate_flags_removal_on_a_capacity_bound_day(tmp_path,
                                                             monkeypatch):
+    """When the permitted trades are volatile, the refill that would have taken
+    the freed slot could plausibly have wiped out the apparent gain."""
     monkeypatch.setattr(ft, "MIN_OOS_DAYS", 2)
     # post-break days sitting exactly at the enforced cap of 4
+    trades = []
+    for day in ("28", "31"):
+        trades += [_t(day, setup="Momentum Swing", net=-300.0)]
+        for net in (900.0, -800.0, 60.0):
+            trades += [_t(day, setup="INTRADAY_ALERT", net=net)]
+    idb = _make_intraday(tmp_path / "id.db", trades)
+    fdb = str(tmp_path / "ft.db")
+    ft.accumulate(db_path=idb, store_path=fdb)
+
+    ev = ft.evidence("intraday.setup.disable.momentum_swing", fdb)
+    assert eq.CAVEAT_CAPACITY_BOUND in ev["quality_caveats"]
+    assert ev["tier"] in (le.TIER_OBSERVED, le.TIER_SUGGESTIVE)
+
+
+def test_certain_refill_does_not_trigger_the_capacity_cap(tmp_path,
+                                                          monkeypatch):
+    """The mirror case: if every permitted trade returns the same amount there
+    is no refill uncertainty, so the objection does not apply."""
+    monkeypatch.setattr(ft, "MIN_OOS_DAYS", 2)
     trades = []
     for day in ("28", "31"):
         trades += [_t(day, setup="Momentum Swing", net=-300.0)]
@@ -381,11 +402,8 @@ def test_quality_gate_flags_removal_on_a_capacity_bound_day(tmp_path,
     idb = _make_intraday(tmp_path / "id.db", trades)
     fdb = str(tmp_path / "ft.db")
     ft.accumulate(db_path=idb, store_path=fdb)
-
     ev = ft.evidence("intraday.setup.disable.momentum_swing", fdb)
-    assert eq.CAVEAT_CAPACITY_BOUND in ev["quality_caveats"]
-    # capacity bias alone caps at SUGGESTIVE, not OBSERVED
-    assert le.TIER_ORDER[ev["tier"]] <= le.TIER_ORDER[le.TIER_SUGGESTIVE]
+    assert eq.CAVEAT_CAPACITY_BOUND not in ev["quality_caveats"]
 
 
 def test_quality_gate_never_promotes(tmp_path, monkeypatch):
@@ -398,3 +416,90 @@ def test_quality_gate_never_promotes(tmp_path, monkeypatch):
     ft.accumulate(db_path=idb, store_path=fdb)
     ev = ft.evidence("intraday.setup.disable.momentum_swing", fdb)
     assert ev["tier"] == le.TIER_OBSERVED
+
+
+# --------------------------------------------------------------------------
+# statistical power / multiple comparisons
+#
+# The structural gates (epoch, capacity) can all be satisfied by an effect that
+# is still indistinguishable from noise. These pin the fourth objection: a
+# consistent SIGN is not the same as a detectable EFFECT, and a register of
+# hypotheses scanned at once produces apparent winners by construction.
+# --------------------------------------------------------------------------
+def test_bootstrap_alpha_widens_the_interval():
+    vals = [120.0, -40.0, 260.0, 15.0, -90.0, 300.0]
+    lo95, hi95 = ft._bootstrap_ci(vals, alpha=0.05)
+    lo01, hi01 = ft._bootstrap_ci(vals, alpha=0.01)
+    assert lo01 <= lo95
+    assert hi01 >= hi95
+
+
+def test_bootstrap_alpha_cannot_exceed_bootstrap_resolution():
+    """A family correction can demand a percentile finer than the resampling
+    supports; it must clamp rather than index off the end of the array."""
+    vals = [10.0, -5.0, 20.0]
+    lo, hi = ft._bootstrap_ci(vals, iters=200, alpha=1e-9)
+    assert lo <= hi          # did not invert or raise
+
+
+def test_effect_indistinguishable_from_zero_cannot_be_repeated(tmp_path,
+                                                               monkeypatch):
+    """Both halves positive, but the interval spans zero -- SUGGESTIVE at most."""
+    monkeypatch.setattr(ft, "MIN_OOS_DAYS", 2)
+    trades = []
+    # alternating large win / large loss days: sign of the sum is positive but
+    # the day-to-day spread is far too wide to separate from zero
+    for i, day in enumerate(("28", "31", "01", "02")):
+        net = 4000.0 if i % 2 == 0 else -3800.0
+        trades.append(_t(day, setup="Momentum Swing", net=net))
+        trades.append(_t(day, setup="INTRADAY_ALERT", net=10.0))
+    idb = _make_intraday(tmp_path / "id.db", trades)
+    fdb = str(tmp_path / "ft.db")
+    ft.accumulate(db_path=idb, store_path=fdb)
+    ev = ft.evidence("intraday.setup.disable.momentum_swing", fdb)
+    if ev["ci_low"] <= 0 <= ev["ci_high"]:
+        assert eq.CAVEAT_CI_CROSSES_ZERO in ev["quality_caveats"]
+        assert ev["tier"] in (le.TIER_OBSERVED, le.TIER_SUGGESTIVE)
+
+
+def test_family_corrected_interval_is_reported_and_is_wider(tmp_path):
+    trades = []
+    for day in ("28", "31", "01"):
+        trades.append(_t(day, setup="Momentum Swing", net=-300.0))
+        trades.append(_t(day, setup="INTRADAY_ALERT", net=120.0))
+    idb = _make_intraday(tmp_path / "id.db", trades)
+    fdb = str(tmp_path / "ft.db")
+    ft.accumulate(db_path=idb, store_path=fdb)
+    ev = ft.evidence("intraday.setup.disable.momentum_swing", fdb)
+    assert ev["family_size"] > 1
+    assert ev["ci_family_low"] <= ev["ci_low"]
+    assert ev["ci_family_high"] >= ev["ci_high"]
+
+
+def test_statistical_caveats_only_ever_lower_the_tier(tmp_path):
+    """The gate is one-directional: it may never raise a tier."""
+    trades = []
+    for day in ("28", "31", "01"):
+        trades.append(_t(day, setup="Momentum Swing", net=-300.0))
+        trades.append(_t(day, setup="INTRADAY_ALERT", net=120.0))
+    idb = _make_intraday(tmp_path / "id.db", trades)
+    fdb = str(tmp_path / "ft.db")
+    ft.accumulate(db_path=idb, store_path=fdb)
+    for ev in ft.summary(fdb):
+        assert (le.TIER_ORDER[ev["tier"]]
+                <= le.TIER_ORDER[ev["tier_uncapped"]])
+
+
+def test_non_simulable_hypothesis_still_carries_every_key(tmp_path):
+    """The early return must not hand back a dict missing the new fields --
+    a KeyError in a report is a crash, not a caveat."""
+    trades = [_t("28", setup="Momentum Swing", net=-300.0)]
+    idb = _make_intraday(tmp_path / "id.db", trades)
+    fdb = str(tmp_path / "ft.db")
+    ft.accumulate(db_path=idb, store_path=fdb)
+    required = ("tier_uncapped", "quality_caveats", "ci_family_low",
+                "ci_family_high", "family_size", "capacity_tested",
+                "epoch_replicated", "tier_capped_by_quality")
+    for ev in ft.summary(fdb):
+        for k in required:
+            assert k in ev, "%s missing %s" % (ev["key"], k)

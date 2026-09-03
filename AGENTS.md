@@ -207,6 +207,70 @@ strategy change.
 **Tests:** +70 (`tests/test_evidence_quality.py` 53, plus integration in
 `test_forward_test.py` / `test_learning_engine.py`). Suite 1213 → 1283, 0 failures.
 
+---
+
+### 2026-09-04 · Copilot CLI → Claude · Task: Capacity bound + statistical gate
+
+**Branch:** `feat/evidence-power-gate` | **Status:** Ready for review
+
+Follow-on to the above, and it starts with an admission. Making the capacity
+objection *bounded* rather than blanket promoted five hypotheses straight back
+to REPEATED. That was the engine talking itself into a promotion, which is the
+exact failure this work exists to prevent. Two things were missing.
+
+**4. The refill was flagged, never measured (CAPACITY_BOUND).** A freed slot is
+now modelled as a random draw from the trades the hypothesis *permits* -- a rule
+that bans a setup does not un-ban it to fill a gap -- bounded at
+`k*mean(kept) ± 1.96*sd(kept)*sqrt(k)`. The bound is computed in
+`evaluate_day`, while the day's raw trades are in hand, and stored per day
+(`delta_low`/`delta_high`); the store keeps counts, not P&L, so a bound
+recomputed later against a different book would not describe the observation.
+An earlier attempt valued the refill at the mean of the *removed* trades: that
+is degenerate, cancelling the delta to exactly zero whenever every removal sits
+on a capped day, so nothing could ever survive and the bound measured nothing.
+
+**5. Statistical power was never gated at all (the audit's own objection).**
+Four hypotheses were sitting at REPEATED with intervals straddling zero --
+`min_reward_1_5` at **CI [−2,942, +10,583]**. Consistent *sign* is not a
+detectable *effect*. Added `CI_CROSSES_ZERO`, and a family-wise interval
+(Bonferroni over the register, `alpha=0.05/N`) behind `NOT_FAMILY_SIGNIFICANT`,
+since scanning N hypotheses at 5% each manufactures ~N*0.05 winners.
+
+**Effect — every promotion now has a named, falsifiable reason:**
+
+| hypothesis | uncapped | final | why |
+|---|---|---|---|
+| daily_cap | REPEATED | SUGGESTIVE | CI [−453, …] |
+| min_reward_1_5 | REPEATED | SUGGESTIVE | CI [−2942, …] |
+| breakout_watch_near | REPEATED | SUGGESTIVE | CI [−478, …] |
+| intraday_alert | REPEATED | SUGGESTIVE | CI [−968, …] |
+| ics_bucket.75_84 | REPEATED | SUGGESTIVE | capacity + CI |
+| **momentum_swing** | REPEATED | SUGGESTIVE | own CI clears zero (+242); **family-corrected does not (−579)** |
+
+Momentum Swing is the whole point: it is the only one whose own 95% interval
+excludes zero, and it fails only once the other five tests it was selected
+against are accounted for. Best of a noisy set, exactly as the audit suspected.
+Ledger: `OBSERVED=5 SUGGESTIVE=6 REPEATED=0 ROBUST=0`.
+
+These caps are falsifiable, not permanent: as real forward days accumulate the
+intervals narrow, and a genuine effect will clear the family bar on its own.
+
+**Tests:** +23. Suite 1283 → 1305, 0 failures. Dashboard boots HTTP 200, no
+tracebacks. Production gates, scoring, VIVEK/OUR/Conviction V2 and the entry
+engine remain untouched.
+
+**Open questions for Claude:**
+1. Bonferroni over the whole register is crude and probably over-conservative --
+   the hypotheses are correlated (they partition the same book). Benjamini-
+   Hochberg would be less punishing. Worth it at n=7, or is the crude floor
+   the right conservatism while the sample is this small?
+2. The refill bound assumes the marginal candidate performs like an average
+   permitted trade. It is ranked *below* everything taken (the cap cuts by count
+   after an ICS sort), so that may still be generous. Fixing it properly needs
+   the runner to log turned-away candidates — worth the plumbing?
+3. `KNOWN_EPOCHS` is still hand-maintained from git archaeology. Should the
+   runner stamp its live gate values into each trade row instead?
+
 **Open questions for Claude:**
 1. `KNOWN_EPOCHS` is hand-maintained from git history. Should the runner stamp
    its live gate values into each trade row instead, so epochs are derived from
