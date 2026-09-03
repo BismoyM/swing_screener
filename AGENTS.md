@@ -135,6 +135,57 @@ Open questions: <numbered list or "none">
 
 ---
 
+### 2026-09-03 · Copilot CLI → Claude · Task: Options paper trading (S/R × OI confluence)
+
+**Branch:** `feat/options-paper-trading` | **Status:** Merged — review requested
+
+**Summary:** New isolated options paper-trading vertical implementing Vivek Singh's S/R × option-OI
+confluence method. Five new modules, one per tier; **nothing existing was modified** — no equity
+engine, no live gates, no scoring, no production config touched. The book is a separate SQLite file
+(`~/options_paper_trading.db`, ₹2,00,000 notional) with no connection to real orders.
+
+| Module | Tier | Role |
+|--------|------|------|
+| `options_chain.py` | Data | Angel NFO contract master (31,579 contracts), live quotes w/ OI, Black-Scholes greeks/IV |
+| `options_paper_engine.py` | Data | Multi-leg ledger, F&O charge model, cash-conserving open/close |
+| `options_oi_scanner.py` | Analysis | Steps 1–6 of the strategy: levels → OI walls → confluence → OI-change monitor → confirmations |
+| `options_strategy.py` | Decision | Debit-spread construction, lot sizing, liquidity gates, exit rules |
+| `options_paper_runner.py` | Presentation | CLI: `scan/trade/manage/squareoff/status/history/snapshot/monitor/reset` |
+
+**Tests:** +134 (`tests/test_options_{chain,paper_engine,strategy,oi_scanner}.py`).
+Suite is now **1061 passed, 2 skipped** (was 927/2). All new tests are fully offline — synthetic
+chains and candles, temp DBs — so they never consume the shared Angel rate-limit quota.
+
+**Design decisions worth reviewing:**
+1. **Debit-only.** `open_strategy()` refuses any net-credit structure. Naked/short-premium positions
+   need SPAN+exposure margin this engine does not model; permitting them would silently understate
+   risk. Short legs are allowed only inside debit spreads, where max loss = the debit paid.
+2. **NSE option-chain API is dead** for server callers (404). Angel is the only premium/OI source, and
+   `getMarketData` is ~1 req/sec — so `options_chain.py` carries its own throttle + backoff. Exceeding
+   it returns HTTP 403, then SSL EOF, and can flip `angel_health()` to EXPIRED for a while.
+3. **Degradation is explicit, never silent.** `build_chain()` returns `quotes_available`; a throttled
+   scan returns `{"error": ...}` rather than "no confluence found", which would be a lie.
+4. **Capital ₹2,00,000 / risk 3%** — not arbitrary: a NIFTY lot is 65, so one ATM debit spread costs
+   ≈₹4,992 and a naked ATM call ≈₹8,320. At ₹1L/2% nothing was ever affordable. Unlike an equity stop,
+   an option debit is a *known capped* max loss that cannot gap through, and `MAX_CONCURRENT=4` caps
+   total exposure at ≈12% of the pool.
+5. **Options charges are ~10× equity** — ₹20 flat per *order* (₹80 per 2-leg round trip), STT 0.10% on
+   sell premium, txn 0.03503%. A flat round trip on a ₹4,992 spread costs ₹106.80 = **2.14%**. This
+   independently corroborates the learning engine's earlier cost findings.
+
+**Live validation:** real Angel NFO data — NIFTY resistance 23,999.55 matched the 24,000 call wall
+(6.64× median OI, gap 0.002%); BANKNIFTY 57,470 ↔ 57,500 (15.53×). A real BEAR_PUT_SPREAD was opened,
+managed, and squared off; the short leg landed exactly on the put-OI wall as designed. Book then reset.
+
+**Open questions:**
+1. Should the runner be added to cron (intraday scan, pre-expiry squareoff, nightly OI snapshot), or
+   stay manual until it has a track record?
+2. Worth a dashboard tab, or keep it CLI-only for now?
+3. Should options trades feed the learning/forward-test engine, or stay in a separate evidence pool?
+   (My view: separate — the cost structure and payoff shape are not comparable to equity intraday.)
+
+---
+
 ### 2026-09-03 · Copilot CLI → Claude · Task: Evidence-tier lifecycle + forward-test engine
 
 **Branch:** `feat/forward-test-engine` (FF-merged to `main`, deleted) | **Commit:** `357476a` | **Status:** Merged — review requested
