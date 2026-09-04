@@ -506,21 +506,29 @@ def _alerts():
             "age_min": age, "score": _score(a, age), "lifetime": life,
         })
 
-    # Refresh price and % move with live LTP (mirrors tab_alerts.py behaviour)
-    # so the Move column shows the current intraday move vs prev_close, not the
-    # stale snapshot from when the alert first fired.
-    try:
-        from market_data import get_ltp_by_ticker as _glbt
-        _alert_tickers = [r["ticker"] for r in rows if r.get("ticker")]
-        _live = _glbt(_alert_tickers) if _alert_tickers else {}
-        for r in rows:
-            ltp = _live.get(r.get("ticker", ""))
-            pc  = r.get("prev_close")
-            if ltp and pc and float(pc) > 0:
-                r["price"]     = ltp
-                r["price_chg"] = round((ltp - float(pc)) / float(pc) * 100, 1)
-    except Exception:
-        pass  # keep stale values on any error
+    # Refresh price and % move with live LTP — only during market hours.
+    # After close, prices are frozen and the API call hangs (Angel One DNS
+    # resolution stalls), consuming the full 45-second subprocess budget.
+    if not after_close:
+        try:
+            import signal as _sig
+            def _alrm(s, f): raise TimeoutError
+            _sig.signal(_sig.SIGALRM, _alrm)
+            _sig.alarm(8)
+            try:
+                from market_data import get_ltp_by_ticker as _glbt
+                _alert_tickers = [r["ticker"] for r in rows if r.get("ticker")]
+                _live = _glbt(_alert_tickers) if _alert_tickers else {}
+                for r in rows:
+                    ltp = _live.get(r.get("ticker", ""))
+                    pc  = r.get("prev_close")
+                    if ltp and pc and float(pc) > 0:
+                        r["price"]     = ltp
+                        r["price_chg"] = round((ltp - float(pc)) / float(pc) * 100, 1)
+            finally:
+                _sig.alarm(0)
+        except Exception:
+            pass  # keep stale values on any error
 
     return {"alerts": rows, "log_date": log_date, "log_mtime": log_mtime}
 

@@ -1,5 +1,13 @@
 fastapi==0.115.5
 uvicorn[standard]==0.32.1
 python-dotenv==1.0.1
+# Angel One live ticker (server.py _connect). Without these the ticker fails
+# every 30s and the terminal silently falls back to the baked snapshot -- it
+# logged 6519 consecutive failures before these were declared. Versions are
+# pinned to match the main swing_screener venv so both agree on the SDK.
+pyotp==2.10.0
+smartapi-python==1.5.5
+logzero==1.7.0
+websocket-client==1.6.1
 # Optional persistence (only needed if MONGO_URL is set):
 # motor==3.6.0
