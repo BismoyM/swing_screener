@@ -248,6 +248,46 @@ def add_volume(df: pd.DataFrame, avg_period: int = 20) -> pd.DataFrame:
     return df
 
 
+# Below this share of a normal day's volume, the median stock is not quiet --
+# the session simply has not finished. See is_partial_session().
+PARTIAL_SESSION_MAX_RATIO = 0.35
+
+
+def is_partial_session(frames, max_ratio: float = PARTIAL_SESSION_MAX_RATIO) -> bool:
+    """True when the final bar across these symbols is an unfinished session.
+
+    A price cache refreshed during market hours ends with a part-day volume
+    count -- measured at a ~1.8% median of the 20-day average across the NSE
+    universe. Any ratio taken from that bar reads as near-zero volume and can
+    never clear a surge threshold, so a volume test built on it is silently
+    dead rather than merely quiet.
+
+    One stock with thin volume is a thin stock; the *median* stock showing a
+    fraction of its normal day means the whole market is still trading. Asking
+    the corpus this way needs no clock, no exchange calendar and no market-hours
+    table, so it stays correct on holidays, half-days and stale caches alike.
+
+    `frames` is any iterable of OHLCV DataFrames.
+    """
+    ratios = []
+    for df in frames:
+        try:
+            if df is None or len(df) < 21:
+                continue
+            avg = float(df['Volume'].iloc[-21:-1].mean())
+            last = float(df['Volume'].iloc[-1])
+            if avg > 0:
+                ratios.append(last / avg)
+        except Exception:
+            continue
+    if not ratios:
+        return False
+    ratios.sort()
+    n = len(ratios)
+    median = ratios[n // 2] if n % 2 else (ratios[n // 2 - 1] + ratios[n // 2]) / 2.0
+    return median < max_ratio
+
+
 # ─────────────────────────────────────────────────────────────
 # 52-Week Range
 # ─────────────────────────────────────────────────────────────
