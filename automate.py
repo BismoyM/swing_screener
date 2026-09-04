@@ -418,6 +418,33 @@ def _log(report_type: str, ok_email, ok_tg) -> None:
 # CLI
 # ─────────────────────────────────────────────────────────────
 
+def run_news() -> None:
+    """Sweep the market for news and resolve headlines to NSE symbols.
+
+    This is what lets news *surface* a stock. Every other news path in the
+    project can only confirm a symbol you already named, so a catalyst in a
+    company you weren't watching was previously invisible.
+
+    Scheduled before the morning brief so the brief has fresh news to read.
+    """
+    ts = datetime.now().strftime('%Y-%m-%d %H:%M:%S')
+    print(f'[{ts}] news      Starting news sweep...')
+    try:
+        from news_feed import sweep
+        out = sweep()
+        if out.get('error'):
+            # A silent zero looks exactly like a quiet news day, which is how a
+            # dead feed goes unnoticed for weeks.
+            print(f'[{ts}] news      FAILED: {out["error"]}')
+            return
+        print(f'[{ts}] news      fetched={out["fetched"]} stored={out["stored"]} '
+              f'resolved={out["resolved"]} stale_dropped={out["stale_dropped"]}')
+    except Exception as exc:
+        print(f'[{ts}] news      FAILED: {type(exc).__name__}: {exc}')
+
+
+# ─────────────────────────────────────────────────────────────
+
 _COMMANDS = {
     'screener':      run_screener,
     'morning':       run_morning,
@@ -432,6 +459,7 @@ _COMMANDS = {
     'paper_scan':    run_paper_scan,
     'paper_monitor': run_paper_monitor,
     'paper_eod':     run_paper_eod,
+    'news':          run_news,
 }
 
 if __name__ == '__main__':

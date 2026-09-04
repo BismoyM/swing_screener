@@ -285,6 +285,17 @@ def run_full_brief():
     lesson = get_todays_lesson()
     print_lesson(lesson)
 
+    # ── Section 9b: Stocks in the News ────────────────────────
+    # Delegation only (ADR-011). All ranking lives in news_picks.
+    try:
+        from news_picks import get_news_picks, format_picks
+        print("\n" + "=" * 60)
+        print("STOCKS IN THE NEWS")
+        print("=" * 60)
+        print(format_picks(get_news_picks()))
+    except Exception as _e:
+        print(f"\n{'='*60}\nNEWS ERROR: {_e}\nNews did not run — rest of brief unaffected.\n{'='*60}")
+
     # ── Section 10: Weekly Review (weekends only) ─────────────
     if is_weekend():
         print_weekly_review(
