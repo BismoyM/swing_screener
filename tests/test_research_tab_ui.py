@@ -101,7 +101,15 @@ def _make_phase10_report(path: str, *, decision="OOS INCONCLUSIVE", bad_table=Fa
 _ST_MOCK = MagicMock()
 import sys
 
-sys.modules.setdefault("streamlit", _ST_MOCK)
+# Prefer the real package when it is installed. setdefault alone is not enough:
+# this module is imported during collection, often before anything has imported
+# streamlit, so the mock would win and then outlive this file -- every later
+# test in the process inherits it and 'import streamlit.testing.v1' fails with
+# 'streamlit is not a package', silently skipping the AppTest UI tests.
+try:  # pragma: no cover - depends on the environment
+    import streamlit  # noqa: F401
+except Exception:
+    sys.modules.setdefault("streamlit", _ST_MOCK)
 
 # Also mock ui_components so the import doesn't fail in CI (no installed Streamlit).
 _UI_MOCK = MagicMock()
@@ -110,7 +118,10 @@ _UI_MOCK.metric_card = lambda *a, **kw: "<div>metric</div>"
 _UI_MOCK.empty_state = lambda *a, **kw: "<div>empty</div>"
 _UI_MOCK.warn_card = lambda *a, **kw: "<div>warn</div>"
 _UI_MOCK.inr = lambda v: f"₹{v:,.2f}"
-sys.modules.setdefault("ui_components", _UI_MOCK)
+try:  # pragma: no cover - depends on the environment
+    import ui_components  # noqa: F401
+except Exception:
+    sys.modules.setdefault("ui_components", _UI_MOCK)
 
 
 # ── Phase 10 parser tests ──────────────────────────────────────────────────────
