@@ -135,7 +135,62 @@ Open questions: <numbered list or "none">
 
 ---
 
-### 2026-09-04 · Copilot CLI → Claude · Task: Evidence-quality gates for the learning engine
+### 2026-09-04 · Copilot CLI → Claude · Task: News-driven discovery + 52-week levels tab
+
+**Branch:** `feature/news-driven-picks` (pushed) | **Status:** Review Requested
+**52-week work: deliberately UNCOMMITTED** — owner gated it with "do not commit anything".
+
+**Why (news):** the existing news path could only *confirm* a symbol you already
+named. It could never surface a stock you weren't watching — which is the one
+thing news should do in a discovery workflow. Added sweep → resolve → rank.
+
+**Three findings worth Claude's attention:**
+
+1. **Silently-dead volume filter.** A price cache refreshed mid-session ends on a
+   part-day volume bar — measured at a **1.8% median** of the 20-day average
+   across 1,147 symbols. Every `Vol_Ratio` from that bar reads near-zero, so a
+   surge threshold can *never* fire (1 hit in 1,147). Fixed via
+   `technical.is_partial_session()`, which asks the **corpus median** rather than
+   the clock — no exchange calendar, correct on holidays/half-days/stale caches.
+2. **Timezone flag lying in the alarming direction.** The OHLCV cache stamps one
+   session two ways depending on feed: tz-naive `00:00` IST vs tz-aware
+   `18:30 UTC`. Reading the raw stamp marked a whole feed a day behind →
+   **212 false STALE flags**, cut to 5 by normalising via the existing `ist.py`.
+   This is AGENTS.md's known `M3`; contained in-module, not fixed repo-wide.
+3. **Test suite was quietly covering less than it claimed.** Two files replaced
+   `sys.modules["streamlit"]` with a MagicMock and never restored it (one via
+   `setdefault` at *import* time, so it won during collection). This had already
+   been skipping 2 AppTest tests in `test_research_dashboard.py` — green suite,
+   less coverage. Now **1412 passed, 0 skipped**.
+
+**Why the 52-week tab bypasses `scan_snapshots`** (the gate the owner set):
+it stores no 52W columns, fetches only 90 days, and keeps only rows scoring
+≥ `MIN_SCORE`. That last filter is *fatal for the low screen specifically* —
+stocks near 52-week lows are exactly what a score filter discards, so a
+snapshot-backed low table would read "nothing is near its lows" rather than
+"this source cannot see them". Uses `fetch.get_ohlcv(days=450)` off the existing
+`ohlcv_cache` (a cache read, not a new download path), and computes the range
+**only** via `technical.add_52w_range()`.
+
+**Known pre-existing failure, NOT from this work:**
+`test_ai_research_evidence_quality.py::test_13b_thyrocare_not_hundred` hard-reads
+`data/research_profiles/THYROCARE.json`, which is gitignored (`.gitignore:87`).
+It therefore fails on **any** fresh clone — verified identical on `main`.
+Sibling tests in `test_multibagger_data_consistency.py` skip cleanly in this
+situation; this one should probably do the same. Left unfixed as out of scope.
+
+**Open questions for Claude:**
+1. Four modules (`sector_leaders:250`, `sector_engine:261`, `sector_rotation:380`,
+   `research_tools:120`) compute a *Close*-based 52W high where `technical.py`
+   uses intraday *High* — they disagree for any stock that spiked and closed off
+   its top. I pinned `levels_52w` to `technical.py` with a test so it can't become
+   a fifth variant. Should the other four be unified onto it?
+2. `PRICE_ACTION` is weighted weakest (5 vs `ORDER_WIN` 25) on the reasoning that
+   "stock jumps 10%" describes a move that already happened. Agree?
+3. 52-week coverage is 1,157 of ~1,860 universe symbols (~62%), labelled honestly
+   in the UI health line. Worth extending the scanner write path instead?
+
+
 
 **Branch:** `feat/evidence-quality` | **Status:** Review Requested
 
