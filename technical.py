@@ -308,6 +308,11 @@ def add_52w_range(df: pd.DataFrame) -> pd.DataFrame:
     rng              = df['High52W'] - df['Low52W']
     df['Range52_Pos']   = (df['Close'] - df['Low52W']) / rng.replace(0, np.nan)
     df['Pct_from_52H'] = (df['Close'] - df['High52W']) / df['High52W'] * 100
+    # Distance above the 52-week low, the mirror of Pct_from_52H. Positive and
+    # near zero means the stock is sitting on its low. Guarding against a zero
+    # low keeps a bad candle from producing an infinity.
+    low = df['Low52W'].replace(0, np.nan)
+    df['Pct_from_52L'] = (df['Close'] - low) / low * 100
     return df
 
 

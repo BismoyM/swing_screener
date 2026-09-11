@@ -25,7 +25,7 @@ from dotenv import load_dotenv
 
 import demo_data as dd
 import live_bridge as live
-import analyst as analyst_engine
+import levels52w_feed
 
 ROOT_DIR = Path(__file__).parent
 load_dotenv(ROOT_DIR / ".env")
@@ -205,6 +205,21 @@ async def paper_signals():
     )
 
 
+@api_router.get("/paper-trading/options")
+async def paper_options():
+    return await _live_or(live.get_paper_options, dd.get_paper_options)
+
+
+@api_router.get("/self-learning/agents")
+async def self_learning_agents():
+    return await _live_or(live.get_selflearn_agents, dd.get_selflearn_agents)
+
+
+@api_router.get("/self-learning/research")
+async def self_learning_research():
+    return await _live_or(live.get_research_audit, dd.get_research_audit)
+
+
 @api_router.get("/killswitch")
 async def killswitch():
     import killswitch_state as kss
@@ -243,17 +258,6 @@ async def system_health():
     return await _live_or(live.get_system_health, dd.get_system_health)
 
 
-@api_router.post("/research-agent/analyze")
-async def research_agent(payload: dict):
-    symbol = (payload or {}).get("symbol", "").upper().strip()
-    if not symbol:
-        raise HTTPException(status_code=400, detail="symbol_required")
-    data = await _live_or(lambda: live.get_ai_research(symbol), lambda: dd.get_ai_research(symbol))
-    if "error" in data:
-        raise HTTPException(status_code=404, detail=data["error"])
-    return data
-
-
 @api_router.get("/journal")
 async def journal():
     return await _live_or(live.get_journal, dd.get_journal)
@@ -262,6 +266,11 @@ async def journal():
 @api_router.get("/entry")
 async def entry():
     return await _live_or(live.get_entry_live, dd.get_entry)
+
+
+@api_router.get("/todays-movers")
+async def todays_movers():
+    return await _live_or(live.get_movers_live, dd.get_todays_movers)
 
 
 @api_router.get("/mf")
@@ -282,6 +291,16 @@ async def radar():
 @api_router.get("/radar/validation")
 async def radar_validation():
     return dd.get_radar_validation()
+
+
+@api_router.get("/levels-52w")
+async def levels_52w():
+    """52-week highs/lows. A full scan is ~3s, so it runs in a worker thread to
+    keep the event loop free (see _live_or). There is deliberately no demo
+    fallback: the feed reports failures in its own 'error' field with empty
+    tables, and fabricated 52-week extremes would be indistinguishable from
+    real ones."""
+    return await asyncio.to_thread(levels52w_feed.get_levels_52w)
 
 
 @api_router.get("/strategy-center")
@@ -318,18 +337,6 @@ async def research_agent_signoff(payload: dict):
         return dd.save_research_signoff(symbol, decision, note)
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc))
-
-
-@api_router.get("/analyst/intro")
-async def analyst_intro():
-    return analyst_engine.intro()
-
-
-@api_router.post("/analyst/chat")
-async def analyst_chat(payload: dict):
-    message = (payload or {}).get("message", "")
-    history = (payload or {}).get("history") or []
-    return analyst_engine.answer(message, history)
 
 
 # ── Live price WebSocket + Angel One real-time bridge ────────────────
@@ -389,7 +396,7 @@ class _AngelTickerBridge:
         import pyotp
         from SmartApi import SmartConnect
         from SmartApi.smartWebSocketV2 import SmartWebSocketV2
-        from angel_instruments import get_symbol_token
+        from angel_instruments import get_symbol_token, get_instrument_info
 
         totp   = pyotp.TOTP(cr.ANGEL_TOTP_KEY).now()
         smart  = SmartConnect(api_key=cr.ANGEL_API_KEY)
@@ -454,7 +461,11 @@ class _AngelTickerBridge:
                     if not tok:
                         continue
                     try:
-                        r = smart.ltpData("NSE", sym + "-EQ", tok[0])
+                        # Use the real Angel trading symbol (e.g. GANESHBE-BE for
+                        # trade-to-trade names), not a hardcoded -EQ suffix.
+                        info = get_instrument_info(sym)
+                        trading_sym = (info or {}).get("symbol") or (sym + "-EQ")
+                        r = smart.ltpData("NSE", trading_sym, tok[0])
                         ltp = float((r.get("data") or {}).get("ltp", 0))
                         if ltp > 0:
                             self._loop.call_soon_threadsafe(

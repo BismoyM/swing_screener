@@ -56,6 +56,8 @@ from dataclasses import dataclass, field
 from datetime import date, datetime, timezone
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
+import evidence_quality as eq
+
 logger = logging.getLogger(__name__)
 
 DB_PATH = os.environ.get("OPTIONS_LEARNING_DB",
@@ -333,19 +335,14 @@ def load_observations(key: Optional[str] = None, source: Optional[str] = None,
 def _bootstrap_ci(values: Sequence[float], iters: int = BOOTSTRAP_ITERS,
                   alpha: float = 0.05,
                   seed: int = 12345) -> Tuple[float, float]:
-    """Percentile bootstrap CI on the SUM. Seeded so reports are reproducible."""
-    vals = [v for v in values if v is not None]
-    if len(vals) < 2:
-        return (0.0, 0.0)
-    rng = random.Random(seed)
-    n = len(vals)
-    sums = []
-    for _ in range(iters):
-        sums.append(sum(vals[rng.randrange(n)] for _ in range(n)))
-    sums.sort()
-    lo = sums[int(iters * alpha / 2.0)]
-    hi = sums[min(int(iters * (1 - alpha / 2.0)), iters - 1)]
-    return (float(lo), float(hi))
+    """Stationary-bootstrap CI on the SUM. Seeded so reports are reproducible.
+
+    Politis-Romano block resampling rather than i.i.d.: option P&L is strongly
+    serially correlated (vol regimes persist, and a spread's daily marks are
+    not independent draws), so an i.i.d. interval would understate the spread.
+    """
+    return eq.stationary_bootstrap_ci(values, iters=iters, alpha=alpha,
+                                      seed=seed)
 
 
 def evidence(key: str, path: str = None) -> Dict:
@@ -376,6 +373,12 @@ def evidence(key: str, path: str = None) -> Dict:
         "repeated": False,
         "ci_low": 0.0,
         "ci_high": 0.0,
+        "ci_family_low": 0.0,
+        "ci_family_high": 0.0,
+        "family_size": 1,
+        "min_track_record_days": MIN_OOS_DAYS,
+        "stat_caveats": [],
+        "tier_capped_by_stats": False,
         "tier": le.TIER_OBSERVED,
         "capped_in_sample": False,
         "note": hyp.note if hyp else "",
@@ -429,6 +432,20 @@ def evidence(key: str, path: str = None) -> Dict:
     lo, hi = _bootstrap_ci(fav)
     base["ci_low"], base["ci_high"] = round(lo, 2), round(hi, 2)
 
+    # ---- multiple comparisons ----
+    # Every hypothesis in the register is scored against the SAME paper book in
+    # the same run. At 5% each, a register of N manufactures ~N*0.05 apparent
+    # winners by construction, so the per-hypothesis interval is the wrong
+    # yardstick for a promotion. Bonferroni is crude, but unlike Benjamini-
+    # Hochberg it stays valid under arbitrary dependence -- and these
+    # hypotheses are heavily dependent, since they re-slice one book.
+    family = max(1, len(hypotheses()))
+    fam_alpha = 0.05 / family
+    base["family_size"] = family
+    flo_all, fhi_all = _bootstrap_ci(fav, alpha=fam_alpha)
+    base["ci_family_low"] = round(flo_all, 2)
+    base["ci_family_high"] = round(fhi_all, 2)
+
     # ---- tier ladder ----
     tier = le.TIER_OBSERVED
     n_trades = base["trades"]
@@ -438,15 +455,36 @@ def evidence(key: str, path: str = None) -> Dict:
     fwd = [o for o in obs if o["source"] == SOURCE_PAPER
            and o["delta"] is not None]
     fwd_fav = [(o["delta"] if fav_pos else -o["delta"]) for o in fwd]
+    # Minimum track record: the more hypotheses scanned, the longer the forward
+    # record must be before the best can be told from the luckiest.
+    min_days = eq.min_track_record_days(family, base=MIN_OOS_DAYS)
+    base["min_track_record_days"] = min_days
     if len(fwd_fav) >= MIN_OOS_DAYS:
         fh = len(fwd_fav) // 2
         f1, f2 = fwd_fav[:fh], fwd_fav[fh:]
         if fh and sum(f1) > 0 and sum(f2) > 0:
             base["repeated"] = True
             tier = le.TIER_REPEATED
-            flo, _fhi = _bootstrap_ci(fwd_fav)
-            if flo > 0:
+            # ROBUST needs the FAMILY-corrected interval to clear zero, and a
+            # track record long enough for that interval to mean anything.
+            flo, _fhi = _bootstrap_ci(fwd_fav, alpha=fam_alpha)
+            base["ci_fwd_family_low"] = round(flo, 2)
+            if flo > 0 and len(fwd_fav) >= min_days:
                 tier = le.TIER_ROBUST
+
+    # A sign the interval cannot separate from zero is not an effect, however
+    # consistently it has landed. These can only ever LOWER the tier.
+    stat_caveats = []
+    if lo <= 0 <= hi:
+        stat_caveats.append(eq.CAVEAT_CI_CROSSES_ZERO)
+    elif family > 1 and flo_all <= 0 <= fhi_all:
+        stat_caveats.append(eq.CAVEAT_NOT_FAMILY_SIGNIFICANT)
+    base["stat_caveats"] = stat_caveats
+    if stat_caveats:
+        capped = eq.apply_cap(tier, stat_caveats)
+        if tier_order(capped) < tier_order(tier):
+            base["tier_capped_by_stats"] = True
+        tier = capped
 
     # The firewall, enforced in code: in-sample evidence cannot exceed
     # SUGGESTIVE even if the numbers look spectacular.

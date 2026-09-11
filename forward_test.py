@@ -256,23 +256,18 @@ def _bootstrap_ci(values: List[float], iters: int = BOOTSTRAP_ITERS,
     """Bootstrap CI on the SUM of per-day values (resampling days). Small
     day-counts are exactly why we bootstrap rather than trust a normal CI.
 
+    Uses the Politis-Romano STATIONARY bootstrap (see evidence_quality): daily
+    P&L is serially correlated, so resampling days independently would produce
+    an interval that is too narrow and promote hypotheses too easily.
+
     `alpha` is two-sided and defaults to the conventional 5%. Pass a smaller
     value to widen the interval for multiple comparisons: scanning N hypotheses
     at 5% each means roughly N*0.05 expected false positives, so the family-wise
     interval is the one that should gate a promotion."""
     if not values:
         return (0.0, 0.0)
-    rng = random.Random(seed)
-    n = len(values)
-    sums = []
-    for _ in range(iters):
-        s = sum(values[rng.randrange(n)] for _ in range(n))
-        sums.append(s)
-    sums.sort()
-    half = max(alpha, 1.0 / iters) / 2.0
-    lo = sums[int(half * (iters - 1))]
-    hi = sums[int((1.0 - half) * (iters - 1))]
-    return (lo, hi)
+    return eq.stationary_bootstrap_ci(values, iters=iters, alpha=alpha,
+                                      seed=seed)
 
 
 def evidence(key: str, store_path: str = FORWARD_DB) -> Dict:

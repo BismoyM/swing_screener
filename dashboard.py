@@ -1828,7 +1828,7 @@ except Exception:
 _TAB_LABELS = [
     "Home", "Market", "Screener", "Entry",
     "Portfolio", "MF", "Journal", "IPO", "Paper", "Options", "Intel", "Intraday", "Alerts", "System",
-    "Research", "Strategy Center", "Radar", "Research Agent",
+    "Research", "Strategy Center", "Radar", "Research Agent", "52W Levels",
 ]
 _tabs = st.tabs(_TAB_LABELS)
 if not isinstance(_tabs, (list, tuple)) or len(_tabs) != len(_TAB_LABELS):
@@ -1836,7 +1836,7 @@ if not isinstance(_tabs, (list, tuple)) or len(_tabs) != len(_TAB_LABELS):
 
 (tab_home, tab_market, tab_screener, tab_entry,
  tab_portfolio, tab_mf, tab_journal, tab_ipo, tab_paper, tab_options, tab_intel, tab_intraday, tab_alerts, tab_system,
- tab_research, tab_strategy, tab_radar, tab_research_agent) = _tabs
+ tab_research, tab_strategy, tab_radar, tab_research_agent, tab_52w) = _tabs
 
 # ════════════════════════════════════════════════════════════════════════════════
 # TAB 1 — HOME  (Sprint 1 premium redesign)
@@ -6725,3 +6725,14 @@ with tab_research_agent:
         render_research_agent_tab()
     except Exception as _ra_err:
         st.error(f"Research Agent error: {_ra_err}")
+
+
+# ════════════════════════════════════════════════════════════════════════════════
+# TAB — 52-WEEK LEVELS  (read-only observation, no entry logic)
+# ════════════════════════════════════════════════════════════════════════════════
+with tab_52w:
+    try:
+        from tab_52week import render_52week_tab
+        render_52week_tab()
+    except Exception as _w52_err:
+        st.error(f"52-Week Levels error: {_w52_err}")

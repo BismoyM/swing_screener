@@ -5,7 +5,7 @@ watchdog/supervisor.
 It *detects* subsystem failures and *auto-remediates* only the ones that are
 provably safe and idempotent:
 
-  * the three dev servers (Streamlit :8501, FastAPI :8001, Vite :3000) --
+  * the two dev servers (FastAPI :8001, Vite :3000) --
     if a server stops serving HTTP it is restarted with the exact command it
     normally runs under, the correct working directory, and the right TLS cert
     baked into the environment (so the backend's outbound HTTPS keeps working
@@ -173,11 +173,6 @@ def _servers() -> List[Server]:
     fe_cmd = ([node, str(vite), "--host", "--port", "3000"]
               if node and vite.exists() else None)
     return [
-        Server("dashboard", 8501, "http://127.0.0.1:8501/", ROOT,
-               [_python(), "-m", "streamlit", "run", "dashboard.py",
-                "--server.port", "8501", "--server.headless", "true",
-                "--browser.gatherUsageStats", "false"],
-               ROOT / "dashboard_server.log"),
         Server("backend", 8001, "http://127.0.0.1:8001/health",
                ROOT / "nse-ai-terminal/backend",
                [_python(), "-m", "uvicorn", "server:app",

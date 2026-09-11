@@ -144,7 +144,6 @@ def test_check_flags_down_server_crit(monkeypatch):
     assert by["server:backend"].ok is False
     assert by["server:backend"].severity == "CRIT"
     assert by["server:backend"].remedy == "restart_server"
-    assert by["server:dashboard"].ok is True
     assert by["backup"].ok is True
 
 

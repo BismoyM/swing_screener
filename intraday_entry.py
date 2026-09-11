@@ -248,6 +248,50 @@ def _decision(ics: int) -> str:
     return "SKIP"
 
 
+# ── Intraday stop / target levels ───────────────────────────────────────────────
+# The swing candidate carries POSITIONAL stop/target (often 15-25% wide, and by
+# the time the intraday assistant runs the live price may already sit ABOVE the
+# swing target). Surfacing those on the intraday page produced nonsensical rows —
+# a "BUY NOW" with the target printed BELOW the live price and a swing-wide stop.
+# For the Intraday Entry Assistant we instead derive INTRADAY-scaled levels from
+# the live session: the stop rides just under the nearest intraday support (VWAP,
+# or the ORB high once price has broken above it), clamped to a sane intraday risk
+# band; the target is a fixed R-multiple projection above the live price. This
+# guarantees the invariant  stop < price < target  for a long entry.
+_INTRA_STOP_BUFFER  = 0.001   # place stop 0.1% below the support pivot
+_INTRA_MIN_RISK_PCT = 0.004   # floor intraday risk at 0.4% of price
+_INTRA_MAX_RISK_PCT = 0.025   # cap intraday risk at 2.5% of price
+_INTRA_TARGET_RR    = 1.5     # target = price + 1.5 x risk
+
+
+def _intraday_levels(price, vwap_level=None, orb_high=None):
+    """Intraday stop/target for a long, derived from live intraday levels.
+
+    Returns (stop, target) rounded to 2dp, or (None, None) when price is unknown
+    (no bars). Always satisfies stop < price < target with an intraday-scaled
+    risk band, so the swing levels' target-below-price artefact cannot occur."""
+    try:
+        price = float(price)
+    except (TypeError, ValueError):
+        return None, None
+    if price <= 0:
+        return None, None
+
+    # nearest intraday support strictly below price (VWAP / ORB high as support)
+    supports = [float(lvl) for lvl in (vwap_level, orb_high)
+                if lvl is not None and 0 < float(lvl) < price]
+    raw_stop = (max(supports) * (1 - _INTRA_STOP_BUFFER)) if supports \
+        else price * (1 - _INTRA_MAX_RISK_PCT)
+
+    # clamp the risk to an intraday band so the stop is never swing-wide/too tight
+    risk = max(price * _INTRA_MIN_RISK_PCT,
+               min(price - raw_stop, price * _INTRA_MAX_RISK_PCT))
+
+    stop   = round(price - risk, 2)
+    target = round(price + _INTRA_TARGET_RR * risk, 2)
+    return stop, target
+
+
 # ── Data fetch ─────────────────────────────────────────────────────────────────
 
 def _fetch_5m(symbols: list[str]) -> dict[str, pd.DataFrame]:
@@ -386,6 +430,11 @@ def get_intraday_signals(top_n: int = 20) -> list[dict]:
 
         pub_signals = {k: signals[k] for k in SIGNAL_POINTS}
 
+        # INTRADAY-scaled stop/target from the live session (see _intraday_levels).
+        # Fall back to the swing levels only when we have no live price (no bars).
+        i_stop, i_target = _intraday_levels(
+            signals.get("_price"), signals.get("_vwap_level"), signals.get("_orb_high"))
+
         results.append({
             "symbol":      sym,
             "score_swing": cand.get("score", 0),
@@ -401,8 +450,12 @@ def get_intraday_signals(top_n: int = 20) -> list[dict]:
             # extra context from snapshot
             "setup_type":  cand.get("setup_type"),
             "sector":      cand.get("sector"),
-            "stop":        cand.get("stop"),
-            "target_1":    cand.get("target_1"),
+            # intraday levels (what the Intraday Assistant surfaces)
+            "stop":            i_stop if i_stop is not None else cand.get("stop"),
+            "target_1":        i_target if i_target is not None else cand.get("target_1"),
+            # positional levels kept for reference / swing follow-through
+            "swing_stop":      cand.get("stop"),
+            "swing_target_1":  cand.get("target_1"),
         })
 
     results.sort(key=lambda x: x["ics"], reverse=True)

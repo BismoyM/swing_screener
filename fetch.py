@@ -121,26 +121,184 @@ def _compute_roce(ticker_obj):
     return None
 
 
+def _compute_roe(ticker_obj):
+    """
+    ROE = Net Income / Shareholders' Equity x 100, from the annual statements.
+
+    A fallback for the ~1/3 of NSE symbols where yfinance's `info` omits
+    `returnOnEquity`. Those omissions are not random -- they cluster in
+    smaller, faster-growing names, so leaving them as None would make the
+    fundamental arm silently discard exactly the high-growth candidates it
+    exists to evaluate.
+
+    Returns None when equity is missing or non-positive: ROE against negative
+    net worth is not a meaningful quality signal.
+    """
+    try:
+        inc = ticker_obj.financials
+        bal = ticker_obj.balance_sheet
+        if inc is None or bal is None or inc.empty or bal.empty:
+            return None
+    except Exception:
+        return None
+
+    def _latest(frame, labels):
+        for label in labels:
+            if label in frame.index:
+                series = frame.loc[label].dropna()
+                if not series.empty:
+                    return float(series.iloc[0])
+        return None
+
+    net_income = _latest(inc, ['Net Income',
+                               'Net Income Common Stockholders',
+                               'Net Income From Continuing Operation '
+                               'Net Minority Interest'])
+    equity = _latest(bal, ['Stockholders Equity',
+                           'Total Equity Gross Minority Interest',
+                           'Common Stock Equity'])
+
+    if net_income is None or equity is None or equity <= 0:
+        return None
+    return round(net_income / equity * 100, 1)
+
+
+def _annual_cagr(series, years: int = 3):
+    """
+    Compound annual growth rate over `years` full years, as a percentage.
+
+    Returns None -- never a number -- whenever a CAGR is mathematically
+    undefined or the reported span is wrong:
+
+      * fewer than `years` + 1 reported annual periods
+      * first-to-last span is not `years` years (irregular/stub reporting)
+      * non-positive starting value: a company that was loss-making at the
+        base year has no meaningful compound growth rate, because
+        (end / start) ** (1 / n) is not a real number for start < 0
+      * non-positive ending value
+
+    A None becomes UNKNOWN -> insufficient_data downstream, which EXCLUDES the
+    symbol from the fundamental arm. It is never silently treated as a pass,
+    and never counted as a genuine fundamental rejection.
+    """
+    try:
+        s = series.dropna().sort_index()
+    except Exception:
+        return None
+
+    if len(s) < years + 1:
+        return None
+
+    window = s.iloc[-(years + 1):]
+    start = float(window.iloc[0])
+    end   = float(window.iloc[-1])
+
+    # Reporting dates must actually be `years` apart, so a company with a
+    # stub year cannot have a 2-year figure relabelled as a 3-year CAGR.
+    try:
+        span_days = (window.index[-1] - window.index[0]).days
+        if abs(span_days / 365.25 - years) > 0.35:
+            return None
+    except Exception:
+        return None
+
+    if start <= 0 or end <= 0:
+        return None
+
+    return round(((end / start) ** (1.0 / years) - 1.0) * 100, 1)
+
+
+def _compute_growth_cagr(ticker_obj, years: int = 3) -> dict:
+    """
+    Genuine multi-year revenue and profit CAGR from the annual income
+    statement. This is NOT the TTM year-on-year figure that `info` exposes --
+    it is compounded across `years` separate audited annual periods.
+
+    Reuses the ticker object already held by the caller, so yfinance serves the
+    statement from its per-ticker cache rather than issuing another request.
+    """
+    out = {'revenue_cagr_%dy' % years: None, 'profit_cagr_%dy' % years: None}
+    try:
+        inc = ticker_obj.financials
+        if inc is None or inc.empty:
+            return out
+    except Exception:
+        return out
+
+    revenue_labels = ['Total Revenue', 'Operating Revenue']
+    profit_labels  = ['Net Income',
+                      'Net Income Common Stockholders',
+                      'Net Income From Continuing Operation Net Minority Interest']
+
+    for key, labels in (('revenue_cagr_%dy' % years, revenue_labels),
+                        ('profit_cagr_%dy' % years, profit_labels)):
+        for label in labels:
+            if label in inc.index:
+                out[key] = _annual_cagr(inc.loc[label], years=years)
+                break
+    return out
+
+
 def get_fundamentals(symbol: str) -> dict:
     """
     Fetch fundamental metrics for one stock.
     Returns dict with ROE, ROCE, D/E, EPS growth, Revenue growth,
-    Promoter holding, PE, Market Cap, Sector.
+    3-year revenue/profit CAGR, Promoter holding, PE, Market Cap, Sector.
+
+    `revenue_growth` / `eps_growth` are TTM year-on-year (single period).
+    `revenue_cagr_3y` / `profit_cagr_3y` are compounded across 4 audited
+    annual periods and are NOT interchangeable with the TTM figures.
+    Either CAGR is None when it is mathematically undefined -- see
+    `_annual_cagr` -- and callers must treat None as unknown, not as zero.
 
     Note: yfinance's `heldPercentInsiders` is unreliable for Indian stocks.
     Promoter holding data from NSE requires separate scraping (not implemented here).
+
+    `info` and the annual statements are fetched independently. yfinance
+    rate-limits `info` far more aggressively than the statements, and a shared
+    try/except would discard good statement data whenever `info` was throttled.
+    That loss would not be random -- it depends on where in a long run the
+    throttle hits -- so it would bias any cohort built from these fields.
     """
     try:
-        t    = yf.Ticker(f"{symbol}.NS")
-        info = t.info
-        roce = _compute_roce(t)
+        t = yf.Ticker(f"{symbol}.NS")
+    except Exception:
+        return {'sector': 'Unknown', 'industry': 'Unknown', 'name': symbol}
 
+    try:
+        info = t.info or {}
+        info_ok = True
+    except Exception:
+        info = {}
+        info_ok = False
+
+    # Statement-derived: independent of `info`, so still available when it fails.
+    roce = _compute_roce(t)
+    cagr = _compute_growth_cagr(t)
+    roe_computed = _compute_roe(t)
+
+    try:
         # ROE: yfinance returns as decimal (0.25 = 25%) — convert to %
         roe_raw = info.get('returnOnEquity')
         roe     = round(roe_raw * 100, 1) if roe_raw is not None else None
 
-        # D/E: already a ratio
+        # `roe` is left exactly as-is because production scoring (main.py,
+        # config.min_roe) is calibrated against its current coverage, including
+        # its Nones. `roe_effective` adds a statement-derived fallback for the
+        # shadow overlay, which must not systematically drop the symbols whose
+        # info payload happens to omit returnOnEquity.
+        roe_effective = roe if roe is not None else roe_computed
+
+        # D/E: yfinance reports `debtToEquity` as a PERCENTAGE (195.0 = 1.95x),
+        # verified against the balance sheet for TCS/RELIANCE/TITAN.
+        #
+        # `debt_to_equity` is left on the original percentage scale because
+        # production screening (main.py, config.max_debt_to_equity) is already
+        # calibrated against it; rescaling it here would silently change live
+        # screening behaviour. `debt_to_equity_ratio` is the true ratio, added
+        # for the shadow overlay whose threshold is expressed as a ratio.
         de = info.get('debtToEquity')
+        de_ratio = round(de / 100.0, 4) if de is not None else None
 
         # Growth figures: yfinance returns as decimal YoY
         eps_g = info.get('earningsGrowth')
@@ -154,12 +312,17 @@ def get_fundamentals(symbol: str) -> dict:
 
         return {
             'roe':               roe,
+            'roe_effective':     roe_effective,
             'roce':              roce,
             'debt_to_equity':    round(de, 2) if de is not None else None,
+            'debt_to_equity_ratio': de_ratio,
             'eps_growth':        eps_growth,
             'revenue_growth':    rev_growth,
+            'revenue_cagr_3y':   cagr['revenue_cagr_3y'],
+            'profit_cagr_3y':    cagr['profit_cagr_3y'],
             'promoter_holding':  promoter,
-            'pe':                round(info.get('trailingPE', 0) or 0, 1),
+            'pe':                round(info.get('trailingPE', 0) or 0, 1)
+                                 if info_ok else None,
             'market_cap':        info.get('marketCap'),
             'sector':            info.get('sector', 'Unknown'),
             'industry':          info.get('industry', 'Unknown'),

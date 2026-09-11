@@ -16,7 +16,7 @@ const statusTone = {
   STOPPED_OUT: "text-bear",
 };
 
-const SUBTABS = ["Overview", "Positions", "Intraday", "Signals", "Analytics", "Risk & Learning", "Rotation"];
+const SUBTABS = ["Overview", "Positions", "Intraday", "Options", "Signals", "Analytics", "Risk & Learning", "Rotation"];
 
 const heatTone = (h) =>
   ({ HOT: "text-bear", WARM: "text-amber-400", COOL: "text-bull" }[h] || "text-slate-300");
@@ -41,6 +41,21 @@ export default function PaperTrading() {
     refetchInterval: 60000,
   });
   const { data: ks, refetch: refetchKs } = useQuery({ queryKey: ["killswitch"], queryFn: endpoints.killswitch });
+  const { data: opt, refetch: refetchOpt } = useQuery({
+    queryKey: ["paperOptions"],
+    queryFn: endpoints.paperOptions,
+    refetchInterval: 60000,
+  });
+  const { data: sl, refetch: refetchSl } = useQuery({
+    queryKey: ["selfLearningAgents"],
+    queryFn: endpoints.selfLearningAgents,
+    refetchInterval: 300000,
+  });
+  const { data: research, refetch: refetchResearch } = useQuery({
+    queryKey: ["selfLearningResearch"],
+    queryFn: endpoints.selfLearningResearch,
+    refetchInterval: 300000,
+  });
   const [refreshing, setRefreshing] = useState(false);
   const [lastRefreshed, setLastRefreshed] = useState(null);
   const toggle = useMutation({
@@ -68,7 +83,7 @@ export default function PaperTrading() {
     if (refreshing) return;
     setRefreshing(true);
     try {
-      await Promise.all([refetchOv(), refetchSignals(), refetchKs()]);
+      await Promise.all([refetchOv(), refetchSignals(), refetchKs(), refetchOpt(), refetchSl()]);
       setLastRefreshed(new Date());
     } catch (e) {
       console.error("paper refresh failed", e);
@@ -154,9 +169,10 @@ export default function PaperTrading() {
       {tab === "Overview" && <OverviewTab ov={ov} />}
       {tab === "Positions" && <PositionsTab ov={ov} positions={positions} navigate={navigate} />}
       {tab === "Intraday" && <IntradayTab ov={ov} navigate={navigate} />}
+      {tab === "Options" && <OptionsTab opt={opt} />}
       {tab === "Signals" && <SignalsTab ov={ov} signals={signals} />}
       {tab === "Analytics" && <AnalyticsTab ov={ov} />}
-      {tab === "Risk & Learning" && <RiskTab ov={ov} />}
+      {tab === "Risk & Learning" && <RiskTab ov={ov} sl={sl} research={research} />}
       {tab === "Rotation" && <RotationTab ov={ov} />}
     </div>
   );
@@ -314,6 +330,99 @@ function PositionsTab({ ov, positions, navigate }) {
   );
 }
 
+/* ─────────────────────────── Options ─────────────────────────── */
+function OptionsTab({ opt }) {
+  if (!opt) return <div className="p-4"><div className="h-64 terminal-panel animate-pulse" /></div>;
+  const positions = opt.positions || [];
+  const closed = opt.closed_trades || [];
+  const strat = (s) => String(s || "").replace(/_/g, " ");
+  return (
+    <div className="space-y-4" data-testid="options-tab">
+      {/* KPI strip */}
+      <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-8 gap-px bg-white/[0.06] border border-white/[0.08]">
+        <Stat label="Capital" value={fmtINR(opt.initial_capital, { compact: true })} tone="default" testId="opt-stat-capital" />
+        <Stat label="Cash" value={fmtINR(opt.cash, { compact: true })} tone="bull" testId="opt-stat-cash" />
+        <Stat label="Open" value={opt.open_positions ?? 0} tone="cyan" testId="opt-stat-open" />
+        <Stat label="Cost Basis" value={fmtINR(opt.cost_basis, { compact: true })} tone="default" testId="opt-stat-cost" />
+        <Stat label="Unrealized" value={fmtINR(opt.unrealized_pnl, { compact: true, sign: true })} tone={(opt.unrealized_pnl ?? 0) >= 0 ? "bull" : "bear"} sub={opt.marked_to_market ? "MTM" : "at cost"} testId="opt-stat-unreal" />
+        <Stat label="Realized" value={fmtINR(opt.realized_pnl, { compact: true, sign: true })} tone={(opt.realized_pnl ?? 0) >= 0 ? "bull" : "bear"} testId="opt-stat-real" />
+        <Stat label="Total Value" value={fmtINR(opt.total_value, { compact: true })} tone="default" testId="opt-stat-total" />
+        <Stat label="Return" value={fmtPct(opt.return_pct)} tone={(opt.return_pct ?? 0) >= 0 ? "bull" : "bear"} testId="opt-stat-return" />
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2 text-[10px] font-mono uppercase tracking-wider text-slate-500" data-testid="opt-source">
+        <span className={opt.is_live ? "text-bull" : "text-slate-500"}>●</span>
+        <span>{opt.price_source || "Book · cost basis"}</span>
+        <span className="text-slate-600">·</span>
+        <span>Isolated ₹2,00,000 paper book — net P&amp;L includes charges</span>
+      </div>
+
+      <Panel title={`Open Option Positions · ${positions.length}`} testId="opt-positions" className="p-0">
+        {positions.length ? (
+          <div className="overflow-x-auto">
+            <table className="w-full border-collapse min-w-[860px]">
+              <thead>
+                <tr className="text-[10px] tracking-[0.14em] uppercase text-slate-500 border-b border-white/[0.08]">
+                  <Th left>Strategy</Th><Th left>Underlying</Th><Th left>Expiry</Th><Th left>Legs</Th><Th>Lots</Th><Th>Debit</Th><Th>Max Loss</Th><Th>Max Profit</Th><Th left>Entry</Th>
+                </tr>
+              </thead>
+              <tbody>
+                {positions.map((p) => (
+                  <tr key={p.id} data-testid={`opt-position-${p.id}`} className="border-b border-white/[0.04] hover:bg-[var(--bg-elevated)] transition-colors">
+                    <td className="px-3 py-2 text-left font-mono text-[12px] text-white font-medium">{strat(p.strategy)}</td>
+                    <td className="px-3 py-2 text-left font-mono text-[12px] text-slate-200">{p.underlying}</td>
+                    <td className="px-3 py-2 text-left text-[11px] text-slate-400">{p.expiry}</td>
+                    <td className="px-3 py-2 text-left font-mono text-[11px] text-slate-300 whitespace-nowrap">{p.legs_label || "—"}</td>
+                    <td className="px-3 py-2 text-right font-mono text-[12px] text-slate-300 tabular-nums">{p.lots ?? "—"}</td>
+                    <td className="px-3 py-2 text-right font-mono text-[12px] text-slate-300 tabular-nums">{fmtINR(p.net_debit_total, { compact: true })}</td>
+                    <td className="px-3 py-2 text-right font-mono text-[12px] text-bear tabular-nums">{p.max_loss != null ? fmtINR(p.max_loss, { compact: true }) : "—"}</td>
+                    <td className="px-3 py-2 text-right font-mono text-[12px] text-bull tabular-nums">{p.max_profit != null ? fmtINR(p.max_profit, { compact: true }) : "—"}</td>
+                    <td className="px-3 py-2 text-left text-[11px] text-slate-400">{p.entry_date || "—"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <div className="p-6"><Empty icon="🧩" title="No open option positions" sub="Confluence signals that pass the debit-only rules open strategies here." /></div>
+        )}
+      </Panel>
+
+      <Panel title={`Closed Option Trades · ${closed.length}`} testId="opt-closed" className="p-0">
+        {closed.length ? (
+          <div className="overflow-x-auto">
+            <table className="w-full border-collapse min-w-[860px]">
+              <thead>
+                <tr className="text-[10px] tracking-[0.14em] uppercase text-slate-500 border-b border-white/[0.08]">
+                  <Th left>Strategy</Th><Th left>Underlying</Th><Th left>Expiry</Th><Th left>Entry</Th><Th left>Exit</Th><Th>Gross</Th><Th>Charges</Th><Th>Net P&L</Th><Th>P&L%</Th><Th left>Reason</Th>
+                </tr>
+              </thead>
+              <tbody>
+                {closed.map((c) => (
+                  <tr key={c.id} className="border-b border-white/[0.04] hover:bg-[var(--bg-elevated)] transition-colors">
+                    <td className="px-3 py-2 text-left font-mono text-[12px] text-white font-medium">{strat(c.strategy)}</td>
+                    <td className="px-3 py-2 text-left font-mono text-[12px] text-slate-200">{c.underlying}</td>
+                    <td className="px-3 py-2 text-left text-[11px] text-slate-400">{c.expiry}</td>
+                    <td className="px-3 py-2 text-left text-[11px] text-slate-400">{c.entry_date || "—"}</td>
+                    <td className="px-3 py-2 text-left text-[11px] text-slate-400">{c.exit_date || "—"}</td>
+                    <td className={`px-3 py-2 text-right font-mono text-[12px] tabular-nums ${(c.gross_pnl ?? 0) >= 0 ? "text-bull" : "text-bear"}`}>{c.gross_pnl != null ? fmtINR(c.gross_pnl, { compact: true, sign: true }) : "—"}</td>
+                    <td className="px-3 py-2 text-right font-mono text-[12px] text-slate-400 tabular-nums">{c.charges_total != null ? fmtINR(c.charges_total, { compact: true }) : "—"}</td>
+                    <td className={`px-3 py-2 text-right font-mono text-[13px] tabular-nums ${(c.net_pnl ?? 0) >= 0 ? "text-bull" : "text-bear"}`}>{c.net_pnl != null ? fmtINR(c.net_pnl, { compact: true, sign: true }) : "—"}</td>
+                    <td className={`px-3 py-2 text-right font-mono text-[12px] tabular-nums ${(c.pnl_pct ?? 0) >= 0 ? "text-bull" : "text-bear"}`}>{c.pnl_pct != null ? fmtPct(c.pnl_pct) : "—"}</td>
+                    <td className="px-3 py-2 text-left text-[10px] uppercase tracking-wide text-slate-500">{c.exit_reason || "—"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        ) : (
+          <div className="p-6"><Empty icon="📗" title="No closed option trades yet" sub="Squared-off strategies appear here with net P&L after charges." /></div>
+        )}
+      </Panel>
+    </div>
+  );
+}
+
 /* ─────────────────────────── Signals ─────────────────────────── */
 function SignalsTab({ ov, signals }) {
   const acc = (ov.analytics && ov.analytics.signal_acc) || {};
@@ -435,13 +544,556 @@ function AnalyticsTab({ ov }) {
 }
 
 /* ─────────────────────────── Risk & Learning ─────────────────────────── */
-function RiskTab({ ov }) {
+const VERDICT_META = {
+  MATURING:          { cls: "bg-bull/15 text-bull border-bull/30",           note: "Evidence graduating out-of-sample" },
+  LEARNING:          { cls: "bg-cyan-500/15 accent-cyan border-cyan-500/30", note: "Actionable & sample-backed — not yet proven out-of-sample" },
+  OBSERVING:         { cls: "bg-white/[0.06] text-slate-300 border-white/10", note: "Gathering small-sample signals" },
+  INSUFFICIENT_DATA: { cls: "bg-white/[0.06] text-slate-400 border-white/10", note: "Not enough closed trades to form a proposal yet" },
+  DEGRADED:          { cls: "bg-bear/15 text-bear border-bear/30",           note: "An agent errored — digest is partial" },
+};
+const tierTone = (t) => ({ OBSERVED: "text-slate-400", SUGGESTIVE: "text-amber-400", REPEATED: "accent-cyan", ROBUST: "text-bull" }[t] || "text-slate-400");
+const sevTone  = (s) => ({ INFO: "text-slate-400", WARN: "text-amber-400", CRIT: "text-bear" }[s] || "text-slate-400");
+const domainLabel = (d) => ({ INTRADAY: "Intraday equity", OPTIONS: "Options" }[d] || d);
+const TIERS = ["OBSERVED", "SUGGESTIVE", "REPEATED", "ROBUST"];
+
+const FlowNode = ({ icon, title, sub, tone, dots }) => (
+  <div className="flex-1 min-w-[104px] bg-[var(--bg-card)] border border-white/[0.08] rounded-sm px-2.5 py-2 text-center">
+    <div className="text-base leading-none mb-1">{icon}</div>
+    <div className={`text-[11px] font-semibold leading-tight ${tone === "bull" ? "text-bull" : tone === "cyan" ? "accent-cyan" : "text-white"}`}>{title}</div>
+    <div className="text-[9px] text-slate-500 mt-0.5 leading-tight min-h-[11px]">{sub}</div>
+    {dots && (
+      <div className="flex items-center justify-center gap-1 mt-1">
+        {dots.map((ok, i) => <span key={i} className={`w-1.5 h-1.5 rounded-full ${ok ? "bg-bull" : "bg-bear"}`} />)}
+      </div>
+    )}
+  </div>
+);
+const FlowArrow = () => <span className="text-slate-600 text-sm shrink-0 self-center px-0.5">→</span>;
+
+function BrainMap({ sl }) {
+  if (!sl) {
+    return <Panel title="Self-Learning Brain · Map" testId="brain-map"><div className="h-56 animate-pulse bg-white/[0.03] rounded-sm" /></Panel>;
+  }
+  const agents = sl.agents || [];
+  const proposals = sl.proposals || [];
+  const totals = sl.totals || {};
+  const vm = VERDICT_META[sl.verdict] || VERDICT_META.OBSERVING;
+
+  const tierAgg = { OBSERVED: 0, SUGGESTIVE: 0, REPEATED: 0, ROBUST: 0 };
+  agents.forEach((a) => Object.entries(a.tiers || {}).forEach(([t, n]) => { tierAgg[t] = (tierAgg[t] || 0) + (n || 0); }));
+  const bestTierIdx = proposals.reduce((m, p) => Math.max(m, TIERS.indexOf(p.evidence_tier)), -1);
+  const okCount = agents.filter((a) => a.ok).length;
+
+  return (
+    <Panel
+      title="Self-Learning Brain · Map"
+      testId="brain-map"
+      action={<span className="text-[10px] font-mono uppercase tracking-wider text-slate-500">{sl.source === "live" ? "● live" : "○ fallback"}</span>}
+    >
+      {/* Decision → learning pipeline */}
+      <div className="text-[10px] tracking-[0.14em] uppercase text-slate-500 mb-2">Pipeline · signal → learn → advise</div>
+      <div className="flex flex-wrap items-stretch gap-1">
+        <FlowNode icon="📡" title="Signals" sub="ICS + OI-wall confluence" />
+        <FlowArrow />
+        <FlowNode icon="📓" title="Paper books" sub="intraday + options" />
+        <FlowArrow />
+        <FlowNode icon="🤖" title={`${agents.length} Agents`} sub={`${okCount}/${agents.length} healthy`} dots={agents.map((a) => a.ok)} />
+        <FlowArrow />
+        <FlowNode icon="🧠" title="Coordinator" sub={<span className={`px-1.5 py-0.5 rounded-sm border text-[9px] font-semibold ${vm.cls}`}>{sl.verdict}</span>} tone="cyan" />
+        <FlowArrow />
+        <FlowNode icon="🛡️" title="Firewall" sub="recommend-only" tone="bull" />
+        <FlowArrow />
+        <FlowNode icon="🧑‍💻" title="You" sub="promote / reject" />
+      </div>
+
+      {/* Evidence maturity ladder */}
+      <div className="text-[10px] tracking-[0.14em] uppercase text-slate-500 mt-5 mb-2">Evidence maturity ladder · how conviction is earned</div>
+      <div className="flex items-stretch">
+        {TIERS.map((t, i) => {
+          const n = tierAgg[t] || 0;
+          const reached = i <= bestTierIdx;
+          const isBest = i === bestTierIdx;
+          return (
+            <div key={t} className="flex items-center flex-1">
+              <div className={`flex-1 rounded-sm border px-2 py-2 text-center transition-colors ${reached ? "border-white/20 bg-white/[0.04]" : "border-white/[0.06] opacity-45"} ${isBest ? "ring-1 ring-[var(--accent-cyan)]" : ""}`}>
+                <div className={`text-[10px] font-semibold uppercase tracking-wide ${tierTone(t)}`}>{t}</div>
+                <div className="text-[15px] font-mono tabular-nums text-slate-100 mt-0.5">{n}</div>
+                {isBest && <div className="text-[8px] uppercase tracking-wide text-[var(--accent-cyan)] mt-0.5">◀ strongest now</div>}
+              </div>
+              {i < TIERS.length - 1 && <span className="text-slate-600 px-1 self-center">→</span>}
+            </div>
+          );
+        })}
+      </div>
+      <div className="flex mt-1.5 gap-2">
+        <div className="flex-1 text-center text-[9px] uppercase tracking-wide text-amber-400/80 border-t border-amber-500/30 pt-1">backtests · in-sample (capped at SUGGESTIVE)</div>
+        <div className="flex-1 text-center text-[9px] uppercase tracking-wide text-bull/80 border-t border-bull/30 pt-1">forward-only · real repeating paper trades</div>
+      </div>
+      <p className="text-[10px] text-slate-500 leading-relaxed mt-3">
+        A hypothesis climbs the ladder only as reality repeats it. In-sample backtests can never exceed
+        <span className="text-amber-400"> SUGGESTIVE</span> — earning <span className="accent-cyan">REPEATED</span> /
+        <span className="text-bull"> ROBUST</span> requires the edge to persist across fresh out-of-sample paper days
+        (bootstrap CI clear of zero). The brain forms a judgment; the firewall stops it acting until a human promotes it.
+      </p>
+      <p className="text-[10px] text-slate-500 leading-relaxed mt-2">
+        <span className="text-slate-400">Promotion statistics:</span> the interval is a Politis–Romano{" "}
+        <span className="text-slate-400">stationary (block) bootstrap</span>, so serially-correlated P&amp;L
+        cannot masquerade as independent evidence; it is <span className="text-slate-400">family-corrected</span>{" "}
+        across every hypothesis scanned on the same book, and ROBUST additionally requires a
+        <span className="text-slate-400"> minimum track record</span> that grows with the size of that family.
+        All three can only ever <em>lower</em> a tier.
+      </p>
+    </Panel>
+  );
+}
+
+function AgentsPanel({ sl }) {
+  if (!sl) {
+    return <Panel title="Self-Learning Agents" testId="agents-panel"><div className="h-40 animate-pulse bg-white/[0.03] rounded-sm" /></Panel>;
+  }
+  const agents = sl.agents || [];
+  const proposals = sl.proposals || [];
+  const meta = sl.meta || [];
+  const totals = sl.totals || {};
+  const okCount = agents.filter((a) => a.ok).length;
+  const vm = VERDICT_META[sl.verdict] || VERDICT_META.OBSERVING;
+  const asOf = sl.as_of ? new Date(sl.as_of) : null;
+
+  return (
+    <Panel
+      title="Self-Learning Agents · Multi-Agent Brain"
+      testId="agents-panel"
+      className="p-0"
+      action={
+        <span className="text-[10px] font-mono uppercase tracking-wider text-slate-500">
+          {sl.source === "live" ? "● live" : "○ fallback"}{asOf ? ` · ${asOf.toLocaleTimeString()}` : ""}
+        </span>
+      }
+    >
+      {/* Verdict + firewall header */}
+      <div className="flex flex-wrap items-center gap-3 px-3 py-3 border-b border-white/[0.06]">
+        <span className={`px-2.5 py-1 rounded-sm border text-[11px] font-semibold uppercase tracking-wider ${vm.cls}`} data-testid="agents-verdict">
+          {sl.verdict || "—"}
+        </span>
+        <span className="text-[11px] text-slate-400">{vm.note}</span>
+        <span className="ml-auto text-[10px] font-mono uppercase tracking-wider text-slate-500">
+          {okCount}/{agents.length} agents · {totals.proposals ?? proposals.length} proposals
+        </span>
+      </div>
+
+      {/* Per-agent status cards */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-px bg-white/[0.06]">
+        {agents.map((a) => {
+          const tiers = a.tiers || {};
+          return (
+            <div key={a.agent} className="bg-[var(--bg-card)] p-3" data-testid={`agent-card-${a.agent}`}>
+              <div className="flex items-center justify-between">
+                <span className="font-mono text-[13px] text-white font-medium">{domainLabel(a.domain)}</span>
+                <span className={`text-[10px] uppercase tracking-wide ${a.ok ? "text-bull" : "text-bear"}`}>
+                  {a.ok ? "● healthy" : "✕ degraded"}
+                </span>
+              </div>
+              <div className="text-[10px] text-slate-500 mt-0.5">{a.source || "—"}</div>
+              <div className="flex items-center gap-3 mt-2 text-[11px] font-mono tabular-nums">
+                <span className="text-slate-300">{a.sample ?? "—"}<span className="text-slate-600 ml-1">{a.sample_label || ""}</span></span>
+                <span className="text-slate-600">·</span>
+                <span className="accent-cyan">{a.open_proposals ?? 0} open</span>
+                {a.forward_observations != null && (
+                  <>
+                    <span className="text-slate-600">·</span>
+                    <span className={a.forward_observations > 0 ? "text-bull" : "text-amber-400"}>{a.forward_observations} fwd obs</span>
+                  </>
+                )}
+              </div>
+              <div className="flex flex-wrap gap-1.5 mt-2">
+                {["OBSERVED", "SUGGESTIVE", "REPEATED", "ROBUST"].map((t) => (
+                  (tiers[t] || 0) > 0 ? (
+                    <span key={t} className={`text-[9px] font-mono uppercase tracking-wide px-1.5 py-0.5 rounded-sm bg-white/[0.04] ${tierTone(t)}`}>
+                      {t.slice(0, 4)} {tiers[t]}
+                    </span>
+                  ) : null
+                ))}
+              </div>
+              {!a.ok && a.errors && (
+                <div className="text-[10px] text-bear mt-2 font-mono break-words">{typeof a.errors === "string" ? a.errors : JSON.stringify(a.errors)}</div>
+              )}
+            </div>
+          );
+        })}
+      </div>
+
+      {/* Ranked cross-domain proposals */}
+      <div className="px-3 pt-3 pb-1 text-[10px] tracking-[0.14em] uppercase text-slate-500 border-t border-white/[0.06]">
+        Ranked Proposals · cross-domain · recommend-only
+      </div>
+      {proposals.length ? (
+        <div className="overflow-x-auto">
+          <table className="w-full border-collapse min-w-[820px]">
+            <thead>
+              <tr className="text-[10px] tracking-[0.14em] uppercase text-slate-500 border-b border-white/[0.08]">
+                <Th left>Domain</Th><Th left>Tier</Th><Th left>Sev</Th><Th left>Proposal</Th><Th left>Param</Th><Th>n</Th>
+              </tr>
+            </thead>
+            <tbody>
+              {proposals.map((p, i) => (
+                <tr key={`${p.domain}-${p.key}-${i}`} data-testid={`agent-proposal-${i}`} className="border-b border-white/[0.04] hover:bg-[var(--bg-elevated)] transition-colors align-top">
+                  <td className="px-3 py-2 text-left font-mono text-[11px] text-slate-300 whitespace-nowrap">{domainLabel(p.domain)}</td>
+                  <td className={`px-3 py-2 text-left font-mono text-[11px] uppercase whitespace-nowrap ${tierTone(p.evidence_tier)}`}>
+                    {p.evidence_tier}{p.forward ? " ↑" : ""}
+                  </td>
+                  <td className={`px-3 py-2 text-left font-mono text-[11px] uppercase ${sevTone(p.severity)}`}>{p.severity}</td>
+                  <td className="px-3 py-2 text-left">
+                    <div className="text-[12px] text-white">{p.title}</div>
+                    {p.detail && <div className="text-[10px] text-slate-500 mt-0.5 max-w-[420px] leading-relaxed">{p.detail}</div>}
+                    {p.in_sample_capped && <span className="text-[9px] text-amber-400/80 uppercase tracking-wide">in-sample capped</span>}
+                  </td>
+                  <td className="px-3 py-2 text-left font-mono text-[11px] text-slate-400 whitespace-nowrap">
+                    {p.param ? <>{p.param}{p.current != null && <span className="text-slate-500"> {String(p.current)}→{String(p.suggested)}</span>}</> : "—"}
+                  </td>
+                  <td className="px-3 py-2 text-right font-mono text-[11px] text-slate-400 tabular-nums">{p.sample_size ?? "—"}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      ) : (
+        <div className="p-6"><Empty icon="🧠" title="No proposals yet" sub="Agents surface ranked suggestions once the paper books accrue enough closed trades." /></div>
+      )}
+
+      {/* Reflection */}
+      {meta.length > 0 && (
+        <div className="px-3 py-3 border-t border-white/[0.06] space-y-1.5">
+          <div className="text-[10px] tracking-[0.14em] uppercase text-slate-500">Reflection</div>
+          {meta.map((m, i) => (
+            <div key={i} className="flex items-start gap-2 text-[11px] leading-relaxed">
+              <span className={sevTone(m.severity)}>{m.severity === "CRIT" ? "✕" : m.severity === "WARN" ? "⚠" : "•"}</span>
+              <span className="text-slate-300">{m.text}</span>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Firewall */}
+      <div className="px-3 py-2 border-t border-white/[0.06] flex items-start gap-2 bg-white/[0.02]">
+        <ShieldCheck size={13} className="text-bull mt-0.5 shrink-0" />
+        <span className="text-[10px] text-slate-500 leading-relaxed">
+          {sl.firewall || "Recommend-only — no stored outcome auto-optimises any model, gate or position. Humans promote suggestions manually."}
+        </span>
+      </div>
+    </Panel>
+  );
+}
+
+const VERDICT_TONE = {
+  PASS: "text-bull",
+  WARN: "text-amber-400",
+  UNAVAILABLE: "text-slate-500",
+  FAIL: "text-bear",
+};
+
+const TIER_TONE = {
+  OBSERVED: "text-slate-400",
+  SUGGESTIVE: "text-amber-400",
+  REPEATED: "text-cyan-400",
+  ROBUST: "text-bull",
+};
+
+const TIER_LADDER = ["OBSERVED", "SUGGESTIVE", "REPEATED", "ROBUST"];
+
+const ROT_TONE = {
+  PRIORITISE: "text-bull",
+  NORMAL: "text-slate-300",
+  DEPRIORITISE: "text-amber-400",
+  PAUSE_CANDIDATE: "text-bear",
+};
+
+function RegimeCoverageBanner({ cov }) {
+  if (!cov || !cov.days) return null;
+  const counts = cov.day_counts || {};
+  const limited = cov.regime_limited;
+  return (
+    <div
+      data-testid="regime-coverage"
+      className={`px-3 py-2.5 border rounded-sm ${
+        limited ? "border-amber-500/40 bg-amber-500/[0.07]" : "border-white/[0.08] bg-white/[0.02]"
+      }`}
+    >
+      <div className="flex items-center gap-2 flex-wrap">
+        <span className={`text-[11px] font-semibold uppercase tracking-wide ${limited ? "text-amber-400" : "text-slate-400"}`}>
+          {limited ? "⚠ Regime coverage" : "Regime coverage"}
+        </span>
+        <span className="text-[11px] text-slate-400">{cov.days} forward day{cov.days === 1 ? "" : "s"}</span>
+        <div className="flex items-center gap-3 ml-auto">
+          {["BULL", "SIDEWAYS", "BEAR"].map((r) => {
+            const n = counts[r] || 0;
+            const pct = cov.days ? Math.round((100 * n) / cov.days) : 0;
+            return (
+              <span key={r} className="font-mono text-[11px]">
+                <span className={n ? "text-slate-200" : "text-slate-600"}>{r}</span>{" "}
+                <span className={n ? "text-white" : "text-slate-600"}>
+                  {n}
+                  {n ? ` (${pct}%)` : ""}
+                </span>
+              </span>
+            );
+          })}
+        </div>
+      </div>
+      {limited && (
+        <p className="text-[10px] text-amber-400/80 mt-1.5">
+          Conclusion: evidence is regime-limited. Everything below describes how these setups behaved in a{" "}
+          {cov.dominant || "single"} regime — not how they behave generally. This warning stays until other regimes
+          are actually observed.
+        </p>
+      )}
+    </div>
+  );
+}
+
+function StateTriad({ evidence, action, production, reason }) {
+  return (
+    <div data-testid="state-triad" className="grid grid-cols-3 gap-px bg-white/[0.06]">
+      <div className="bg-[var(--bg-panel)] px-3 py-2">
+        <div className="text-[9px] uppercase tracking-wide text-slate-500">Evidence</div>
+        <div className={`font-mono text-[13px] font-semibold ${TIER_TONE[evidence] || "text-slate-300"}`}>
+          {evidence || "—"}
+        </div>
+        <div className="text-[9px] text-slate-600">how strong the evidence is</div>
+      </div>
+      <div className="bg-[var(--bg-panel)] px-3 py-2">
+        <div className="text-[9px] uppercase tracking-wide text-slate-500">Action</div>
+        <div className="font-mono text-[13px] font-semibold text-cyan-300">{action || "NO_ROTATION"}</div>
+        <div className="text-[9px] text-slate-600">what rotation is permitted to do</div>
+      </div>
+      <div className="bg-[var(--bg-panel)] px-3 py-2">
+        <div className="text-[9px] uppercase tracking-wide text-slate-500">Production</div>
+        <div className="font-mono text-[13px] font-semibold text-slate-300">{production || "UNCHANGED"}</div>
+        <div className="text-[9px] text-slate-600">what actually changed live</div>
+      </div>
+      {reason && (
+        <div className="col-span-3 bg-[var(--bg-panel)] px-3 py-1.5">
+          <span className="text-[10px] text-slate-500">Reason: {reason}</span>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function ResearchAuditPanel({ research }) {
+  if (!research) {
+    return (
+      <Panel title="Research Audit" testId="research-audit">
+        <div className="h-24 animate-pulse bg-white/[0.03] rounded" />
+      </Panel>
+    );
+  }
+  const agents = research.agents || [];
+  const blocking = research.blocking_reasons || [];
+  const tier = research.final_tier || "OBSERVED";
+  const claimed = research.claimed_tier;
+  const demoted = claimed && claimed !== tier;
+  const rot = research.rotation || {};
+  const cov = research.regime_coverage || {};
+  const primaryReason = cov.regime_limited
+    ? "regime coverage insufficient"
+    : blocking.length
+    ? blocking[0]
+    : null;
+
+  return (
+    <Panel title="Research Audit · independent verification" testId="research-audit" className="p-0">
+      {/* Three concepts kept visually separate: SUGGESTIVE is not "almost
+          proven", and MONITOR_ONLY is not something that already took effect. */}
+      <StateTriad
+        evidence={tier}
+        action={rot.permission}
+        production={research.production_state}
+        reason={primaryReason}
+      />
+
+      <div className="px-3 py-2.5 border-b border-white/[0.05]">
+        <RegimeCoverageBanner cov={cov} />
+      </div>
+
+      <div className="px-3 py-2.5 border-b border-white/[0.05]">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
+          <div className="flex items-center gap-1.5">
+            {TIER_LADDER.map((t, i) => (
+              <span
+                key={t}
+                className={`text-[9px] font-mono px-1.5 py-0.5 rounded-sm ${
+                  TIER_LADDER.indexOf(tier) >= i
+                    ? "bg-cyan-500/15 text-cyan-300"
+                    : "bg-white/[0.03] text-slate-600"
+                }`}
+              >
+                {t}
+              </span>
+            ))}
+          </div>
+          {demoted && <span className="text-[10px] text-slate-500">capped down from {claimed}</span>}
+          <span className="text-[10px] text-slate-500 ml-auto">
+            {research.reaudit_progress ? `${research.reaudit_progress} to re-audit` : ""}
+            {research.new_days != null ? ` · ${research.new_days} new day(s)` : ""}
+            {research.wall_ms != null ? ` · ${research.wall_ms}ms` : ""}
+          </span>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 md:grid-cols-4 xl:grid-cols-7 gap-px bg-white/[0.06]">
+        {agents.map((a) => (
+          <div key={a.name} className="bg-[var(--bg-panel)] px-2.5 py-2" title={a.headline || a.error || ""}>
+            <div className="text-[10px] text-slate-500 truncate">{a.title || a.name}</div>
+            <div className={`font-mono text-[12px] font-semibold ${VERDICT_TONE[a.verdict] || "text-slate-400"}`}>
+              {a.verdict}
+            </div>
+            {a.headline && (
+              <div className="text-[9px] text-slate-600 mt-0.5 line-clamp-2">{a.headline}</div>
+            )}
+          </div>
+        ))}
+      </div>
+
+      {/* A tier is never shown without the reasons that constrain it. */}
+      <div className="px-3 py-2.5 border-t border-white/[0.05]">
+        <div className="text-[10px] uppercase tracking-wide text-slate-500 mb-1.5">
+          {research.robust_allowed ? "Promotion allowed — supporting evidence" : `Blocking ROBUST · ${blocking.length}`}
+        </div>
+        {blocking.length ? (
+          <ul className="space-y-1">
+            {blocking.map((b, i) => (
+              <li key={i} className="text-[11px] text-slate-400 flex gap-1.5">
+                <span className="text-bear">•</span>
+                <span>{b}</span>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-[11px] text-slate-500">No blocking reason recorded.</p>
+        )}
+        {(research.conflicts || []).length > 0 && (
+          <div className="mt-2 pt-2 border-t border-white/[0.05]">
+            <div className="text-[10px] uppercase tracking-wide text-slate-500 mb-1">Agent conflicts</div>
+            {research.conflicts.map((c, i) => (
+              <div key={i} className="text-[11px] text-amber-400/90">
+                {(c.between || []).join(" ↔ ")} — {c.detail || c.text || c.code}
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      <div className="px-3 py-2 border-t border-white/[0.05] flex flex-wrap gap-x-3 gap-y-1">
+        {research.min_trl_note && (
+          <span className="text-[10px] text-slate-600">{research.min_trl_note}</span>
+        )}
+        {research.snapshot_intact === true && (
+          <span className="text-[10px] text-slate-600">Snapshot verified unmodified after parallel run.</span>
+        )}
+        {research.run_id && (
+          <span className="text-[10px] text-slate-600 font-mono ml-auto">run {research.run_id}</span>
+        )}
+      </div>
+      {research.firewall && (
+        <p className="px-3 py-2 text-[10px] text-slate-500 border-t border-white/[0.05]">{research.firewall}</p>
+      )}
+    </Panel>
+  );
+}
+
+function StrategyRotationPanel({ research }) {
+  const rot = (research && research.rotation) || {};
+  const recs = rot.recommendations || [];
+  if (!research) return null;
+
+  return (
+    <Panel title="Strategy Rotation · recommend-only" testId="strategy-rotation" className="p-0">
+      <div className="px-3 py-2 border-b border-white/[0.05] flex flex-wrap items-center gap-x-4 gap-y-1">
+        <span className="text-[11px] text-slate-400">
+          Permission:{" "}
+          <span className="font-mono text-slate-200">{rot.permission || "NO_ROTATION"}</span>
+        </span>
+        <span className="text-[11px] text-slate-400">
+          Best tier:{" "}
+          <span className={`font-mono ${TIER_TONE[rot.best_tier] || "text-slate-300"}`}>{rot.best_tier || "—"}</span>
+        </span>
+        {rot.frozen && <span className="text-[11px] text-bear">FROZEN — research integrity failed</span>}
+        <span className={`text-[11px] ml-auto ${rot.any_change_recommended ? "text-amber-400" : "text-slate-500"}`}>
+          {rot.any_change_recommended ? "Change proposed for human review" : "No change recommended"}
+        </span>
+      </div>
+
+      {recs.length ? (
+        <div className="divide-y divide-white/[0.05]">
+          {recs.map((r) => (
+            <div key={r.strategy} className="px-3 py-2.5">
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="font-mono text-[12px] text-white">{r.strategy}</span>
+                <span className={`font-mono text-[11px] ${ROT_TONE[r.recommended_status] || "text-slate-300"}`}>
+                  {r.current_status}
+                  {r.changed ? ` → ${r.recommended_status}` : ""}
+                </span>
+                <span className={`text-[10px] font-mono ${TIER_TONE[r.evidence_tier] || "text-slate-500"}`}>
+                  {r.evidence_tier}
+                </span>
+                <span className="text-[10px] text-slate-500">
+                  {r.sample_size} trades · {r.regime}
+                </span>
+                <span
+                  className={`font-mono text-[11px] tabular-nums ml-auto ${
+                    r.net_pnl >= 0 ? "text-bull" : "text-bear"
+                  }`}
+                >
+                  {fmtINR(r.net_pnl)}
+                </span>
+              </div>
+              <p className="text-[10px] text-slate-500 mt-1">{r.reason}</p>
+              {/* "Why NOT rotate" is the useful part -- unmet criteria are
+                  shown explicitly rather than left to be inferred. */}
+              {(r.criteria || []).length > 0 && (
+                <div className="mt-1.5 grid grid-cols-1 md:grid-cols-2 gap-x-4 gap-y-0.5">
+                  {r.criteria.map((c) => (
+                    <div key={c.code} className="flex items-start gap-1.5">
+                      <span className={`text-[10px] font-mono ${c.met ? "text-bull" : "text-bear"}`}>
+                        {c.met ? "✓" : "✗"}
+                      </span>
+                      <span className={`text-[10px] ${c.met ? "text-slate-400" : "text-slate-500"}`}>{c.label}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+              <div className="mt-1.5 text-[10px] text-slate-500">
+                Action: <span className="font-mono text-slate-400">NO LIVE CHANGE</span>
+                <span className="text-slate-600"> · production {r.production_effect || "NONE"}</span>
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <div className="px-3 py-6 text-center text-[11px] text-slate-500">
+          {rot.error || "No strategy evidence available yet."}
+        </div>
+      )}
+      <p className="px-3 py-2 text-[10px] text-slate-500 border-t border-white/[0.05]">
+        Advisory only — rotation never enables or disables a strategy, changes a threshold, allocates capital, or opens
+        or closes a position. A human decides, out of band.
+      </p>
+    </Panel>
+  );
+}
+
+function RiskTab({ ov, sl, research }) {
   const r = ov.risk || {};
   const learning = ov.learning || [];
   const exposure = Object.entries(r.sector_exposure || {}).sort(([, a], [, b]) => b - a);
   const warnings = r.warnings || [];
   return (
-    <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
+    <div className="space-y-4">
+      <BrainMap sl={sl} />
+      <ResearchAuditPanel research={research} />
+      <StrategyRotationPanel research={research} />
+      <AgentsPanel sl={sl} />
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
       <div className="lg:col-span-7 space-y-4">
         <Panel title="Risk Gauges" testId="risk-gauges">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-px bg-white/[0.06]">
@@ -506,6 +1158,7 @@ function RiskTab({ ov }) {
             <Empty icon="🤖" title="No learning insights yet" sub="Insights appear after more closed trades accumulate." />
           )}
         </Panel>
+      </div>
       </div>
     </div>
   );

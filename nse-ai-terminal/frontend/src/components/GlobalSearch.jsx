@@ -9,7 +9,7 @@ import {
   CommandItem,
   CommandList,
 } from "./ui/command";
-import { LayoutDashboard, BarChart3, Search as SearchIcon, Briefcase, FlaskConical, Sparkles, Bell, Server } from "lucide-react";
+import { LayoutDashboard, BarChart3, Search as SearchIcon, Briefcase, FlaskConical, Bell, Server } from "lucide-react";
 
 export const GlobalSearch = ({ open, onOpenChange }) => {
   const navigate = useNavigate();
@@ -26,7 +26,6 @@ export const GlobalSearch = ({ open, onOpenChange }) => {
     { label: "Screener", path: "/screener", icon: SearchIcon },
     { label: "Portfolio", path: "/portfolio", icon: Briefcase },
     { label: "Paper Trading", path: "/paper", icon: FlaskConical },
-    { label: "AI Research", path: "/ai-research", icon: Sparkles },
     { label: "Alerts", path: "/alerts", icon: Bell },
     { label: "System Health", path: "/system", icon: Server },
   ];

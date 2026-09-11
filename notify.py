@@ -70,12 +70,13 @@ HOLDINGS_META = {
     "HFCL":      {"entry_price": 212.19,  "entry_date": "2026-05-26", "shares": 22,  "allocated": 4668.25},
     "PARAS":     {"entry_price": 1226.80, "entry_date": "2026-07-13", "shares": 10,  "allocated": 12268.00},
     "RADICO":    {"entry_price": 4032.00, "entry_date": "2026-02-11", "shares": 11,  "allocated": 44352.00},
-    "RELIANCE":  {"entry_price": 1296.76, "entry_date": "2026-07-09", "shares": 63,  "allocated": 81695.88},
+    "RELIANCE":  {"entry_price": 1293.93, "entry_date": "2026-07-09", "shares": 93,  "allocated": 120335.88},
     # COALINDIA exited 2026-08-03 at ~₹414 (stop hit), -₹50.34 loss
     # SBCL exited 2026-08-10 at ₹1,025.05 (+₹1,590.50, +18.4%), RSI 87 overbought
     # TITAN exited 2026-08-26 at ₹5,124.00 (1 sh @ ₹4,992.60, +₹131.40, +2.63%)
     # RELIANCE updated 2026-08-24: added 11 shares, new avg ₹1,296.76 (was 52@1294.15)
-    # Total invested = ₹1,99,691.03  (7 holdings)
+    # RELIANCE updated 2026-09-10: added 30 shares @ ₹1,288, new avg ₹1,293.93 (was 63@1296.76), shares 63→93
+    # Total invested = ₹2,38,331.03  (7 holdings)
 }
 
 
