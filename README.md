@@ -4,7 +4,7 @@ A personal swing trading platform for the Indian equity market (NSE). Built for 
 
 Screens 300+ NSE stocks, scores candidates on technical and fundamental criteria, manages an active trade journal with R-multiple tracking, runs simulated swing and intraday paper portfolios, and generates a pre-market morning brief every trading day.
 
-The platform ships **two front-ends from a single repo**: a **Streamlit dashboard** (the source of truth) and a **React + FastAPI web dashboard** (`nse-ai-terminal/`) that mirrors it. Both read the same Python engines — no business logic is duplicated.
+The platform's front-end is the **React + FastAPI web dashboard** (`nse-ai-terminal/`), which reads the same Python engines as the CLI reports and cron jobs — no business logic is duplicated. A Streamlit dashboard was previously the source of truth; it has been decommissioned now that the terminal covers every tab (see [Dashboards](#dashboards)).
 
 ---
 
@@ -245,9 +245,20 @@ swing_screener/
 
 ## Dashboards
 
-Two interchangeable front-ends read the same engines. The **Streamlit app is the source of truth**; the web app mirrors it.
+The **React + FastAPI terminal** is the front-end. It reads the same Python
+engines as the CLI reports, so live numbers match.
 
-### Streamlit (source of truth)
+> **Streamlit is decommissioned.** `dashboard.py` and its `tab_*.py` modules are
+> retained for reference, but the dashboard is no longer registered in
+> `self_healing.py` and no longer runs on :8501. All 17 tabs have terminal
+> equivalents (52-week → Levels52W, alerts → Alerts, intraday → Intraday,
+> market intel → Intel, multibagger radar → Radar, research agent →
+> ResearchAgent). Note that `tab_multibagger_radar.py` and `tab_research_agent.py`
+> are still **imported in production** by `automate.py`, `radar_cache.py` and the
+> terminal backend — do not delete them.
+
+<details>
+<summary>Legacy Streamlit tab reference (no longer served)</summary>
 
 ```bash
 python3 -m streamlit run dashboard.py --browser.gatherUsageStats false
@@ -275,9 +286,11 @@ python3 -m streamlit run dashboard.py --browser.gatherUsageStats false
 | **Radar** | Multibagger radar — long-term compounder discovery |
 | **Research Agent** | AI-assisted deep research per candidate |
 
+</details>
+
 ### Web dashboard — React + FastAPI (`nse-ai-terminal/`)
 
-A browser dashboard that mirrors the Streamlit tabs. The FastAPI backend bridges to the same Python engines via `live_bridge.py` so live numbers match the source of truth, and it ships a deterministic `DEMO_MODE` for offline development.
+The browser dashboard, and now the only served front-end. The FastAPI backend bridges to the same Python engines via `live_bridge.py` so live numbers match the engines directly, and it ships a deterministic `DEMO_MODE` for offline development.
 
 ```bash
 # Backend (FastAPI) — from nse-ai-terminal/backend
@@ -294,3 +307,45 @@ The frontend reads `VITE_BACKEND_URL` (default `http://localhost:8001`). See [ns
 ---
 
 *Version 6.0 — August 2026*
+
+---
+
+## Data & Backups
+
+**Cloning this repo does not give you a working system.** `.gitignore` excludes
+`*.db`, so every database — trade journal, paper portfolios, learning state and
+the overlay experiment — is absent from a fresh clone. Several of those hold
+point-in-time records that cannot be regenerated, because you cannot go back and
+re-observe a past price.
+
+That state lives in a separate private repo:
+**[`swing_screener_data`](https://github.com/BismoyM/swing_screener_data)**
+
+| What | Where it restores to |
+|---|---|
+| 11 trading databases | `$HOME/` (the code expects them there, *not* in the repo) |
+| `outcome_store.db` | `data/outcomes/` — the A/B/C/D overlay experiment |
+| Conviction V2 signoff profiles | `data/research_profiles/` |
+| Point-in-time conviction caches | `data/imports/` |
+| `trades.sql` | the 18-row journal, extracted from a 1 GB DB |
+
+Verify any restore with:
+
+```bash
+sqlite3 data/outcomes/outcome_store.db \
+  "select cohort,count(*) from snapshots where cohort like '%overlay%' group by 1;"
+```
+
+### Credentials
+
+`credentials.py` (Telegram `BOT_TOKEN`, `SMTP_USER`/`SMTP_PASS`) is gitignored
+and is **not** in either repo — deliberately, since committing live secrets to
+git history is permanent even in a private repo. Move it out of band and rotate
+after any machine migration. The same applies to
+`data/imports/screener_cookie.txt`, which is a live session cookie.
+
+### Not in git
+
+`ohlcv_cache/` (~342 MB) and `scan_snapshots` (~935 MB of the journal DB) are
+excluded for size. Both rebuild as the platform runs; you only lose historical
+scan snapshots, not functionality.
