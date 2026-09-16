@@ -114,6 +114,19 @@ _PRICES_REFRESH_TIMEOUT = int(os.environ.get("NSE_PRICES_REFRESH_TIMEOUT", "90")
 _PRICES_MAX_SYMBOLS = int(os.environ.get("NSE_PRICES_MAX", "120"))
 _prices_refresh = {"running": False, "started": 0.0}
 
+# ── Today's Movers disk cache (NSE discovery → existing OUR/VIVEK analysis) ──
+# todays_movers.discover() pulls several NSE structured lists then runs OUR +
+# VIVEK on ~60 discovered symbols (a bulk OHLCV fetch + per-symbol compute), so
+# it is multi-second — far too slow to block a page load. A background
+# subprocess precomputes the whole discovery panel into an atomic JSON cache and
+# get_movers_live() serves it instantly with an honest as_of/stale. READ-ONLY:
+# nothing here mutates a gate, model, position or schedule.
+_MOVERS_CACHE_PATH = str(Path(__file__).resolve().parent / ".movers_cache.json")
+_MOVERS_TTL = int(os.environ.get("NSE_MOVERS_TTL", "300"))  # 5 min freshness
+_MOVERS_REFRESH_TIMEOUT = int(os.environ.get("NSE_MOVERS_REFRESH_TIMEOUT", "180"))
+_MOVERS_LIMIT = int(os.environ.get("NSE_MOVERS_LIMIT", "30"))
+_movers_refresh = {"running": False, "started": 0.0}
+
 # ── tiny cache ──────────────────────────────────────────────────────
 _cache: Dict[str, Any] = {}
 
@@ -506,21 +519,29 @@ def _alerts():
             "age_min": age, "score": _score(a, age), "lifetime": life,
         })
 
-    # Refresh price and % move with live LTP (mirrors tab_alerts.py behaviour)
-    # so the Move column shows the current intraday move vs prev_close, not the
-    # stale snapshot from when the alert first fired.
-    try:
-        from market_data import get_ltp_by_ticker as _glbt
-        _alert_tickers = [r["ticker"] for r in rows if r.get("ticker")]
-        _live = _glbt(_alert_tickers) if _alert_tickers else {}
-        for r in rows:
-            ltp = _live.get(r.get("ticker", ""))
-            pc  = r.get("prev_close")
-            if ltp and pc and float(pc) > 0:
-                r["price"]     = ltp
-                r["price_chg"] = round((ltp - float(pc)) / float(pc) * 100, 1)
-    except Exception:
-        pass  # keep stale values on any error
+    # Refresh price and % move with live LTP — only during market hours.
+    # After close, prices are frozen and the API call hangs (Angel One DNS
+    # resolution stalls), consuming the full 45-second subprocess budget.
+    if not after_close:
+        try:
+            import signal as _sig
+            def _alrm(s, f): raise TimeoutError
+            _sig.signal(_sig.SIGALRM, _alrm)
+            _sig.alarm(8)
+            try:
+                from market_data import get_ltp_by_ticker as _glbt
+                _alert_tickers = [r["ticker"] for r in rows if r.get("ticker")]
+                _live = _glbt(_alert_tickers) if _alert_tickers else {}
+                for r in rows:
+                    ltp = _live.get(r.get("ticker", ""))
+                    pc  = r.get("prev_close")
+                    if ltp and pc and float(pc) > 0:
+                        r["price"]     = ltp
+                        r["price_chg"] = round((ltp - float(pc)) / float(pc) * 100, 1)
+            finally:
+                _sig.alarm(0)
+        except Exception:
+            pass  # keep stale values on any error
 
     return {"alerts": rows, "log_date": log_date, "log_mtime": log_mtime}
 
@@ -607,6 +628,145 @@ def _collect() -> Dict[str, Any]:
             f"{(proc.stderr or out)[-300:]}"
         )
     return json.loads(out[idx + len(_SENTINEL):])
+
+
+# ── options paper book collector ────────────────────────────────────
+# The options paper ledger (options_paper_engine) is a self-contained, stdlib-
+# only module backed by its OWN SQLite DB (~/options_paper_trading.db, absolute
+# path) and its OWN ₹2,00,000 capital pool. We read it strictly read-only in the
+# screener venv via the SAME subprocess pattern as _collect — carrying NO broker
+# / option-quote calls, so it stays fast and offline-safe even when the market
+# is shut or the Angel session is throttled/expired (positions are then shown at
+# cost basis, never a fabricated live value).
+_OPTIONS_COLLECTOR = r"""
+import json, sys, os
+
+# Ensure a valid CA bundle so the live quote call works even when the parent
+# shell exported a broken SSL_CERT_FILE (interactive profiles do this). Cron
+# already runs clean; this makes the backend-spawned collector match it.
+try:
+    _cur = os.environ.get("SSL_CERT_FILE")
+    if not _cur or not os.path.exists(_cur):
+        import certifi
+        os.environ["SSL_CERT_FILE"] = certifi.where()
+        os.environ.setdefault("REQUESTS_CA_BUNDLE", certifi.where())
+except Exception:
+    pass
+
+out = {"ok": False}
+try:
+    from options_paper_engine import (
+        get_portfolio_state, get_open_positions, get_closed_trades,
+    )
+    positions = get_open_positions()
+
+    # LIVE mark-to-market: one batched quote call for every distinct leg token.
+    # Any failure (no broker session, market shut, TLS) degrades silently to the
+    # cost-basis view so the tab is always truthful and never blank.
+    price_map = {}
+    try:
+        if positions:
+            import options_chain as oc
+            contracts, seen = [], set()
+            for pos in positions:
+                for leg in pos.get("legs", []):
+                    tok = str(leg.get("token") or "")
+                    if tok and tok not in seen:
+                        seen.add(tok)
+                        contracts.append({"token": tok,
+                                          "tradingsymbol": leg.get("tradingsymbol")})
+            if contracts:
+                quotes = oc.get_quotes(contracts) or {}
+                for tok, q in quotes.items():
+                    ltp = q.get("ltp")
+                    if ltp is not None:
+                        price_map[str(tok)] = float(ltp)
+    except Exception as qe:  # noqa: BLE001 — degrade to cost basis, keep the tab live
+        out["quote_error"] = "%s: %s" % (type(qe).__name__, qe)
+
+    out["state"] = get_portfolio_state(price_map or None)
+    out["positions"] = positions
+    out["closed"] = get_closed_trades(limit=50)
+    out["priced_legs"] = len(price_map)
+    out["ok"] = True
+except Exception as e:  # noqa: BLE001 — degrade to the baked fallback on any failure
+    out["error"] = "%s: %s" % (type(e).__name__, e)
+sys.stdout.write("<<<NSE_JSON>>>" + json.dumps(out, default=str))
+"""
+
+
+def _collect_options() -> Dict[str, Any]:
+    if not SS_DIR:
+        raise RuntimeError("swing_screener directory not found")
+    py = _resolve_python(SS_DIR)
+    proc = subprocess.run(
+        [py, "-c", _OPTIONS_COLLECTOR],
+        cwd=str(SS_DIR),
+        capture_output=True,
+        text=True,
+        timeout=_SUBPROCESS_TIMEOUT,
+    )
+    out = proc.stdout or ""
+    idx = out.find(_SENTINEL)
+    if idx == -1:
+        raise RuntimeError(
+            f"options collector produced no JSON (rc={proc.returncode}): "
+            f"{(proc.stderr or out)[-300:]}"
+        )
+    data = json.loads(out[idx + len(_SENTINEL):])
+    if not data.get("ok"):
+        raise RuntimeError(data.get("error") or "options collector failed")
+    return data
+
+
+# ── Multi-agent self-learning digest (options + intraday) ────────────
+# Runs self_learning_agents.Coordinator in the screener venv and returns its
+# recommend-only digest: per-agent status + ranked cross-domain proposals +
+# reflection. refresh=True re-derives the shadow proposals (fast SQLite reads);
+# record=False so a page load never appends to the human-facing ledger. NOTHING
+# here mutates a gate, model or position — the firewall is preserved end to end.
+_SELFLEARN_COLLECTOR = r"""
+import json, sys, os
+try:
+    _cur = os.environ.get("SSL_CERT_FILE")
+    if not _cur or not os.path.exists(_cur):
+        import certifi
+        os.environ["SSL_CERT_FILE"] = certifi.where()
+except Exception:
+    pass
+out = {"ok": False}
+try:
+    import self_learning_agents as sla
+    out["digest"] = sla.Coordinator().run(refresh=True, record=False)
+    out["ok"] = True
+except Exception as e:  # noqa: BLE001 — degrade to the baked fallback on failure
+    out["error"] = "%s: %s" % (type(e).__name__, e)
+sys.stdout.write("<<<NSE_JSON>>>" + json.dumps(out, default=str))
+"""
+
+
+def _collect_selflearn() -> Dict[str, Any]:
+    if not SS_DIR:
+        raise RuntimeError("swing_screener directory not found")
+    py = _resolve_python(SS_DIR)
+    proc = subprocess.run(
+        [py, "-c", _SELFLEARN_COLLECTOR],
+        cwd=str(SS_DIR),
+        capture_output=True,
+        text=True,
+        timeout=_SUBPROCESS_TIMEOUT,
+    )
+    out = proc.stdout or ""
+    idx = out.find(_SENTINEL)
+    if idx == -1:
+        raise RuntimeError(
+            f"self-learning collector produced no JSON (rc={proc.returncode}): "
+            f"{(proc.stderr or out)[-300:]}"
+        )
+    data = json.loads(out[idx + len(_SENTINEL):])
+    if not data.get("ok"):
+        raise RuntimeError(data.get("error") or "self-learning collector failed")
+    return data
 
 
 # ── on-demand single-symbol analyzer ────────────────────────────────
@@ -2513,6 +2673,337 @@ def get_paper_signals() -> List[Dict[str, Any]]:
     return [_paper_signal_row(r) for r in rows]
 
 
+def _opt_num(v: Any, nd: int = 2) -> Optional[float]:
+    try:
+        return round(float(v), nd)
+    except (TypeError, ValueError):
+        return None
+
+
+def _opt_leg_row(leg: Dict[str, Any]) -> Dict[str, Any]:
+    strike = leg.get("strike")
+    try:
+        strike = int(float(strike)) if strike is not None else None
+    except (TypeError, ValueError):
+        pass
+    return {
+        "tradingsymbol": leg.get("tradingsymbol"),
+        "side": str(leg.get("side") or "").upper(),
+        "strike": strike,
+        "option_type": str(leg.get("option_type") or "").upper(),
+        "qty": int(leg.get("qty") or 0),
+        "entry_premium": _opt_num(leg.get("entry_premium")),
+        "exit_premium": _opt_num(leg.get("exit_premium")),
+    }
+
+
+def _opt_legs_label(legs: List[Dict[str, Any]]) -> str:
+    """Compact multi-leg summary, e.g. 'B 25000CE ×75  S 25200CE ×75'."""
+    parts = []
+    for lg in legs:
+        side = "B" if lg.get("side") == "BUY" else "S"
+        strike = lg.get("strike")
+        strike_s = str(int(strike)) if isinstance(strike, (int, float)) else str(strike or "")
+        parts.append(f"{side} {strike_s}{lg.get('option_type') or ''} ×{lg.get('qty') or 0}")
+    return "  ".join(parts)
+
+
+def _opt_position_row(p: Dict[str, Any]) -> Dict[str, Any]:
+    legs = [_opt_leg_row(l) for l in (p.get("legs") or [])]
+    return {
+        "id": p.get("id"),
+        "strategy": p.get("strategy"),
+        "underlying": p.get("underlying"),
+        "expiry": p.get("expiry"),
+        "direction": p.get("direction"),
+        "lots": p.get("lots"),
+        "lot_size": p.get("lot_size"),
+        "net_debit_total": _opt_num(p.get("net_debit_total")),
+        "max_loss": _opt_num(p.get("max_loss")),
+        "max_profit": _opt_num(p.get("max_profit")),
+        "breakeven": _opt_num(p.get("breakeven")),
+        "entry_date": p.get("entry_date") or _fmt_day(p.get("entry_time")),
+        "entry_reason": p.get("entry_reason"),
+        "signal_source": p.get("signal_source"),
+        "score": p.get("score"),
+        "legs": legs,
+        "legs_label": _opt_legs_label(legs),
+    }
+
+
+def _opt_closed_row(c: Dict[str, Any]) -> Dict[str, Any]:
+    return {
+        "id": c.get("id"),
+        "strategy": c.get("strategy"),
+        "underlying": c.get("underlying"),
+        "expiry": c.get("expiry"),
+        "direction": c.get("direction"),
+        "entry_date": c.get("entry_date") or _fmt_day(c.get("entry_time")),
+        "exit_date": c.get("exit_date") or _fmt_day(c.get("exit_time")),
+        "gross_pnl": _opt_num(c.get("gross_pnl")),
+        "charges_total": _opt_num(c.get("charges_total")),
+        "net_pnl": _opt_num(c.get("net_pnl")),
+        "pnl_pct": _opt_num(c.get("pnl_pct")),
+        "exit_reason": c.get("exit_reason"),
+    }
+
+
+def _paper_options_from(raw: Dict[str, Any]) -> Dict[str, Any]:
+    """Shape the isolated OPTIONS paper book (state + open/closed) for the React
+    Paper → Options sub-tab. All values come straight from options_paper_engine;
+    nothing here is recomputed. Positions are marked to market when live option
+    quotes are available (marked_to_market=True), else carried at cost basis."""
+    state = raw.get("state") or {}
+    positions = raw.get("positions") or []
+    closed = raw.get("closed") or []
+
+    initial = _opt_num(state.get("initial_capital")) or 200000.0
+    cash = _opt_num(state.get("cash")) or 0.0
+    positions_value = _opt_num(state.get("positions_value")) or 0.0
+    total_value = _opt_num(state.get("total_value"))
+    if total_value is None:
+        total_value = cash + positions_value
+    ret = state.get("total_return_pct")
+    if ret is None and initial:
+        ret = (total_value - initial) / initial * 100.0
+
+    return {
+        "initial_capital": round(initial, 0),
+        "cash": round(cash, 0),
+        "open_positions": int(state.get("open_positions") or len(positions)),
+        "cost_basis": _opt_num(state.get("cost_basis")) or 0.0,
+        "positions_value": round(positions_value, 0),
+        "unrealized_pnl": _opt_num(state.get("unrealized_pnl")) or 0.0,
+        "realized_pnl": _opt_num(state.get("realized_pnl")) or 0.0,
+        "total_value": round(total_value, 0),
+        "return_pct": round(float(ret or 0.0), 2),
+        "marked_to_market": bool(state.get("marked_to_market")),
+        "positions": [_opt_position_row(p) for p in positions],
+        "closed_trades": [_opt_closed_row(c) for c in closed],
+        "price_source": "Live · Angel One" if state.get("marked_to_market") else "Book · cost basis",
+        "is_live": bool(state.get("marked_to_market")),
+        "source": "live",
+    }
+
+
+def get_paper_options() -> Dict[str, Any]:
+    """Real OPTIONS paper book — isolated ₹2,00,000 ledger, read-only + offline-safe."""
+    if not LIVE_ENABLED:
+        raise RuntimeError("live disabled")
+    raw = _cached("_options", _collect_options, ttl=30)
+    return _paper_options_from(raw)
+
+
+def _selflearn_from(raw: Dict[str, Any]) -> Dict[str, Any]:
+    """Shape the multi-agent self-learning digest for the React terminal.
+
+    Read-only mirror: every field comes straight from self_learning_agents; the
+    proposals are recommend-only suggestions (nothing is applied). Proposals are
+    capped for the UI but kept in the coordinator's cross-domain rank order."""
+    digest = raw.get("digest") or {}
+    agents = []
+    for a in digest.get("agents") or []:
+        st = a.get("status") or {}
+        agents.append({
+            "agent": a.get("agent"),
+            "domain": a.get("domain"),
+            "ok": bool(a.get("ok")),
+            "source": st.get("source"),
+            "sample": st.get("sample"),
+            "sample_label": st.get("sample_label"),
+            "open_proposals": st.get("open_proposals") or 0,
+            "tiers": st.get("tiers") or {},
+            "forward_observations": st.get("forward_observations"),
+            "robust": st.get("robust") or [],
+            "errors": a.get("errors"),
+        })
+
+    def _prop(p: Dict[str, Any]) -> Dict[str, Any]:
+        return {
+            "domain": p.get("domain"),
+            "key": p.get("key"),
+            "title": p.get("title"),
+            "param": p.get("param"),
+            "current": p.get("current"),
+            "suggested": p.get("suggested"),
+            "evidence_tier": p.get("evidence_tier"),
+            "severity": p.get("severity"),
+            "confidence": p.get("confidence"),
+            "sample_size": p.get("sample_size"),
+            "forward": bool(p.get("forward")),
+            "in_sample_capped": bool(p.get("in_sample_capped")),
+            "detail": p.get("detail"),
+            "rank_score": p.get("rank_score"),
+        }
+
+    proposals = [_prop(p) for p in (digest.get("proposals") or [])[:20]]
+    return {
+        "as_of": digest.get("at"),
+        "verdict": digest.get("verdict"),
+        "totals": digest.get("totals") or {},
+        "agents": agents,
+        "proposals": proposals,
+        "meta": digest.get("meta") or [],
+        "recommendations": digest.get("recommendations") or [],
+        "firewall": digest.get("firewall"),
+        "source": "live",
+    }
+
+
+def get_selflearn_agents() -> Dict[str, Any]:
+    """Multi-agent self-learning digest (options + intraday) — recommend-only,
+    read-only mirror of self_learning_agents.Coordinator."""
+    if not LIVE_ENABLED:
+        raise RuntimeError("live disabled")
+    raw = _cached("_selflearn", _collect_selflearn, ttl=300)
+    return _selflearn_from(raw)
+
+
+# ── Research audit: specialist agents + reconciliation + robust gate ──
+# Runs the discipline-split research engine (research_agents) and the
+# recommend-only rotation layer (strategy_rotation) in the screener venv.
+# Both are strictly read-only: they analyse an immutable snapshot and return
+# an evidence tier plus the explicit reasons that block promotion. Nothing
+# here can change a gate, a score, a threshold or a position.
+_RESEARCH_COLLECTOR = r"""
+import json, sys
+out = {"ok": False}
+try:
+    import research_agents as ra
+    import strategy_rotation as sr
+    snap = ra.load_snapshot()
+    report = ra.ResearchOrchestrator().run(snap=snap)
+    out["report"] = report
+    try:
+        out["rotation"] = sr.RotationCoordinator().run(snap=snap, report=report)
+    except Exception as e:
+        out["rotation_error"] = "%s: %s" % (type(e).__name__, e)
+    out["ok"] = True
+except Exception as e:
+    out["error"] = "%s: %s" % (type(e).__name__, e)
+sys.stdout.write("<<<NSE_JSON>>>" + json.dumps(out, default=str))
+"""
+
+
+def _collect_research() -> Dict[str, Any]:
+    if not SS_DIR:
+        raise RuntimeError("swing_screener directory not found")
+    py = _resolve_python(SS_DIR)
+    proc = subprocess.run(
+        [py, "-c", _RESEARCH_COLLECTOR],
+        cwd=str(SS_DIR),
+        capture_output=True,
+        text=True,
+        timeout=_SUBPROCESS_TIMEOUT,
+    )
+    out = proc.stdout or ""
+    idx = out.find(_SENTINEL)
+    if idx == -1:
+        raise RuntimeError(
+            f"research collector produced no JSON (rc={proc.returncode}): "
+            f"{(proc.stderr or out)[-300:]}"
+        )
+    data = json.loads(out[idx + len(_SENTINEL):])
+    if not data.get("ok"):
+        raise RuntimeError(data.get("error") or "research collector failed")
+    return data
+
+
+def _research_from(raw: Dict[str, Any]) -> Dict[str, Any]:
+    """Shape the research audit for the terminal.
+
+    Deliberately surfaces the BLOCKING reasons alongside the tier: a tier is
+    never shown without the evidence that produced it, and an agent that did
+    not run is reported as UNAVAILABLE rather than being counted as agreement.
+    """
+    report = raw.get("report") or {}
+    recon = report.get("reconciliation") or {}
+    gate = report.get("gate") or {}
+    rotation = raw.get("rotation") or {}
+
+    agents = []
+    for a in report.get("agents") or []:
+        agents.append({
+            "name": a.get("name"),
+            "title": a.get("title"),
+            "verdict": a.get("verdict"),
+            "tier_cap": a.get("tier_cap"),
+            "headline": a.get("headline"),
+            "findings": [
+                {"severity": f.get("severity"), "code": f.get("code"),
+                 "text": f.get("text")}
+                for f in (a.get("findings") or [])
+            ],
+            "error": a.get("error"),
+            "ms": (report.get("agent_ms") or {}).get(a.get("name")),
+        })
+
+    rot = []
+    for r in (rotation.get("recommendations") or []):
+        rot.append({
+            "strategy": r.get("strategy"),
+            "current_status": r.get("current_status"),
+            "recommended_status": r.get("recommended_status"),
+            "changed": bool(r.get("changed")),
+            "evidence_tier": r.get("evidence_tier"),
+            "permission": r.get("permission"),
+            "production_effect": r.get("production_effect") or "NONE",
+            "criteria": r.get("criteria") or [],
+            "confidence": r.get("confidence"),
+            "sample_size": r.get("sample_size"),
+            "net_pnl": r.get("net_pnl"),
+            "regime": r.get("regime"),
+            "reason": r.get("reason"),
+            "blocking_caveats": r.get("blocking_caveats") or [],
+        })
+
+    return {
+        "run_id": report.get("run_id"),
+        "as_of": report.get("created_at"),
+        "snapshot_id": report.get("snapshot_id"),
+        "code_version": report.get("code_version"),
+        "wall_ms": report.get("wall_ms"),
+        "snapshot_intact": report.get("snapshot_intact"),
+        "agents": agents,
+        "conflicts": recon.get("conflicts") or [],
+        "failed_agents": recon.get("failed_agents") or [],
+        "unavailable_agents": recon.get("unavailable_agents") or [],
+        "claimed_tier": gate.get("claimed_tier"),
+        "final_tier": gate.get("final_tier"),
+        "robust_allowed": bool(gate.get("robust_allowed")),
+        "blocking_reasons": gate.get("blocking_reasons") or [],
+        "new_trades": gate.get("new_trades"),
+        "new_days": gate.get("new_days"),
+        "reaudit_progress": gate.get("reaudit_progress"),
+        "min_trl_note": gate.get("min_trl_note"),
+        "family": gate.get("family_size"),
+        "regime_coverage": report.get("regime_coverage") or {},
+        "production_state": report.get("production_state") or "UNCHANGED",
+        "lifecycle": report.get("lifecycle") or {},
+        "rotation": {
+            "frozen": bool(rotation.get("frozen")),
+            "best_tier": rotation.get("best_tier"),
+            "permission": rotation.get("permission"),
+            "production_effect": rotation.get("production_effect") or "NONE",
+            "any_change_recommended": bool(
+                rotation.get("any_change_recommended")),
+            "global_caveats": rotation.get("global_caveats") or [],
+            "recommendations": rot,
+            "error": raw.get("rotation_error"),
+        },
+        "firewall": report.get("firewall"),
+        "source": "live",
+    }
+
+
+def get_research_audit() -> Dict[str, Any]:
+    """Discipline-split research audit + recommend-only rotation view."""
+    if not LIVE_ENABLED:
+        raise RuntimeError("live disabled")
+    raw = _cached("_research", _collect_research, ttl=300)
+    return _research_from(raw)
+
+
 def get_killswitch() -> Dict[str, Any]:
     """Real broker kill-switch status (read-only, from the platform DB)."""
     if not LIVE_ENABLED:
@@ -2520,40 +3011,6 @@ def get_killswitch() -> Dict[str, Any]:
     raw = _cached("_raw", _collect)
     return _killswitch_status(raw)
 
-
-def get_ai_research(symbol: str) -> Dict[str, Any]:
-    """Real transformation-thesis for a symbol from the research-profile store.
-    When a symbol has no deep thesis profile yet, attach a REAL technical
-    snapshot (from the platform's own single-symbol scorer) so the AI Research
-    page still shows real data for that stock instead of a dead-end — never a
-    fabricated thesis."""
-    if not LIVE_ENABLED:
-        raise RuntimeError("live disabled")
-    raw = _cached("_raw", _collect)
-    result = _ai_research_from(raw, symbol)
-    if not result.get("available"):
-        try:
-            ws = _analyze_symbol((symbol or "").upper().strip())
-        except Exception:
-            ws = None
-        if ws:
-            result["technical"] = {
-                "price": ws.get("price"),
-                "change_pct": ws.get("change_pct"),
-                "score": ws.get("score"),
-                "confidence": ws.get("confidence"),
-                "setup": ws.get("setup"),
-                "setup_full": ws.get("setup_full"),
-                "sector": ws.get("sector"),
-                "risk_level": ws.get("risk_level"),
-                "rsi": ws.get("rsi"),
-                "adx": ws.get("adx"),
-                "trade_plan": ws.get("trade_plan"),
-                "workspace_source": ws.get("workspace_source"),
-                "as_of": ws.get("as_of"),
-            }
-            result["has_technical"] = True
-    return result
 
 
 def get_research_agent() -> Dict[str, Any]:
@@ -2955,6 +3412,110 @@ def get_entry_live() -> Dict[str, Any]:
         or data.get("signal")
     ):
         raise RuntimeError("entry cache not ready")
+    data["stale"] = stale
+    data.setdefault("source", "live")
+    return data
+
+
+# ── Today's Movers (NSE discovery → existing OUR/VIVEK analysis) ─────
+# todays_movers.discover() identifies stocks moving strongly TODAY from official
+# NSE structured lists (top gainers, most-active by volume, near-52W-high) and
+# runs the EXISTING swing analysis (OUR + VIVEK) on them. "Moving up today" is a
+# DISCOVERY signal only — the per-row verdict (INVESTIGATE/WATCH/REJECT/UNKNOWN)
+# is a LABEL over existing engine outputs, never a new composite score. The call
+# is multi-second, so a background subprocess precomputes it into a disk cache
+# that get_movers_live() serves instantly with an honest as_of/freshness.
+_MOVERS_PRECOMPUTE = r"""
+import json, sys, os, time, datetime
+
+outpath = sys.argv[1]
+limit = int(sys.argv[2]) if len(sys.argv) > 2 else 30
+
+# Repair a broken SSL bundle inherited from an interactive shell (mirrors the
+# other collectors) so the NSE fetch + yfinance OHLCV pull work.
+try:
+    _cur = os.environ.get("SSL_CERT_FILE")
+    if not _cur or not os.path.exists(_cur):
+        import certifi
+        os.environ["SSL_CERT_FILE"] = certifi.where()
+        os.environ.setdefault("REQUESTS_CA_BUNDLE", certifi.where())
+except Exception:
+    pass
+
+import todays_movers
+res = todays_movers.discover(limit=limit)
+res["as_of"] = datetime.datetime.now().strftime("%Y-%m-%dT%H:%M:%S")
+res["ts"] = time.time()
+
+tmp = outpath + ".tmp"
+with open(tmp, "w") as f:
+    json.dump(res, f, default=str)
+os.replace(tmp, outpath)
+print("OK")
+"""
+
+
+def _spawn_movers_refresh() -> None:
+    """Kick off a non-blocking background precompute of the movers cache. Guards
+    against stacking refreshes; self-heals if a prior spawn wedged."""
+    if not SS_DIR:
+        return
+    now = time.time()
+    if _movers_refresh["running"] and (now - _movers_refresh["started"]) < _MOVERS_REFRESH_TIMEOUT:
+        return
+    try:
+        py = _resolve_python(SS_DIR)
+        _movers_refresh["running"] = True
+        _movers_refresh["started"] = now
+        proc = subprocess.Popen(
+            [py, "-c", _MOVERS_PRECOMPUTE, _MOVERS_CACHE_PATH, str(_MOVERS_LIMIT)],
+            cwd=str(SS_DIR),
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            start_new_session=True,
+        )
+
+        def _reap():
+            try:
+                proc.wait(timeout=_MOVERS_REFRESH_TIMEOUT)
+            except Exception:
+                try:
+                    proc.kill()
+                except Exception:
+                    pass
+            finally:
+                _movers_refresh["running"] = False
+
+        threading.Thread(target=_reap, daemon=True).start()
+    except Exception as exc:  # noqa: BLE001
+        _movers_refresh["running"] = False
+        logger.info("movers refresh spawn failed (%s)", exc)
+
+
+def get_movers_live() -> Dict[str, Any]:
+    """Serve the precomputed Today's Movers cache (NSE discovery + existing
+    OUR/VIVEK assessment). Triggers a background refresh when stale but always
+    returns the last good cache instantly with an honest freshness flag. Raises
+    when no usable cache exists yet so the caller falls back to the baked demo."""
+    if not LIVE_ENABLED or not SS_DIR:
+        raise RuntimeError("live disabled")
+    data = None
+    if os.path.exists(_MOVERS_CACHE_PATH):
+        try:
+            with open(_MOVERS_CACHE_PATH) as f:
+                data = json.load(f)
+        except Exception:
+            data = None
+    stale = True
+    if data:
+        age = time.time() - float(data.get("ts") or 0)
+        stale = age > _MOVERS_TTL
+    if stale:
+        _spawn_movers_refresh()
+    if not data or data.get("movers") is None:
+        raise RuntimeError("movers cache not ready")
+    # `stale` = our cache age; `freshness` = the NSE data's own timestamp age,
+    # already set by todays_movers. Surface both so the UI can be honest.
     data["stale"] = stale
     data.setdefault("source", "live")
     return data

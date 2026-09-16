@@ -5,7 +5,7 @@ watchdog/supervisor.
 It *detects* subsystem failures and *auto-remediates* only the ones that are
 provably safe and idempotent:
 
-  * the three dev servers (Streamlit :8501, FastAPI :8001, Vite :3000) --
+  * the two dev servers (FastAPI :8001, Vite :3000) --
     if a server stops serving HTTP it is restarted with the exact command it
     normally runs under, the correct working directory, and the right TLS cert
     baked into the environment (so the backend's outbound HTTPS keeps working
@@ -36,6 +36,7 @@ import argparse
 import json
 import os
 import shutil
+import signal
 import subprocess
 import sys
 import time
@@ -54,6 +55,12 @@ STATE_FILE = Path(os.environ.get(
 COOLDOWN_MIN = float(os.environ.get("SELF_HEAL_COOLDOWN_MIN", "30"))
 VERIFY_TIMEOUT = float(os.environ.get("SELF_HEAL_VERIFY_TIMEOUT", "25"))
 PROBE_TIMEOUT = float(os.environ.get("SELF_HEAL_PROBE_TIMEOUT", "4"))
+# Confirmation probes before a destructive restart. A busy server answers late,
+# not never, so a slower probe repeated a few times separates "overloaded" from
+# "dead" -- the distinction that decides whether we kill the process.
+CONFIRM_ATTEMPTS = int(os.environ.get("SELF_HEAL_CONFIRM_ATTEMPTS", "3"))
+CONFIRM_TIMEOUT = float(os.environ.get("SELF_HEAL_CONFIRM_TIMEOUT", "10"))
+CONFIRM_GAP = float(os.environ.get("SELF_HEAL_CONFIRM_GAP", "3"))
 BACKUP_MAX_AGE_MIN = float(os.environ.get(
     "SELF_HEAL_BACKUP_MAX_AGE_MIN", str(36 * 60)))
 DISK_MIN_FREE_GB = float(os.environ.get("SELF_HEAL_DISK_MIN_GB", "2"))
@@ -166,11 +173,6 @@ def _servers() -> List[Server]:
     fe_cmd = ([node, str(vite), "--host", "--port", "3000"]
               if node and vite.exists() else None)
     return [
-        Server("dashboard", 8501, "http://127.0.0.1:8501/", ROOT,
-               [_python(), "-m", "streamlit", "run", "dashboard.py",
-                "--server.port", "8501", "--server.headless", "true",
-                "--browser.gatherUsageStats", "false"],
-               ROOT / "dashboard_server.log"),
         Server("backend", 8001, "http://127.0.0.1:8001/health",
                ROOT / "nse-ai-terminal/backend",
                [_python(), "-m", "uvicorn", "server:app",
@@ -194,6 +196,65 @@ def _http_alive(url: str, timeout: float = PROBE_TIMEOUT) -> Tuple[bool, object]
         return True, e.code
     except Exception as e:  # URLError, timeout, connection refused, ...
         return False, str(e)
+
+
+def _port_listener_pids(port: int) -> List[int]:
+    """PIDs listening on *port*. Empty on any failure -- never guesses."""
+    try:
+        out = subprocess.run(
+            ["lsof", "-nP", "-iTCP:%d" % port, "-sTCP:LISTEN", "-t"],
+            capture_output=True, text=True, timeout=10).stdout
+    except Exception:
+        return []
+    pids = []
+    for line in out.split():
+        try:
+            pid = int(line.strip())
+        except ValueError:
+            continue
+        if pid > 0 and pid != os.getpid():
+            pids.append(pid)
+    return pids
+
+
+def _free_port(port: int) -> str:
+    """Stop whatever is squatting on *port* so a restart can actually bind.
+
+    Without this the healer was a no-op in the one situation it exists for: a
+    process that holds the port but has stopped serving. Popen would spawn a
+    replacement, the replacement would die with 'address already in use', and
+    the log would record a restart that never happened -- while the broken
+    process kept running. Observed for 54 hours straight.
+
+    Only ever called after the health probe has already declared this server
+    unhealthy, and only for the ports in the server table."""
+    pids = _port_listener_pids(port)
+    if not pids:
+        return "port %d free" % port
+    killed = []
+    for pid in pids:
+        try:
+            os.kill(pid, signal.SIGTERM)
+            killed.append(pid)
+        except Exception:
+            continue
+    deadline = time.time() + 8
+    while time.time() < deadline:
+        time.sleep(0.5)
+        if not _port_listener_pids(port):
+            return "freed port %d (SIGTERM %s)" % (
+                port, ",".join(str(p) for p in killed))
+    for pid in _port_listener_pids(port):
+        try:
+            os.kill(pid, signal.SIGKILL)
+        except Exception:
+            continue
+    time.sleep(1.0)
+    still = _port_listener_pids(port)
+    if still:
+        return "port %d STILL held by %s" % (
+            port, ",".join(str(p) for p in still))
+    return "freed port %d (SIGKILL)" % port
 
 
 def _spawn(cmd: List[str], cwd: Path, log_path: Path) -> int:
@@ -303,8 +364,20 @@ def restart_server(name: str, state: Optional[dict] = None) -> Action:
     own_state = state is None
     state = state if state is not None else _load_state()
 
-    # re-probe: it may have recovered on its own since check()
-    alive, info = _http_alive(srv.health)
+    # Confirm the server is really down before doing anything destructive.
+    # check() probes once, and a single probe also fails when the server is
+    # merely busy -- during startup warm-up, or while a handler blocks the
+    # event loop. That was survivable when a restart was a no-op; now that
+    # _free_port() actually kills the incumbent, one unlucky probe would take
+    # down a perfectly healthy server. Require several failures, spaced out,
+    # with a longer timeout than the routine check.
+    alive, info = (False, "not probed")
+    for attempt in range(CONFIRM_ATTEMPTS):
+        alive, info = _http_alive(srv.health, timeout=CONFIRM_TIMEOUT)
+        if alive:
+            break
+        if attempt < CONFIRM_ATTEMPTS - 1:
+            time.sleep(CONFIRM_GAP)
     if alive:
         if own_state:
             _save_state(state)
@@ -320,6 +393,11 @@ def restart_server(name: str, state: Optional[dict] = None) -> Action:
             return Action(f"restart:{name}", False, False,
                           f"cooldown active ({elapsed/60:.0f}<"
                           f"{COOLDOWN_MIN:.0f} min since last restart)")
+
+    # Clear the port first. The server has already failed its health probe, so
+    # anything still listening is the broken instance -- and leaving it there
+    # makes the spawn below fail on bind instead of healing anything.
+    freed = _free_port(srv.port)
 
     try:
         pid = _spawn(srv.cmd, srv.cwd, srv.log)
@@ -344,10 +422,10 @@ def restart_server(name: str, state: Optional[dict] = None) -> Action:
         _save_state(state)
 
     if ok:
-        detail = "pid %d -> serving" % pid
+        detail = "pid %d -> serving (%s)" % (pid, freed)
     else:
-        detail = "pid %d -> not serving after %.0fs (see %s)" % (
-            pid, VERIFY_TIMEOUT, srv.log.name)
+        detail = "pid %d -> not serving after %.0fs (%s; see %s)" % (
+            pid, VERIFY_TIMEOUT, freed, srv.log.name)
     return Action(f"restart:{name}", True, ok, detail)
 
 

@@ -24,6 +24,26 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 
+@pytest.fixture(autouse=True)
+def _restore_streamlit_module():
+    """Undo the sys.modules['streamlit'] swap after every test in this file.
+
+    The stub below replaces the real streamlit package globally. Left in place
+    it outlives this file and every later test in the same process inherits it,
+    which makes 'import streamlit.testing.v1' fail with 'streamlit is not a
+    package' -- silently skipping the AppTest-based UI tests in
+    test_research_dashboard.py and test_levels_52w.py. Those tests then pass in
+    isolation and never run in the suite, which is the worst of both worlds."""
+    real = sys.modules.get("streamlit")
+    try:
+        yield
+    finally:
+        if real is not None:
+            sys.modules["streamlit"] = real
+        else:
+            sys.modules.pop("streamlit", None)
+
+
 # ── Streamlit stub ────────────────────────────────────────────────────────────
 
 def _make_st_stub() -> types.ModuleType:

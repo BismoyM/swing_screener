@@ -15,7 +15,7 @@ import {
   ResponsiveContainer,
   CartesianGrid,
 } from "recharts";
-import { ArrowLeft, Sparkles, Target, ShieldAlert, Lightbulb, SearchX } from "lucide-react";
+import { ArrowLeft, Target, ShieldAlert, Lightbulb, SearchX } from "lucide-react";
 
 const riskTone = {
   Low: { cls: "decision-go", label: "LOW RISK" },
@@ -99,13 +99,6 @@ export default function StockWorkspace() {
               <div className={`font-mono text-sm ${data.change_pct >= 0 ? "text-bull" : "text-bear"} tabular-nums`}>{fmtPct(data.change_pct)}</div>
             )}
           </div>
-          <Link
-            to={`/ai-research?symbol=${data.symbol}`}
-            className="flex items-center gap-2 px-3 h-9 border border-[var(--accent-violet)]/30 text-[var(--accent-violet)] hover:bg-[var(--accent-violet)]/[0.06] rounded-sm text-[13px] transition-colors"
-            data-testid="research-cta"
-          >
-            <Sparkles size={14} strokeWidth={1.6} /> AI Research
-          </Link>
         </div>
       </div>
 

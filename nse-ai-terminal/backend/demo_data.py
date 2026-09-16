@@ -636,6 +636,112 @@ def get_paper_signals():
     ]
 
 
+def get_paper_options():
+    """Deterministic fallback for the OPTIONS paper book — a clean, un-traded
+    ₹2,00,000 ledger. Served only when the live options engine is unreachable so
+    the Paper → Options sub-tab always renders instead of 500-ing."""
+    return {
+        "initial_capital": 200000,
+        "cash": 200000,
+        "open_positions": 0,
+        "cost_basis": 0.0,
+        "positions_value": 0,
+        "unrealized_pnl": 0.0,
+        "realized_pnl": 0.0,
+        "total_value": 200000,
+        "return_pct": 0.0,
+        "marked_to_market": False,
+        "positions": [],
+        "closed_trades": [],
+        "price_source": "Book · cost basis",
+        "is_live": False,
+        "source": "demo",
+    }
+
+
+def get_selflearn_agents():
+    """Deterministic fallback for the multi-agent self-learning digest. Served
+    only when the live coordinator is unreachable, so the Risk & Learning tab's
+    Agents panel always renders. Recommend-only: no proposal here is ever
+    applied — humans promote suggestions manually."""
+    return {
+        "as_of": None,
+        "verdict": "INSUFFICIENT_DATA",
+        "totals": {"agents": 2, "agents_ok": 0, "proposals": 0},
+        "agents": [
+            {"agent": "intraday", "domain": "Intraday equity", "ok": False,
+             "source": "unavailable", "sample": 0, "sample_label": "closed trades",
+             "open_proposals": 0, "tiers": {}, "forward_observations": None,
+             "robust": [], "errors": "live coordinator unreachable"},
+            {"agent": "options", "domain": "Options", "ok": False,
+             "source": "unavailable", "sample": 0, "sample_label": "observations",
+             "open_proposals": 0, "tiers": {}, "forward_observations": None,
+             "robust": [], "errors": "live coordinator unreachable"},
+        ],
+        "proposals": [],
+        "meta": [],
+        "recommendations": [],
+        "firewall": "Recommend-only — no stored outcome auto-optimises any model, "
+                    "gate or position. Humans promote suggestions manually.",
+        "source": "demo",
+    }
+
+
+def get_research_audit():
+    """Deterministic fallback for the research audit. Served only when the live
+    engine is unreachable. It reports every specialist as UNAVAILABLE rather
+    than PASS — a check that did not run must never read as agreement, which is
+    the whole point of the panel."""
+    agents = [
+        ("statistics", "Statistics"), ("time_series", "Time-Series"),
+        ("regime", "Regime"), ("cost", "Cost / Execution"), ("risk", "Risk"),
+        ("selection_bias", "Selection Bias"), ("integrity", "Research Integrity"),
+    ]
+    return {
+        "run_id": None,
+        "as_of": None,
+        "snapshot_id": None,
+        "code_version": None,
+        "wall_ms": None,
+        "snapshot_intact": None,
+        "agents": [
+            {"name": n, "title": t, "verdict": "UNAVAILABLE",
+             "tier_cap": "SUGGESTIVE",
+             "headline": "research engine unreachable", "findings": [],
+             "error": "live research engine unreachable", "ms": None}
+            for n, t in agents
+        ],
+        "conflicts": [],
+        "failed_agents": [],
+        "unavailable_agents": [n for n, _ in agents],
+        "claimed_tier": "OBSERVED",
+        "final_tier": "OBSERVED",
+        "robust_allowed": False,
+        "blocking_reasons": [
+            "research engine unreachable — no specialist check actually ran, "
+            "so no evidence tier can be claimed",
+        ],
+        "new_trades": None,
+        "new_days": None,
+        "reaudit_progress": None,
+        "min_trl_note": None,
+        "family": None,
+        "regime_coverage": {},
+        "production_state": "UNCHANGED",
+        "lifecycle": {},
+        "rotation": {
+            "frozen": True, "best_tier": "OBSERVED", "permission": "NO_ROTATION",
+            "production_effect": "NONE",
+            "any_change_recommended": False, "global_caveats": [],
+            "recommendations": [], "error": None,
+        },
+        "firewall": "Read-only research layer — agents observe, calculate and "
+                    "propose. They never modify a gate, score, threshold or "
+                    "position.",
+        "source": "demo",
+    }
+
+
 # ── Alerts ─────────────────────────────────────────────────────────
 def get_alerts():
     """Volume-spike intraday alerts — schema mirrors the platform's tab_alerts.py
@@ -750,58 +856,6 @@ _TS = [
 ]
 
 
-def get_ai_research(symbol: str):
-    symbol = symbol.upper()
-    row = _BY_SYMBOL.get(symbol)
-    name = row[1] if row else symbol.title()
-    sector = row[2] if row else "Diversified"
-    rng = _seed("AI" + symbol)
-
-    verdict_pool = ["YES", "YES", "YES", "UNKNOWN", "NO"]
-    verdicts = []
-    yes = 0
-    evidence_map = {
-        "TS1": f"{name} is scaling a differentiated {sector.lower()} franchise with order-book visibility into FY27.",
-        "TS2": "Two greenfield lines commissioned; management guides ~1.6× capacity by FY27.",
-        "TS3": "Shift is policy/capex-led (Make-in-India, PLI) rather than a one-off cyclical bounce.",
-        "TS4": "Rising client concentration in marquee OEMs; pricing power improving at the gross-margin line.",
-        "TS5": "Consensus EPS CAGR ~24% with margin tailwind; re-rating contingent on execution.",
-    }
-    for key, question in _TS:
-        v = rng.choice(verdict_pool)
-        if v == "YES":
-            yes += 1
-        verdicts.append({
-            "key": key,
-            "question": question,
-            "verdict": v,
-            "evidence": evidence_map[key],
-        })
-
-    score = 40 + yes * 12 + rng.randint(0, 8)
-    score = min(96, score)
-    conclusion = "STRONG" if score >= 70 else ("MODERATE" if score >= 48 else "WEAK")
-
-    return {
-        "symbol": symbol,
-        "name": name,
-        "stages": ["Planning", "Gathering evidence", "Assessing", "Synthesizing", "Finalizing"],
-        "transformation_score": score,
-        "conclusion": conclusion,
-        "verdicts": verdicts,
-        "verdict_summary": (
-            f"{name} screens as a {conclusion.lower()} transformation candidate. "
-            f"{yes} of 5 transformation-story checks pass, led by a credible growth engine and "
-            f"capex-backed expansion. The thesis is decision-support only — a human must sign off "
-            f"before any capital is committed."
-        ),
-        "risks": [
-            "Execution risk on capacity ramp and order conversion.",
-            "Valuation already prices in part of the re-rating.",
-            f"{sector} rotation could pause if breadth keeps softening.",
-        ],
-    }
-
 
 # ── New tabs (real baked data from swing_screener via seed_tabs.json) ──
 import copy as _copy
@@ -818,6 +872,23 @@ def get_journal():
 
 def get_entry():
     return _seed_get("entry", {"entry_ready": [], "wait": [], "watch": []})
+
+
+def get_todays_movers():
+    # Baked fallback when live NSE discovery is unavailable. Honest empty panel:
+    # missing discovery data must NEVER read as a negative signal.
+    return _seed_get("todays_movers", {
+        "discovered_at": None,
+        "data_source": "demo (NSE unavailable)",
+        "freshness": "unknown",
+        "source_status": {},
+        "sources_used": [],
+        "discovered_total": 0,
+        "assessed_total": 0,
+        "count": 0,
+        "movers": [],
+        "errors": ["live discovery unavailable — demo fallback"],
+    })
 
 
 def get_mf():

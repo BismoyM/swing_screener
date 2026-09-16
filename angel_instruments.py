@@ -193,12 +193,39 @@ def refresh_instrument_cache() -> int:
     return len(_symbol_map)
 
 
+# NSE cash-market series suffixes Angel stores in its scrip master. EQ is the
+# normal rolling segment (stored bare, e.g. "RELIANCE"); BE/BZ/BT are the
+# trade-to-trade / surveillance series (e.g. Ganesh Benzoplast trades as
+# "GANESHBE-BE", token 5617); ST/SM are SME segments. Resolving only bare + -EQ
+# silently dropped every BE/ST holding from the live price feed (LTP showed "—").
+# Order matters: bare (EQ) first so a normal EQ name never mis-resolves to a
+# same-named BE scrip.
+_NSE_SERIES_SUFFIXES = ("", "-EQ", "-BE", "-BZ", "-BT", "-ST", "-SM")
+
+
+def get_instrument_info(symbol: str) -> Optional[Dict]:
+    """
+    Return full instrument info dict for a symbol, trying each NSE series suffix.
+    Keys: token, symbol, base_symbol, name, exch_seg, itype, lotsize, tick_size
+    """
+    _ensure_loaded()
+    sym = symbol.strip().upper().removesuffix("-EQ")
+    for suffix in _NSE_SERIES_SUFFIXES:
+        entry = _symbol_map.get(f"{sym}{suffix}")
+        if entry:
+            return entry
+    return None
+
+
 def get_symbol_token(symbol: str) -> Optional[str]:
     """
     Return the Angel One instrument token for an NSE equity symbol.
 
+    Resolves across NSE cash series (EQ, BE, BZ, BT, ST, SM), so trade-to-trade
+    and SME names resolve too — not just the normal EQ segment.
+
     Args:
-        symbol: NSE trading symbol e.g. "RELIANCE", "INFY", "HDFCBANK"
+        symbol: NSE trading symbol e.g. "RELIANCE", "INFY", "GANESHBE"
 
     Returns:
         Token string (e.g. "2885") or None if not found.
@@ -207,25 +234,8 @@ def get_symbol_token(symbol: str) -> Optional[str]:
         >>> get_symbol_token("RELIANCE")
         '2885'
     """
-    _ensure_loaded()
-    sym = symbol.strip().upper().removesuffix("-EQ")
-    entry = _symbol_map.get(sym)
-    if entry:
-        return entry["token"]
-
-    # Try with -EQ suffix (some NSE symbols are stored as SYMBOL-EQ)
-    entry = _symbol_map.get(f"{sym}-EQ")
+    entry = get_instrument_info(symbol)
     return entry["token"] if entry else None
-
-
-def get_instrument_info(symbol: str) -> Optional[Dict]:
-    """
-    Return full instrument info dict for a symbol.
-    Keys: token, symbol, base_symbol, name, exch_seg, itype, lotsize, tick_size
-    """
-    _ensure_loaded()
-    sym = symbol.strip().upper().removesuffix("-EQ")
-    return _symbol_map.get(sym) or _symbol_map.get(f"{sym}-EQ")
 
 
 def get_all_nse_equity() -> List[Dict]:

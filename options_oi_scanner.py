@@ -46,7 +46,12 @@ logger = logging.getLogger(__name__)
 OI_DB_PATH = os.path.expanduser("~/options_oi_history.db")
 
 # A level and a strike "match" when they are within this % of spot.
-CONFLUENCE_TOL_PCT = 1.0
+# Tightened 2026-09-10 from 1.0 -> 0.3: the 1.0% band admitted weak-confluence
+# entries where the OI wall and the technical resistance were far apart (e.g. the
+# FINNIFTY bear put spread entered at 0.728% gap and rallied against us, -18% to
+# -34%). Winning trades entered at ~0.08-0.11% gap; 0.3% keeps those while
+# rejecting mushy signals.
+CONFLUENCE_TOL_PCT = 0.3
 # A strike is a "wall" only if its OI is this multiple of the chain median.
 WALL_RATIO = 1.5
 # OI change (%) on a watchlisted strike that triggers further analysis.

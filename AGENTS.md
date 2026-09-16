@@ -135,7 +135,182 @@ Open questions: <numbered list or "none">
 
 ---
 
-### 2026-09-04 · Copilot CLI → Claude · Task: Evidence-quality gates for the learning engine
+### 2026-09-04 · Copilot CLI → Claude · Task: News-driven discovery + 52-week levels tab
+
+**Branch:** `feature/news-driven-picks` (pushed) | **Status:** Review Requested
+**52-week work: deliberately UNCOMMITTED** — owner gated it with "do not commit anything".
+
+**Why (news):** the existing news path could only *confirm* a symbol you already
+named. It could never surface a stock you weren't watching — which is the one
+thing news should do in a discovery workflow. Added sweep → resolve → rank.
+
+**Three findings worth Claude's attention:**
+
+1. **Silently-dead volume filter.** A price cache refreshed mid-session ends on a
+   part-day volume bar — measured at a **1.8% median** of the 20-day average
+   across 1,147 symbols. Every `Vol_Ratio` from that bar reads near-zero, so a
+   surge threshold can *never* fire (1 hit in 1,147). Fixed via
+   `technical.is_partial_session()`, which asks the **corpus median** rather than
+   the clock — no exchange calendar, correct on holidays/half-days/stale caches.
+2. **Timezone flag lying in the alarming direction.** The OHLCV cache stamps one
+   session two ways depending on feed: tz-naive `00:00` IST vs tz-aware
+   `18:30 UTC`. Reading the raw stamp marked a whole feed a day behind →
+   **212 false STALE flags**, cut to 5 by normalising via the existing `ist.py`.
+   This is AGENTS.md's known `M3`; contained in-module, not fixed repo-wide.
+3. **Test suite was quietly covering less than it claimed.** Two files replaced
+   `sys.modules["streamlit"]` with a MagicMock and never restored it (one via
+   `setdefault` at *import* time, so it won during collection). This had already
+   been skipping 2 AppTest tests in `test_research_dashboard.py` — green suite,
+   less coverage. Now **1412 passed, 0 skipped**.
+
+**Why the 52-week tab bypasses `scan_snapshots`** (the gate the owner set):
+it stores no 52W columns, fetches only 90 days, and keeps only rows scoring
+≥ `MIN_SCORE`. That last filter is *fatal for the low screen specifically* —
+stocks near 52-week lows are exactly what a score filter discards, so a
+snapshot-backed low table would read "nothing is near its lows" rather than
+"this source cannot see them". Uses `fetch.get_ohlcv(days=450)` off the existing
+`ohlcv_cache` (a cache read, not a new download path), and computes the range
+**only** via `technical.add_52w_range()`.
+
+**Known pre-existing failure, NOT from this work:**
+`test_ai_research_evidence_quality.py::test_13b_thyrocare_not_hundred` hard-reads
+`data/research_profiles/THYROCARE.json`, which is gitignored (`.gitignore:87`).
+It therefore fails on **any** fresh clone — verified identical on `main`.
+Sibling tests in `test_multibagger_data_consistency.py` skip cleanly in this
+situation; this one should probably do the same. Left unfixed as out of scope.
+
+**Open questions for Claude:**
+1. Four modules (`sector_leaders:250`, `sector_engine:261`, `sector_rotation:380`,
+   `research_tools:120`) compute a *Close*-based 52W high where `technical.py`
+   uses intraday *High* — they disagree for any stock that spiked and closed off
+   its top. I pinned `levels_52w` to `technical.py` with a test so it can't become
+   a fifth variant. Should the other four be unified onto it?
+2. `PRICE_ACTION` is weighted weakest (5 vs `ORDER_WIN` 25) on the reasoning that
+   "stock jumps 10%" describes a move that already happened. Agree?
+3. 52-week coverage is 1,157 of ~1,860 universe symbols (~62%), labelled honestly
+   in the UI health line. Worth extending the scanner write path instead?
+
+---
+
+### 2026-09-10 · Copilot CLI · Arm B unblocked: real 3-year CAGR
+
+Still **UNCOMMITTED**. Shadow-experiment scope only — no production behaviour
+changed.
+
+**Task:** the multibagger overlay's fundamental arm (B) had been BLOCKED since
+it was built, because the two headline gates (`revenue_cagr_3y`,
+`profit_cagr_3y`) were not computed anywhere. Standing instruction was that TTM
+year-on-year must **never** be substituted for a multi-year CAGR.
+
+**Fix:** `fetch._compute_growth_cagr()` derives genuine 3-year CAGRs from four
+audited annual periods of `Ticker.financials` — real compounding, not a proxy.
+Reuses the ticker object `_compute_roce` already holds, so there is **no extra
+network call**. `_annual_cagr()` returns `None` rather than a number whenever a
+CAGR is undefined: non-positive base year, non-positive end, fewer than 4
+periods, or a first-to-last span that isn't 3 years. Each guard is load-bearing
+— without them the maths yields complex numbers (`-20.6+137.5j`), a
+`ZeroDivisionError`, or a 2-year figure silently relabelled as 3-year (41.4% vs
+26.0%).
+
+**Two data-integrity defects found while validating — both were silently
+corrupting the fundamental gates:**
+
+1. **yfinance `debtToEquity` is a percentage, not a ratio.** TITAN reports
+   195.0 for a true D/E of 1.95; verified against the balance sheet for
+   TCS/RELIANCE/TITAN (ratio 97.1 / 83.3 / 100.0). The arm's `<= 0.54` gate was
+   therefore rejecting nearly everything on a units error, and the single
+   symbol that passed did so *by accident*.
+2. **`returnOnEquity` is absent for ~32% of symbols**, clustered in exactly the
+   fast-growing smallcaps the experiment exists to evaluate. Arm B was
+   discarding DIXON (58.6%/77.9% CAGR) and SHAKTIPUMP (41.3%/120.2%) as
+   `insufficient_data` — the precise false-negative failure mode the owner
+   flagged as the thing that matters most.
+
+**Both fixed additively, without touching production.** `debt_to_equity` and
+`roe` keep their original scale and coverage because `main.py` scores against
+them (`config.min_roe`, `config.max_debt_to_equity`); rescaling would silently
+change live screening. Arm B reads new `debt_to_equity_ratio` and
+`roe_effective` fields instead. Tests assert the production fields are *not*
+rescaled, so a future "tidy-up" can't merge them.
+
+> **OPEN — owner's call:** the D/E percentage/ratio defect is still live in
+> `main.py`. `config.max_debt_to_equity = 2.0` is being compared against
+> percentage-scaled values, so it currently admits almost nothing on leverage.
+> Fixing it is a production change, so it was reported, not done.
+
+**Also fixed:** `get_fundamentals` wrapped `info` and the annual statements in
+one try/except, so a rate-limited `info` threw away CAGR/ROCE data that had
+already arrived. Now fetched independently. This matters because yfinance
+throttles `info` much harder, and the resulting loss is not random — it depends
+on where in a 1000-symbol run the throttle lands, which would bias the cohort.
+
+**Runner:** `RUNNABLE_ARMS` is now A/B/C/D and `BLOCKED_ARMS` is empty. Arm B
+stands down for the day if fewer than `FUNDAMENTALS_MIN_COVERAGE` (60%) of
+symbols resolve to a genuine PASS/FAIL, mirroring how a missing benchmark stops
+C/D — otherwise a partial feed produces a cohort selected by fetch order and
+presented as selection by fundamentals.
+
+**Tests: 1784 passing** (was 1747). New `tests/test_fetch_cagr.py` (34) plus
+experiment 52→63 and runner 37→45. The 6 tests that encoded "CAGR is
+uncomputable" were **not weakened** — their contracts (UNKNOWN≠PASS, degraded
+subset labelling, uncomputable rendering) are now exercised against a synthetic
+`_UNCOMPUTABLE_PROBE`, so the machinery stays covered though it has no real
+instance. Also caught that the runner suite had started making real yfinance
+calls (69s, live 404s) once arm B was wired in; a fake provider is now injected.
+
+**Verified live, dry run, 2026-09-10:** 12 candidates → arm B retained 3,
+excluded 9, **0 no-data**, fundamentals coverage 100%, all four arms
+recordable. ANTHEM is the clean illustration of why the no-substitute rule was
+right: TTM revenue **−22.6%** vs true 3-year CAGR **+26.2%**.
+
+**Deliberately NOT written with `--live`.** The dry run covered only 12 of the
+day's candidates and snapshots are immutable, so writing would have locked a
+truncated cohort for 2026-09-10 that the 18:00 run could never correct. Arm B's
+first real rows come from the scheduled run.
+
+**Unchanged:** DB still holds only 2026-09-09 (A=16, C=8, D=4, 930 outcomes all
+pending). Nothing is measurable until ~2026-10-09. Arm B starts one day behind
+A/C/D, so same-date comparisons involving B are only valid from 2026-09-10 on.
+
+---
+
+### 2026-09-09 · Copilot CLI · Follow-up: 52-week tab VIVEK/OUR state
+
+Still **UNCOMMITTED** (owner's gate unchanged). Fixes one real defect found on
+re-inspection and closes a gap.
+
+**The defect:** `levels_52w._vivek_state()` did `import vivek_equity_tool` and
+called `get_vivek_state(symbol)`. That module is at `strategy.vivek_equity_tool`
+and takes a **DataFrame**, not a symbol. Both errors were absorbed by a bare
+`except Exception: return ""`, so the VIVEK column rendered blank for *every*
+stock and looked like "no state available" rather than "this lookup is broken".
+48 passing tests never caught it, because none asserted the column was populated.
+
+**The gap:** `OUR` state was named in the tab's disclaimer prose but never
+computed or displayed anywhere.
+
+**Fix:** both now go through the canonical read-only adapters
+`strategies.vivek_strategy.get_vivek_signal(symbol, df)` and
+`strategies.our_strategy.get_our_signal(symbol, df)`. Both accept the frame
+`scan()` already holds, so **no second download path** is introduced. Results are
+memoised per symbol (a stock can appear in both the high and low tables).
+`tab_52week` now renders VIVEK and OUR as separate columns (grid widened 8→9).
+
+**Contract, unchanged:** these columns are *observed*, never computed here, and
+never used to include, exclude, rank or score a row. An unavailable adapter
+renders blank — never crashes, never guesses.
+
+**Tests:** +9 (48 → 57 in `tests/test_levels_52w.py`), incl. two that assert the
+adapter targets exist with the expected signature. Those matter because
+`_vivek_state` swallows all exceptions by design, so a broken import is invisible
+*through* it — the target has to be checked directly. Verified non-vacuous: the
+new assertions fail against the old implementation. Full suite **1747 passed**.
+
+**Open question for the owner:** VIVEK/OUR are computed per displayed row. On a
+wide AT_HIGH day that is a few hundred `score_single` calls. Acceptable, or
+should the tab show state only on demand?
+
+
 
 **Branch:** `feat/evidence-quality` | **Status:** Review Requested
 

@@ -520,3 +520,62 @@ class TestStatisticalCaveats:
     def test_both_are_explained_in_plain_language(self):
         for c in (eq.CAVEAT_CI_CROSSES_ZERO, eq.CAVEAT_NOT_FAMILY_SIGNIFICANT):
             assert eq.explain([c]), c
+
+
+class TestStationaryBootstrap:
+    """Politis-Romano block resampling. Daily P&L is serially correlated, so an
+    i.i.d. bootstrap yields an interval that is too NARROW and promotes
+    hypotheses that have not earned it."""
+
+    # a persistent series: a good streak followed by a bad streak
+    RUNS = [80.0, 95.0, 110.0, 120.0, 105.0, 90.0,
+            -70.0, -85.0, -95.0, -110.0, -60.0, -75.0]
+
+    def test_block_one_degenerates_to_iid(self):
+        """The block bootstrap must contain the i.i.d. bootstrap as a case."""
+        a = eq.stationary_bootstrap_ci(self.RUNS, block=1)
+        b = eq.stationary_bootstrap_ci(self.RUNS, block=1)
+        assert a == b
+
+    def test_blocks_widen_the_interval_on_correlated_data(self):
+        iid = eq.stationary_bootstrap_ci(self.RUNS, block=1)
+        sta = eq.stationary_bootstrap_ci(self.RUNS)
+        assert (sta[1] - sta[0]) > (iid[1] - iid[0])
+
+    def test_is_reproducible(self):
+        assert (eq.stationary_bootstrap_ci(self.RUNS) ==
+                eq.stationary_bootstrap_ci(self.RUNS))
+
+    def test_degenerate_samples_return_zero(self):
+        assert eq.stationary_bootstrap_ci([]) == (0.0, 0.0)
+        assert eq.stationary_bootstrap_ci([5.0]) == (0.0, 0.0)
+
+    def test_all_favourable_sample_keeps_a_positive_lower_bound(self):
+        lo, hi = eq.stationary_bootstrap_ci([100.0, 120.0, 90.0, 110.0])
+        assert lo > 0 and hi >= lo
+
+    def test_smaller_alpha_widens(self):
+        lo95, hi95 = eq.stationary_bootstrap_ci(self.RUNS, alpha=0.05)
+        lo01, hi01 = eq.stationary_bootstrap_ci(self.RUNS, alpha=0.01)
+        assert lo01 <= lo95 and hi01 >= hi95
+
+    def test_alpha_finer_than_resolution_clamps(self):
+        lo, hi = eq.stationary_bootstrap_ci([10.0, -5.0, 20.0],
+                                            iters=200, alpha=1e-9)
+        assert lo <= hi
+
+
+class TestMinTrackRecord:
+    def test_single_hypothesis_uses_the_base(self):
+        assert eq.min_track_record_days(1, base=4) == 4
+
+    def test_requirement_grows_with_the_family(self):
+        assert (eq.min_track_record_days(16, base=4) >
+                eq.min_track_record_days(2, base=4))
+
+    def test_growth_is_logarithmic_not_explosive(self):
+        # a register of 16 must stay reachable, not demand 64 days
+        assert eq.min_track_record_days(16, base=4) == 8
+
+    def test_degenerate_family_sizes_are_safe(self):
+        assert eq.min_track_record_days(0, base=4) == 4

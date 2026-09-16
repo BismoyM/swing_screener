@@ -13,18 +13,19 @@ import {
   Activity,
   Bell,
   Server,
-  Sparkles,
   SlidersHorizontal,
   Radar as RadarIcon,
   Bot,
-  MessagesSquare,
   ShieldAlert,
+  Gauge,
+  Flame,
 } from "lucide-react";
 
 const items = [
   { to: "/", label: "Home", icon: LayoutDashboard, testId: "nav-overview", end: true },
   { to: "/market", label: "Market", icon: BarChart3, testId: "nav-market" },
   { to: "/screener", label: "Screener", icon: Search, testId: "nav-screener" },
+  { to: "/movers", label: "Today's Movers", icon: Flame, testId: "nav-movers" },
   { to: "/entry", label: "Entry", icon: Target, testId: "nav-entry" },
   { to: "/portfolio", label: "Portfolio", icon: Briefcase, testId: "nav-portfolio" },
   { to: "/mf", label: "Mutual Funds", icon: PiggyBank, testId: "nav-mf" },
@@ -33,13 +34,12 @@ const items = [
   { to: "/paper", label: "Paper Trading", icon: FlaskConical, testId: "nav-paper" },
   { to: "/intel", label: "Intel", icon: Radio, testId: "nav-intel" },
   { to: "/intraday", label: "Intraday", icon: Activity, testId: "nav-intraday" },
+  { to: "/levels-52w", label: "52W Levels", icon: Gauge, testId: "nav-levels-52w" },
   { to: "/alerts", label: "Alerts", icon: Bell, testId: "nav-alerts" },
   { to: "/system", label: "System", icon: Server, testId: "nav-system" },
-  { to: "/ai-research", label: "AI Research", icon: Sparkles, testId: "nav-ai" },
   { to: "/strategy", label: "Strategy Decision", icon: SlidersHorizontal, testId: "nav-strategy" },
   { to: "/radar", label: "Radar", icon: RadarIcon, testId: "nav-radar" },
   { to: "/research-agent", label: "Research Agent", icon: Bot, testId: "nav-research-agent" },
-  { to: "/analyst", label: "Terminal Analyst", icon: MessagesSquare, testId: "nav-analyst" },
 ];
 
 export const Sidebar = () => {

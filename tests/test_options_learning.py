@@ -338,3 +338,63 @@ def test_report_never_lists_robust_from_backtest_alone(db):
                                       "2025-%02d-2%d" % ((i % 12) + 1, i % 10)),
                               symbols=["NIFTY"], path=db)
     assert ol.report(path=db)["robust"] == []
+
+
+# ── MULTIPLE COMPARISONS ───────────────────────────────────────────────────
+# The options register is scored against ONE paper book in one run, so the
+# per-hypothesis 95% interval manufactures apparent winners. These pin the
+# family correction and the minimum-track-record floor on ROBUST.
+
+def _forward(db, deltas, key="wall_ratio"):
+    for i, net in enumerate(deltas):
+        ol.record_observation(key, 2.0, ol.SOURCE_PAPER,
+                              _stats(net, trades=30),
+                              baseline=_stats(0.0, trades=30),
+                              window=("2025-06-%02d" % (i + 1),
+                                      "2025-06-%02d" % (i + 1)),
+                              symbols=["NIFTY"], path=db)
+    return ol.evidence(key, path=db)
+
+
+def test_evidence_reports_the_family_it_was_scanned_against(db):
+    ev = _forward(db, [5000.0] * 10)
+    assert ev["family_size"] == len(ol.hypotheses())
+    assert ev["family_size"] > 1, "a register of one needs no correction"
+
+
+def test_family_interval_is_wider_than_the_per_hypothesis_one(db):
+    ev = _forward(db, [900.0, -200.0, 1400.0, 300.0, -500.0, 1100.0])
+    assert ev["ci_family_low"] <= ev["ci_low"]
+    assert ev["ci_family_high"] >= ev["ci_high"]
+
+
+def test_min_track_record_scales_with_the_family(db):
+    ev = _forward(db, [5000.0] * 10)
+    assert ev["min_track_record_days"] > ol.MIN_OOS_DAYS
+
+
+def test_short_record_cannot_be_robust_however_strong(db):
+    """MinTRL: a huge effect over too few forward days is still too few days."""
+    ev = _forward(db, [5000.0] * 5)
+    assert ev["forward_obs"] < ev["min_track_record_days"]
+    assert ev["repeated"] is True
+    assert ol.tier_order(ev["tier"]) < ol.tier_order(le.TIER_ROBUST)
+
+
+def test_robust_is_still_reachable_on_a_long_strong_record(db):
+    """The gates must not make the top of the ladder unreachable."""
+    ev = _forward(db, [5000.0] * 10)
+    assert ev["tier"] == le.TIER_ROBUST
+
+
+def test_noisy_forward_run_is_not_family_significant(db):
+    """A sign that survives only the uncorrected interval must be capped."""
+    ev = _forward(db, [900.0, -800.0, 1200.0, -1100.0, 1500.0, -400.0])
+    assert ev["stat_caveats"], "a straddling interval must be flagged"
+    assert ol.tier_order(ev["tier"]) <= ol.tier_order(le.TIER_SUGGESTIVE)
+
+
+def test_statistical_caveats_never_raise_a_tier(db):
+    ev = _forward(db, [5000.0] * 10)
+    assert ev["tier_capped_by_stats"] is False
+    assert ev["stat_caveats"] == []

@@ -48,6 +48,7 @@ stdlib-only, Python 3.9 compatible.
 from __future__ import annotations
 
 import math
+import random
 from collections import Counter, defaultdict
 from typing import Dict, Iterable, List, Optional, Sequence, Tuple
 
@@ -583,6 +584,73 @@ def assess_observations(obs: Sequence[Dict],
         "caveats": caveats,
         "tier_cap": tier_cap(caveats),
     }
+
+
+# --------------------------------------------------------------------------
+# resampling
+# --------------------------------------------------------------------------
+def stationary_bootstrap_ci(values: Sequence[float], iters: int = 2000,
+                            alpha: float = 0.05, seed: int = 12345,
+                            block: Optional[float] = None
+                            ) -> Tuple[float, float]:
+    """Politis-Romano stationary bootstrap CI on the SUM of a daily series.
+
+    An i.i.d. bootstrap assumes every day is exchangeable with every other. A
+    daily trading P&L series is not: volatility clusters, regimes persist, and
+    a good run is partly a run. Resampling days independently destroys that
+    autocorrelation, which shrinks the spread of the resampled sums and yields
+    an interval that is too NARROW -- i.e. it promotes hypotheses on evidence
+    that has not earned it.
+
+    The stationary bootstrap resamples geometrically-distributed BLOCKS of
+    consecutive days instead, so the within-block dependence survives into the
+    resample. Expected block length defaults to n**(1/3), the standard
+    rule-of-thumb; at block==1 this degenerates exactly to the i.i.d. bootstrap.
+
+    Widening the interval can only ever make a promotion harder, never easier,
+    so this is a strictly conservative change to the tier ladder.
+    """
+    vals = [float(v) for v in values if v is not None]
+    n = len(vals)
+    if n < 2:
+        return (0.0, 0.0)
+    if block is None:
+        block = max(1.0, n ** (1.0 / 3.0))
+    # restart probability; p == 1 reproduces the i.i.d. bootstrap
+    p = 1.0 / max(float(block), 1.0)
+
+    rng = random.Random(seed)
+    sums = []
+    for _ in range(iters):
+        idx = rng.randrange(n)
+        total = 0.0
+        for _ in range(n):
+            total += vals[idx]
+            if rng.random() < p:
+                idx = rng.randrange(n)          # start a new block
+            else:
+                idx = (idx + 1) % n             # continue this block (wrapping)
+        sums.append(total)
+    sums.sort()
+    # A family correction can demand a percentile finer than `iters` resolves;
+    # clamp rather than index off the end of the array.
+    half = max(alpha, 1.0 / iters) / 2.0
+    lo = sums[int(half * (iters - 1))]
+    hi = sums[int((1.0 - half) * (iters - 1))]
+    return (float(lo), float(hi))
+
+
+def min_track_record_days(n_hypotheses: int = 1, base: int = 4) -> int:
+    """Minimum forward days before a ROBUST claim is even arithmetically honest.
+
+    A Minimum-Track-Record-Length argument in the spirit of Bailey & Lopez de
+    Prado: the more hypotheses are scanned against the same book, the longer the
+    record has to be before the best of them can be separated from the luckiest
+    of them. Grows with log2 of the family so a register of 8 needs ~3 extra
+    days rather than an unreachable number.
+    """
+    fam = max(1, int(n_hypotheses))
+    return int(base + math.floor(math.log2(fam)))
 
 
 # --------------------------------------------------------------------------

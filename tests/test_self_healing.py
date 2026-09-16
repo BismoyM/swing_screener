@@ -40,10 +40,17 @@ class FakeNet:
 def _wire(monkeypatch, net):
     monkeypatch.setattr(sh, "_http_alive", net.alive)
     monkeypatch.setattr(sh, "_spawn", net.spawn)
+    # Never let a unit test signal a real process. restart_server() clears the
+    # port before spawning, and the fixture's port is a real one on this
+    # machine -- without this stub the suite SIGTERMs whatever is actually
+    # serving. (It did: the first run of these tests killed the live backend.)
+    monkeypatch.setattr(sh, "_free_port", lambda port: "stubbed")
 
 
 def _one_server(name="backend"):
-    return [sh.Server(name, 8001, f"http://127.0.0.1:8001/{name}",
+    # Deliberately a port nothing binds, so a missing stub degrades to a no-op
+    # rather than killing a real server.
+    return [sh.Server(name, 59991, f"http://127.0.0.1:59991/{name}",
                       sh.ROOT, ["echo", "noop"], sh.ROOT / f"{name}.log")]
 
 
@@ -137,7 +144,6 @@ def test_check_flags_down_server_crit(monkeypatch):
     assert by["server:backend"].ok is False
     assert by["server:backend"].severity == "CRIT"
     assert by["server:backend"].remedy == "restart_server"
-    assert by["server:dashboard"].ok is True
     assert by["backup"].ok is True
 
 
@@ -237,3 +243,132 @@ def test_cli_status_runs(capsys, monkeypatch, tmp_path):
 
 def test_module_reimport_is_clean():
     importlib.reload(sh)
+
+
+# --- port clearing --------------------------------------------------------
+# Regression cover for the failure that made the healer useless in the one
+# case it exists for: a process holding the port but no longer serving. The
+# old code spawned a replacement without stopping it, the replacement died
+# with "address already in use", and the log recorded a restart that never
+# happened while the broken process kept running.
+
+class FakePort:
+    """A port that a set of pids hold until they are signalled."""
+    def __init__(self, pids, ignores_sigterm=False):
+        self.pids = list(pids)
+        self.ignores_sigterm = ignores_sigterm
+        self.signals = []
+
+    def listeners(self, port):
+        return list(self.pids)
+
+    def kill(self, pid, sig):
+        self.signals.append((pid, sig))
+        import signal as _s
+        if sig == _s.SIGKILL or not self.ignores_sigterm:
+            if pid in self.pids:
+                self.pids.remove(pid)
+
+
+def _wire_port(monkeypatch, fake):
+    monkeypatch.setattr(sh, "_port_listener_pids", fake.listeners)
+    monkeypatch.setattr(sh.os, "kill", fake.kill)
+
+
+def test_free_port_noop_when_nothing_listening(monkeypatch):
+    fake = FakePort([])
+    _wire_port(monkeypatch, fake)
+    assert "free" in sh._free_port(59991)
+    assert fake.signals == []
+
+
+def test_free_port_sigterms_squatter(monkeypatch):
+    import signal as _s
+    fake = FakePort([777])
+    _wire_port(monkeypatch, fake)
+    detail = sh._free_port(59991)
+    assert fake.signals == [(777, _s.SIGTERM)]
+    assert "freed" in detail and "777" in detail
+
+
+def test_free_port_escalates_to_sigkill(monkeypatch):
+    import signal as _s
+    fake = FakePort([888], ignores_sigterm=True)
+    _wire_port(monkeypatch, fake)
+    detail = sh._free_port(59991)
+    sigs = [s for _, s in fake.signals]
+    assert _s.SIGTERM in sigs and _s.SIGKILL in sigs
+    assert "freed" in detail
+
+
+def test_restart_clears_squatted_port_before_spawning(monkeypatch):
+    """The actual bug: a dead-but-bound process must be cleared, in that order."""
+    order = []
+    fake = FakePort([999])
+    monkeypatch.setattr(sh, "_port_listener_pids", fake.listeners)
+    monkeypatch.setattr(sh.os, "kill",
+                        lambda pid, sig: (order.append("kill"), fake.kill(pid, sig))[1])
+
+    net = FakeNet(up=False)
+    monkeypatch.setattr(sh, "_http_alive", net.alive)
+    monkeypatch.setattr(sh, "_spawn",
+                        lambda *a, **k: (order.append("spawn"), net.spawn(*a, **k))[1])
+    monkeypatch.setattr(sh, "_servers", lambda: _one_server())
+
+    act = sh.restart_server("backend")
+
+    assert order == ["kill", "spawn"], "port must be cleared before the spawn"
+    assert act.performed and act.ok
+    assert "freed port" in act.detail
+
+
+def test_healthy_server_is_never_killed(monkeypatch):
+    """A busy-but-alive server must survive: no signal, no spawn."""
+    fake = FakePort([1234])
+    _wire_port(monkeypatch, fake)
+    net = FakeNet(up=True)
+    _wire(monkeypatch, net)
+    monkeypatch.setattr(sh, "_servers", lambda: _one_server())
+
+    act = sh.restart_server("backend")
+
+    assert fake.signals == [], "a serving process must never be signalled"
+    assert net.spawns == 0
+    assert not act.performed and act.ok
+
+
+def test_transient_probe_failure_does_not_kill(monkeypatch):
+    """One failed probe is not proof of death -- a server that answers on a
+    later confirmation attempt must be left alone."""
+    calls = {"n": 0}
+
+    def flaky(url, timeout=4.0):
+        calls["n"] += 1
+        return (False, "timed out") if calls["n"] == 1 else (True, 200)
+
+    fake = FakePort([4321])
+    _wire_port(monkeypatch, fake)
+    monkeypatch.setattr(sh, "_http_alive", flaky)
+    spawned = []
+    monkeypatch.setattr(sh, "_spawn", lambda *a, **k: spawned.append(1) or 1)
+    monkeypatch.setattr(sh, "_servers", lambda: _one_server())
+
+    act = sh.restart_server("backend")
+
+    assert calls["n"] >= 2, "must re-probe before concluding the server is dead"
+    assert fake.signals == [] and spawned == []
+    assert not act.performed and act.ok
+
+
+def test_persistent_failure_still_restarts(monkeypatch):
+    """Confirmation must not become a way to never restart anything."""
+    fake = FakePort([5555])
+    _wire_port(monkeypatch, fake)
+    net = FakeNet(up=False)
+    monkeypatch.setattr(sh, "_http_alive", net.alive)
+    monkeypatch.setattr(sh, "_spawn", net.spawn)
+    monkeypatch.setattr(sh, "_servers", lambda: _one_server())
+
+    act = sh.restart_server("backend")
+
+    assert net.spawns == 1 and act.performed and act.ok
