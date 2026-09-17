@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 import json
 import logging
+import os
 from datetime import datetime, time
 from typing import Any, Dict, List, Optional, Sequence
 
@@ -36,8 +37,8 @@ ENTRY_END = time(15, 30)
 EXIT_SIGNALS = (SIG_CLOSE, SIG_SELL, SIG_EXIT_CONS, SIG_EXIT_AGG)
 CRONTAB_LINE = (
     "30 9 * * 1-5 cd "
-    "/Users/bismoy.maharana/Documents/Personal/swing_screener && "
-    "python3 vivek_paper_runner.py >> vivek_paper_runner.log 2>&1"
+    + os.path.dirname(os.path.abspath(__file__)) +
+    " && python3 vivek_paper_runner.py >> vivek_paper_runner.log 2>&1"
 )
 
 

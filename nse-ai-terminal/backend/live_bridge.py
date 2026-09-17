@@ -57,7 +57,10 @@ SS_DIR = _resolve_dir()
 
 
 def _resolve_python(ss_dir: Path) -> str:
-    for rel in ("venv/bin/python3", "venv/bin/python", ".venv/bin/python3"):
+    for rel in (
+        "venv/bin/python3", "venv/bin/python", ".venv/bin/python3",
+        "venv/Scripts/python.exe", ".venv/Scripts/python.exe",
+    ):
         p = ss_dir / rel
         if p.exists():
             return str(p)
@@ -84,7 +87,9 @@ _intel_refresh = {"running": False, "started": 0.0}
 
 # ── IPO disk cache (GMP + listings; slow yfinance sweep) ────────────
 _IPO_CACHE_PATH = str(Path(__file__).resolve().parent / ".ipo_cache.json")
-_IPO_TTL = int(os.environ.get("NSE_IPO_TTL", "21600"))  # 6 h — IPO data moves slowly
+_IPO_TTL = int(os.environ.get("NSE_IPO_TTL", "900"))  # 15 min — GMP/window data moves slowly,
+# but "Recent Listings" live prices (yfinance/Angel LTP) are intraday and were going
+# stale for hours under the old 6h TTL with no page auto-refetch to compensate.
 _IPO_REFRESH_TIMEOUT = int(os.environ.get("NSE_IPO_REFRESH_TIMEOUT", "180"))
 _ipo_refresh = {"running": False, "started": 0.0}
 

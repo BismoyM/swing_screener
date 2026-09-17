@@ -122,7 +122,12 @@ const Row = ({ label, value, tone = "text-slate-300" }) => (
 );
 
 export default function IPO() {
-  const { data, isLoading, isFetching, refetch, dataUpdatedAt } = useQuery({ queryKey: ["ipo"], queryFn: endpoints.ipo });
+  const { data, isLoading, isFetching, refetch, dataUpdatedAt } = useQuery({
+    queryKey: ["ipo"],
+    queryFn: endpoints.ipo,
+    refetchInterval: 60000,
+    refetchIntervalInBackground: false,
+  });
   if (isLoading || !data) return <div className="p-4"><div className="h-96 terminal-panel animate-pulse" /></div>;
 
   // "Today" in IST (the terminal's market timezone), date-only.

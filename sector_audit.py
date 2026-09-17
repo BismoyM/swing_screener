@@ -1,5 +1,5 @@
-import sys, time
-sys.path.insert(0, '/Users/bismoy.maharana/Documents/Personal/swing_screener')
+import os, sys, time
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from sector_engine import compute_sector
 from sector_rotation import SECTOR_STOCKS, SECTOR_INDICES, SECTOR_BASKETS
 import yfinance as yf

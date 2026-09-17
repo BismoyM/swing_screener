@@ -25,8 +25,18 @@ from __future__ import annotations
 import json
 import os
 import sqlite3
+import sys
 from datetime import datetime
 from typing import Dict, List, Optional
+
+# Force UTF-8 stdout/stderr on Windows for the same reason as the runner/entry
+# scripts (₹ formatting when this module is invoked directly via __main__).
+if sys.platform == "win32":
+    try:
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+        sys.stderr.reconfigure(encoding="utf-8", errors="replace")
+    except Exception:
+        pass
 
 DB_PATH = os.path.expanduser("~/intraday_paper_trading.db")
 

@@ -32,6 +32,18 @@ import argparse
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 
+# Windows consoles/log redirects often default to cp1252, which can't encode the
+# emoji/arrow characters this script prints (tier markers, "\u2192", etc.) and would
+# otherwise crash the whole scan with UnicodeEncodeError. Force UTF-8 stdout/stderr
+# so output is always safe regardless of what invokes this script (console, Task
+# Scheduler, redirected log file).
+if sys.platform == "win32":
+    try:
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+        sys.stderr.reconfigure(encoding="utf-8", errors="replace")
+    except Exception:
+        pass
+
 import yfinance as yf
 import requests
 

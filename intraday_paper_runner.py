@@ -30,8 +30,18 @@ import argparse
 import json
 import logging
 import os
+import sys
 from datetime import date, datetime, time
 from typing import Any, Dict, List, Optional
+
+# Force UTF-8 stdout/stderr on Windows so the ₹/arrow characters this runner
+# prints never crash under a cp1252 console or redirected/scheduled-task log.
+if sys.platform == "win32":
+    try:
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+        sys.stderr.reconfigure(encoding="utf-8", errors="replace")
+    except Exception:
+        pass
 
 import intraday_paper_engine as engine
 from market_data import get_ltp

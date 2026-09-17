@@ -28,6 +28,16 @@ import sys
 import datetime
 import logging
 
+# Force UTF-8 stdout/stderr on Windows so emoji/arrow characters in printed
+# output (e.g. "\U0001f514", "\u2192") never crash under a cp1252 console or
+# redirected/scheduled-task log file (see intraday_alert.py for the same fix).
+if sys.platform == "win32":
+    try:
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+        sys.stderr.reconfigure(encoding="utf-8", errors="replace")
+    except Exception:
+        pass
+
 import yfinance as yf
 import pandas as pd
 

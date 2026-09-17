@@ -82,7 +82,8 @@ def cmd_scan(args) -> int:
     import options_oi_scanner as scanner
 
     symbols = args.symbols or None
-    results = scanner.scan(symbols=symbols, limit=args.limit, kind=args.kind,
+    kind = None if args.kind == "both" else args.kind
+    results = scanner.scan(symbols=symbols, limit=args.limit, kind=kind,
                            watchlist_only=not args.all,
                            snapshot=args.snapshot)
     if not results:
@@ -118,8 +119,9 @@ def cmd_trade(args) -> int:
 
     held = {p.get("underlying") for p in open_positions}
     symbols = args.symbols or None
+    kind = None if args.kind == "both" else args.kind
     candidates = scanner.scan(symbols=symbols, limit=args.limit,
-                              kind=args.kind, watchlist_only=True)
+                              kind=kind, watchlist_only=True)
     if not candidates:
         print("no confluence candidates")
         return 0
@@ -389,7 +391,14 @@ def main(argv: Optional[List[str]] = None) -> int:
     def _common(p):
         p.add_argument("--symbols", nargs="*", help="explicit underlyings")
         p.add_argument("--limit", type=int, default=DEFAULT_SCAN_LIMIT)
-        p.add_argument("--kind", default="index", choices=["stock", "index"])
+        # "both" (the actual default) scans NIFTY/BANKNIFTY *and* the F&O stock
+        # universe together (options_chain.get_underlyings(None)). Previously this
+        # defaulted to "index" only, so the scheduled scan/trade runs never looked
+        # at individual F&O stocks even though the scanner/strategy/liquidity-gate
+        # code was written to treat index and stock options as first-class equals
+        # (see fno_universe()'s own docstring: "'stock' (default, per the
+        # strategy doc)"). --limit still bounds broker-call cost per run.
+        p.add_argument("--kind", default="both", choices=["stock", "index", "both"])
 
     p_scan = sub.add_parser("scan", help="find S/R x OI confluence")
     _common(p_scan)
