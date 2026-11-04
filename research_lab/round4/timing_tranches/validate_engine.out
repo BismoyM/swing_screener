@@ -1,0 +1,6 @@
+fo_static: months compared 201, identical pick sets 100.000%, max |ret diff| 6.66e-16, mean 1.27e-16
+   momlib exec_lag 2010-01..2020-12: CAGR 27.80% (131 months)
+   momlib exec_lag 2021-01..2026-10: CAGR 39.38% (70 months)
+pit150: months compared 201, identical pick sets 100.000%, max |ret diff| 6.66e-16, mean 1.32e-16
+   momlib exec_lag 2010-01..2020-12: CAGR 17.87% (131 months)
+   momlib exec_lag 2021-01..2026-10: CAGR 25.93% (70 months)

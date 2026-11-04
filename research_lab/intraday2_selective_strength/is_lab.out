@@ -1,0 +1,50 @@
+IS days=124 2026-03-18..2026-09-17  load 3.2s
+A      t1015_rs2_rv2_k2_atr3_up                 n= 124 win= 48.4 pf= 1.147 net=   14905 net2x=    7610 gross=   32448 gbps=  26.5 ex3=   -6940 mpos=4 t= 0.51 dd= -21732 days=62
+A      t1015_rs2_rv3_k2_atr3_up                 n= 120 win= 49.2 pf= 1.124 net=   12797 net2x=    5604 gross=   29986 gbps=  29.5 ex3=   -9049 mpos=4 t= 0.42 dd= -24079 days=61
+A      t1015_rs3_rv2_k2_atr3_up                 n= 120 win= 50.0 pf= 1.232 net=   21928 net2x=   14752 gross=   39092 gbps=  33.9 ex3=      82 mpos=5 t= 0.76 dd= -18035 days=61
+A      t1015_rs3_rv3_k2_atr3_up                 n= 110 win= 50.9 pf= 1.250 net=   22700 net2x=   15865 gross=   38845 gbps=  37.8 ex3=     854 mpos=5 t= 0.78 dd= -16050 days=58
+A      t1015_rs4_rv2_k2_atr3_up                 n= 102 win= 50.0 pf= 1.160 net=   14432 net2x=    8068 gross=   29445 gbps=  31.4 ex3=   -7413 mpos=4 t= 0.50 dd= -23785 days=54
+A      t1015_rs4_rv3_k2_atr3_up                 n=  94 win= 52.1 pf= 1.275 net=   23395 net2x=   17135 gross=   37865 gbps=  44.0 ex3=    1550 mpos=4 t= 0.80 dd= -16050 days=53
+A      t1030_rs2_rv2_k2_atr3_up                 n= 123 win= 50.4 pf= 1.413 net=   38571 net2x=   31261 gross=   56092 gbps=  46.5 ex3=   19026 mpos=5 t= 1.42 dd= -15684 days=62
+A      t1030_rs2_rv3_k2_atr3_up                 n= 118 win= 49.2 pf= 1.351 net=   30687 net2x=   23620 gross=   47584 gbps=  41.9 ex3=   11142 mpos=4 t= 1.15 dd= -15684 days=60
+A      t1030_rs3_rv2_k2_atr3_up                 n= 117 win= 52.1 pf= 1.450 net=   41107 net2x=   34035 gross=   57964 gbps=  51.6 ex3=   21562 mpos=6 t= 1.51 dd= -15684 days=60
+A      t1030_rs3_rv3_k2_atr3_up                 n= 107 win= 51.4 pf= 1.383 net=   32751 net2x=   26036 gross=   48564 gbps=  48.5 ex3=   13206 mpos=5 t= 1.21 dd= -15684 days=57
+A      t1030_rs4_rv2_k2_atr3_up                 n= 101 win= 52.5 pf= 1.499 net=   39315 net2x=   33303 gross=   53719 gbps=  53.8 ex3=   19770 mpos=6 t= 1.55 dd= -15684 days=51
+A      t1030_rs4_rv3_k2_atr3_up                 n=  92 win= 53.3 pf= 1.626 net=   43349 net2x=   37567 gross=   56958 gbps=  59.0 ex3=   18620 mpos=5 t= 1.63 dd= -15684 days=49
+A      t1045_rs2_rv2_k2_atr3_up                 n= 124 win= 45.2 pf= 1.092 net=    8534 net2x=    1243 gross=   26067 gbps=  21.6 ex3=   -8958 mpos=4 t= 0.34 dd= -26074 days=62
+A      t1045_rs2_rv3_k2_atr3_up                 n= 120 win= 43.3 pf= 1.096 net=    8501 net2x=    1332 gross=   25652 gbps=  24.0 ex3=   -8990 mpos=3 t= 0.35 dd= -22416 days=61
+A      t1045_rs3_rv2_k2_atr3_up                 n= 119 win= 45.4 pf= 1.117 net=   10566 net2x=    3271 gross=   27872 gbps=  23.6 ex3=   -6926 mpos=5 t= 0.42 dd= -23963 days=62
+A      t1045_rs3_rv3_k2_atr3_up                 n= 109 win= 44.0 pf= 1.150 net=   12562 net2x=    5738 gross=   28641 gbps=  28.2 ex3=   -4930 mpos=4 t= 0.51 dd= -20820 days=58
+A      t1045_rs4_rv2_k2_atr3_up                 n= 103 win= 45.6 pf= 1.173 net=   14094 net2x=    7739 gross=   29140 gbps=  24.0 ex3=   -9221 mpos=5 t= 0.54 dd= -23960 days=54
+A      t1045_rs4_rv3_k2_atr3_up                 n=  96 win= 44.8 pf= 1.209 net=   16196 net2x=    9961 gross=   30716 gbps=  33.5 ex3=   -7120 mpos=3 t= 0.61 dd= -21049 days=53
+
+Stage A: 9 of 18 configs pass all IS gates + in-grid plateau
+CHOSEN (rule): t1030_rs4_rv3_k2_atr3_up  eligible=True  gates={'n>=60': True, 'net>0': True, 'PF>1.10': np.True_, '>=4/6 months+': True, 'net@2xslip>0': True, 'ex-top3>0': True}  in-grid plateau=True
+
+B      t1030_rs4_rv3_k1_atr3_up                 n=  49 win= 44.9 pf= 1.389 net=   33889 net2x=   28086 gross=   45503 gbps=  47.4 ex3=   -3117 mpos=5 t= 0.86 dd= -35603 days=49
+B      t1030_rs4_rv3_k2_atr2_up                 n=  92 win= 52.2 pf= 1.655 net=   43066 net2x=   37284 gross=   56675 gbps=  58.7 ex3=   18338 mpos=5 t= 1.70 dd= -13379 days=49
+B      t1030_rs4_rv3_k2_atr4_up                 n=  92 win= 55.4 pf= 1.681 net=   45780 net2x=   39998 gross=   59392 gbps=  61.7 ex3=   21052 mpos=4 t= 1.75 dd= -16696 days=49
+B      t1030_rs5_rv3_k2_atr3_up                 n=  67 win= 52.2 pf= 1.687 net=   44388 net2x=   39418 gross=   55518 gbps=  62.2 ex3=    7382 mpos=5 t= 1.39 dd= -11873 days=42
+B      t1030_rs4_rv4_k2_atr3_up                 n=  84 win= 48.8 pf= 1.070 net=    5697 net2x=     -80 gross=   18919 gbps=  19.4 ex3=  -17063 mpos=4 t= 0.20 dd= -19674 days=49
+B-info t1030_rs4_rv3_k2_atr3_all                n= 172 win= 50.6 pf= 1.609 net=   81283 net2x=   69958 gross=  107555 gbps=  55.9 ex3=   52145 mpos=6 t= 2.16 dd= -20355 days=96
+B-info scan1015-1045_rs4_rv3_k2_atr3_up         n= 113 win= 52.2 pf= 1.348 net=   32620 net2x=   25964 gross=   48622 gbps=  44.2 ex3=   10774 mpos=5 t= 1.08 dd= -16050 days=62
+
+plateau (all one-step neighbours net>0): True
+   t1015_rs4_rv3_k2_atr3_up                 net=   23395 pf=1.275 n=94
+   t1030_rs3_rv3_k2_atr3_up                 net=   32751 pf=1.383 n=107
+   t1045_rs4_rv3_k2_atr3_up                 net=   16196 pf=1.209 n=96
+   t1030_rs4_rv2_k2_atr3_up                 net=   39315 pf=1.499 n=101
+   t1030_rs4_rv3_k1_atr3_up                 net=   33889 pf=1.389 n=49
+   t1030_rs4_rv3_k2_atr2_up                 net=   43066 pf=1.655 n=92
+   t1030_rs4_rv3_k2_atr4_up                 net=   45780 pf=1.681 n=92
+   t1030_rs5_rv3_k2_atr3_up                 net=   44388 pf=1.687 n=67
+   t1030_rs4_rv4_k2_atr3_up                 net=    5697 pf=1.070 n=84
+
+CHOSEN detail: t1030_rs4_rv3_k2_atr3_up
+  gates: {'n>=60': True, 'net>0': True, 'PF>1.10': np.True_, '>=4/6 months+': True, 'net@2xslip>0': True, 'ex-top3>0': True}
+  IS months (18th..17th): {'03-18..04-17': 4990.0, '04-18..05-17': 1480.0, '05-18..06-17': 5340.0, '06-18..07-17': 15074.0, '07-18..08-17': 19130.0, '08-18..09-17': -2666.0}
+  calendar months: {'2026-03': -2898.0, '2026-04': -5484.0, '2026-05': 24205.0, '2026-06': -904.0, '2026-07': 16375.0, '2026-08': 13986.0, '2026-09': -1931.0}
+  exits: {'eod': 80, 'stop': 12}  avg notional: 104441  trades/day-with-trade: 1.88
+  avg cost (charges+0.03%/side) = 14.2 bps of notional; gross 59.0 bps/trade
+
+configs tried: 25   lock.json written 2026-11-03T16:00:09   total 3.9s

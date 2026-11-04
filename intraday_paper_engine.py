@@ -145,6 +145,7 @@ def _init_db() -> None:
                 entry_price    REAL    NOT NULL,
                 shares         INTEGER NOT NULL,
                 stop_loss      REAL,
+                initial_stop_loss REAL,
                 target         REAL,
                 entry_time     TEXT,
                 entry_date     TEXT,
@@ -166,11 +167,20 @@ def _init_db() -> None:
             """
         )
         # Migrate existing DBs: add charge columns if absent.
+        # initial_stop_loss preserves the entry-time stop. `stop_loss` is mutated by
+        # the trailing ratchet, so it is NOT the original risk — any analysis using
+        # (entry_price - stop_loss) after the fact is circular: winners trail into
+        # profit and appear to have had a tiny/negative stop distance.
         for _col, _typedef in [
             ("gross_pnl",      "REAL"),
             ("net_pnl",        "REAL"),
             ("charges_total",  "REAL"),
             ("charges_detail", "TEXT"),
+            ("initial_stop_loss", "REAL"),
+            # when `stop_loss` last changed (entry, or each ratchet move). The monitor
+            # tests a stop only against prices printed AFTER it took effect -- testing a
+            # raised stop against earlier lows books false stop-outs.
+            ("stop_updated_at", "TEXT"),
         ]:
             try:
                 cur.execute(f"ALTER TABLE id_positions ADD COLUMN {_col} {_typedef}")
@@ -196,9 +206,45 @@ def _init_db() -> None:
         conn.close()
 
 
+def _expected_db_beside_repo() -> str:
+    """Where the DB lives when HOME is set the way systemd/cron set it."""
+    repo_parent = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    return os.path.join(repo_parent, "intraday_paper_trading.db")
+
+
+def _warn_if_db_path_looks_wrong() -> Optional[str]:
+    """Catch the wrong-HOME misconfiguration before it silently splits the dataset.
+
+    DB_PATH comes from expanduser("~"). systemd units and the crontab set
+    HOME=<repo parent>, but an interactive shell defaults to /root — in which case
+    this module quietly CREATES a second, empty database rather than failing. That
+    has already happened once (a stray empty DB under /root) and it is invisible:
+    the process runs fast and returns confident, wrong numbers.
+
+    Only warns when the DB is missing here AND an existing one sits beside the
+    repo, so a genuine first run stays silent. Returns the message (for tests).
+    """
+    if os.path.exists(DB_PATH):
+        return None
+    sibling = _expected_db_beside_repo()
+    if not os.path.exists(sibling):
+        return None
+    if os.path.abspath(sibling) == os.path.abspath(DB_PATH):
+        return None
+    msg = (
+        "WRONG HOME: about to create a NEW EMPTY database at %s, but the real one "
+        "is at %s. Re-run with HOME=%s — otherwise this process reads an empty "
+        "dataset and every number it reports will be wrong."
+        % (DB_PATH, sibling, os.path.dirname(sibling))
+    )
+    print("WARNING: " + msg, file=sys.stderr)
+    return msg
+
+
 def ensure_db() -> None:
     global _DB_INITIALIZED
     if not _DB_INITIALIZED:
+        _warn_if_db_path_looks_wrong()
         _init_db()
         _DB_INITIALIZED = True
 
@@ -356,21 +402,25 @@ def open_position(
             return None  # insufficient intraday cash
 
         now = datetime.now()
+        _entry_stop = round(float(stop_loss), 2) if stop_loss is not None else None
         cur = conn.cursor()
         cur.execute(
             """
             INSERT INTO id_positions
-                (symbol, status, entry_price, shares, stop_loss, target,
-                 entry_time, entry_date, ics, decision, setup_type, sector, entry_reason)
-            VALUES (?, 'OPEN', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                (symbol, status, entry_price, shares, stop_loss, initial_stop_loss, target,
+                 entry_time, entry_date, ics, decision, setup_type, sector, entry_reason,
+                 stop_updated_at)
+            VALUES (?, 'OPEN', ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """,
             (
                 symbol, round(float(entry_price), 2), shares,
-                round(float(stop_loss), 2) if stop_loss is not None else None,
+                _entry_stop,
+                _entry_stop,
                 round(float(target), 2) if target is not None else None,
                 now.isoformat(timespec="seconds"), now.date().isoformat(),
                 int(ics) if ics is not None else None,
                 decision, setup_type, sector, entry_reason,
+                now.isoformat(timespec="seconds"),
             ),
         )
         position_id = cur.lastrowid
@@ -451,14 +501,21 @@ def close_position(position_id: int, exit_price: float, reason: str = "manual") 
 
 
 def update_stop(position_id: int, new_stop: float) -> bool:
-    """Adjust the stop-loss on an OPEN intraday position (used for trailing/breakeven)."""
+    """Adjust the stop-loss on an OPEN intraday position (used for trailing/breakeven).
+
+    Invariant: this mutates `stop_loss` ONLY. `initial_stop_loss` records the
+    entry-time risk and must never be rewritten, otherwise the original R is lost
+    and any post-hoc risk analysis becomes circular.
+    """
     ensure_db()
     conn = _connect()
     try:
         cur = conn.cursor()
         cur.execute(
-            "UPDATE id_positions SET stop_loss = ? WHERE id = ? AND status = 'OPEN'",
-            (round(float(new_stop), 2), int(position_id)),
+            "UPDATE id_positions SET stop_loss = ?, stop_updated_at = ? "
+            "WHERE id = ? AND status = 'OPEN'",
+            (round(float(new_stop), 2), datetime.now().isoformat(timespec="seconds"),
+             int(position_id)),
         )
         conn.commit()
         return cur.rowcount > 0

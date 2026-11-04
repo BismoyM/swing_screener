@@ -46,37 +46,51 @@ HOLDINGS = [
     "PARAS",      # Paras Defence — optics, anti-drone
     "AZAD",       # Azad Engineering — aerospace precision
     "BSE",        # BSE Ltd — stock exchange
-    "HFCL",       # HFCL — telecom-infra cables & fibre
     "RADICO",     # Radico Khaitan — premium spirits
     "RELIANCE",   # Reliance Industries
     "ANANTRAJ",   # Anant Raj — data centres + realty
     # COALINDIA exited 2026-08-03 at ~₹414, -₹50 loss
     # TITAN exited 2026-08-26 at ₹5,124, +₹131 (+2.63%)
+    # HFCL exited 2026-10-21 at ₹274.15 (23 sh), +₹1,374.80 (+27.88%) — journal id 25
+    # NOTE: HINDCOPPER and TDPOWERSYS are also held at the broker but are tracked as
+    # OPEN journal trades (ids 23, 24). Deployed capital = HOLDINGS_META + open journal
+    # trades, so listing them here too would double-count them. Leave them out.
 ]
 
 # Long-term portfolio alias — same list, used in email labelling and morning brief.
 # Swing book (short-duration trades) is tracked separately in the journal DB.
 LONG_TERM_HOLDINGS = HOLDINGS
 
-# Real broker data — validated against Zerodha on 2026-07-30.
+# Real broker data — reconciled against the live broker holdings page on 2026-10-28.
 # Exited: E2E (+23.2%), HEG (+12.2%), KSHINTL (+11.5%) on 2026-07-28 — +₹3,263 realized
 # Exited: COALINDIA at stop on 2026-08-03 — -₹50 realized
-# Total invested: ₹1,85,370.15  |  7 holdings  |  Remaining capital: ₹1,14,629.85  (₹3L total)
+# Exited: HFCL on 2026-10-21 at ₹274.15 — +₹1,374.80 realized (journal id 25)
+# Long-term book invested: ₹2,60,899.90  |  6 holdings
+# Plus OPEN journal trades HINDCOPPER (₹23,822.48) and TDPOWERSYS (₹32,459.60) — NOT listed
+# here, see the note in HOLDINGS above. Broker grand total invested: ₹3,17,182.25.
 HOLDINGS_META = {
-    #            avg_price   first_buy      qty   invested (broker — exact from Zerodha)
-    "ANANTRAJ":  {"entry_price": 560.60,  "entry_date": "2026-07-09", "shares": 20,  "allocated": 11212.00},
+    #            avg_price   first_buy      qty   invested (broker — exact from holdings page)
+    "ANANTRAJ":  {"entry_price": 562.24,  "entry_date": "2026-07-09", "shares": 21,  "allocated": 11807.00},
     "AZAD":      {"entry_price": 2442.95, "entry_date": "2026-07-13", "shares": 2,   "allocated": 4885.90},
-    "BSE":       {"entry_price": 3698.91, "entry_date": "2025-12-09", "shares": 11,  "allocated": 40688.10},
-    "HFCL":      {"entry_price": 212.19,  "entry_date": "2026-05-26", "shares": 22,  "allocated": 4668.25},
-    "PARAS":     {"entry_price": 1226.80, "entry_date": "2026-07-13", "shares": 10,  "allocated": 12268.00},
+    "BSE":       {"entry_price": 3698.92, "entry_date": "2025-12-09", "shares": 11,  "allocated": 40688.10},
+    "PARAS":     {"entry_price": 1310.08, "entry_date": "2026-07-13", "shares": 25,  "allocated": 32752.00},
     "RADICO":    {"entry_price": 4032.00, "entry_date": "2026-02-11", "shares": 11,  "allocated": 44352.00},
-    "RELIANCE":  {"entry_price": 1293.93, "entry_date": "2026-07-09", "shares": 93,  "allocated": 120335.88},
+    "RELIANCE":  {"entry_price": 1289.95, "entry_date": "2026-07-09", "shares": 98,  "allocated": 126414.90},
     # COALINDIA exited 2026-08-03 at ~₹414 (stop hit), -₹50.34 loss
     # SBCL exited 2026-08-10 at ₹1,025.05 (+₹1,590.50, +18.4%), RSI 87 overbought
     # TITAN exited 2026-08-26 at ₹5,124.00 (1 sh @ ₹4,992.60, +₹131.40, +2.63%)
     # RELIANCE updated 2026-08-24: added 11 shares, new avg ₹1,296.76 (was 52@1294.15)
     # RELIANCE updated 2026-09-10: added 30 shares @ ₹1,288, new avg ₹1,293.93 (was 63@1296.76), shares 63→93
-    # Total invested = ₹2,38,331.03  (7 holdings)
+    #
+    # Reconciled 2026-10-28 against the broker holdings page. entry_date is the date the
+    # POSITION was first opened and is carried forward unchanged across top-ups; entry_price
+    # and shares are the broker's current blended average, so they move when a position is
+    # added to. Changes made in this pass:
+    #   ANANTRAJ  20 @ 560.60  → 21 @ 562.24   (+1 sh; T1 settled)
+    #   PARAS     10 @ 1226.80 → 25 @ 1310.08  (+15 sh added since July at ~₹1,365.60)
+    #   RELIANCE  93 @ 1293.93 → 98 @ 1289.95  (+5 sh; T1 settled)
+    #   BSE       avg 3698.91  → 3698.92       (broker rounding)
+    #   HFCL      removed — fully exited 2026-10-21
 }
 
 

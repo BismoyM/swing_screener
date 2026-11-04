@@ -283,8 +283,14 @@ def run_angel_auth() -> None:
         pass
 
 
+# 2026-10-28: swing strategy DISCARDED (PF 0.69, -Rs16k paper). Monitor/EOD still run.
+SWING_ENTRIES_ENABLED = False
+
+
 def run_paper_scan() -> None:
     """Paper trading signal scan — Mon-Fri 10:00 AM."""
+    # Open positions are still managed by run_paper_monitor / run_paper_eod even
+    # while SWING_ENTRIES_ENABLED is False.
     from datetime import date as _date
     snap_date = None
     # Get the most recent snapshot date from the DB or cache
@@ -297,6 +303,9 @@ def run_paper_scan() -> None:
         pass
     if snap_date and str(snap_date) != str(_date.today()):
         print(f"[paper_scan] WARNING: snapshot is from {snap_date}, not today. Skipping scan.")
+        return
+    if not SWING_ENTRIES_ENABLED:
+        print("[paper_scan] swing entries disabled (strategy discarded 2026-10-28) -- skipping")
         return
     import paper_scheduler
     label = _now_label()

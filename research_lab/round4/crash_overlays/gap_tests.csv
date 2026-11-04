@@ -1,0 +1,11 @@
+sample,pair,months,mean_gap_pts_per_yr,nw_t
+PIT150 2010-26,none - ma200,201,4.6861,1.2921
+PIT150 2010-26,stop15 - none,201,-0.3206,-0.5356
+PIT150 IS 2010-18,none - ma200,107,4.6753,1.1679
+PIT150 IS 2010-18,stop15 - none,107,0.0584,0.0950
+PIT150 OOS 2019-26,none - ma200,94,4.6985,0.7490
+PIT150 OOS 2019-26,stop15 - none,94,-0.7520,-0.7068
+real F&O 2021-26,none - ma200,69,2.8670,0.5311
+real F&O 2021-26,stop15 - none,69,-0.4246,-0.7749
+panel 2022-26,none - ma200,55,1.9560,0.3405
+panel 2022-26,stop15 - none,55,-0.7963,-1.6894

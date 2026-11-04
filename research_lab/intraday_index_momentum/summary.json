@@ -1,0 +1,98 @@
+{
+ "chosen": {
+  "name": "E1000_r1>0.002",
+  "IS_trades": 66,
+  "IS_win": 43.9,
+  "IS_pf": 0.874,
+  "IS_net": -1976.0,
+  "IS_avg": -29.9,
+  "IS_maxdd": -5567.0,
+  "IS_days": 22,
+  "IS_avg_ret_bp": 12.3,
+  "IS_gross": 5190.0,
+  "OOS_trades": 57,
+  "OOS_win": 33.3,
+  "OOS_pf": 0.419,
+  "OOS_net": -7542.0,
+  "OOS_avg": -132.3,
+  "OOS_maxdd": -7866.0,
+  "OOS_days": 19,
+  "OOS_avg_ret_bp": -3.6,
+  "OOS_gross": -1333.0
+ },
+ "monthly": {
+  "2026-04": -3387.0,
+  "2026-05": 168.0,
+  "2026-06": 811.0,
+  "2026-07": -1852.0,
+  "2026-08": -1626.0,
+  "2026-09": -3633.0
+ },
+ "ex_top3": {
+  "IS": -6383.0,
+  "OOS": -9529.0
+ },
+ "neighbours": [
+  {
+   "name": "E1000_r1>0.002|L10",
+   "IS_trades": 66,
+   "IS_win": 43.9,
+   "IS_pf": 0.856,
+   "IS_net": -2552.0,
+   "IS_gross": 4629.0,
+   "IS_avg": -38.7,
+   "OOS_trades": 57,
+   "OOS_win": 26.3,
+   "OOS_pf": 0.266,
+   "OOS_net": -12694.0,
+   "OOS_gross": -6490.0,
+   "OOS_avg": -222.7
+  },
+  {
+   "name": "E1000_r1>0.002|L40",
+   "IS_trades": 66,
+   "IS_win": 43.9,
+   "IS_pf": 0.884,
+   "IS_net": -1822.0,
+   "IS_gross": 5347.0,
+   "IS_avg": -27.6,
+   "OOS_trades": 57,
+   "OOS_win": 31.6,
+   "OOS_pf": 0.363,
+   "OOS_net": -9949.0,
+   "OOS_gross": -3751.0,
+   "OOS_avg": -174.5
+  },
+  {
+   "name": "E1000_r1>0.002|liq30",
+   "IS_trades": 66,
+   "IS_win": 42.4,
+   "IS_pf": 0.848,
+   "IS_net": -2464.0,
+   "IS_gross": 4693.0,
+   "IS_avg": -37.3,
+   "OOS_trades": 57,
+   "OOS_win": 33.3,
+   "OOS_pf": 0.419,
+   "OOS_net": -7542.0,
+   "OOS_gross": -1333.0,
+   "OOS_avg": -132.3
+  },
+  {
+   "name": "E1000_r1>0.002|liq100",
+   "IS_trades": 66,
+   "IS_win": 39.4,
+   "IS_pf": 0.798,
+   "IS_net": -3353.0,
+   "IS_gross": 3825.0,
+   "IS_avg": -50.8,
+   "OOS_trades": 57,
+   "OOS_win": 35.1,
+   "OOS_pf": 0.431,
+   "OOS_net": -7930.0,
+   "OOS_gross": -1705.0,
+   "OOS_avg": -139.1
+  }
+ ],
+ "configs_tried": 23
+}

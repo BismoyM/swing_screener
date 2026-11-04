@@ -1,0 +1,7 @@
+1. look-ahead audit: 27 IS days re-decided on data truncated at the 10:25 bar close (20 trade days): mismatches=0
+2. IS late-entry: on-time n=92 net=43349 pf=1.626 | +5min n=92 net=36658 pf=1.534 net2x=30873
+   FRESH late-entry (+5min): n=18 net=12156 pf=1.958 net2x=10851
+3. cross-source 2026-08-21..2026-09-17: Angel n=10 net=-162 | Yahoo n=10 net=1959 | common picks 9
+   only Angel: [('2026-08-21', 'IIFL')]
+   only Yahoo: [('2026-08-21', 'URBANCO')]
+   RVOL(10:25 close) Angel vs Yahoo over 9386 name-days: median ratio Y/A=1.000, corr(log)=0.989, >=3x agreement=0.9915

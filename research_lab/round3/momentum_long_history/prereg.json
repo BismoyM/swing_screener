@@ -1,0 +1,43 @@
+{
+ "written_at": "2026-11-04 ~12:00 IST, after a data-quality scan of yahoo_daily.pkl and BEFORE any backtest of the rule on 2010-2020 data",
+ "family": "monthly momentum rotation -- the EXACT live rule (momentum_lab/momentum_paper.py) on older data; no new rule is selected",
+ "live_rule_frozen": {
+  "universe": "fo_symbols (298 F&O names seen in the gamma_lab panel 2021-26) mapped to Yahoo tickers; renamed names use the new ticker (AMARAJABAT->ARE&M, CADILAHC->ZYDUSLIFE, GMRINFRA->GMRAIRPORT, IBULHSGFIN->SAMMAANCAP, L&TFH->LTF, LTI/LTIM->LTM, MCDOWELL-N->UNITDSPR, MOTHERSUMI->MOTHERSON, PVR->PVRINOX, SRTRANSFIN->SHRIRAMFIN, TATAMOTORS->TMPV, ZOMATO->ETERNAL); names with no Yahoo data (HDFC, IDFC, MINDTREE, PEL, GUJGASLTD) are simply absent",
+  "rebalance": "last trading day of each month; signal and fill at that day's close (as the paper engine fills at the signal close)",
+  "signal": "trailing 252-session return = product of daily returns over the last 253 rows (closes forward-filled up to 3 sessions), one-day drops beyond 25% that match a standard split/bonus ratio within 3% neutralised (live pick_targets); eligible = >=95% non-missing closes in the 253-row window AND a close on the rebalance day",
+  "regime": "NIFTY 50 close > its 200-session simple average on the rebalance day -> hold top 10; otherwise 100% cash earning 0",
+  "weights": "each target sized to equity/10; a kept name is re-weighted only if it is >5% away from its slot (live REWEIGHT_BAND)",
+  "cost": "0.20% of traded value per side on every buy / sell / trim / top-up",
+  "valuation": "a held name with no close on the next rebalance day is valued (and sold) at its last close -- no look-ahead exclusion of names that stop trading"
+ },
+ "data_cleaning_frozen": [
+  "1. drop the incomplete last row 2026-11-04",
+  "2. drop sessions where <50% of names that have started trading have a close (2010-02-06, 2012-01-07, 2012-03-03, 2012-09-08)",
+  "3. stale fills: close == previous close AND volume == 0 -> missing (5,609 cells, e.g. WHIRLPOOL / NESTLEIND 2009-01..2010-01-07, ABBOTINDIA 2009, FSL 2015-01..2017-02, PATANJALI 2019-11..2020-01)",
+  "4. one-day spikes: |move| > 35% that comes back within 3 sessions to within 10% of the pre-spike close -> spike closes missing",
+  "5. level-shift artefacts neutralised (earlier closes rescaled so that day's return = 0): Yahoo year-start adjustment glitches CGCL / GPIL / MOTILALOFS 2024-01-01, CONCOR 2025-01-01, TRENT 2026-01-01 (CONCOR and TRENT confirmed against the exchange panel); MOTHERSON 2022-01-14 (+28.6% on its demerger day, panel -8%); unadjusted demergers ADANIENT 2015-06-03, JSL 2015-11-19, MFSL 2016-01-27, ABREL 2019-10-11, STAR 2024-12-06, ABFRL 2025-05-22, TMPV 2025-10-14, VEDL 2026-04-30",
+  "6. sensitivity: the live rule is also run on the uncleaned data (steps 1-2 only) and both are reported; after the run, every one-day move beyond 15% inside a held name's holding month is listed in the report (not silently cleaned)"
+ ],
+ "periods": {
+  "OUT_OF_SAMPLE_2010_20": "holding months 2010-02 .. 2020-12 -- never used to design the rule (the rule was chosen on 2021-26 data)",
+  "IN_SAMPLE_2021_26": "holding months 2021-01 .. 2026-10 -- the period the rule was designed/validated on; reported for comparison",
+  "calendar_years": "2010 (11 months) .. 2026 (10 months); Rs2L afresh each year, not compounded"
+ },
+ "bar_passes_own_bar": "live rule on the fo_symbols universe: compounded net return over holding months 2010-02..2020-12 > compounded NIFTY 50 price-index return over the same months. Reported but NOT part of the bar: vs a NIFTY TRI proxy (+1.3%/yr dividends, because Yahoo stock closes include dividends), vs the equal-weight universe, vs point-in-time liquidity-proxy universes.",
+ "benchmarks": ["NIFTY 50 price index buy-and-hold", "NIFTY TRI proxy (+1.3%/yr)", "NIFTY 50 with the same 200-dma cash filter", "equal-weight eligible universe, with and without the filter", "random-10 placebo from the same universe with the same filter and the same monthly cost (1000 draws)"],
+ "survivorship_plan": {
+  "a_2021_26_measured": "same rule on (i) Yahoo + static fo_symbols, (ii) Yahoo prices + point-in-time F&O membership from the panel (dead names priced from the panel), (iii) survivorship-free panel: momentum_enhance/adj_close.parquet and underlying_panel split_adjust exactly as momentum_monthly.py; compared on common months",
+  "b_2010_20_estimated": "universe variants: fo_symbols (static), full list (static, today's NIFTY 500 + F&O), point-in-time liquidity proxies = top-150 / top-200 / top-100 by trailing-126-session average traded value among all names with data at the rebalance (removes 'future F&O' names that were small then; cannot restore dead names); share of picks that were outside the top-200 by liquidity at the time; proxy calibrated against actual F&O membership in 2021-26",
+  "c": "plain-language range for the residual dead-name bias"
+ },
+ "robustness_report_only": {
+  "grid": {"lookback_sessions": [126, 189, 252], "top_n": [5, 10, 20], "cost_per_side": [0.002, 0.004], "rebalance": ["last trading day", "first trading day"], "regime_ma": [200, 100]},
+  "n_configs": "72 per universe (fo_symbols, full) = 144, every one written to robustness_grid.csv",
+  "extra_runs": ["uncleaned data", "reference accounting of momentum_monthly.py (point-to-point momentum, cost on names changed, next-month-price look-ahead filter)", "execution at the next session's open", "idle cash earning 6%/yr (information only)"],
+  "risk": "max drawdown on monthly and daily equity, worst rolling 12 months"
+ },
+ "no_selection": "nothing from the robustness grid replaces the live rule; out-of-sample 2010-20 is computed once with the frozen rule",
+ "deviations_logged_before_any_backtest_result": [
+  "D1 (cleaning step 4): the spike rule as written removed a genuine move (MFSL -29% on the 2020-03-23 circuit day, +47% in the next 3 sessions) and the recovery days of real glitches. Changed to: the one-day move is measured relative to NIFTY (excess log move beyond log 1.35) and events are processed in date order on the progressively cleaned series. Result: 6 spike cells removed (INDIAMART 2019-10-27 and 2020-11-14 Muhurat sessions, KIRLOSENG x3 in 2009, ZENSARTECH 2009-02-19/20). Decided from the data scan only; no strategy result had been computed."
+ ]
+}

@@ -1,0 +1,29 @@
+{
+ "locked_at_utc": "2026-11-04T00:17:44Z",
+ "ai_assisted": true,
+ "config": {
+  "or": 15,
+  "side": "both",
+  "rv": 2,
+  "exit": "opp2"
+ },
+ "config_name": "OR15_both_rv2_opp2",
+ "selection": "pre-registered fallback: no config met DEV eligibility (n>=150, net>0, PF>=1.10, net_2x>0) + plateau; highest DEV net of the 56 is locked and run once on HOLDOUT for information. Family = FAILED on DEV.",
+ "dev_qualified": false,
+ "dev_summary": {
+  "n": 815,
+  "win": 46.6,
+  "net": 64129,
+  "net_2x": 6332,
+  "per_year": 32086,
+  "months_pos": 50.0,
+  "worst_month": -30671,
+  "pf": 1.09,
+  "t_day": 0.75
+ },
+ "configs_run_on_dev": 60,
+ "holdout_or_seen_touched_before_lock": false,
+ "orb_core_sha256": "6e1affb8ab719e62b3b518970302e633040c772a7b63945e8f1c1a071926cce6",
+ "final_py_sha256": "ae0d278d07d0a920dbeb9b8a7dc4f489c915593402c76ad476b91e4a81c0095e",
+ "prereg_sha256": "477bc6b1c8d567d66f29a346942de5e3da76189aec9197f3f96140308c8978b6"
+}

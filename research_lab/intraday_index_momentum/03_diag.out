@@ -1,0 +1,13 @@
+spot-check ICICIBANK 2026-06-16: csv entry=1330.5 exit=1336.6 | raw 10:00 open=1330.5 15:10 close=1336.6
+(14, 30)  always         IS  n=150 mean|move|= 29.3bp mean move=  -9.3bp  cost/trade=16.7bp  net=Rs -25367.0 pf=0.161
+(14, 30)  always         OOS n=192 mean|move|= 19.8bp mean move=  -2.1bp  cost/trade=16.7bp  net=Rs -23505.0 pf=0.176
+(14, 30)  oracle_idx_up  IS  n= 57 mean|move|= 23.5bp mean move=  19.3bp  cost/trade=16.7bp  net=Rs    949.0 pf=1.271
+(14, 30)  oracle_idx_up  OOS n= 75 mean|move|= 20.0bp mean move=  13.1bp  cost/trade=16.7bp  net=Rs  -1748.0 pf=0.691
+(14, 45)  always         IS  n=150 mean|move|= 27.5bp mean move=  -9.8bp  cost/trade=16.7bp  net=Rs -25933.0 pf=0.127
+(14, 45)  always         OOS n=192 mean|move|= 17.6bp mean move=  -2.1bp  cost/trade=16.7bp  net=Rs -23520.0 pf=0.142
+(14, 45)  oracle_idx_up  IS  n= 51 mean|move|= 22.9bp mean move=  19.7bp  cost/trade=16.7bp  net=Rs    998.0 pf=1.385
+(14, 45)  oracle_idx_up  OOS n= 78 mean|move|= 17.7bp mean move=   8.9bp  cost/trade=16.7bp  net=Rs  -3982.0 pf=0.403
+(10, 0)   always         IS  n=150 mean|move|= 82.4bp mean move=   7.9bp  cost/trade=16.7bp  net=Rs  -8610.0 pf=0.811
+(10, 0)   always         OOS n=192 mean|move|= 56.4bp mean move= -11.4bp  cost/trade=16.7bp  net=Rs -35195.0 pf=0.367
+(10, 0)   oracle_idx_up  IS  n= 78 mean|move|= 88.3bp mean move=  67.0bp  cost/trade=16.7bp  net=Rs  25542.0 pf=4.115
+(10, 0)   oracle_idx_up  OOS n= 75 mean|move|= 54.4bp mean move=  24.1bp  cost/trade=16.7bp  net=Rs   3659.0 pf=1.329

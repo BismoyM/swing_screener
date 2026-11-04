@@ -148,6 +148,46 @@ FORWARD_JOBS = [
     ('20 23 * * *', 'Forward-test: accumulate out-of-sample evidence + sync tiers'),
 ]
 
+# ── Apply engine (apply_engine.py) ────────────────────────────────────────────
+# Loop 5: the ACT lane. Loops 3/4 could only ever recommend, so proposals piled
+# up unread. This one closes the loop — but only inside a hard box:
+#   * it may write ONLY ~/intraday_overrides.json (delete it to restore source
+#     defaults exactly); it never edits a source file
+#   * only params in intraday_overrides.ALLOWED_PARAMS are reachable, all
+#     clamped to NUMERIC_BOUNDS. VIVEK / OUR / ICS / Conviction V2 and every
+#     other production knob are absent from that whitelist, so the production
+#     firewall holds by construction rather than by care
+#   * asymmetric evidence bar: DE-RISKING may act on SUGGESTIVE evidence that
+#     also loses in BOTH chronological halves; EXPANDING risk requires ROBUST
+#   * max 1 change per run, 7-day cooldown, auto-revert on degradation
+#   * never overrides a human REJECTED verdict; kill switch BRAIN_AUTOPILOT=0
+APPLY_TAG  = '# swing-screener-apply'
+APPLY_FILE = os.path.join(SCRIPT_DIR, 'apply_engine.py')
+APPLY_JOBS = [
+    # 07:50 AM weekdays — after the 11:20 PM tier sync has settled overnight,
+    # before the 08:10 digest (so loop 4 reports fresh state) and well before
+    # the 09:15 open, so a change is in force for a whole clean session
+    ('50 7 * * 1-5', 'Apply engine: act on robust evidence within bounds + rollback watch'),
+]
+
+# ── Shadow book (shadow_book.py) ──────────────────────────────────────────────
+# The counterfactual half of the loop. Loop 5 could only ever DE-RISK, and a
+# declined candidate left no trace, so an exclusion was unfalsifiable: a
+# deprioritised setup takes no trades, therefore generates no evidence,
+# therefore can never be restored. That ratchet converges on trading nothing.
+# The runner now records every decline WITH A FULL PLAN; this job scores those
+# declines against what actually happened, using the live exit rules and
+# deliberately pessimistic fills (a bar straddling both stop and target is
+# resolved as a STOP). Read-only w.r.t. the trade book; writes only
+# ~/shadow_book.db.
+SHADOW_TAG  = '# swing-screener-shadow'
+SHADOW_FILE = os.path.join(SCRIPT_DIR, 'shadow_book.py')
+SHADOW_JOBS = [
+    # 4:30 PM weekdays — well after the 3:15 square-off, so the day's 15-minute
+    # candles are complete and settled before we score against them
+    ('30 16 * * 1-5', 'Shadow book: score declined candidates (counterfactual)'),
+]
+
 
 # ─────────────────────────────────────────────────────────────
 # CRONTAB HELPERS
@@ -213,8 +253,13 @@ def _build_learn_cron_line(cron_expr, tag=LEARN_TAG):
 
 
 def _build_coord_cron_line(cron_expr, tag=COORD_TAG):
-    """Build a cron line that runs self_engine.py (read-only unified digest)."""
-    cmd = f'{PYTHON} {COORD_FILE} >> {LOG_PATH} 2>&1'
+    """Build a cron line that runs self_engine.py (read-only unified digest).
+
+    `--notify` pushes a Telegram report only when the brain changed something,
+    reverted something, or the verdict is DEGRADED/CRITICAL. It is deliberately
+    quiet otherwise: a digest that always fires gets muted, which is exactly how
+    loop 3's proposals went unread for months."""
+    cmd = f'{PYTHON} {COORD_FILE} --notify >> {LOG_PATH} 2>&1'
     return f'{cron_expr}   {cmd}  {tag}'
 
 
@@ -227,6 +272,22 @@ def _build_forward_cron_line(cron_expr, tag=FORWARD_TAG):
     return f'{cron_expr}   {cmd}  {tag}'
 
 
+def _build_apply_cron_line(cron_expr, tag=APPLY_TAG):
+    """Build a cron line that runs apply_engine.py (loop 5: the act lane).
+
+    Bounded + revertible by construction: writes only ~/intraday_overrides.json,
+    one change per run, and reverts itself if the change underperforms."""
+    cmd = f'{PYTHON} {APPLY_FILE} >> {LOG_PATH} 2>&1'
+    return f'{cron_expr}   {cmd}  {tag}'
+
+
+def _build_shadow_cron_line(cron_expr, tag=SHADOW_TAG):
+    """Build a cron line that runs shadow_book.py --score (counterfactual).
+
+    Scores what we DECLINED so an exclusion stays falsifiable; without it the
+    brain can only ever remove things."""
+    cmd = f'{PYTHON} {SHADOW_FILE} --score >> {LOG_PATH} 2>&1'
+    return f'{cron_expr}   {cmd}  {tag}'
 # WARNING: Running this script overwrites ALL cron jobs. Diff against `crontab -l` first.
 def install():
     """Install or update all cron jobs. Idempotent."""
@@ -236,7 +297,8 @@ def install():
                 and ALERT_TAG not in l and INTRADAY_ENTRY_TAG not in l
                 and BACKUP_TAG not in l and SELFHEAL_TAG not in l
                 and LEARN_TAG not in l and COORD_TAG not in l
-                and FORWARD_TAG not in l]
+                and FORWARD_TAG not in l and APPLY_TAG not in l
+                and SHADOW_TAG not in l]
 
     # Build report jobs
     report_lines  = [_build_cron_line(expr, rtype, TAG) for expr, rtype, _ in JOBS]
@@ -256,8 +318,12 @@ def install():
     coord_lines   = [_build_coord_cron_line(expr) for expr, _ in COORD_JOBS]
     # Build forward-test accumulator jobs
     forward_lines = [_build_forward_cron_line(expr) for expr, _ in FORWARD_JOBS]
+    # Build apply-engine (loop 5 / act lane) jobs
+    apply_lines   = [_build_apply_cron_line(expr) for expr, _ in APPLY_JOBS]
+    # Build shadow-book (counterfactual scoring) jobs
+    shadow_lines  = [_build_shadow_cron_line(expr) for expr, _ in SHADOW_JOBS]
 
-    final = cleaned + report_lines + paper_lines + alert_lines + ie_lines + backup_lines + selfheal_lines + learn_lines + coord_lines + forward_lines
+    final = cleaned + report_lines + paper_lines + alert_lines + ie_lines + backup_lines + selfheal_lines + learn_lines + coord_lines + forward_lines + apply_lines + shadow_lines
     _write_crontab(final)
 
     print(f'Installed {len(JOBS)} report job(s):')
@@ -296,6 +362,14 @@ def install():
     for expr, desc in FORWARD_JOBS:
         print(f'  {expr}  {desc}')
 
+    print(f'\nInstalled {len(APPLY_JOBS)} apply-engine job(s):')
+    for expr, desc in APPLY_JOBS:
+        print(f'  {expr}  {desc}')
+
+    print(f'\nInstalled {len(SHADOW_JOBS)} shadow-book job(s):')
+    for expr, desc in SHADOW_JOBS:
+        print(f'  {expr}  {desc}')
+
     print(f'\nOutput logged to: {LOG_PATH}')
     print(f'Python          : {PYTHON}')
     print(f'\nPaper trading uses virtual money only — never touches real capital.')
@@ -309,7 +383,8 @@ def remove():
                 and ALERT_TAG not in l and INTRADAY_ENTRY_TAG not in l
                 and BACKUP_TAG not in l and SELFHEAL_TAG not in l
                 and LEARN_TAG not in l and COORD_TAG not in l
-                and FORWARD_TAG not in l]
+                and FORWARD_TAG not in l and APPLY_TAG not in l
+                and SHADOW_TAG not in l]
     removed  = len(existing) - len(cleaned)
 
     if removed == 0:

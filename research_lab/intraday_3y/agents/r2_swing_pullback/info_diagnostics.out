@@ -1,0 +1,30 @@
+FROZEN
+  frozen X15_TL_Satr3_Rrsi           A: n= 235 win= 66.8 net=   62587 net2x=   57102 pf= 1.47 mpos= 76.5 t= 2.14 gross_bps= 113.8
+  frozen X15_TL_Satr3_Rrsi           B: n= 196 win= 61.7 net=  -32948 net2x=  -37454 pf= 0.76 mpos= 46.7 t=-1.20 gross_bps=  -0.1
+
+1. limit must trade 0.1% THROUGH the limit to fill
+  strict fills                       A: n= 226 win= 65.0 net=   59028 net2x=   53753 pf= 1.45 mpos= 70.6 t= 2.00 gross_bps= 112.4
+  strict fills                       B: n= 186 win= 60.8 net=  -41372 net2x=  -45645 pf= 0.70 mpos= 40.0 t=-1.52 gross_bps= -14.5
+
+2. loss anatomy (net @0.03%/side)
+  A: avg win 1251  avg loss -1716  payoff 0.73  breakeven win% 57.8
+    {'sma5': {'count': 205, 'sum': 155900.0, 'mean': 760.0}, 'stop': {'count': 24, 'sum': -80065.0, 'mean': -3336.0}, 'time': {'count': 6, 'sum': -13247.0, 'mean': -2208.0}}
+    worst 5: [{'sym': 'ETERNAL', 'entry_date': '2024-05-22', 'date': '2024-06-04', 'reason': 'stop', 'ret_bps': -1386.0, 'net_0.0003': -5648.0}, {'sym': 'PAYTM', 'entry_date': '2023-12-05', 'date': '2023-12-07', 'reason': 'stop', 'ret_bps': -1372.0, 'net_0.0003': -5498.0}, {'sym': 'GRAPHITE', 'entry_date': '2024-05-06', 'date': '2024-05-09', 'reason': 'stop', 'ret_bps': -1178.0, 'net_0.0003': -4797.0}, {'sym': 'SCHAEFFLER', 'entry_date': '2024-07-10', 'date': '2024-07-22', 'reason': 'stop', 'ret_bps': -967.0, 'net_0.0003': -3853.0}, {'sym': 'COCHINSHIP', 'entry_date': '2024-08-20', 'date': '2024-09-03', 'reason': 'time', 'ret_bps': -963.0, 'net_0.0003': -3808.0}]
+  B: avg win 873  avg loss -1848  payoff 0.47  breakeven win% 67.9
+    {'sma5': {'count': 169, 'sum': 69122.0, 'mean': 409.0}, 'stop': {'count': 22, 'sum': -80808.0, 'mean': -3673.0}, 'time': {'count': 5, 'sum': -21262.0, 'mean': -4252.0}}
+    worst 5: [{'sym': 'JKTYRE', 'entry_date': '2026-02-20', 'date': '2026-03-02', 'reason': 'stop', 'ret_bps': -1887.0, 'net_0.0003': -7593.0}, {'sym': 'BLUESTARCO', 'entry_date': '2025-04-24', 'date': '2025-05-09', 'reason': 'time', 'ret_bps': -1730.0, 'net_0.0003': -6974.0}, {'sym': 'KFINTECH', 'entry_date': '2025-01-06', 'date': '2025-01-20', 'reason': 'time', 'ret_bps': -1557.0, 'net_0.0003': -6132.0}, {'sym': 'PARADEEP', 'entry_date': '2025-09-08', 'date': '2025-09-15', 'reason': 'stop', 'ret_bps': -1431.0, 'net_0.0003': -5812.0}, {'sym': 'BALRAMCHIN', 'entry_date': '2024-11-11', 'date': '2024-11-21', 'reason': 'stop', 'ret_bps': -1178.0, 'net_0.0003': -4772.0}]
+
+3. market filter OFF
+  no NIFTY>SMA200 filter             A: n= 235 win= 66.8 net=   62587 net2x=   57102 pf= 1.47 mpos= 76.5 t= 2.14 gross_bps= 113.8
+  no NIFTY>SMA200 filter             B: n= 389 win= 61.4 net=   -5301 net2x=  -14250 pf= 0.98 mpos= 48.0 t=-0.12 gross_bps=  39.7
+
+4. random-entry control (10 seeds; X=101 so every eligible uptrend name qualifies, random rank)
+  random A: n=288 win=61.2% net mean=8925 [min -44088, max 45720] gross_bps=51.1
+  random B: n=236 win=54.7% net mean=-35719 [min -64640, max -11294] gross_bps=5.0
+
+5. NIFTY > SMA200 on 100.0% of sessions in A (2023-07-25..2024-10-31)
+
+5. NIFTY > SMA200 on 48.9% of sessions in B (2024-11-01..2026-11-03)
+   filter-off stretches (>=5 sessions): [('2024-12-20', '2025-01-01', np.int64(8)), ('2025-01-06', '2025-04-17', np.int64(70)), ('2026-02-27', '2026-11-03', np.int64(167))]
+
+6. ranking check: 289 decision days with fills, mismatches 0

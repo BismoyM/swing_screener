@@ -1,0 +1,40 @@
+[   0.3s] yahoo rows 4399 2009-01-02 .. 2026-11-03 | fo names 281 | full 507
+[   0.3s] cleaning log: {'dropped_rows': ['2010-02-06', '2012-01-07', '2012-03-03', '2012-09-08'], 'stale_cells': 5609, 'spikes': [('INDIAMART', '2019-10-27', 1), ('INDIAMART', '2020-11-14', 1), ('KIRLOSENG', '2009-05-25', 1), ('KIRLOSENG', '2009-06-26', 1), ('KIRLOSENG', '2009-07-03', 1), ('ZENSARTECH', '2009-02-19', 2)], 'level_shifts': [('CGCL', '2024-01-01', 0.2517), ('GPIL', '2024-01-01', 0.205), ('MOTILALOFS', '2024-01-01', 0.2539), ('CONCOR', '2025-01-01', 0.7912), ('TRENT', '2026-01-01', 0.6695), ('MOTHERSON', '2022-01-14', 1.2855), ('ADANIENT', '2015-06-03', 0.6125), ('JSL', '2015-11-19', 0.3913), ('MFSL', '2016-01-27', 0.7392), ('ABREL', '2019-10-11', 0.4464), ('STAR', '2024-12-06', 0.4596), ('ABFRL', '2025-05-22', 0.3341), ('TMPV', '2025-10-14', 0.5985), ('VEDL', '2026-04-30', 0.351)]}
+[   1.6s] MAIN fo  2010-20: {'months': 131, 'total': 12.9163, 'cagr': 0.2728, 'maxdd_m': -0.2571, 'worst_m': -0.155, 'best_m': 0.2002, 'pos_m': 0.5344, 'pf': 3.2399, 'worst12': -0.2246, 'worst12_end': '2019-01', 'invested': 94, 'pos_inv': 0.7447, 'picks': 940, 'win_picks': 0.5755, 'nifty_total': 1.8639, 'nifty_cagr': 0.1012, 'nifty_maxdd_m': -0.2934, 'nifty_worst12': -0.2569, 'maxdd_d': -0.3573}
+[   1.6s] MAIN fo  2021-26: {'months': 70, 'total': 6.8065, 'cagr': 0.4223, 'maxdd_m': -0.1986, 'worst_m': -0.1012, 'best_m': 0.199, 'pos_m': 0.5, 'pf': 4.8264, 'worst12': -0.0475, 'worst12_end': '2023-04', 'invested': 52, 'pos_inv': 0.6731, 'picks': 520, 'win_picks': 0.5788, 'nifty_total': 0.6488, 'nifty_cagr': 0.0895, 'nifty_maxdd_m': -0.1478, 'nifty_worst12': -0.1038, 'maxdd_d': -0.208}
+[   2.6s] FULL     2010-20 cagr 0.2901 2021-26 0.3253
+[   3.4s] RAW fo   2010-20 cagr 0.2704 2021-26 0.4047
+[   4.3s] BENCH fo {'oos': {'strat': 0.2728, 'ew_all': 0.2029, 'ew_on': 0.1304, 'nifty': 0.1012, 'nifty_on': 0.0524, 'rnd_med': 0.1107, 'rnd_p95': 0.1578, 'rnd_p05': 0.0662, 'pct_rnd_below': 1.0}, 'ins': {'strat': 0.4223, 'ew_all': 0.239, 'ew_on': 0.231, 'nifty': 0.0895, 'nifty_on': 0.0847, 'rnd_med': 0.2118, 'rnd_p95': 0.2835, 'rnd_p05': 0.1436, 'pct_rnd_below': 1.0}}
+[   5.6s] BENCH full {'oos': {'strat': 0.2901, 'ew_all': 0.1905, 'ew_on': 0.1251, 'nifty': 0.1012, 'nifty_on': 0.0524, 'rnd_med': 0.1056, 'rnd_p95': 0.1573, 'rnd_p05': 0.0558, 'pct_rnd_below': 1.0}, 'ins': {'strat': 0.3253, 'ew_all': 0.2789, 'ew_on': 0.2691, 'nifty': 0.0895, 'nifty_on': 0.0847, 'rnd_med': 0.247, 'rnd_p95': 0.3277, 'rnd_p05': 0.175, 'pct_rnd_below': 0.942}}
+[   6.8s] PIT top100 2010-20 cagr 0.144 2021-26 0.2587 ew {'oos': 0.1192, 'ins': 0.1657}
+[   8.0s] PIT top150 2010-20 cagr 0.1742 2021-26 0.2808 ew {'oos': 0.1268, 'ins': 0.1792}
+[   9.2s] PIT top200 2010-20 cagr 0.2227 2021-26 0.2857 ew {'oos': 0.1456, 'ins': 0.1916}
+[  10.0s] FO and top150-liquid 2010-20 cagr 0.18 2021-26 0.3957
+[  10.7s] FO and top200-liquid 2010-20 cagr 0.2033 2021-26 0.3625
+[  10.9s] fo picks oos outside top100/150/200 by liquidity: 0.684 0.463 0.214 median rank 142.0
+[  10.9s] fo picks ins outside top100/150/200 by liquidity: 0.548 0.394 0.271 median rank 120.5
+[  13.8s] SURV yahoo_static_fo {'months': 55, 'cagr': 0.3518, 'total': 2.9806, 'maxdd': -0.1986, 'win_picks': 0.5718, 'invested': 39, 'nifty_cagr': 0.0743}
+[  13.8s] SURV yahoo_pit_fo {'months': 55, 'cagr': 0.2523, 'total': 1.8047, 'maxdd': -0.1107, 'win_picks': 0.6, 'invested': 39, 'nifty_cagr': 0.0743}
+[  13.8s] SURV panel_adj_close {'months': 55, 'cagr': 0.2197, 'total': 1.4849, 'maxdd': -0.1167, 'win_picks': 0.5949, 'invested': 39, 'nifty_cagr': 0.0743}
+[  13.8s] SURV panel_split_adjust_live {'months': 55, 'cagr': 0.2095, 'total': 1.3913, 'maxdd': -0.1167, 'win_picks': 0.5949, 'invested': 39, 'nifty_cagr': 0.0743}
+[  13.8s] SURV panel_split_adjust_reference {'months': 55, 'cagr': 0.2201, 'total': 1.4889, 'maxdd': -0.1168, 'win_picks': 0.5949, 'invested': 39, 'nifty_cagr': 0.0743}
+[  13.8s] SURV EW universes {'yahoo_static_fo': 0.2158, 'yahoo_pit_fo': 0.155, 'panel_adj_close': 0.1495}
+[  13.9s] liquidity proxy calibration
+         n_fo  share_of_topk_in_fo  share_of_fo_in_topk
+k                                                     
+100  190.603                0.845                0.447
+150  190.603                0.817                0.648
+200  190.603                0.764                0.805
+[  44.0s] grid done fo
+[  74.7s] grid done full
+[ 106.2s] grid done pit_top100
+[ 137.2s] grid done pit_top150
+[ 168.6s] grid done pit_top200
+[ 171.4s] EXTRA reference_accounting 2010-20 cagr 0.2746 2021-26 0.4423
+[ 171.4s] EXTRA exec_next_open 2010-20 cagr 0.278 2021-26 0.3938
+[ 171.4s] EXTRA cash_6pct 2010-20 cagr 0.294 2021-26 0.4438
+[ 171.4s] EXTRA full_reweight 2010-20 cagr 0.2719 2021-26 0.4213
+[ 171.4s] EXTRA no_filter_fo 2010-20 cagr 0.3383 2021-26 0.4543
+[ 171.4s] EXTRA no_filter_pit_top150 2010-20 cagr 0.2056 2021-26 0.3135
+[ 171.6s] audit rows 61
+[ 171.6s] done

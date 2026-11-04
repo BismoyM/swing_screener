@@ -1,0 +1,70 @@
+{
+  "family": "Intraday oversold bounce in liquid names (long-only intraday mean reversion, high-win-rate structure)",
+  "slug": "oversold_bounce",
+  "written_at": "2026-11-04, BEFORE any DEV backtest. Only a signal-FREQUENCY calibration (freq_check.py / freq_check.out: counts of decision days and qualifiers per trigger x depth x confirm on DEV; no prices after the decision bar, no P&L) was run first, to make sure every grid cell has >= ~150 DEV trades.",
+  "data": "kit.load() 5-minute panel (today's NIFTY 500 list + NIFTY 50, 2022-10-03..2026-11-03, split/bonus adjusted). Slot t = bar starting 09:15 + 5t min.",
+  "periods": {
+    "DEV": "2022-11-01..2024-10-31 -- all exploration and the selection happen here",
+    "HOLDOUT": "2024-11-01..2026-02-28 -- run ONCE for the single final config, nothing changed afterwards",
+    "SEEN": "2026-03-01..2026-11-03 -- information only"
+  },
+  "rules": {
+    "universe": "med_to >= 50e5 (Rs50 lakh median 5-min turnover over the prior 10 sessions) and prior close pc > Rs100; guards: |09:15 open / pc - 1| < 20%, return since prior close > -15% (lower-circuit guard), decision bar finite with H > L, traded >= 80% of the bars so far that day",
+    "features_at_close_of_slot_k": {
+      "ret": "C_k / pc - 1 (pc = prior session's last 5-min close)",
+      "nifty_ret": "NC_k / npc - 1",
+      "vwap": "session VWAP 09:15..slot k on typical price (H+L+C)/3 x volume",
+      "atr": "kit atr[d,k,s] = mean (H-L)/C of the last 14 existing bars up to and including slot k",
+      "z": "(C_k / vwap_k - 1) / atr_k  (stretch below VWAP in ATR units)",
+      "rsi": "Wilder RSI(14) of the day's 5-min closes (changes from slot 1, seeded by the mean of the first 14 changes, defined from slot 14; missing closes forward-filled)",
+      "dlow": "lowest low of the day 09:15..slot k"
+    },
+    "market_gate": "NIFTY return since its prior close > -0.5% at the decision bar close (fixed, not tuned)",
+    "decision_window": "bar CLOSES from 11:00 (slot 20) to 14:00 (slot 56) inclusive; ONE decision per day = the FIRST bar in the window at which >= 1 name qualifies",
+    "triggers": {
+      "R25": "ret <= -X AND RSI14 <= 25 AND z <= -1",
+      "V2": "ret <= -X AND z <= -2",
+      "V3": "ret <= -X AND z <= -3"
+    },
+    "confirm": {
+      "none": "no extra condition",
+      "green": "decision bar closes above its open (C_k > O_k)"
+    },
+    "picks": "top 2 qualifiers at the decision bar, most negative z first; Rs1.98L split equally over the picks (1 pick -> Rs1.98L); no substitute if a pick cannot trade",
+    "entry": "market at the OPEN of slot k+1 (kit.sim, target_from_next=False)",
+    "exits": {
+      "half/atr3": "target = entry + 0.5 x (vwap_k - entry); stop = entry x (1 - 3 x atr_k)",
+      "vwap/atr3": "target = vwap_k; stop = entry x (1 - 3 x atr_k)",
+      "vwap/dlow": "target = vwap_k; stop = dlow_k - 0.5 x atr_k x C_k",
+      "common": "stop capped at 5% below entry (stop = max(stop, 0.95 x entry)), rounded to 0.01; stop wins a bar touching both; otherwise exit at the close of the 15:10 bar (15:15 square-off). If the entry open is already at/below the stop or at/above the target, the trade is booked as entered and exited at that open (zero gross, full charges + slippage).",
+      "costs": "kit cost model: intraday charges on slipped fills, 0.03%/side (net) and 0.06%/side (net_2x)"
+    }
+  },
+  "grid": {
+    "trigger": ["R25", "V2", "V3"],
+    "X": [0.02, 0.03, 0.04],
+    "confirm": ["none", "green"],
+    "exit": ["half/atr3", "vwap/atr3", "vwap/dlow"],
+    "n_configs": 54,
+    "neighbour_chains": "trigger R25-V2-V3 ; X 2%-3%-4% ; confirm none-green ; exit half/atr3 - vwap/atr3 - vwap/dlow. Neighbours = configs one step away along exactly one chain."
+  },
+  "selection_rule": {
+    "eligible_on_DEV": "n >= 150 AND net(0.03%) > 0 AND net_2x(0.06%) > 0 AND PF >= 1.10 AND months_pos >= 50% AND net > 0 in BOTH DEV years (2022-11..2023-10 and 2023-11..2024-10)",
+    "plateau": ">= 75% of the config's grid neighbours have DEV net > 0",
+    "score": "neighbourhood mean DEV net = mean of the config's own DEV net and all its neighbours' DEV nets",
+    "pick": "B = eligible+plateau config with the highest score. FINAL = among eligible+plateau configs whose score >= 0.75 x score(B), the one with the highest DEV win rate (tie: higher score). Money first, then win rate.",
+    "fallback": "if no config is eligible+plateau the family is declared FAILED on DEV; the config with the highest score (no eligibility) is still run once on HOLDOUT for information, and the verdict stays FAIL"
+  },
+  "pass_criteria": {
+    "holdout_pass": "HOLDOUT net(0.03%) > 0 AND PF > 1.05",
+    "also_reported": "HOLDOUT win rate >= 60% (owner wants ~70%), net_2x > 0, per-day t, % positive months, worst month, what Rs2L becomes per year",
+    "robust_label": "a pass is called ROBUST only if HOLDOUT net_2x > 0 and per-day t >= 1.0 as well"
+  },
+  "robustness_checks_on_final_config_DEV_only_not_used_for_selection": [
+    "entry one bar later (open of slot k+2)",
+    "market gate removed",
+    "net without the best 5 trades",
+    "results by DEV year and by decision hour"
+  ],
+  "outputs": ["dev_grid.csv (all 54 configs)", "selection.json", "final_trades.csv (DEV+HOLDOUT+SEEN, final config)", "report.md"]
+}

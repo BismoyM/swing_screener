@@ -1,0 +1,21 @@
+  [OK] ma200: switch matches direct recomputation on all 107 rebalances (on 79, off 28)
+  [OK] ma200: 0 names when off / 10 when on
+  [OK] ma100: switch matches direct recomputation on all 107 rebalances (on 71, off 36)
+  [OK] ma100: 0 names when off / 10 when on
+  [OK] sma10m: switch matches direct recomputation on all 107 rebalances (on 78, off 29)
+  [OK] sma10m: 0 names when off / 10 when on
+  [OK] absmom: switch matches direct recomputation on all 107 rebalances (on 87, off 20)
+  [OK] absmom: 0 names when off / 10 when on
+  [OK] breadth: switch matches direct recomputation (72 on / 35 off); names counted per date min 143 median 149
+    breadth share by year-end: {2010: 0.68, 2011: 0.17, 2012: 0.84, 2013: 0.77, 2014: 0.81, 2015: 0.5, 2016: 0.52, 2017: 0.81, 2018: 0.39}
+  [OK] voltarget: exposure = min(1, 15%/sigma60) on 104 rebalances (book source); 3 warm-up rebalances use the basket
+    exposure quantiles: {0.0: 0.37, 0.1: 0.47, 0.25: 0.55, 0.5: 0.69, 0.75: 0.81, 0.9: 1.0, 1.0: 1.0}  at cap: 11%
+    invested fraction just after rebalance vs target (median abs diff): 0.0012
+  stop15: binding stops in IS = 14 over 107 rebalances
+    (signal date, binding stops, names held after, invested fraction after): [(datetime.date(2010, 6, 30), 1, 9, 0.908), (datetime.date(2011, 1, 31), 1, 9, 0.902), (datetime.date(2011, 2, 28), 1, 9, 0.897), (datetime.date(2013, 2, 28), 1, 9, 0.902), (datetime.date(2016, 1, 29), 3, 7, 0.698), (datetime.date(2016, 2, 29), 2, 8, 0.8), (datetime.date(2016, 4, 29), 1, 9, 0.91), (datetime.date(2016, 6, 30), 1, 9, 0.896), (datetime.date(2018, 1, 31), 1, 9, 0.899), (datetime.date(2018, 9, 28), 1, 9, 0.895), (datetime.date(2018, 11, 30), 1, 9, 0.903)]
+  [OK] stop15: names held = 10 - binding stops at every rebalance
+    rebalances where stop15 holds different names from none: 11
+  [OK] stop15: no name at <= 85% of its (replayed) entry is still held after a rebalance (violations 0)
+  [OK] next-open: every execution is the session after the signal
+  [OK] next-open: every execution falls in the month after the signal
+ALL CHECKS PASSED

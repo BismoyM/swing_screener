@@ -1,0 +1,6 @@
+loaded in 3.1s  IS days=60 OOS days=64
+t1015_pc_all_k3_daylow                   n= 171 win= 50.3 pf=1.306 net=    28763 avg=  168.2 gross=    47313 gpf=1.556 bps=  43.2 dd=  -11645 ex3=   13500 mpos=3
+t1015_pc_all_k3_atr3                     n= 171 win= 50.9 pf=1.326 net=    30408 avg=  177.8 gross=    48960 gpf=1.580 bps=  44.7 dd=  -11366 ex3=   15145 mpos=3
+t1015_pc_all_k3_atr3_ratchet             n= 171 win= 50.3 pf=1.366 net=    32948 avg=  192.7 gross=    51502 gpf=1.636 bps=  47.0 dd=  -11366 ex3=   17685 mpos=3
+t1015_pc_all_k3_atr3_chand3              n= 171 win= 46.2 pf=1.267 net=    23783 avg=  139.1 gross=    42329 gpf=1.533 bps=  38.6 dd=  -14321 ex3=    8520 mpos=3
+done 3.3s

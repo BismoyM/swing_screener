@@ -1,0 +1,76 @@
+{'cid': 'X5_TC_Snone_Rrsi', 'A_n': 322, 'A_net': 25598, 'A_matches_grid': True, 'B_n': 218, 'B_win': 56.4, 'B_net': -26335, 'B_net2x': -31346, 'B_pf': np.float64(0.77), 'B_mpos': 46.2, 'B_t': -1.13, 'B_gross_bps': np.float64(11.8), 'B_y1_net': -16638, 'B_y2_net': -9698}
+{'cid': 'X5_TC_Snone_Rdepth', 'A_n': 312, 'A_net': 35914, 'A_matches_grid': True, 'B_n': 211, 'B_win': 56.4, 'B_net': -15814, 'B_net2x': -20667, 'B_pf': np.float64(0.86), 'B_mpos': 46.2, 'B_t': -0.72, 'B_gross_bps': np.float64(23.9), 'B_y1_net': -4034, 'B_y2_net': -11779}
+{'cid': 'X5_TC_Satr3_Rrsi', 'A_n': 352, 'A_net': 27629, 'A_matches_grid': True, 'B_n': 234, 'B_win': 54.7, 'B_net': -41238, 'B_net2x': -46613, 'B_pf': np.float64(0.71), 'B_mpos': 35.7, 'B_t': -1.62, 'B_gross_bps': np.float64(-2.7), 'B_y1_net': -32582, 'B_y2_net': -8656}
+{'cid': 'X5_TC_Satr3_Rdepth', 'A_n': 337, 'A_net': 37170, 'A_matches_grid': True, 'B_n': 221, 'B_win': 54.3, 'B_net': -35788, 'B_net2x': -40865, 'B_pf': np.float64(0.74), 'B_mpos': 38.5, 'B_t': -1.47, 'B_gross_bps': np.float64(1.6), 'B_y1_net': -19367, 'B_y2_net': -16422}
+{'cid': 'X5_TO_Snone_Rrsi', 'A_n': 319, 'A_net': 17536, 'A_matches_grid': True, 'B_n': 226, 'B_win': 58.0, 'B_net': -22178, 'B_net2x': -27377, 'B_pf': np.float64(0.82), 'B_mpos': 42.9, 'B_t': -0.92, 'B_gross_bps': np.float64(17.9), 'B_y1_net': 8423, 'B_y2_net': -30602}
+{'cid': 'X5_TO_Snone_Rdepth', 'A_n': 314, 'A_net': 30811, 'A_matches_grid': True, 'B_n': 220, 'B_win': 59.1, 'B_net': -10931, 'B_net2x': -15989, 'B_pf': np.float64(0.91), 'B_mpos': 46.2, 'B_t': -0.47, 'B_gross_bps': np.float64(30.8), 'B_y1_net': 15741, 'B_y2_net': -26672}
+{'cid': 'X5_TO_Satr3_Rrsi', 'A_n': 345, 'A_net': 41002, 'A_matches_grid': True, 'B_n': 241, 'B_win': 56.4, 'B_net': -38831, 'B_net2x': -44368, 'B_pf': np.float64(0.74), 'B_mpos': 50.0, 'B_t': -1.48, 'B_gross_bps': np.float64(1.7), 'B_y1_net': -3960, 'B_y2_net': -34871}
+{'cid': 'X5_TO_Satr3_Rdepth', 'A_n': 345, 'A_net': 42539, 'A_matches_grid': True, 'B_n': 232, 'B_win': 56.0, 'B_net': -25980, 'B_net2x': -31304, 'B_pf': np.float64(0.82), 'B_mpos': 53.8, 'B_t': -1.02, 'B_gross_bps': np.float64(15.1), 'B_y1_net': 729, 'B_y2_net': -26710}
+{'cid': 'X5_TL_Snone_Rrsi', 'A_n': 186, 'A_net': 37175, 'A_matches_grid': True, 'B_n': 128, 'B_win': 58.6, 'B_net': -16469, 'B_net2x': -19415, 'B_pf': np.float64(0.79), 'B_mpos': 46.2, 'B_t': -0.92, 'B_gross_bps': np.float64(8.8), 'B_y1_net': -12370, 'B_y2_net': -4099}
+{'cid': 'X5_TL_Snone_Rdepth', 'A_n': 191, 'A_net': 43027, 'A_matches_grid': True, 'B_n': 126, 'B_win': 59.5, 'B_net': 12472, 'B_net2x': 9572, 'B_pf': np.float64(1.2), 'B_mpos': 50.0, 'B_t': 0.81, 'B_gross_bps': np.float64(67.6), 'B_y1_net': 9326, 'B_y2_net': 3147}
+{'cid': 'X5_TL_Satr3_Rrsi', 'A_n': 202, 'A_net': 41264, 'A_matches_grid': True, 'B_n': 133, 'B_win': 57.9, 'B_net': -17957, 'B_net2x': -21016, 'B_pf': np.float64(0.79), 'B_mpos': 46.2, 'B_t': -0.96, 'B_gross_bps': np.float64(6.9), 'B_y1_net': -15874, 'B_y2_net': -2083}
+{'cid': 'X5_TL_Satr3_Rdepth', 'A_n': 205, 'A_net': 33752, 'A_matches_grid': True, 'B_n': 131, 'B_win': 60.3, 'B_net': 15067, 'B_net2x': 12051, 'B_pf': np.float64(1.22), 'B_mpos': 50.0, 'B_t': 0.8, 'B_gross_bps': np.float64(71.7), 'B_y1_net': 7100, 'B_y2_net': 7966}
+{'cid': 'X10_TC_Snone_Rrsi', 'A_n': 373, 'A_net': 39709, 'A_matches_grid': True, 'B_n': 280, 'B_win': 56.1, 'B_net': -45305, 'B_net2x': -51743, 'B_pf': np.float64(0.71), 'B_mpos': 40.0, 'B_t': -1.71, 'B_gross_bps': np.float64(1.0), 'B_y1_net': -20074, 'B_y2_net': -25231}
+{'cid': 'X10_TC_Snone_Rdepth', 'A_n': 351, 'A_net': 35855, 'A_matches_grid': True, 'B_n': 268, 'B_win': 57.8, 'B_net': -31228, 'B_net2x': -37389, 'B_pf': np.float64(0.79), 'B_mpos': 33.3, 'B_t': -1.18, 'B_gross_bps': np.float64(11.4), 'B_y1_net': -16598, 'B_y2_net': -14630}
+{'cid': 'X10_TC_Satr3_Rrsi', 'A_n': 403, 'A_net': 49291, 'A_matches_grid': True, 'B_n': 299, 'B_win': 55.9, 'B_net': -65609, 'B_net2x': -72478, 'B_pf': np.float64(0.65), 'B_mpos': 26.7, 'B_t': -2.27, 'B_gross_bps': np.float64(-14.1), 'B_y1_net': -38935, 'B_y2_net': -26674}
+{'cid': 'X10_TC_Satr3_Rdepth', 'A_n': 376, 'A_net': 15443, 'A_matches_grid': True, 'B_n': 279, 'B_win': 58.4, 'B_net': -24481, 'B_net2x': -30886, 'B_pf': np.float64(0.84), 'B_mpos': 33.3, 'B_t': -0.92, 'B_gross_bps': np.float64(18.9), 'B_y1_net': -19595, 'B_y2_net': -4885}
+{'cid': 'X10_TO_Snone_Rrsi', 'A_n': 374, 'A_net': 35954, 'A_matches_grid': True, 'B_n': 277, 'B_win': 52.3, 'B_net': -57103, 'B_net2x': -63459, 'B_pf': np.float64(0.67), 'B_mpos': 40.0, 'B_t': -2.08, 'B_gross_bps': np.float64(-10.4), 'B_y1_net': -18754, 'B_y2_net': -38349}
+{'cid': 'X10_TO_Snone_Rdepth', 'A_n': 351, 'A_net': 26272, 'A_matches_grid': True, 'B_n': 263, 'B_win': 53.6, 'B_net': -62168, 'B_net2x': -68184, 'B_pf': np.float64(0.64), 'B_mpos': 20.0, 'B_t': -2.07, 'B_gross_bps': np.float64(-19.5), 'B_y1_net': -22269, 'B_y2_net': -39898}
+{'cid': 'X10_TO_Satr3_Rrsi', 'A_n': 404, 'A_net': 41605, 'A_matches_grid': True, 'B_n': 295, 'B_win': 51.2, 'B_net': -83779, 'B_net2x': -90540, 'B_pf': np.float64(0.59), 'B_mpos': 46.7, 'B_t': -2.78, 'B_gross_bps': np.float64(-30.5), 'B_y1_net': -41708, 'B_y2_net': -42071}
+{'cid': 'X10_TO_Satr3_Rdepth', 'A_n': 378, 'A_net': 25397, 'A_matches_grid': True, 'B_n': 271, 'B_win': 52.0, 'B_net': -50748, 'B_net2x': -56966, 'B_pf': np.float64(0.7), 'B_mpos': 33.3, 'B_t': -1.91, 'B_gross_bps': np.float64(-6.8), 'B_y1_net': -34135, 'B_y2_net': -16612}
+{'cid': 'X10_TL_Snone_Rrsi', 'A_n': 214, 'A_net': 60063, 'A_matches_grid': True, 'B_n': 164, 'B_win': 59.1, 'B_net': -34708, 'B_net2x': -38476, 'B_pf': np.float64(0.71), 'B_mpos': 28.6, 'B_t': -1.43, 'B_gross_bps': np.float64(-11.6), 'B_y1_net': -11192, 'B_y2_net': -23516}
+{'cid': 'X10_TL_Snone_Rdepth', 'A_n': 213, 'A_net': 39835, 'A_matches_grid': True, 'B_n': 159, 'B_win': 57.9, 'B_net': -19242, 'B_net2x': -22887, 'B_pf': np.float64(0.83), 'B_mpos': 35.7, 'B_t': -0.85, 'B_gross_bps': np.float64(13.4), 'B_y1_net': 7622, 'B_y2_net': -26864}
+{'cid': 'X10_TL_Satr3_Rrsi', 'A_n': 229, 'A_net': 65244, 'A_matches_grid': True, 'B_n': 173, 'B_win': 58.4, 'B_net': -34430, 'B_net2x': -38408, 'B_pf': np.float64(0.73), 'B_mpos': 35.7, 'B_t': -1.32, 'B_gross_bps': np.float64(-8.5), 'B_y1_net': -16393, 'B_y2_net': -18037}
+{'cid': 'X10_TL_Satr3_Rdepth', 'A_n': 229, 'A_net': 63694, 'A_matches_grid': True, 'B_n': 165, 'B_win': 57.6, 'B_net': -20454, 'B_net2x': -24240, 'B_pf': np.float64(0.83), 'B_mpos': 28.6, 'B_t': -0.8, 'B_gross_bps': np.float64(12.5), 'B_y1_net': 437, 'B_y2_net': -20891}
+{'cid': 'X15_TC_Snone_Rrsi', 'A_n': 393, 'A_net': 52634, 'A_matches_grid': True, 'B_n': 297, 'B_win': 56.6, 'B_net': -46904, 'B_net2x': -53733, 'B_pf': np.float64(0.71), 'B_mpos': 33.3, 'B_t': -1.69, 'B_gross_bps': np.float64(2.0), 'B_y1_net': -25452, 'B_y2_net': -21452}
+{'cid': 'X15_TC_Snone_Rdepth', 'A_n': 364, 'A_net': 43685, 'A_matches_grid': True, 'B_n': 275, 'B_win': 58.5, 'B_net': -23402, 'B_net2x': -29716, 'B_pf': np.float64(0.84), 'B_mpos': 33.3, 'B_t': -0.92, 'B_gross_bps': np.float64(21.5), 'B_y1_net': -11744, 'B_y2_net': -11658}
+{'cid': 'X15_TC_Satr3_Rrsi', 'A_n': 422, 'A_net': 60979, 'A_matches_grid': True, 'B_n': 317, 'B_win': 56.8, 'B_net': -68454, 'B_net2x': -75737, 'B_pf': np.float64(0.65), 'B_mpos': 33.3, 'B_t': -2.19, 'B_gross_bps': np.float64(-12.8), 'B_y1_net': -43046, 'B_y2_net': -25408}
+{'cid': 'X15_TC_Satr3_Rdepth', 'A_n': 389, 'A_net': 22292, 'A_matches_grid': True, 'B_n': 289, 'B_win': 59.5, 'B_net': -24631, 'B_net2x': -31277, 'B_pf': np.float64(0.84), 'B_mpos': 40.0, 'B_t': -0.86, 'B_gross_bps': np.float64(21.3), 'B_y1_net': -13738, 'B_y2_net': -10893}
+{'cid': 'X15_TO_Snone_Rrsi', 'A_n': 399, 'A_net': 50041, 'A_matches_grid': True, 'B_n': 291, 'B_win': 52.2, 'B_net': -64124, 'B_net2x': -70781, 'B_pf': np.float64(0.65), 'B_mpos': 33.3, 'B_t': -2.23, 'B_gross_bps': np.float64(-14.7), 'B_y1_net': -24364, 'B_y2_net': -39760}
+{'cid': 'X15_TO_Snone_Rdepth', 'A_n': 369, 'A_net': 40070, 'A_matches_grid': True, 'B_n': 282, 'B_win': 54.6, 'B_net': -50642, 'B_net2x': -57114, 'B_pf': np.float64(0.71), 'B_mpos': 33.3, 'B_t': -1.77, 'B_gross_bps': np.float64(-3.9), 'B_y1_net': -23109, 'B_y2_net': -27533}
+{'cid': 'X15_TO_Satr3_Rrsi', 'A_n': 424, 'A_net': 63114, 'A_matches_grid': True, 'B_n': 310, 'B_win': 50.6, 'B_net': -90951, 'B_net2x': -98042, 'B_pf': np.float64(0.58), 'B_mpos': 40.0, 'B_t': -2.95, 'B_gross_bps': np.float64(-33.6), 'B_y1_net': -47779, 'B_y2_net': -43172}
+{'cid': 'X15_TO_Satr3_Rdepth', 'A_n': 396, 'A_net': 39844, 'A_matches_grid': True, 'B_n': 297, 'B_win': 54.9, 'B_net': -49646, 'B_net2x': -56465, 'B_pf': np.float64(0.73), 'B_mpos': 40.0, 'B_t': -1.66, 'B_gross_bps': np.float64(-1.2), 'B_y1_net': -28562, 'B_y2_net': -21083}
+{'cid': 'X15_TL_Snone_Rrsi', 'A_n': 222, 'A_net': 52910, 'A_matches_grid': True, 'B_n': 186, 'B_win': 62.9, 'B_net': -28728, 'B_net2x': -33005, 'B_pf': np.float64(0.77), 'B_mpos': 40.0, 'B_t': -1.14, 'B_gross_bps': np.float64(3.4), 'B_y1_net': -3668, 'B_y2_net': -25060}
+{'cid': 'X15_TL_Snone_Rdepth', 'A_n': 224, 'A_net': 39203, 'A_matches_grid': True, 'B_n': 180, 'B_win': 63.3, 'B_net': -9334, 'B_net2x': -13468, 'B_pf': np.float64(0.92), 'B_mpos': 46.7, 'B_t': -0.4, 'B_gross_bps': np.float64(31.2), 'B_y1_net': 3268, 'B_y2_net': -12601}
+{'cid': 'X15_TL_Satr3_Rrsi', 'A_n': 235, 'A_net': 62587, 'A_matches_grid': True, 'B_n': 196, 'B_win': 61.7, 'B_net': -32948, 'B_net2x': -37454, 'B_pf': np.float64(0.76), 'B_mpos': 46.7, 'B_t': -1.2, 'B_gross_bps': np.float64(-0.1), 'B_y1_net': -7910, 'B_y2_net': -25037}
+{'cid': 'X15_TL_Satr3_Rdepth', 'A_n': 240, 'A_net': 60482, 'A_matches_grid': True, 'B_n': 188, 'B_win': 62.8, 'B_net': -9255, 'B_net2x': -13578, 'B_pf': np.float64(0.92), 'B_mpos': 40.0, 'B_t': -0.38, 'B_gross_bps': np.float64(31.7), 'B_y1_net': 1509, 'B_y2_net': -10764}
+                cid  A_n  A_net  A_matches_grid  B_n  B_win  B_net  B_net2x  B_pf  B_mpos   B_t  B_gross_bps  B_y1_net  B_y2_net
+ X5_TL_Satr3_Rdepth  205  33752            True  131   60.3  15067    12051  1.22    50.0  0.80         71.7      7100      7966
+ X5_TL_Snone_Rdepth  191  43027            True  126   59.5  12472     9572  1.20    50.0  0.81         67.6      9326      3147
+X15_TL_Satr3_Rdepth  240  60482            True  188   62.8  -9255   -13578  0.92    40.0 -0.38         31.7      1509    -10764
+X15_TL_Snone_Rdepth  224  39203            True  180   63.3  -9334   -13468  0.92    46.7 -0.40         31.2      3268    -12601
+ X5_TO_Snone_Rdepth  314  30811            True  220   59.1 -10931   -15989  0.91    46.2 -0.47         30.8     15741    -26672
+ X5_TC_Snone_Rdepth  312  35914            True  211   56.4 -15814   -20667  0.86    46.2 -0.72         23.9     -4034    -11779
+   X5_TL_Snone_Rrsi  186  37175            True  128   58.6 -16469   -19415  0.79    46.2 -0.92          8.8    -12370     -4099
+   X5_TL_Satr3_Rrsi  202  41264            True  133   57.9 -17957   -21016  0.79    46.2 -0.96          6.9    -15874     -2083
+X10_TL_Snone_Rdepth  213  39835            True  159   57.9 -19242   -22887  0.83    35.7 -0.85         13.4      7622    -26864
+X10_TL_Satr3_Rdepth  229  63694            True  165   57.6 -20454   -24240  0.83    28.6 -0.80         12.5       437    -20891
+   X5_TO_Snone_Rrsi  319  17536            True  226   58.0 -22178   -27377  0.82    42.9 -0.92         17.9      8423    -30602
+X15_TC_Snone_Rdepth  364  43685            True  275   58.5 -23402   -29716  0.84    33.3 -0.92         21.5    -11744    -11658
+X10_TC_Satr3_Rdepth  376  15443            True  279   58.4 -24481   -30886  0.84    33.3 -0.92         18.9    -19595     -4885
+X15_TC_Satr3_Rdepth  389  22292            True  289   59.5 -24631   -31277  0.84    40.0 -0.86         21.3    -13738    -10893
+ X5_TO_Satr3_Rdepth  345  42539            True  232   56.0 -25980   -31304  0.82    53.8 -1.02         15.1       729    -26710
+   X5_TC_Snone_Rrsi  322  25598            True  218   56.4 -26335   -31346  0.77    46.2 -1.13         11.8    -16638     -9698
+  X15_TL_Snone_Rrsi  222  52910            True  186   62.9 -28728   -33005  0.77    40.0 -1.14          3.4     -3668    -25060
+X10_TC_Snone_Rdepth  351  35855            True  268   57.8 -31228   -37389  0.79    33.3 -1.18         11.4    -16598    -14630
+  X15_TL_Satr3_Rrsi  235  62587            True  196   61.7 -32948   -37454  0.76    46.7 -1.20         -0.1     -7910    -25037
+  X10_TL_Satr3_Rrsi  229  65244            True  173   58.4 -34430   -38408  0.73    35.7 -1.32         -8.5    -16393    -18037
+  X10_TL_Snone_Rrsi  214  60063            True  164   59.1 -34708   -38476  0.71    28.6 -1.43        -11.6    -11192    -23516
+ X5_TC_Satr3_Rdepth  337  37170            True  221   54.3 -35788   -40865  0.74    38.5 -1.47          1.6    -19367    -16422
+   X5_TO_Satr3_Rrsi  345  41002            True  241   56.4 -38831   -44368  0.74    50.0 -1.48          1.7     -3960    -34871
+   X5_TC_Satr3_Rrsi  352  27629            True  234   54.7 -41238   -46613  0.71    35.7 -1.62         -2.7    -32582     -8656
+  X10_TC_Snone_Rrsi  373  39709            True  280   56.1 -45305   -51743  0.71    40.0 -1.71          1.0    -20074    -25231
+  X15_TC_Snone_Rrsi  393  52634            True  297   56.6 -46904   -53733  0.71    33.3 -1.69          2.0    -25452    -21452
+X15_TO_Satr3_Rdepth  396  39844            True  297   54.9 -49646   -56465  0.73    40.0 -1.66         -1.2    -28562    -21083
+X15_TO_Snone_Rdepth  369  40070            True  282   54.6 -50642   -57114  0.71    33.3 -1.77         -3.9    -23109    -27533
+X10_TO_Satr3_Rdepth  378  25397            True  271   52.0 -50748   -56966  0.70    33.3 -1.91         -6.8    -34135    -16612
+  X10_TO_Snone_Rrsi  374  35954            True  277   52.3 -57103   -63459  0.67    40.0 -2.08        -10.4    -18754    -38349
+X10_TO_Snone_Rdepth  351  26272            True  263   53.6 -62168   -68184  0.64    20.0 -2.07        -19.5    -22269    -39898
+  X15_TO_Snone_Rrsi  399  50041            True  291   52.2 -64124   -70781  0.65    33.3 -2.23        -14.7    -24364    -39760
+  X10_TC_Satr3_Rrsi  403  49291            True  299   55.9 -65609   -72478  0.65    26.7 -2.27        -14.1    -38935    -26674
+  X15_TC_Satr3_Rrsi  422  60979            True  317   56.8 -68454   -75737  0.65    33.3 -2.19        -12.8    -43046    -25408
+  X10_TO_Satr3_Rrsi  404  41605            True  295   51.2 -83779   -90540  0.59    46.7 -2.78        -30.5    -41708    -42071
+  X15_TO_Satr3_Rrsi  424  63114            True  310   50.6 -90951   -98042  0.58    40.0 -2.95        -33.6    -47779    -43172
+
+configs with B net>0: 2 of 36 ; B net_2x>0: 2 ; passing the full B bar: 0
+median B net: -32088.0  median B win: 57.2  median B gross bps: 2.7

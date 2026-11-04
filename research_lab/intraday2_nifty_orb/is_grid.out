@@ -1,0 +1,36 @@
+[A] OR15_ORlow_Tnone_c1300_none            n= 68 win= 36.8 pf=0.476 net= -16740 gross=  -5985 avg_bp= -4.45 net2x= -19430 exTop3= -21151 per=[1553, -7124, -1554, -4706, -2627, -2283] pass=False
+[A] OR15_ORlow_T2R_c1300_none              n= 68 win= 38.2 pf=0.534 net= -14881 gross=  -4125 avg_bp= -3.07 net2x= -17571 exTop3= -19082 per=[1553, -5994, -638, -4541, -2627, -2634] pass=False
+[A] OR15_ORmid_Tnone_c1300_none            n= 68 win= 29.4 pf=0.508 net= -13715 gross=  -2959 avg_bp= -2.20 net2x= -16405 exTop3= -18126 per=[947, -5236, -1872, -2975, -2656, -1923] pass=False
+[A] OR15_ORmid_T2R_c1300_none              n= 68 win= 30.9 pf=0.559 net= -12101 gross=  -1344 avg_bp= -1.00 net2x= -14792 exTop3= -16680 per=[2344, -4399, -2191, -2537, -2656, -2663] pass=False
+[A] OR15_ATR3_Tnone_c1300_none             n= 68 win= 35.3 pf=0.518 net= -14069 gross=  -3312 avg_bp= -2.47 net2x= -16759 exTop3= -18479 per=[2398, -5542, -558, -4766, -2704, -2895] pass=False
+[A] OR15_ATR3_T2R_c1300_none               n= 68 win= 35.3 pf=0.518 net= -14066 gross=  -3310 avg_bp= -2.46 net2x= -16756 exTop3= -18421 per=[2398, -5542, -173, -4751, -2704, -3293] pass=False
+[A] OR30_ORlow_Tnone_c1300_none            n= 62 win= 33.9 pf=0.471 net= -14765 gross=  -4958 avg_bp= -4.04 net2x= -17218 exTop3= -19108 per=[2985, -5910, -2855, -4379, -2704, -1902] pass=False
+[A] OR30_ORlow_T2R_c1300_none              n= 62 win= 35.5 pf=0.498 net= -13999 gross=  -4192 avg_bp= -3.42 net2x= -16452 exTop3= -18200 per=[2985, -5910, -1738, -4379, -2704, -2252] pass=False
+[A] OR30_ORmid_Tnone_c1300_none            n= 62 win= 27.4 pf=0.442 net= -14008 gross=  -4201 avg_bp= -3.42 net2x= -16461 exTop3= -18093 per=[1802, -4750, -4415, -2386, -2696, -1563] pass=False
+[A] OR30_ORmid_T2R_c1300_none              n= 62 win= 30.6 pf=0.538 net= -11331 gross=  -1523 avg_bp= -1.24 net2x= -13784 exTop3= -15602 per=[2112, -3332, -4415, -698, -2696, -2303] pass=False
+[A] OR30_ATR3_Tnone_c1300_none             n= 62 win= 33.9 pf=0.553 net= -10632 gross=   -824 avg_bp= -0.67 net2x= -13085 exTop3= -14976 per=[4086, -4503, -1336, -3676, -2782, -2422] pass=False
+[A] OR30_ATR3_T2R_c1300_none               n= 62 win= 33.9 pf=0.575 net= -10120 gross=   -312 avg_bp= -0.25 net2x= -12573 exTop3= -14523 per=[4086, -4503, -835, -3267, -2782, -2820] pass=False
+[A] OR45_ORlow_Tnone_c1300_none            n= 57 win= 35.1 pf=0.405 net= -16059 gross=  -7043 avg_bp= -6.24 net2x= -18313 exTop3= -20143 per=[2376, -5128, -4634, -4680, -1961, -2031] pass=False
+[A] OR45_ORlow_T2R_c1300_none              n= 57 win= 35.1 pf=0.392 net= -16409 gross=  -7394 avg_bp= -6.56 net2x= -18664 exTop3= -20413 per=[2376, -5128, -4634, -4680, -1961, -2381] pass=False
+[A] OR45_ORmid_Tnone_c1300_none            n= 57 win= 31.6 pf=0.438 net= -12683 gross=  -3666 avg_bp= -3.25 net2x= -14938 exTop3= -16767 per=[3265, -3526, -6000, -2536, -2259, -1627] pass=False
+[A] OR45_ORmid_T2R_c1300_none              n= 57 win= 33.3 pf=0.478 net= -11607 gross=  -2590 avg_bp= -2.30 net2x= -13862 exTop3= -15877 per=[3576, -3526, -4815, -2215, -2259, -2368] pass=False
+[A] OR45_ATR3_Tnone_c1300_none             n= 57 win= 35.1 pf=0.470 net= -12328 gross=  -3311 avg_bp= -2.94 net2x= -14583 exTop3= -16412 per=[3477, -3791, -3669, -3598, -2324, -2422] pass=False
+[A] OR45_ATR3_T2R_c1300_none               n= 57 win= 35.1 pf=0.493 net= -11793 gross=  -2776 avg_bp= -2.46 net2x= -14048 exTop3= -16288 per=[3477, -3791, -2737, -3598, -2324, -2820] pass=False
+[B] OR30_ATR3_T2R_c1300_gap_up             n= 35 win= 28.6 pf=0.368 net=  -8112 gross=  -2576 avg_bp= -3.72 net2x=  -9497 exTop3= -10793 per=[810, -1802, -1554, -3099, -1124, -1343] pass=False
+[B] OR30_ATR3_T2R_c1300_gap_down           n= 26 win= 38.5 pf=0.806 net=  -2125 gross=   1990 avg_bp=  3.87 net2x=  -3154 exTop3=  -6355 per=[3160, -2701, 719, -168, -1658, -1477] pass=False
+[B] OR30_ATR3_T2R_c1300_above_pc           n= 51 win= 29.4 pf=0.361 net= -12740 gross=  -4674 avg_bp= -4.63 net2x= -14758 exTop3= -15739 per=[2359, -3519, -3856, -3812, -1124, -2789] pass=False
+[B] OR30_ATR3_T2R_c1300_above_sma20        n= 25 win= 24.0 pf=0.250 net=  -7862 gross=  -3909 avg_bp= -7.90 net2x=  -8851 exTop3=  -9980 per=[0, -2534, -1241, -2201, -1886, 0] pass=False
+[C-info] OR15_ATR3_T2R_c1300_gap_down           n= 28 win= 35.7 pf=0.732 net=  -3323 gross=   1107 avg_bp=  2.00 net2x=  -4431 exTop3=  -7505 per=[1857, -2566, 975, -618, -1658, -1313] pass=False
+[C-info] OR45_ATR3_T2R_c1300_gap_down           n= 24 win= 37.5 pf=0.702 net=  -3291 gross=    507 avg_bp=  1.07 net2x=  -4240 exTop3=  -7614 per=[3160, -2753, -830, -375, -1015, -1477] pass=False
+[C-info] OR30_ATR2_T2R_c1300_gap_down           n= 26 win= 38.5 pf=0.787 net=  -2010 gross=   2104 avg_bp=  4.09 net2x=  -3039 exTop3=  -5776 per=[3513, -1959, -633, -203, -1533, -1196] pass=False
+[C-info] OR30_ATR4_T2R_c1300_gap_down           n= 26 win= 38.5 pf=0.671 net=  -4037 gross=     76 avg_bp=  0.15 net2x=  -5066 exTop3=  -7937 per=[3160, -3247, -231, -947, -2019, -753] pass=False
+[C-info] OR30_ATR3_T1R_c1300_gap_down           n= 26 win= 46.2 pf=0.649 net=  -3642 gross=    471 avg_bp=  0.92 net2x=  -4671 exTop3=  -6360 per=[2718, -2701, -434, -436, -1658, -1131] pass=False
+[C-info] OR30_ATR3_T3R_c1300_gap_down           n= 26 win= 38.5 pf=0.763 net=  -2598 gross=   1516 avg_bp=  2.95 net2x=  -3627 exTop3=  -6644 per=[3160, -2701, 218, -577, -1658, -1041] pass=False
+[C-info] OR30_ATR3_T2R_c1200_gap_down           n= 24 win= 41.7 pf=0.893 net=  -1056 gross=   2742 avg_bp=  5.77 net2x=  -2006 exTop3=  -5287 per=[3160, -1890, 719, -168, -1400, -1477] pass=False
+[C-info] OR30_ATR3_T2R_c1400_gap_down           n= 30 win= 36.7 pf=0.853 net=  -1838 gross=   2909 avg_bp=  4.90 net2x=  -3026 exTop3=  -6629 per=[4997, -3854, 719, -168, -2055, -1477] pass=False
+
+configs tried: 30
+plateau log:
+   (info) IS-best OR30_ATR3_T2R_c1300_gap_down: neighbours OR15_ATR3_T2R_c1300_gap_down=-3323, OR45_ATR3_T2R_c1300_gap_down=-3291, OR30_ATR2_T2R_c1300_gap_down=-2010, OR30_ATR4_T2R_c1300_gap_down=-4037, OR30_ATR3_T1R_c1300_gap_down=-3642, OR30_ATR3_T3R_c1300_gap_down=-2598, OR30_ATR3_T2R_c1200_gap_down=-1056, OR30_ATR3_T2R_c1400_gap_down=-1838, OR30_ATR3_T2R_c1300_none=-10120
+LOCKED: OR30_ATR3_T2R_c1300_gap_down IS pass (gates+plateau): False
+{"trades": 26, "win": 38.5, "pf": 0.806, "net": -2125, "gross": 1990, "avg_gross_bp": 3.87, "net_slip2": -3154, "pf_slip2": 0.728, "net_ex_top3": -6355, "periods": [3160, -2701, 719, -168, -1658, -1477], "periods_pos": 2, "calendar": {"2026-04": 1270, "2026-05": 103, "2026-06": -1619, "2026-07": 241, "2026-08": -642, "2026-09": -1477}, "maxdd": -5285, "t_stat": -0.49, "stops": 12, "targets": 4, "eods": 10, "name": "OR30_ATR3_T2R_c1300_gap_down", "stage": "B", "passes_is": false}

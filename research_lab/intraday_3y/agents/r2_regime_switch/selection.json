@@ -1,0 +1,61 @@
+{
+ "pick": "BR50_b0_T_gON",
+ "cfg": {
+  "ind": "BR50",
+  "banded": false,
+  "pkg": "T",
+  "gate": true,
+  "name": "BR50_b0_T_gON"
+ },
+ "band_value": 0.0,
+ "selection": "no eligible config has A win >= 65%: highest A per_year among eligible",
+ "a_pass": true,
+ "n_eligible": 7,
+ "eligible": [
+  "SMA20_b0_T_gON",
+  "SMA50_b0_T_gON",
+  "SMA50_b0_T_gOFF",
+  "SMA50_band_T_gON",
+  "TR10_b0_T_gON",
+  "BR50_b0_T_gON",
+  "BR50_band_T_gON"
+ ],
+ "A": {
+  "ind": "BR50",
+  "banded": false,
+  "pkg": "T",
+  "gate": true,
+  "n_long": 271,
+  "n_short": 31,
+  "n": 302,
+  "win": 47.0,
+  "net": 95933,
+  "net_2x": 73474,
+  "per_year": 51681,
+  "months_pos": 73.9,
+  "worst_month": -35728,
+  "pf": 1.27,
+  "t_day": 1.27,
+  "gross_bps": 38.6,
+  "stop_pct": 16.2,
+  "tgt_pct": 0.0,
+  "days": 190,
+  "eligible": true
+ },
+ "neighbours": {
+  "BR50_band_T_gON": {
+   "n": 266,
+   "win": 45.5,
+   "net": 51015,
+   "pf": 1.16
+  },
+  "BR50_b0_T_gOFF": {
+   "n": 515,
+   "win": 46.4,
+   "net": 58606,
+   "pf": 1.09
+  }
+ },
+ "written_at": "2026-11-04 06:22:24",
+ "n_configs_evaluated": 42
+}

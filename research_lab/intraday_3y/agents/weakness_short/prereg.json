@@ -1,0 +1,65 @@
+{
+ "family": "Selective weakness -- SHORT side on NIFTY-down days (mirror of the live selective-strength long rule)",
+ "slug": "weakness_short",
+ "written_at": "2026-11-04 05:40 IST, before ANY backtest of this family. Nothing about short-side outcomes on this panel has been computed or looked at. Only the panel shape, the period day counts and the decision-slot numbers were checked.",
+ "data": "kit.load() (panel4y: 5-min bars, today's NIFTY 500 + NIFTY 50, 2022-10-03..2026-11-03, split/bonus-adjusted). Every trade is simulated with kit.sim (engine charges + 0.03% and 0.06%/side slippage).",
+ "periods": {
+  "DEV": "2022-11-01..2024-10-31: all exploration and the choice of the final config",
+  "HOLDOUT": "2024-11-01..2026-02-28: run ONCE for the single final config, nothing changed afterwards",
+  "SEEN": "2026-03-01..2026-11-03: information only"
+ },
+ "rules": {
+  "decision": "At the CLOSE of slot k = kit.close_slot(t), t in the grid (1015 -> slot 11, 1030 -> 14, 1045 -> 17, 1100 -> 20). Trade only if NIFTY is DOWN since its prior close: NC[d,k] / npc[d] - 1 < 0 (strict). Uses slots <= k of day d and earlier days only.",
+  "universe_guards": "finite C[d,k], pc[d,s], O[d,0,s] and RVOL; pc > Rs100; med_to[d,s] >= 50e5 (Rs50 lakh median 5-min turnover, prior 10 sessions); |O[d,0]/pc - 1| < 0.20 (corporate-action guard); C[d,k]/pc - 1 > -0.18 (circuit guard, mirror of the long rule's < 0.18); decision bar traded, H[d,k] > L[d,k]",
+  "signal": "rel = (C[d,k]/pc - 1) - n_ret <= -X (weak versus NIFTY by at least X). RVOL = cumv[d,k] / mean of cumv[d',k] over the previous 10 sessions d' in which the name had >= (k+1)/2 bars by slot k (at least 5 such sessions, mean > 0); require RVOL >= Y.",
+  "ranking": "Most negative rel first. Take the top N (N in the grid, 1 or 2). No substitute if a pick cannot trade (as the live long rule).",
+  "entry": "Short at the OPEN of slot k+1 (market). Realism rule: a pick whose entry bar is frozen (H == L, i.e. locked at a price band) is treated as unfilled and skipped. If the entry price or atr[d,k,s] is missing or atr <= 0 the pick is skipped.",
+  "size": "Rs1,98,000 / (number of picks at that decision), not compounded.",
+  "stop": "Buy-stop above: round(min(entry * (1 + kATR * atr[d,k,s]), entry * 1.05), 2) -- kATR x the ATR% at the decision bar, capped at 5%. Stop wins a bar touching both; gap-through fills at the worse of stop and the bar open (kit.sim).",
+  "target": "Optional: entry * (1 - tgt * atr[d,k,s]); none = no target.",
+  "exit": "Cover at the CLOSE of the 15:10 bar (the 15:15 square-off), kit.sim default.",
+  "positions": "At most 2 per decision, one decision per day."
+ },
+ "grid": {
+  "stage1_entries": {
+   "fixed": "kATR 3, no target, top N = 2, cover 15:15 (the live long rule's exits, mirrored)",
+   "t": ["1015", "1030", "1045", "1100"],
+   "X": [0.02, 0.03, 0.04],
+   "Y": [2, 3],
+   "n_configs": 24,
+   "neighbours": "a stage-1 config's neighbours are: the adjacent decision time(s) at the same X and Y, the adjacent X value(s) at the same t and Y, and the other Y at the same t and X",
+   "carry_forward": "E* = the highest DEV net (0.03%/side) among stage-1 configs with >= 80 DEV trades whose neighbours ALL have DEV net > 0. If none qualifies: the highest 'plateau mean' (mean DEV net of the config and its neighbours) among configs with >= 80 DEV trades."
+  },
+  "stage2_exits_on_Estar": {
+   "kATR": [2, 3, 4],
+   "tgt_atr": [1.0, 1.5, 2.0, 3.0, null],
+   "topN": [1, 2],
+   "n_configs": 30,
+   "note": "one of the 30 (kATR 3, no target, top 2) is E* itself, so 29 are new",
+   "neighbours": "one step in kATR (2-3-4) and one step in tgt along the order 1.0 < 1.5 < 2.0 < 3.0 < none, at the same top N"
+  },
+  "total_configs": 53,
+  "log": "every config's DEV result is written to dev_grid.csv"
+ },
+ "selection_rule": {
+  "eligible": "a stage-2 config is ELIGIBLE if on DEV: n >= 80, net at 0.03%/side > 0, net at 0.06%/side > 0, PF >= 1.10, and all its stage-2 neighbours have DEV net (0.03%) > 0 (plateau, not a spike)",
+  "pick": "If any eligible config has DEV win rate >= 60%: the FINAL config is the highest DEV net among those (the owner wants a high win rate, but only with real money). Otherwise: the highest DEV net among the eligible configs.",
+  "if_none_eligible": "The family FAILS on DEV. The config with the highest DEV net among stage-2 configs with n >= 80 is still run on HOLDOUT once, only to document the negative result."
+ },
+ "pass_criteria": {
+  "holdout_pass": "HOLDOUT net (0.03%/side) > 0 AND PF > 1.05",
+  "also_reported": "HOLDOUT win rate >= 60%, net at 0.06%/side, share of positive months, worst month, per-day t, what Rs2L becomes per year"
+ },
+ "diagnostics_after_the_pick (reported, never used to choose)": [
+  "DEV first year (Nov-2022..Oct-2023) vs second year (Nov-2023..Oct-2024)",
+  "DEV with a 5-minute-late entry (open of slot k+2)",
+  "DEV net excluding the 3 best trades",
+  "share of trades closed by stop / target / 15:15"
+ ],
+ "combination": {
+  "long_sleeve": "the live long rule re-implemented with kit.sim (decision at the 10:25 bar close = slot 14, NIFTY up since its prior close, rel >= 4%, RVOL >= 3, guards as sel_core, top 2, stop max(entry*(1-3*ATR), entry*0.95), exit 15:15); must reproduce about 661 trades / +Rs30.5k over 2022-11-01..2026-11-03",
+  "short_sleeve": "the final short config",
+  "one_book_policy": "One Rs1.98L book: if both sleeves would trade on the same day (only possible when the short decision time differs from 10:30 and NIFTY crosses zero between the two decisions), the sleeve whose decision comes first and actually opens a position takes the day; the other is skipped. The plain union (each sleeve Rs1.98L per decision) is reported for information.",
+  "reported": "month by month over all three periods, plus per-period kit.summary and what Rs2L becomes per year"
+ }
+}

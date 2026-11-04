@@ -1,0 +1,14 @@
+DECISION TABLE (verifier)
+fo_panel    0.0020 med exTR +8.51 K4 +11.05 c1 pass (+2.54) | med mdd -21.5 K4 -16.3 c2 pass | K4 phases pass 4/5 | K2 +9.92 K3 +10.68
+fo_panel    0.0025 med exTR +8.15 K4 +10.68 c1 pass (+2.53) | med mdd -21.7 K4 -16.3 c2 pass | K4 phases pass 4/5 | K2 +9.53 K3 +10.30
+pit_top100  0.0020 med exTR +2.25 K4 +3.39 c1 pass (+1.13) | med mdd -42.2 K4 -34.9 c2 pass | K4 phases pass 4/5 | K2 +4.41 K3 +3.56
+pit_top100  0.0025 med exTR +1.87 K4 +3.00 c1 pass (+1.12) | med mdd -42.5 K4 -35.2 c2 pass | K4 phases pass 4/5 | K2 +4.01 K3 +3.16
+pit_top150  0.0020 med exTR +6.73 K4 +6.58 c1 FAIL (-0.15) | med mdd -43.1 K4 -36.9 c2 pass | K4 phases pass 5/5 | K2 +7.04 K3 +8.12
+pit_top150  0.0025 med exTR +6.32 K4 +6.17 c1 FAIL (-0.15) | med mdd -43.4 K4 -37.4 c2 pass | K4 phases pass 5/5 | K2 +6.63 K3 +7.70
+pit_top200  0.0020 med exTR +9.27 K4 +9.87 c1 pass (+0.61) | med mdd -46.3 K4 -36.6 c2 pass | K4 phases pass 4/5 | K2 +11.50 K3 +10.44
+pit_top200  0.0025 med exTR +8.85 K4 +9.46 c1 pass (+0.61) | med mdd -46.7 K4 -37.2 c2 pass | K4 phases pass 4/5 | K2 +11.09 K3 +10.03
+NIFTY 2010-02-26..2026-10-30 cagr 9.70 TR 11.13~ mdd -38.4 pos months 56.0
+NIFTY panel window 2022-02-28..2026-08-31 cagr 8.33 mdd -15.8 pos months 55.6
+yahoo first ranking range 2010-01-15 .. 2010-02-11 | schedules first ranking on/after T0: {}
+panel first ranking range 2022-01-10 .. 2022-02-07 | schedules first ranking on/after T0: {}
+live universe 210 with price 210 | >5000: 22 | >20000: 4 ['BOSCHLTD', 'PAGEIND', 'POWERINDIA', 'SHREECEM']

@@ -1,0 +1,5 @@
+trades main/indep: 65 65 | max |diff| bp: 2.2311041902867146e-12
+mean gross bp main/indep: 5.164 5.164
+
+TWAP-target trade 2026-03-23: decision bar 10:55:00 close 22531.85, open0 22824.35, drop -1.282% vs -0.2xADR=-0.262%, TWAP 22614.46
+  entry(ETF) 261.9907 (index open 22531.20 x ratio), target 262.9513 (+36.7bp), stop 260.2748 (-65.5bp), exit 262.9513 at 13:50, gross 733, net 573

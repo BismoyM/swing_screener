@@ -1,0 +1,26 @@
+(1) PERSISTENCE OF THE 21-DAY CAGR RANKING. p_rot = share of the 20 circular day-rotations of period B whose
+    Spearman with period A is >= the actual one (keeps the smoothness across adjacent days; min p = 1/21)
+  pit_top100  2010-19 vs 2021-26 +0.07 (p_rot 0.52) | 2010-14 vs 2015-19 -0.03 (p_rot 0.67) | 2015-19 vs 2021-26 -0.02 (p_rot 0.43) | 2010-14 vs 2021-26 +0.25 (p_rot 0.33) | 2010-14 vs 2020-26 +0.55 (p_rot 0.19)
+  pit_top150  2010-19 vs 2021-26 -0.16 (p_rot 0.71) | 2010-14 vs 2015-19 +0.09 (p_rot 0.33) | 2015-19 vs 2021-26 -0.38 (p_rot 0.95) | 2010-14 vs 2021-26 +0.13 (p_rot 0.33) | 2010-14 vs 2020-26 +0.24 (p_rot 0.29)
+  pit_top200  2010-19 vs 2021-26 +0.03 (p_rot 0.48) | 2010-14 vs 2015-19 -0.19 (p_rot 0.62) | 2015-19 vs 2021-26 -0.33 (p_rot 0.86) | 2010-14 vs 2021-26 +0.35 (p_rot 0.19) | 2010-14 vs 2020-26 +0.43 (p_rot 0.10)
+  regime OFF (always invested):
+  pit_top100  2010-19 vs 2021-26 +0.36 (p_rot 0.29) | 2010-14 vs 2015-19 -0.14 (p_rot 0.81) | 2015-19 vs 2021-26 -0.17 (p_rot 0.81) | 2010-14 vs 2021-26 +0.70 (p_rot 0.10)
+  pit_top150  2010-19 vs 2021-26 -0.63 (p_rot 0.90) | 2010-14 vs 2015-19 -0.23 (p_rot 0.71) | 2015-19 vs 2021-26 -0.81 (p_rot 1.00) | 2010-14 vs 2021-26 +0.14 (p_rot 0.38)
+  pit_top200  2010-19 vs 2021-26 -0.37 (p_rot 0.86) | 2010-14 vs 2015-19 +0.07 (p_rot 0.48) | 2015-19 vs 2021-26 -0.66 (p_rot 0.95) | 2010-14 vs 2021-26 +0.13 (p_rot 0.43)
+
+(2) L MINUS MEDIAN-DAY, monthly calendar returns: how concentrated is the month-end's lead?
+  pit_top100  months 200, L != median in 166; L ahead in 91, behind in 75; sum of monthly gaps +34.9 pt, of which top-3 months +23.3 pt (2020-03, 2011-04, 2014-06); mean gap +0.174 pt/month, iid t 1.20, t ex top-3 0.45
+  pit_top150  months 200, L != median in 165; L ahead in 86, behind in 79; sum of monthly gaps +9.0 pt, of which top-3 months +28.1 pt (2020-03, 2022-08, 2012-05); mean gap +0.045 pt/month, iid t 0.30, t ex top-3 -0.75
+  pit_top200  months 200, L != median in 166; L ahead in 93, behind in 74; sum of monthly gaps +30.4 pt, of which top-3 months +22.9 pt (2020-03, 2015-07, 2022-08); mean gap +0.152 pt/month, iid t 0.97, t ex top-3 0.26
+  fo_panel    months 54, L != median in 43; L ahead in 20, behind in 24; sum of monthly gaps +0.3 pt, of which top-3 months +11.6 pt (2022-08, 2025-01, 2026-03); mean gap +0.006 pt/month, iid t 0.03, t ex top-3 -1.60
+
+(3) Rs2L PRACTICALITY
+  live universe 210 names, priced 210; >Rs5,000: 22; >Rs20,000: 4; median Rs1,056; last row 2026-11-03
+  slot Rs20,000: buyable 206; mean fill of slot with whole shares 95.3%, 10th pct 88.4%
+  slot Rs5,000: buyable 188; mean fill of slot with whole shares 89.7%, 10th pct 71.5%
+  pit_top150: sell orders (exits+trims) per year L 53 vs K4 208; extra DP at Rs15.93/scrip-day = Rs2,471/yr (1.24% of Rs2L)
+  fo_panel: sell orders (exits+trims) per year L 50 vs K4 196; extra DP at Rs15.93/scrip-day = Rs2,327/yr (1.16% of Rs2L)
+
+(4) yearly_2L.csv spot check (PIT top-150, cost 0.20%)
+  years checked 17, mismatches 0
+  calendar years L beat K4 (re-equalised yearly): 12/17; L beat median day: 10/17

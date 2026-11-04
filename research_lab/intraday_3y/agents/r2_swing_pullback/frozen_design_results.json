@@ -1,0 +1,175 @@
+{
+  "config": "X15_TL_Satr3_Rrsi",
+  "A_identical_to_selection_run": true,
+  "all": {
+    "n": 431,
+    "win": 64.5,
+    "net": 29640,
+    "net_2x": 19648,
+    "per_year": 11372,
+    "months_pos": 64.5,
+    "worst_month": -16580,
+    "pf": 1.11,
+    "t_day": 0.73
+  },
+  "all_0.06": {
+    "n": 431,
+    "win": 63.6,
+    "net": 19648,
+    "net_2x": null,
+    "per_year": 7538,
+    "months_pos": 61.3,
+    "worst_month": -16987,
+    "pf": 1.07,
+    "t_day": 0.48
+  },
+  "all_windows": [
+    {
+      "window": "2022-11-01..2023-10-31",
+      "trades": 50,
+      "win": 68.0,
+      "net": 24125,
+      "net_2x": 22948,
+      "rs2L_becomes": 224125,
+      "rs2L_becomes_2x": 222948
+    },
+    {
+      "window": "2023-11-01..2024-10-31",
+      "trades": 180,
+      "win": 66.7,
+      "net": 39650,
+      "net_2x": 35460,
+      "rs2L_becomes": 239650,
+      "rs2L_becomes_2x": 235460
+    },
+    {
+      "window": "2024-11-01..2025-10-31",
+      "trades": 134,
+      "win": 67.2,
+      "net": -9098,
+      "net_2x": -12184,
+      "rs2L_becomes": 190902,
+      "rs2L_becomes_2x": 187816
+    },
+    {
+      "window": "2025-11-01..2026-10-31",
+      "trades": 67,
+      "win": 50.7,
+      "net": -25037,
+      "net_2x": -26576,
+      "rs2L_becomes": 174963,
+      "rs2L_becomes_2x": 173424
+    },
+    {
+      "window": "2026-11-01..2026-11-03",
+      "trades": 0,
+      "win": 0.0,
+      "net": 0,
+      "net_2x": 0,
+      "rs2L_becomes": 200000,
+      "rs2L_becomes_2x": 200000
+    }
+  ],
+  "A": {
+    "n": 235,
+    "win": 66.8,
+    "net": 62587,
+    "net_2x": 57102,
+    "per_year": 48432,
+    "months_pos": 76.5,
+    "worst_month": -11518,
+    "pf": 1.47,
+    "t_day": 2.14
+  },
+  "A_0.06": {
+    "n": 235,
+    "win": 66.4,
+    "net": 57102,
+    "net_2x": null,
+    "per_year": 44188,
+    "months_pos": 76.5,
+    "worst_month": -11889,
+    "pf": 1.42,
+    "t_day": 1.96
+  },
+  "A_windows": [
+    {
+      "window": "2022-11-01..2023-10-31",
+      "trades": 50,
+      "win": 68.0,
+      "net": 24125,
+      "net_2x": 22948,
+      "rs2L_becomes": 224125,
+      "rs2L_becomes_2x": 222948
+    },
+    {
+      "window": "2023-11-01..2024-10-31",
+      "trades": 180,
+      "win": 66.7,
+      "net": 39650,
+      "net_2x": 35460,
+      "rs2L_becomes": 239650,
+      "rs2L_becomes_2x": 235460
+    }
+  ],
+  "B": {
+    "n": 196,
+    "win": 61.7,
+    "net": -32948,
+    "net_2x": -37454,
+    "per_year": -24711,
+    "months_pos": 46.7,
+    "worst_month": -16580,
+    "pf": 0.76,
+    "t_day": -1.2
+  },
+  "B_0.06": {
+    "n": 196,
+    "win": 60.2,
+    "net": -37454,
+    "net_2x": null,
+    "per_year": -28091,
+    "months_pos": 40.0,
+    "worst_month": -16987,
+    "pf": 0.73,
+    "t_day": -1.36
+  },
+  "B_windows": [
+    {
+      "window": "2024-11-01..2025-10-31",
+      "trades": 129,
+      "win": 67.4,
+      "net": -7910,
+      "net_2x": -10879,
+      "rs2L_becomes": 192090,
+      "rs2L_becomes_2x": 189121
+    },
+    {
+      "window": "2025-11-01..2026-10-31",
+      "trades": 67,
+      "win": 50.7,
+      "net": -25037,
+      "net_2x": -26576,
+      "rs2L_becomes": 174963,
+      "rs2L_becomes_2x": 173424
+    },
+    {
+      "window": "2026-11-01..2026-11-03",
+      "trades": 0,
+      "win": 0.0,
+      "net": 0,
+      "net_2x": 0,
+      "rs2L_becomes": 200000,
+      "rs2L_becomes_2x": 200000
+    }
+  ],
+  "B_bar_checks": {
+    "net_0.03>0": false,
+    "net_0.06>0": false,
+    "win>=60": true,
+    "pf>=1.15": false,
+    "months_pos>=55": false,
+    "t_day>=1.0": false
+  },
+  "B_passes_bar": false
+}

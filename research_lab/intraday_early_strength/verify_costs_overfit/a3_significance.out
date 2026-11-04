@@ -1,0 +1,62 @@
+
+#################### slippage 0.03%/side
+
+== IS: 57 trading days, total net 32,948
+   per-day mean 578.0  sd 3,261.0  t=1.34  positive days 28/57 (sign-test p=1.00)
+   bootstrap (iid days): 95% CI of mean/day [-261, 1,441]  -> total-P&L CI [-14,895, 82,136]; P(mean<=0)=0.09
+   bootstrap (5-day blocks): 95% CI of mean/day [-219, 1,370]  -> total-P&L CI [-12,495, 78,107]; P(mean<=0)=0.08
+   trade-level t=1.52 (n=171, ignores within-day correlation)
+   best 3 days [10467.0, 7524.0, 6451.0] sum 24,442; net ex best 3 days 8,507; ex best 5 days -2,366
+   daily Sharpe (annualised, 250d) = 2.80
+   by month: {'2026-03': -9192, '2026-04': 11144, '2026-05': 26897, '2026-06': 4098}  days: {'2026-03': 5, '2026-04': 20, '2026-05': 19, '2026-06': 13}
+   by week (13 weeks): positive 9, negative 4; weekly mean 2,534 sd 7,662 t=1.19
+   weekly net: [-6497, 1952, 2668, 8289, 1719, -6180, 13735, 3629, -8537, 18070, -1141, 4709, 530]
+
+== OOS: 64 trading days, total net 9,627
+   per-day mean 150.4  sd 2,548.4  t=0.47  positive days 31/64 (sign-test p=0.90)
+   bootstrap (iid days): 95% CI of mean/day [-457, 764]  -> total-P&L CI [-29,272, 48,927]; P(mean<=0)=0.31
+   bootstrap (5-day blocks): 95% CI of mean/day [-422, 757]  -> total-P&L CI [-27,026, 48,442]; P(mean<=0)=0.31
+   trade-level t=0.49 (n=192, ignores within-day correlation)
+   best 3 days [6109.0, 6066.0, 5513.0] sum 17,688; net ex best 3 days -8,062; ex best 5 days -17,079
+   daily Sharpe (annualised, 250d) = 0.93
+   by month: {'2026-06': -7510, '2026-07': 4511, '2026-08': 8538, '2026-09': 4087}  days: {'2026-06': 8, '2026-07': 23, '2026-08': 21, '2026-09': 12}
+   by week (14 weeks): positive 6, negative 8; weekly mean 688 sd 4,415 t=0.58
+   weekly net: [-4163, -1724, -1749, 3316, -4671, 6360, -367, 5755, 4919, -3401, -84, 965, 8695, -4224]
+
+#################### slippage 0.06%/side
+
+== IS: 57 trading days, total net 26,274
+   per-day mean 460.9  sd 3,260.7  t=1.07  positive days 27/57 (sign-test p=0.79)
+   bootstrap (iid days): 95% CI of mean/day [-367, 1,312]  -> total-P&L CI [-20,914, 74,805]; P(mean<=0)=0.14
+   bootstrap (5-day blocks): 95% CI of mean/day [-338, 1,251]  -> total-P&L CI [-19,239, 71,309]; P(mean<=0)=0.13
+   trade-level t=1.21 (n=171, ignores within-day correlation)
+   best 3 days [10347.0, 7403.0, 6333.0] sum 24,083; net ex best 3 days 2,191; ex best 5 days -8,445
+   daily Sharpe (annualised, 250d) = 2.24
+   by month: {'2026-03': -9776, '2026-04': 8802, '2026-05': 24664, '2026-06': 2582}  days: {'2026-03': 5, '2026-04': 20, '2026-05': 19, '2026-06': 13}
+   by week (13 weeks): positive 9, negative 4; weekly mean 2,021 sd 7,658 t=0.95
+   weekly net: [-6963, 1616, 2077, 7816, 1128, -6649, 13145, 3039, -9117, 17597, -1725, 4123, 183]
+
+== OOS: 64 trading days, total net 2,166
+   per-day mean 33.8  sd 2,548.6  t=0.11  positive days 29/64 (sign-test p=0.53)
+   bootstrap (iid days): 95% CI of mean/day [-593, 654]  -> total-P&L CI [-37,922, 41,877]; P(mean<=0)=0.46
+   bootstrap (5-day blocks): 95% CI of mean/day [-538, 641]  -> total-P&L CI [-34,414, 41,050]; P(mean<=0)=0.46
+   trade-level t=0.11 (n=192, ignores within-day correlation)
+   best 3 days [5989.0, 5965.0, 5393.0] sum 17,347; net ex best 3 days -15,181; ex best 5 days -23,963
+   daily Sharpe (annualised, 250d) = 0.21
+   by month: {'2026-06': -8445, '2026-07': 1832, '2026-08': 6095, '2026-09': 2683}  days: {'2026-06': 8, '2026-07': 23, '2026-08': 21, '2026-09': 12}
+   by week (14 weeks): positive 6, negative 8; weekly mean 155 sd 4,363 t=0.13
+   weekly net: [-4395, -2193, -2321, 2733, -5261, 5780, -953, 5170, 4348, -3986, -667, 376, 8112, -4574]
+
+#################### market-drift decomposition (0.03%/side)
+IS: NIFTY 10:15->15:15 mean 2.7 bps/day, up-days 27/57; 3x66k NIFTY-long gross would be 3,040
+   regression daily net = a + b*NIFTY_bps: a=553.7/day (t=1.29), b=9.0 Rs/bps, R2=0.04; alpha total 31,563
+OOS: NIFTY 10:15->15:15 mean -8.9 bps/day, up-days 23/64; 3x66k NIFTY-long gross would be -11,266
+   regression daily net = a + b*NIFTY_bps: a=367.1/day (t=1.19), b=24.4 Rs/bps, R2=0.13; alpha total 23,492
+
+#################### random-pick null (same universe filters, same exits/costs, 0.03%/side)
+IS: actual 32,948 | random 3 of ALL eligible: mean -8,774, 5-95% [-25,598, 8,589], share of random >= actual = 0.001
+IS: actual 32,948 | random 3 of rel>0 eligible: mean -10,638, 5-95% [-28,040, 8,342], share of random >= actual = 0.000
+IS: avg net per eligible name-day (all eligible, same exits) = -51.8; eligible names/day median 258
+OOS: actual 9,627 | random 3 of ALL eligible: mean -25,773, 5-95% [-42,462, -8,750], share of random >= actual = 0.001
+OOS: actual 9,627 | random 3 of rel>0 eligible: mean -26,092, 5-95% [-43,145, -8,135], share of random >= actual = 0.001
+OOS: avg net per eligible name-day (all eligible, same exits) = -135.7; eligible names/day median 238

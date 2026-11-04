@@ -1,0 +1,322 @@
+{
+ "BASE re-derived (lab rules)": {
+  "IS": {
+   "n": 171,
+   "win": 50.3,
+   "pf": 1.366,
+   "net": 32948,
+   "gross": 51502,
+   "bps": 47.0,
+   "ex_top3": 17685
+  },
+  "OOS": {
+   "n": 192,
+   "win": 49.5,
+   "pf": 1.1,
+   "net": 9603,
+   "gross": 30347,
+   "bps": 25.1,
+   "ex_top3": -4513
+  }
+ },
+ "look-ahead probe: ratchet applied on SAME bar close": {
+  "IS": {
+   "n": 171,
+   "win": 49.7,
+   "pf": 1.359,
+   "net": 32364,
+   "gross": 50917,
+   "bps": 46.4,
+   "ex_top3": 17101
+  },
+  "OOS": {
+   "n": 192,
+   "win": 50.0,
+   "pf": 1.104,
+   "net": 9956,
+   "gross": 30700,
+   "bps": 25.4,
+   "ex_top3": -4160
+  }
+ },
+ "optimistic probe: stop not checked on entry bar": {
+  "IS": {
+   "n": 171,
+   "win": 50.3,
+   "pf": 1.366,
+   "net": 32948,
+   "gross": 51502,
+   "bps": 47.0,
+   "ex_top3": 17685
+  },
+  "OOS": {
+   "n": 192,
+   "win": 49.5,
+   "pf": 1.1,
+   "net": 9603,
+   "gross": 30347,
+   "bps": 25.1,
+   "ex_top3": -4513
+  }
+ },
+ "latency: fill at 10:15-bar CLOSE (~10:20), manage after": {
+  "IS": {
+   "n": 171,
+   "win": 48.0,
+   "pf": 1.15,
+   "net": 15382,
+   "gross": 33926,
+   "bps": 31.1,
+   "ex_top3": 676
+  },
+  "OOS": {
+   "n": 192,
+   "win": 47.4,
+   "pf": 0.998,
+   "net": -173,
+   "gross": 20594,
+   "bps": 17.2,
+   "ex_top3": -13139
+  }
+ },
+ "latency: fill at 10:20-bar OPEN": {
+  "IS": {
+   "n": 171,
+   "win": 47.4,
+   "pf": 1.149,
+   "net": 15202,
+   "gross": 33747,
+   "bps": 31.0,
+   "ex_top3": 529
+  },
+  "OOS": {
+   "n": 192,
+   "win": 47.4,
+   "pf": 0.994,
+   "net": -565,
+   "gross": 20203,
+   "bps": 16.9,
+   "ex_top3": -13520
+  }
+ },
+ "square-off at 15:05-bar close (~15:10)": {
+  "IS": {
+   "n": 171,
+   "win": 50.3,
+   "pf": 1.331,
+   "net": 29497,
+   "gross": 48049,
+   "bps": 43.9,
+   "ex_top3": 14564
+  },
+  "OOS": {
+   "n": 192,
+   "win": 47.4,
+   "pf": 1.122,
+   "net": 11671,
+   "gross": 32417,
+   "bps": 26.9,
+   "ex_top3": -3805
+  }
+ },
+ "prior close = official close (daily-cache reconstruction)": {
+  "IS": {
+   "n": 171,
+   "win": 45.0,
+   "pf": 1.191,
+   "net": 18441,
+   "gross": 36947,
+   "bps": 33.8,
+   "ex_top3": 3178
+  },
+  "OOS": {
+   "n": 192,
+   "win": 45.3,
+   "pf": 1.102,
+   "net": 9477,
+   "gross": 30223,
+   "bps": 24.7,
+   "ex_top3": -4639
+  }
+ },
+ "prior close = 15:00-15:30 VWAP proxy (pre-08-03)": {
+  "IS": {
+   "n": 171,
+   "win": 48.5,
+   "pf": 1.345,
+   "net": 32665,
+   "gross": 51239,
+   "bps": 46.6,
+   "ex_top3": 17402
+  },
+  "OOS": {
+   "n": 192,
+   "win": 50.0,
+   "pf": 1.184,
+   "net": 16817,
+   "gross": 37593,
+   "bps": 31.1,
+   "ex_top3": 2701
+  }
+ },
+ "universe per-stock last-10 sessions (live turnover_universe)": {
+  "IS": {
+   "n": 171,
+   "win": 50.3,
+   "pf": 1.366,
+   "net": 32948,
+   "gross": 51502,
+   "bps": 47.0,
+   "ex_top3": 17685
+  },
+  "OOS": {
+   "n": 192,
+   "win": 49.5,
+   "pf": 1.1,
+   "net": 9603,
+   "gross": 30347,
+   "bps": 25.1,
+   "ex_top3": -4513
+  }
+ },
+ "LIVE replay: manage loop AS WRITTEN (15m since entry, forming bar)": {
+  "IS": {
+   "n": 171,
+   "win": 39.2,
+   "pf": 0.662,
+   "net": -31092,
+   "gross": -12585,
+   "bps": -10.5,
+   "ex_top3": -40028
+  },
+  "OOS": {
+   "n": 192,
+   "win": 42.7,
+   "pf": 0.654,
+   "net": -33566,
+   "gross": -12853,
+   "bps": -9.8,
+   "ex_top3": -42305
+  }
+ },
+ "LIVE replay: as written, completed 15m bars only": {
+  "IS": {
+   "n": 171,
+   "win": 39.2,
+   "pf": 0.659,
+   "net": -31566,
+   "gross": -13060,
+   "bps": -11.0,
+   "ex_top3": -40502
+  },
+  "OOS": {
+   "n": 192,
+   "win": 42.7,
+   "pf": 0.652,
+   "net": -33872,
+   "gross": -13159,
+   "bps": -10.0,
+   "ex_top3": -42611
+  }
+ },
+ "LIVE replay: FIXED (bars since previous poll)": {
+  "IS": {
+   "n": 171,
+   "win": 50.3,
+   "pf": 1.366,
+   "net": 32948,
+   "gross": 51501,
+   "bps": 47.0,
+   "ex_top3": 17685
+  },
+  "OOS": {
+   "n": 192,
+   "win": 49.5,
+   "pf": 1.101,
+   "net": 9676,
+   "gross": 30420,
+   "bps": 25.1,
+   "ex_top3": -4440
+  }
+ },
+ "LIVE replay: as written + Monday/after-holiday no-ATR skip": {
+  "IS": {
+   "n": 132,
+   "win": 40.9,
+   "pf": 0.784,
+   "net": -14162,
+   "gross": 113,
+   "bps": 1.2,
+   "ex_top3": -23098
+  },
+  "OOS": {
+   "n": 153,
+   "win": 40.5,
+   "pf": 0.571,
+   "net": -34574,
+   "gross": -18070,
+   "bps": -18.1,
+   "ex_top3": -41993
+  }
+ },
+ "LIVE replay: as written + Monday skip + live 1%-risk sizing": {
+  "IS": {
+   "n": 132,
+   "win": 40.9,
+   "pf": 0.852,
+   "net": -7904,
+   "gross": 4753,
+   "bps": 1.2,
+   "ex_top3": -14939
+  },
+  "OOS": {
+   "n": 153,
+   "win": 40.5,
+   "pf": 0.559,
+   "net": -33162,
+   "gross": -17696,
+   "bps": -18.1,
+   "ex_top3": -38961
+  }
+ },
+ "LIVE replay: FIXED + Monday skip": {
+  "IS": {
+   "n": 132,
+   "win": 53.8,
+   "pf": 1.68,
+   "net": 43390,
+   "gross": 57708,
+   "bps": 68.2,
+   "ex_top3": 28127
+  },
+  "OOS": {
+   "n": 153,
+   "win": 47.7,
+   "pf": 0.997,
+   "net": -221,
+   "gross": 16309,
+   "bps": 16.9,
+   "ex_top3": -14337
+  }
+ },
+ "BASE minus Monday/after-holiday days": {
+  "IS": {
+   "n": 132,
+   "win": 53.8,
+   "pf": 1.68,
+   "net": 43389,
+   "gross": 57707,
+   "bps": 68.2,
+   "ex_top3": 28127
+  },
+  "OOS": {
+   "n": 153,
+   "win": 47.7,
+   "pf": 0.996,
+   "net": -295,
+   "gross": 16236,
+   "bps": 16.8,
+   "ex_top3": -14411
+  }
+ }
+}

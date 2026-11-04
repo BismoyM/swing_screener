@@ -1,0 +1,86 @@
+causality audit: all signals/sizes identical on truncated history -> no look-ahead in signals
+data 2021-01-01 -> 2026-09-18 (1410 sessions); common IS window 2021-10-26 -> 2023-12-29 (540 sessions); OOS 2024-01-01 -> 2026-09-18 (670)
+rolls in data: {'NIFTY': 68, 'BANKNIFTY': 68}
+
+BENCHMARKS (NIFTY buy & hold)
+  IS     spot price: CAGR   8.74% Sh  0.66 DD  -16.5% vol  14.4% | NIFTY fut rolled (excess): CAGR   3.09% Sh  0.29 DD  -18.3% vol  14.6% | fut+rf: 8.89% | 50/50 fut excess 1.30% | BANKNIFTY spot 7.58%
+  OOS    spot price: CAGR   2.61% Sh  0.26 DD  -15.8% vol  13.5% | NIFTY fut rolled (excess): CAGR  -4.39% Sh -0.27 DD  -24.0% vol  13.6% | fut+rf: 1.51% | 50/50 fut excess -3.32% | BANKNIFTY spot 5.78%
+  ISfull spot price: CAGR  15.86% Sh  1.10 DD  -17.2% vol  14.6% | NIFTY fut rolled (excess): CAGR  10.33% Sh  0.75 DD  -19.3% vol  14.8% | fut+rf: 15.84% | 50/50 fut excess 8.96% | BANKNIFTY spot 15.73%
+
+GRID (32 configs; cagr = excess/futures-only, fcagr = + assumed T-bill; IS bench: fut 3.09% / spot 8.74%; OOS bench: fut -4.39% / spot 2.61%)
+  signal dir sizing  IS_cagr  IS_fcagr  IS_sh  IS_dd  IS_trades  IS_expo  IS_beat  OOS_cagr  OOS_fcagr  OOS_sh  OOS_dd  OOS_trades  OOS_beat  ISfull_cagr
+ DC20/10  LO   vt15     6.75     12.74   0.83  -8.27         18     0.46     True    -12.39      -6.99   -1.46  -30.23          39     False        11.12
+ DC20/10  LO  fixed     5.38     11.31   0.73  -8.56         18     0.41     True    -10.44      -4.92   -1.37  -25.93          39     False         9.43
+ DC20/10  LS   vt15     4.18     10.03   0.39  -9.34         42     0.84     True    -16.46     -11.30   -1.36  -40.59          71     False         8.13
+ DC20/10  LS  fixed     3.66      9.48   0.35 -10.57         42     0.74     True    -16.01     -10.83   -1.48  -39.31          71     False         7.21
+   SMA50  LO   vt15     0.83      6.50   0.13 -18.21         35     0.64    False     -5.49       0.34   -0.44  -15.16          51     False         6.65
+ X50/200  LO   vt15    -0.93      4.64   0.01 -20.13          5     0.96    False     -6.91      -1.17   -0.43  -26.90           3     False        -0.68
+ X50/200  LO  fixed    -1.16      4.39  -0.02 -18.40          5     0.78    False     -4.26       1.65   -0.32  -21.99           3     False        -0.85
+   SMA50  LS   vt15    -1.75      3.77  -0.06 -23.39         70     1.12    False     -5.67       0.14   -0.34  -21.03         104     False         2.97
+   SMA50  LO  fixed    -1.48      4.06  -0.11 -21.89         35     0.56    False     -4.16       1.75   -0.39  -11.34          51     False         1.06
+  SMA200  LO   vt15    -2.68      2.79  -0.13 -22.26         19     0.97    False     -5.08       0.77   -0.32  -20.64          17     False        -1.96
+  SMA100  LO   vt15    -2.22      3.27  -0.14 -17.55         27     0.75    False     -8.76      -3.14   -0.74  -22.49          38     False         5.11
+ X50/200  LS  fixed    -4.24      1.14  -0.21 -19.99          8     1.00    False     -5.82      -0.01   -0.41  -24.66           7     False        -3.11
+ X50/200  LS   vt15    -4.33      1.04  -0.22 -25.97          8     1.13    False     -8.38      -2.73   -0.51  -30.21           7     False        -3.17
+  SMA100  LO  fixed    -2.82      2.64  -0.23 -18.31         27     0.62    False     -6.21      -0.43   -0.59  -17.98          38     False         2.69
+  SMA200  LO  fixed    -4.29      1.09  -0.29 -21.02         19     0.79    False     -4.08       1.83   -0.33  -18.39          17     False        -3.14
+   SMA50  LS  fixed    -5.70     -0.40  -0.36 -31.03         70     0.99    False     -6.43      -0.66   -0.46  -18.76         104     False        -5.00
+DC100/50  LO  fixed    -4.12      1.27  -0.46 -14.79          6     0.46    False     -3.40       2.56   -0.32  -16.80           5     False         1.46
+ X20/100  LO   vt15    -5.99     -0.71  -0.46 -21.42         10     0.76    False     -4.77       1.10   -0.32  -20.34           7     False         2.14
+  SMA200  LS   vt15    -7.75     -2.57  -0.50 -30.28         36     1.12    False     -5.62       0.20   -0.30  -26.43          36     False        -5.71
+  SMA100  LS   vt15    -7.65     -2.45  -0.50 -25.79         54     1.11    False    -11.68      -6.23   -0.81  -30.57          78     False         0.83
+DC100/50  LO   vt15    -5.50     -0.19  -0.51 -17.17          6     0.61    False     -5.39       0.44   -0.43  -21.41           5     False         2.23
+  SMA100  LS  fixed    -8.03     -2.86  -0.52 -25.53         54     1.00    False    -10.31      -4.78   -0.77  -25.81          78     False        -1.36
+ X20/100  LO  fixed    -7.19     -1.97  -0.64 -23.13         10     0.62    False     -2.96       3.02   -0.24  -16.11           7      True        -0.70
+  SMA200  LS  fixed   -10.16     -5.11  -0.68 -30.65         36     1.00    False     -5.83      -0.02   -0.39  -24.23          36     False        -7.50
+ DC50/25  LO  fixed    -6.34     -1.07  -0.75 -17.22         13     0.44    False     -4.38       1.52   -0.47  -11.82          14     False        -0.71
+ DC50/25  LO   vt15    -7.29     -2.08  -0.78 -20.62         13     0.53    False     -6.16      -0.38   -0.58  -16.43          14     False         0.38
+ X20/100  LS   vt15   -14.77     -9.98  -1.13 -32.54         20     1.13    False     -4.68       1.19   -0.24  -22.65          15     False        -4.90
+ X20/100  LS  fixed   -16.18    -11.47  -1.23 -34.09         20     1.01    False     -3.61       2.34   -0.21  -17.64          15     False        -7.80
+ DC50/25  LS   vt15   -14.55     -9.75  -1.28 -33.46         23     0.83    False     -5.84      -0.04   -0.41  -17.04          24     False        -5.82
+DC100/50  LS  fixed   -14.61     -9.81  -1.30 -31.87         13     0.73    False     -3.56       2.39   -0.23  -17.17          10     False        -6.75
+DC100/50  LS   vt15   -15.01    -10.23  -1.35 -33.64         13     0.82    False     -4.81       1.06   -0.29  -20.08          10     False        -5.36
+ DC50/25  LS  fixed   -15.58    -10.83  -1.42 -33.95         23     0.72    False     -5.08       0.77   -0.41  -14.22          24     False        -8.55
+
+SELECTION RULE: NO config met all IS gates incl. trades; among IS-benchmark beaters: max IS Sharpe
+  -> chosen ('DC20/10', 'LO', 'vt15'); eligible count 2
+  IS-beaters: 4/32, OOS-beaters: 1/32, both: 0
+  IS     strat excess CAGR   6.75% Sh  0.83 DD   -8.3% vol   8.4% | funded CAGR 12.74% | trades 18 | avg gross 0.46x || bench spot 8.74% (DD -16.5%), fut 3.09%
+  OOS    strat excess CAGR -12.39% Sh -1.46 DD  -30.2% vol   9.0% | funded CAGR -6.99% | trades 39 | avg gross 0.44x || bench spot 2.61% (DD -15.8%), fut -4.39%
+  ISfull strat excess CAGR  11.12% Sh  1.33 DD   -8.3% vol   8.3% | funded CAGR 16.68% | trades 24 | avg gross 0.47x || bench spot 15.86% (DD -17.2%), fut 10.33%
+  ALL    strat excess CAGR  -4.35% Sh -0.47 DD  -30.5% vol   8.8% | funded CAGR 1.31% | trades 57 | avg gross 0.45x || bench spot 5.29% (DD -16.5%), fut -1.13%
+
+PLATEAU (neighbours of chosen config)
+  DC50/25  LO vt15 : IS  -7.29% (Sh -0.78, beat False)  OOS  -6.16% (Sh -0.58, beat False) -> pass=False
+  DC20/10  LO fixed: IS   5.38% (Sh 0.73, beat True)  OOS -10.44% (Sh -1.37, beat False) -> pass=False
+
+CONCENTRATION (trades by P&L, per window)
+  IS: 18 trades, win 50%, top-2 trades = 71% of net P&L; ex-top-2 excess CAGR 0.85% (funded 6.52%) vs bench fut 3.09% / spot 8.74%
+      sym  dir      entry       exit  days  ret_on_entry_eq
+    NIFTY  1.0 2023-11-22 2024-01-19    40         0.062920
+    NIFTY  1.0 2023-04-12 2023-08-03    78         0.058167
+BANKNIFTY  1.0 2023-11-30 2024-01-09    27         0.040473
+BANKNIFTY  1.0 2022-07-11 2022-08-30    34         0.030528
+    NIFTY  1.0 2022-07-19 2022-08-30    28         0.025659
+  OOS: 39 trades, win 21%, top-2 trades = -9% of net P&L; ex-top-2 excess CAGR -13.37% (funded -8.03%) vs bench fut -4.39% / spot 2.61%
+      sym  dir      entry       exit  days  ret_on_entry_eq
+BANKNIFTY  1.0 2025-10-07 2025-11-07    21         0.016040
+BANKNIFTY  1.0 2025-04-16 2025-05-07    13         0.014897
+    NIFTY  1.0 2024-06-10 2024-08-06    39         0.011007
+    NIFTY  1.0 2025-04-21 2025-05-12    14         0.009077
+BANKNIFTY  1.0 2025-03-20 2025-04-08    12         0.004681
+
+CALENDAR-YEAR RETURNS % (from common start)
+      strat  strat_funded  nifty_spot  nifty_fut
+2021   -3.9          -3.3        -4.4       -4.7
+2022    1.6           6.5         4.4        0.2
+2023   18.0          26.0        20.2       12.0
+2024  -15.7          -9.9         8.6        1.7
+2025   -5.3           0.4        10.5        2.7
+2026  -12.6          -9.2       -10.7      -15.2
+  diag NIFTY only 1x     : IS CAGR  10.75% Sh  1.21 DD   -7.8% vol   8.9% | OOS CAGR -14.50% Sh -1.48 DD  -35.7% vol  10.4%
+  diag BANKNIFTY only 1x : IS CAGR   2.68% Sh  0.34 DD  -10.0% vol   9.3% | OOS CAGR -10.38% Sh -1.18 DD  -25.8% vol   9.1%
+  diag 2x costs          : IS CAGR   6.14% Sh  0.76 DD   -8.5% vol   8.5% | OOS CAGR -13.13% Sh -1.55 DD  -31.8% vol   9.0%
+  diag trade next CLOSE  : IS CAGR   6.06% Sh  0.72 DD   -9.3% vol   8.9% | OOS CAGR -10.43% Sh -1.29 DD  -25.9% vol   8.5%
+
+configs tried: 36 (32 grid + 4 diagnostics)

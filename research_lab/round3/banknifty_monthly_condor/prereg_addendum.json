@@ -1,0 +1,14 @@
+{
+ "written_at": "2026-11-04T12:02:14",
+ "status": "written AFTER the IS run and BEFORE any out-of-sample computation",
+ "primary_selected_by_prereg_rule": "NF-C-g3-s1",
+ "secondary_designation": "BN-A-g5-s1",
+ "why": "The pre-registered rule picked a NIFTY config, but the family under test is the BANKNIFTY condor. BN-A-g5-s1 is the only BANKNIFTY-only config that met the IS bar (score 0.68), so it is designated now, before OOS, as the secondary to report with the same OOS bar and sensitivities. The primary answer remains the pre-registered selection.",
+ "eligible_in_IS": [
+  "NF-C-g3-s1",
+  "BOTH-D-g5-s1",
+  "BOTH-A-g5-s1",
+  "BOTH-B-g5-s1",
+  "BN-A-g5-s1"
+ ]
+}

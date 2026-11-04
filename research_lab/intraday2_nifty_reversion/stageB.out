@@ -1,0 +1,14 @@
+stage                                  name  trades  win%    pf      net   gross  gross_bp  net_2xslip  net_ex_top3  months_pos  per_day_t  is_pass
+    B open_k0.2_all_w10:55-13:55_s0.35_none      65  30.8 0.840  -4337.0  6021.0      4.63     -6936.0     -13913.0           2      -0.51    False
+    B open_k0.2_all_w10:55-13:55_s0.35_twap      65  55.4 0.412  -9478.0   878.0      0.67    -12076.0     -11425.0           1      -2.55    False
+    B open_k0.2_all_w10:55-13:55_s0.35_R1.0      65  44.6 0.683  -6946.0  3411.0      2.62     -9544.0      -9719.0           2      -1.36    False
+    B  open_k0.2_all_w10:55-13:55_s0.5_twap      65  56.9 0.382 -11110.0  -755.0     -0.58    -13708.0     -13057.0           1      -2.59    False
+    B  open_k0.2_all_w10:55-13:55_s0.5_R1.0      65  36.9 0.649  -9463.0   893.0      0.69    -12061.0     -13439.0           1      -1.49    False
+    B open_k0.2_all_w10:55-13:55_s0.75_none      65  32.3 0.822  -5292.0  5066.0      3.90     -7890.0     -14868.0           1      -0.58    False
+    B open_k0.2_all_w10:55-13:55_s0.75_twap      65  56.9 0.355 -12462.0 -2107.0     -1.62    -15059.0     -14409.0           1      -2.66    False
+    B open_k0.2_all_w10:55-13:55_s0.75_R1.0      65  32.3 0.685  -9373.0   983.0      0.76    -11971.0     -15577.0           1      -1.22    False
+
+NO config passes all IS criteria; B* = max net with >= 60 trades (IS FAIL): open_k0.2_all_w10:55-13:55_s0.5_none
+{"k": 0.2, "max_trades": 1, "sig": "open", "stop_k": 0.5, "tgt": "none", "trend": false, "w0": "10:55", "w1": "13:55"}
+
+configs tried so far: 20

@@ -1,0 +1,34 @@
+{
+  "market_sessions_in_period": 1410,
+  "first_session": "2021-01-01",
+  "last_session": "2026-09-18",
+  "candidates_unsized": {
+    "n": 3470,
+    "sessions_with_at_least_one": 776,
+    "trades_per_active_session_mean": 4.472,
+    "trades_per_active_session_max": 24,
+    "sessions_with_exactly_one_pct": 21.52,
+    "pct_of_market_sessions_active": 55.04
+  },
+  "filled_trades": {
+    "n": 1295,
+    "sessions_with_at_least_one": 608,
+    "trades_per_active_session_mean": 2.13,
+    "trades_per_active_session_max": 3,
+    "sessions_with_exactly_one_pct": 31.25,
+    "pct_of_market_sessions_active": 43.12
+  },
+  "max_simultaneous_positions": 5,
+  "config_max_concurrent": 5,
+  "config_max_trades_per_day": 3,
+  "claim": {
+    "wins": 968,
+    "losses": 280,
+    "implied_total_trades": 1248,
+    "stated_sessions": 1244,
+    "implied_trades_per_session": 1.0032,
+    "interpretation": "1,248 trades across 1,244 sessions implies ~1.003 trades/session, i.e. essentially one trade per session with at most a handful of sessions carrying two. It is arithmetically consistent and need not be an error. It does however imply the claimed system took a trade on virtually EVERY trading session of the period.",
+    "sessions_available_in_our_data": 1410,
+    "claimed_session_coverage_pct": 88.2
+  }
+}

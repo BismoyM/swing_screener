@@ -1,0 +1,22 @@
+{
+  "selected": "X15_TL_Satr3_Rrsi",
+  "rule": "eligible, highest plateau",
+  "X": 15,
+  "T": "L",
+  "S": "atr3",
+  "R": "rsi",
+  "A_metrics": {
+    "n": 235.0,
+    "win": 66.8,
+    "net": 62587.0,
+    "net_2x": 57102.0,
+    "per_year": 48432.0,
+    "months_pos": 76.5,
+    "worst_month": -11518.0,
+    "pf": 1.47,
+    "t_day": 2.14,
+    "plateau": 63916.0
+  },
+  "n_eligible": 29,
+  "written": "2026-11-04 06:30:09"
+}

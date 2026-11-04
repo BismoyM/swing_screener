@@ -43,6 +43,10 @@ def _state(signal="HOLD", confirmed_buy=False, exit_conservative=False, exit_agg
     }
 
 
+# Entries are switched off in production (vivek_paper_runner.VIVEK_ENTRIES_ENABLED = False,
+# 2026-10-29: swing book discarded at PF 0.69). These tests verify the entry machinery
+# itself, so they run with the switch on; TestEntriesDisabled covers the switch.
+@patch("vivek_paper_runner.VIVEK_ENTRIES_ENABLED", True)
 class TestVivekPaperRunner(unittest.TestCase):
 
     @patch("vivek_paper_runner._get_paper_engine")
@@ -363,3 +367,37 @@ class TestVivekPaperRunner(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+@patch("vivek_paper_runner.VIVEK_ENTRIES_ENABLED", False)
+class TestEntriesDisabled(unittest.TestCase):
+
+    @patch("vivek_paper_runner._is_market_open", return_value=True)
+    @patch("vivek_paper_runner._get_paper_engine")
+    @patch("vivek_paper_runner.get_ltp", return_value=100.0)
+    @patch("vivek_paper_runner.get_vivek_state")
+    @patch("vivek_paper_runner.generate_vivek_signals")
+    @patch("vivek_paper_runner.get_candles")
+    def test_confirmed_buy_opens_nothing_when_entries_disabled(
+        self, mock_candles, mock_signals, mock_state, mock_ltp, mock_engine_factory, mock_market_open
+    ):
+        from vivek_paper_runner import run_vivek_paper_scan
+
+        engine = MagicMock()
+        engine.get_position_by_symbol.return_value = None
+        engine.get_open_positions.return_value = []
+        engine.record_signal.return_value = 42
+        engine.open_position.return_value = {"id": 9}
+        mock_engine_factory.return_value = engine
+        mock_candles.return_value = _candles()
+        mock_signals.return_value = _signal_df(95.0)
+        mock_state.return_value = _state(signal="BUY", confirmed_buy=True)
+
+        result = run_vivek_paper_scan(symbols=["INFY"], dry_run=False)
+
+        self.assertEqual(result["entered"], [])
+        engine.open_position.assert_not_called()
+        self.assertEqual(result["errors"], [])
+        # the declined signal is still recorded, so the switch leaves evidence behind
+        self.assertIn({"symbol": "INFY", "reason": "entries_disabled", "state": "CONFIRMED_BUY"},
+                      result["skipped"])

@@ -1,0 +1,14 @@
+loaded in 3.0s  IS days=60 OOS days=64
+t0945_open_all_k3_none                   n= 171 win= 43.3 pf=0.802 net=   -25142 avg= -147.0 gross=    -6659 gpf=0.943 bps=  -6.5 dd=  -27916 ex3=  -43645 mpos=1
+t0945_open_up_k3_none                    n=  87 win= 43.7 pf=0.705 net=   -20698 avg= -237.9 gross=   -11243 gpf=0.827 bps= -20.0 dd=  -30989 ex3=  -36017 mpos=0
+t0945_pc_all_k3_none                     n= 171 win= 49.7 pf=1.035 net=     4331 avg=   25.3 gross=    22853 gpf=1.199 bps=  20.5 dd=  -30952 ex3=  -14172 mpos=2
+t0945_pc_up_k3_none                      n=  87 win= 47.1 pf=0.882 net=    -7901 avg=  -90.8 gross=     1534 gpf=1.025 bps=   1.9 dd=  -21370 ex3=  -24081 mpos=2
+t1015_open_all_k3_none                   n= 171 win= 48.5 pf=1.188 net=    17700 avg=  103.5 gross=    36255 gpf=1.427 bps=  33.2 dd=   -9942 ex3=    2437 mpos=2
+t1015_open_up_k3_none                    n=  96 win= 53.1 pf=1.267 net=    13893 avg=  144.7 gross=    24339 gpf=1.514 bps=  39.1 dd=  -13651 ex3=    -995 mpos=2
+t1015_pc_all_k3_none                     n= 171 win= 50.9 pf=1.254 net=    25080 avg=  146.7 gross=    43627 gpf=1.486 bps=  39.9 dd=  -14059 ex3=    9818 mpos=3
+t1015_pc_up_k3_none                      n=  96 win= 53.1 pf=1.317 net=    17002 avg=  177.1 gross=    27421 gpf=1.560 bps=  44.0 dd=  -13378 ex3=    2114 mpos=2
+t1045_open_all_k3_none                   n= 171 win= 40.4 pf=0.844 net=   -14946 avg=  -87.4 gross=     3562 gpf=1.042 bps=   3.6 dd=  -28871 ex3=  -27938 mpos=1
+t1045_open_up_k3_none                    n=  96 win= 43.8 pf=0.949 net=    -2625 avg=  -27.3 gross=     7765 gpf=1.168 bps=  11.9 dd=  -24773 ex3=  -13502 mpos=2
+t1045_pc_all_k3_none                     n= 171 win= 40.4 pf=0.895 net=   -10663 avg=  -62.4 gross=     7778 gpf=1.085 bps=   7.6 dd=  -23298 ex3=  -24047 mpos=1
+t1045_pc_up_k3_none                      n=  96 win= 40.6 pf=0.879 net=    -6841 avg=  -71.3 gross=     3517 gpf=1.069 bps=   5.1 dd=  -22056 ex3=  -17719 mpos=2
+done 3.3s

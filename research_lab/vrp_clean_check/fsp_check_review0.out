@@ -1,0 +1,42 @@
+
+===== BANKNIFTY: expiry-day rows of expiring options
+  expiries with expiry-day rows: 224;  with settle>0 rows: 224
+  expiries whose settle>0 values are NOT constant (max-min > 0.01): 0
+  expiries with any settle<=0 / NaN row: 0
+  vs expiring FUTURE settle on expiry day: n=68  max|diff|=0.0000  n(|diff|>0.05)=0
+  panel close minus FSP on expiry days, by close_source:
+           count    mean     std     min      5%     50%     95%     max
+src                                                                     
+pcp        156.0  0.0161  0.1394 -0.3705 -0.2052  0.0189  0.2159  0.4615
+published   68.0  0.0000  0.0000  0.0000  0.0000  0.0000  0.0000  0.0000
+  largest |panel - FSP| (pct):
+             fsp_opt      panel  src     diff    pct
+2021-03-25  33006.45  33158.789  pcp  152.339  0.462
+2022-06-30  33425.10  33301.264  pcp -123.836 -0.370
+2021-04-01  33858.00  33981.217  pcp  123.217  0.364
+2021-02-04  35344.80  35219.148  pcp -125.652 -0.356
+2023-12-13  47092.25  47253.723  pcp  161.473  0.343
+2022-02-24  35228.10  35115.698  pcp -112.402 -0.319
+2023-07-27  45679.30  45803.467  pcp  124.167  0.272
+2022-05-19  33315.65  33227.466  pcp  -88.184 -0.265
+
+===== NIFTY: expiry-day rows of expiring options
+  expiries with expiry-day rows: 298;  with settle>0 rows: 298
+  expiries whose settle>0 values are NOT constant (max-min > 0.01): 0
+  expiries with any settle<=0 / NaN row: 0
+  vs expiring FUTURE settle on expiry day: n=68  max|diff|=0.0000  n(|diff|>0.05)=0
+  panel close minus FSP on expiry days, by close_source:
+           count    mean     std     min      5%     50%     95%     max
+src                                                                     
+pcp        156.0 -0.0243  0.1307 -0.4171 -0.2026 -0.0344  0.2211  0.4084
+published  142.0  0.0000  0.0000  0.0000  0.0000  0.0000  0.0000  0.0000
+  largest |panel - FSP| (pct):
+             fsp_opt      panel  src    diff    pct
+2022-06-30  15780.25  15714.429  pcp -65.821 -0.417
+2023-08-31  19253.80  19332.432  pcp  78.632  0.408
+2022-05-19  15809.40  15747.666  pcp -61.734 -0.390
+2023-12-14  21182.70  21254.327  pcp  71.627  0.338
+2023-12-21  21255.05  21324.928  pcp  69.878  0.329
+2021-02-04  14895.65  14856.474  pcp -39.176 -0.263
+2022-10-20  17563.95  17518.786  pcp -45.164 -0.257
+2021-03-25  14324.90  14361.573  pcp  36.673  0.256

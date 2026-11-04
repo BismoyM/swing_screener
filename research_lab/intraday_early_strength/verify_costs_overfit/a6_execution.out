@@ -1,0 +1,16 @@
+IS: picks' 10:10-close -> 10:15-open drift: mean +0.4 bps, median +0.0
+IS: Corwin-Schultz spread (bps), median [mean]: picks@entry 11.3 [17.3], picks@15:10 exit 11.2 [15.1], universe@entry 5.5; model assumes 6.0 bps round-trip spread (0.03%/side)
+   fill 10:15 open (lab)              slip 0.03%: net   32,948  t_day  1.34
+   fill 10:15 open (lab)              slip 0.06%: net   26,274  t_day  1.07
+   fill 10:20 open (+5 min latency)   slip 0.03%: net   15,202  t_day  0.61
+   fill 10:20 open (+5 min latency)   slip 0.06%: net    8,531  t_day  0.34
+   live sizing + current cash Rs168,939, slip 0.03%: net   32,085  t_day  1.60  mean notional 54,703
+   live sizing + current cash Rs168,939, slip 0.06%: net   26,459  t_day  1.32  mean notional 54,703
+OOS: picks' 10:10-close -> 10:15-open drift: mean +0.1 bps, median +0.0
+OOS: Corwin-Schultz spread (bps), median [mean]: picks@entry 13.0 [16.4], picks@15:10 exit 10.3 [14.4], universe@entry 4.8; model assumes 6.0 bps round-trip spread (0.03%/side)
+   fill 10:15 open (lab)              slip 0.03%: net    9,627  t_day  0.47
+   fill 10:15 open (lab)              slip 0.06%: net    2,166  t_day  0.11
+   fill 10:20 open (+5 min latency)   slip 0.03%: net     -907  t_day -0.05
+   fill 10:20 open (+5 min latency)   slip 0.06%: net   -8,377  t_day -0.45
+   live sizing + current cash Rs168,939, slip 0.03%: net   11,923  t_day  0.67  mean notional 55,601
+   live sizing + current cash Rs168,939, slip 0.06%: net    5,509  t_day  0.31  mean notional 55,601

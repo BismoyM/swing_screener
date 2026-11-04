@@ -1,0 +1,6 @@
+loaded in 3.0s  IS days=60 OOS days=64
+t1000_pc_all_k3_none                     n= 171 win= 47.4 pf=1.223 net=    24250 avg=  141.8 gross=    42876 gpf=1.431 bps=  38.4 dd=  -18037 ex3=    3170 mpos=2
+t1030_pc_all_k3_none                     n= 171 win= 47.4 pf=1.151 net=    14853 avg=   86.9 gross=    33371 gpf=1.374 bps=  30.3 dd=  -14377 ex3=     867 mpos=2
+t1015_pc_all_k1_none                     n=  57 win= 49.1 pf=0.963 net=    -1557 avg=  -27.3 gross=     4575 gpf=1.118 bps=  13.9 dd=  -13750 ex3=  -15454 mpos=2
+t1015_pc_all_k2_none                     n= 114 win= 50.9 pf=1.071 net=     5297 avg=   46.5 gross=    17655 gpf=1.258 bps=  24.3 dd=  -10925 ex3=   -9525 mpos=3
+done 3.1s

@@ -1,0 +1,71 @@
+{
+  "claim": {
+    "starting_capital": 100000.0,
+    "ending_capital": 3842650.0,
+    "roi_pct": 3742.6,
+    "win_rate": 77.56,
+    "profit_factor": 3.84,
+    "max_dd_pct": -8.42,
+    "wins": 968,
+    "losses": 280,
+    "trades": 1248,
+    "sessions": 1244
+  },
+  "rows": [
+    {
+      "metric": "Starting Capital",
+      "claim": 100000.0,
+      "independent": 100000.0
+    },
+    {
+      "metric": "Ending Capital",
+      "claim": 3842650.0,
+      "independent": 306640.7426673464
+    },
+    {
+      "metric": "ROI %",
+      "claim": 3742.6,
+      "independent": 206.6407426673464
+    },
+    {
+      "metric": "CAGR %",
+      "claim": null,
+      "independent": 21.676548491728596
+    },
+    {
+      "metric": "Win Rate %",
+      "claim": 77.56,
+      "independent": 28.26254826254826
+    },
+    {
+      "metric": "Profit Factor",
+      "claim": 3.84,
+      "independent": 1.0494703497383355
+    },
+    {
+      "metric": "Max Drawdown %",
+      "claim": -8.42,
+      "independent": -87.71240843996654
+    },
+    {
+      "metric": "Winning Trades",
+      "claim": 968,
+      "independent": 366
+    },
+    {
+      "metric": "Losing Trades",
+      "claim": 280,
+      "independent": 929
+    },
+    {
+      "metric": "Total Trades",
+      "claim": 1248,
+      "independent": 1295
+    },
+    {
+      "metric": "Sessions",
+      "claim": 1244,
+      "independent": 608
+    }
+  ]
+}

@@ -1,0 +1,36 @@
+{
+  "chosen": {
+    "name": "NIFTY|dc16_05|crush",
+    "struct_key": "dc16_05",
+    "gate_key": "crush",
+    "idx": "NIFTY",
+    "tenor": "W",
+    "eligible": false,
+    "IS_sharpe": 0.34,
+    "IS_trades": 27,
+    "n_configs_stage1": 28,
+    "n_configs_stage1b": 8
+  },
+  "corr_daily": {
+    "IS": 0.116,
+    "OOS": 0.093,
+    "FULL": 0.102
+  },
+  "corr_weekly": {
+    "IS": 0.149,
+    "OOS": 0.073,
+    "FULL": 0.116
+  },
+  "corr_monthly_replica": {
+    "IS": 0.022,
+    "OOS": 0.23,
+    "FULL": 0.039
+  },
+  "corr_monthly_original": {
+    "IS": 0.099,
+    "OOS": 0.43,
+    "FULL": 0.206
+  },
+  "n_neighbours": 7,
+  "n_configs_stage2": 10
+}

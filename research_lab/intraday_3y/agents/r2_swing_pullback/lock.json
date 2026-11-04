@@ -1,0 +1,10 @@
+{
+  "frozen": "2026-11-04, after run_grid_A.py (part A only), BEFORE any part-B result was computed",
+  "config_id": "X15_TL_Satr3_Rrsi",
+  "params": {"X_rsi2_below": 15, "timing": "L", "stop_atr_mult": 3, "rank": "rsi", "K_slots": 5,
+             "slice_rs": 39600, "max_hold_sessions": 10, "limit_atr": 0.5, "exit": "close > SMA5 -> next open",
+             "trend": "close > SMA200", "market": "NIFTY close > NIFTY SMA200",
+             "universe": "med_to >= Rs50 lakh, close > Rs100"},
+  "selected_by": "prereg selection rule step 4 (29 of 36 configs eligible; highest X-neighbour plateau of net on part A)",
+  "part_A_metrics_at_freeze": {"n": 235, "win": 66.8, "net": 62587, "net_2x": 57102, "pf": 1.47, "months_pos": 76.5, "t_day": 2.14}
+}

@@ -1,0 +1,22 @@
+locked A_e1030_X0.50_N0.25_twap at 2026-11-03T10:28:09+00:00 (status IS_FAIL)
+downloaded: {"NIFTYBEES.NS": {"rows": 4496, "first": "2026-08-07 03:45:00+00:00", "last": "2026-11-03 09:55:00+00:00"}, "^NSEI": {"rows": 4496, "first": "2026-08-07 03:45:00+00:00", "last": "2026-11-03 09:55:00+00:00"}, "^NSEBANK": {"rows": 4496, "first": "2026-08-07 03:45:00+00:00", "last": "2026-11-03 09:55:00+00:00"}, "BANKBEES.NS": {"rows": 4497, "first": "2026-08-07 03:45:00+00:00", "last": "2026-11-03 09:55:00+00:00"}}
+data quality (fresh window):
+  ^NSEI: 29 sessions 2026-09-21..2026-11-02; bars 09:15-15:10 per session min 70 median 72 (72 = complete)
+  NIFTYBEES: 29 sessions 2026-09-21..2026-11-02; bars 09:15-15:10 per session min 70 median 72 (72 = complete)
+  NIFTYBEES/^NSEI log-ratio: bar-to-bar sd 4.3 bp, level 0.011415
+
+DECISIVE trades (0.01%/side):
+      date  dec_slot entry_time  entry     stop  stop_dist_bp     exit reason  shares       gross         net   gross_bp
+2026-10-09        14      10:30 256.85 255.9424          35.3 257.2000    eod     770  269.504700  111.240448  13.626868
+2026-10-13        14      10:30 257.25 257.1895           2.4 257.1895   stop     769  -46.548708 -204.718003  -2.353022
+2026-10-15        14      10:30 260.99 259.9070          41.5 261.5000    eod     758  386.587402  228.246061  19.541353
+2026-10-16        14      10:30 263.89 262.5417          51.1 263.8700    eod     750  -15.014648 -173.248049  -0.758632
+2026-10-29        14      10:30 260.70 259.6677          39.6 262.0400    eod     759 1017.057220  858.446753  51.399934
+2026-11-02        14      10:30 265.72 265.4422          10.5 265.4422   stop     745 -206.995932 -365.179013 -10.456378
+
+DECISIVE signal ^NSEI -> NIFTYBEES fills: {"trades": 6, "win%": 50.0, "pf": 1.612, "net": 455, "gross": 1405, "avg_gross_bp": 11.8, "net_ex_top3": -743, "per_day_t": 0.42, "maxdd": -365, "stops": 2, "net_2xslip": 217, "gross_0cost": 1405}
+diag: ^NSEI signal, index-proxy fills (IS method): {"trades": 6, "win%": 50.0, "pf": 0.902, "net": -86, "gross": 864, "avg_gross_bp": 7.3, "net_ex_top3": -876, "per_day_t": -0.1, "maxdd": -410, "stops": 2, "net_2xslip": -324, "gross_0cost": 864}
+diag: NIFTYBEES-only signal and fills: {"trades": 6, "win%": 33.3, "pf": 0.182, "net": -1528, "gross": -579, "avg_gross_bp": -4.9, "net_ex_top3": -1694, "per_day_t": -1.37, "maxdd": -1639, "stops": 3, "net_2xslip": -1765, "gross_0cost": -579}
+diag: no-stop entry->15:15 returns on ^NSEI (descriptive): {"10:30": {"all(n,mean_bp)": [29, -8.8], "trend(n,mean_bp)": [10, 13.6]}, "11:00": {"all(n,mean_bp)": [29, -7.3], "trend(n,mean_bp)": [11, 7.1]}, "12:00": {"all(n,mean_bp)": [29, -3.9], "trend(n,mean_bp)": [9, -6.8]}}
+
+fresh criterion (net>0 and PF>1.05): PASS; IS status: IS_FAIL

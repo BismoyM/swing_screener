@@ -1,0 +1,9 @@
+engine,period,n,win,pf,avgR,stops,sharpe,ann_ret_pct,maxdd_pct
+"ORIGINAL vrp_backtest (same-day fill, panel settle)",IS,83,83.1,2.13,0.078,3,,,
+"ORIGINAL vrp_backtest (same-day fill, panel settle)",OOS,26,80.8,2.79,0.115,3,,,
+"svlib lag=0, panel settle (original conventions)",IS,83,83.1,2.0,0.089,3,1.34,5.01,-2.8
+"svlib lag=0, panel settle (original conventions)",OOS,24,87.5,7.01,0.169,1,2.22,3.06,-1.45
+"svlib lag=0, FSP settle",IS,83,81.9,1.76,0.078,3,1.12,4.38,-3.5
+"svlib lag=0, FSP settle",OOS,24,87.5,7.01,0.169,1,2.22,3.06,-1.45
+"svlib lag=1, FSP settle (PROTOCOL)",IS,70,68.6,1.11,0.02,5,0.21,0.97,-6.21
+"svlib lag=1, FSP settle (PROTOCOL)",OOS,15,93.3,8.8,0.207,0,1.41,2.33,-1.1

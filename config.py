@@ -3,6 +3,14 @@
 # Edit this file to adjust your capital, risk tolerance, and universe.
 # ─────────────────────────────────────────────────────────────
 
+# Prefer IPv4 for all outbound requests. config.py is imported by ~36 modules and
+# has no repo-level imports of its own, so this is the one place that reliably
+# runs before any network I/O. See net_compat.py for the full rationale (IPv6 to
+# the broker's endpoints black-holes; curl survives via Happy Eyeballs, Python
+# does not). Safe no-op if already applied or disabled via SWING_PREFER_IPV4=0.
+import net_compat as _net_compat
+_net_compat.prefer_ipv4()
+
 # ── Capital & Risk ────────────────────────────────────────────
 CAPITAL           = 300_000   # ₹3 lakhs total swing trading capital
 RISK_PER_TRADE_PCT = 1.0      # Risk 1% per trade = ₹3,000 max loss per trade

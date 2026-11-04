@@ -1,0 +1,62 @@
+{
+  "title": "Round 2 -- swing pullback in long-term uptrends (multi-day, delivery)",
+  "written": "2026-11-04, BEFORE any backtest of this family was run on the design data",
+  "author": "r2_swing_pullback agent",
+  "design_data": "panel4y (kit.load), 2022-10-03..2026-11-03; trading allowed from 2022-11-01; 2022-10 is warm-up only; nothing before 2022-10 is read",
+  "family": "Connors-style short-term pullback (2-period RSI) in names above their 200-day average, market above its 200-day average; exit on rebound above the 5-day average or after 10 sessions; delivery (CNC) costs",
+
+  "fixed_rules": {
+    "daily_bars": "built from the 5-minute panel: O = first open of the session, H/L = session high/low, C = last 5-minute close (same as kit.daily). P_dec = the decision price: for timing C it is the close of the 15:10 bar (slot 71, or the latest close at a slot <= 71), for timings O and L it is the full-day close C.",
+    "universe_at_decision_day_d": "kit panel symbol with med_to[d,s] >= 5,000,000 (median 5-min turnover over the 10 prior sessions, Rs50 lakh) AND P_dec > 100 AND 200 valid daily closes ending today (today's value = P_dec) AND 14 valid completed sessions for ATR",
+    "trend_filter": "P_dec > SMA200, where SMA200 = mean of the 199 previous full-day closes and today's P_dec",
+    "market_filter": "NIFTY's decision price (slot-71 close for timing C, full close for O/L) > NIFTY SMA200 computed the same way; when false no new entries (open positions keep their normal exits)",
+    "rsi2": "Wilder RSI with period 2 on daily closes (alpha = 1/2 recursion over full-day closes, seeded at the first change); for timing C today's value uses P_dec in place of the close",
+    "atr_pct": "mean over the 14 most recent COMPLETED sessions j of TR_j / C_{j-1}, TR_j = max(H_j, C_{j-1}) - min(L_j, C_{j-1}); timing C uses sessions d-14..d-1, timings O/L use d-13..d",
+    "entry_signal": "RSI2 (today, as above) < X and the trend + market filters and the universe hold, symbol not held and not being exited at the same fill time",
+    "exit_signal": "first exit decision where P_dec(e) > SMA5(e) (SMA5 = mean of the 4 previous full closes and today's P_dec for timing C; mean of the last 5 full closes for O/L) -> sell at the next fill time of the timing (C: 15:15 open of the same day; O/L: next session's first open)",
+    "max_hold": "10 sessions: with f = the fill session, the position is sold at the 10th exit opportunity after the fill if still open (C: 15:15 open of session f+10; O and L: first open of session f+10). Every trade therefore holds at most 10 overnights.",
+    "stop": "grid dimension S. When on: stop = raw entry fill x (1 - 3 x atr_pct at decision). Checked on every 5-minute bar after the fill (the fill bar counts, as in kit.sim): exit at the stop, or at the bar's open if a later bar opens below it (gaps fill at the open). Stop hits are processed before the exit decision of the same day (C: bars 0..71 before the 15:15 decision, bars 72..74 after it; O/L: the whole session).",
+    "portfolio": "capital Rs2,00,000; K = 5 concurrent positions; each new position gets a fixed slice of kit.DEPLOY/5 = Rs39,600 (no compounding); shares = floor(39,600 / raw fill); a new entry only when a slot is free; exits are processed before entries at the same fill time; one position per symbol",
+    "ranking": "grid dimension R: candidates of the day sorted by the pre-registered score, ties by symbol index; take the top (free slots) names; no substitution if a chosen name cannot be filled",
+    "costs": "kit._nets(side='long', overnight=True): kit.delivery_charges on slipped fills; slippage 0.03%/side (base) and 0.06%/side (reported as net_2x)",
+    "fills_and_no_lookahead": "timing C: decide on the 15:10 bar close (slot 71), fill at the open of slot 72 (first available open in slots 72..74; none -> skip entry / exit at next session's first open). timing O: decide on the full-day close of d, fill at the first open of d+1. timing L: decide on the full close of d, place a buy limit at C_d x (1 - 0.5 x atr_pct) for session d+1 only: fill at the first 5-min bar whose low <= limit at min(limit, bar open); unfilled orders are cancelled and the slot is free again at the next decision.",
+    "trade_accounting": "trade 'date' column = exit date (realised P&L month); 'entry_date' kept; the A/B split uses the ENTRY date; open positions at the last panel session are closed at its last close (reason 'end')",
+    "known_biases": "today's NIFTY 500 list (survivorship: delisted/demoted names absent -> optimistic for long-only); dividends not adjusted (ex-dates look like small drops, dividend not credited); approximate delivery charges"
+  },
+
+  "grid": {
+    "X_rsi2_entry_threshold": [5, 10, 15],
+    "T_timing": {"C": "15:10-bar decision, 15:15 fills (entry and exit)", "O": "full-close decision, next open fills", "L": "full-close decision, next-day limit at C x (1 - 0.5 atr) for entries, next-open exits"},
+    "S_stop": {"none": "no price stop (10-session time stop only)", "atr3": "stop 3 x atr_pct below the entry fill"},
+    "R_rank": {"rsi": "lowest RSI2 first", "depth": "lowest ln(P_dec / C_{d-3}) / atr_pct first (largest 3-session drop in ATR units)"},
+    "n_configs": 36,
+    "config_id": "X{X}_T{T}_S{S}_R{R}, e.g. X10_TC_Satr3_Rrsi"
+  },
+
+  "validation": {
+    "scheme": "chronological split, choose on part A, confirm on part B; the frozen rule is the one chosen on A and is NOT re-chosen after B is seen",
+    "part_A_selection": "trades with ENTRY date 2022-11-01..2024-10-31 (in practice from ~2023-07-25, when 200 sessions of history exist); the grid run for selection uses sessions only up to 2024-11-20 so that A trades complete naturally (max hold 10) and no B performance is computed before freezing",
+    "part_B_confirmation": "trades with ENTRY date 2024-11-01..2026-11-03 from one continuous run of the frozen rule over the whole design period",
+    "selection_rule": [
+      "1. For each config compute on part A: n, win%, net (0.03%/side), net_2x (0.06%/side), PF, months_pos, t_day (kit.summary).",
+      "2. Plateau score = mean of net(0.03%) over the config and its X-neighbours with the other dimensions fixed (X=5: {5,10}; X=10: {5,10,15}; X=15: {10,15}).",
+      "3. Eligible = n >= 100 AND win% >= 60 AND net_2x > 0 AND every X-neighbour has net(0.03%) > 0.",
+      "4. Freeze the eligible config with the highest plateau score; ties -> higher win%, then fewer trades.",
+      "5. If no config is eligible: freeze the config with the highest plateau score among those with net_2x > 0 (else among all) and label the family a negative unless part B clears the bar anyway."
+    ],
+    "bar_on_part_B": {
+      "net_0.03": "> 0",
+      "net_0.06": "> 0",
+      "win_pct": ">= 60",
+      "profit_factor": ">= 1.15",
+      "months_pos_pct": ">= 55 (months with at least one exit)",
+      "t_day": ">= 1.0 (kit.summary t over exit days)",
+      "pass": "all six hold"
+    },
+    "also_reported_not_part_of_bar": "per-12-month windows from the start date (trades, win%, net, Rs2L -> 2L + net), the monthly table, and the full grid on part B AFTER freezing (information only, cannot change the rule)"
+  },
+
+  "prior_expectation": "Uncertain. RSI2 pullbacks had ~65-75% gross win rates on US stocks historically, but delivery costs here are ~0.38% of a Rs39.6k slice plus slippage (~0.44% round trip), so the net win rate should be lower (55-65%). The market filter should keep the book mostly in cash in the Nov-2024..Mar-2025 correction. A genuinely profitable result on B would surprise me mildly; a high win rate with a small or negative net is the likely failure mode.",
+
+  "vault": "after freezing: vault_test.py --panel <kit panel dir> --start <YYYY-MM-DD> [--end ...] runs the frozen rule unchanged (warm-up uses the panel's own history before --start)"
+}

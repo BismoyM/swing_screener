@@ -1,0 +1,53 @@
+{
+  "overall": {
+    "trades": 22703,
+    "net": -1774127.0,
+    "win_rate": 45.1,
+    "avg_win": 1868.0,
+    "avg_loss": -1675.0,
+    "profit_factor": 0.92,
+    "avg_R": -0.039,
+    "expectancy_rs": -78.0
+  },
+  "long": {
+    "trades": 10817,
+    "net": -1496096.0,
+    "win_rate": 42.8,
+    "avg_win": 1843.0,
+    "avg_loss": -1618.0,
+    "profit_factor": 0.85,
+    "avg_R": -0.069,
+    "expectancy_rs": -138.0
+  },
+  "short": {
+    "trades": 11886,
+    "net": -278031.0,
+    "win_rate": 47.2,
+    "avg_win": 1888.0,
+    "avg_loss": -1731.0,
+    "profit_factor": 0.97,
+    "avg_R": -0.012,
+    "expectancy_rs": -23.0
+  },
+  "trading_days": 125,
+  "avg_trades_per_day": 181.62,
+  "max_drawdown_all": -2947267.0,
+  "capital_capped_net": -331214.0,
+  "capital_capped_trades": 1638,
+  "capital_capped_maxdd": -386043.0,
+  "by_reason": {
+    "stop_hit": -17163166,
+    "be_stop": 747519,
+    "squareoff_eod": 4911411,
+    "target_t2": 9730110
+  },
+  "by_month": {
+    "2026-03": 513565,
+    "2026-04": -524598,
+    "2026-05": -124314,
+    "2026-06": -316984,
+    "2026-07": -379473,
+    "2026-08": -591134,
+    "2026-09": -351188
+  }
+}

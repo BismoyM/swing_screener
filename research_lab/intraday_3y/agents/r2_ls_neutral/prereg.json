@@ -1,0 +1,75 @@
+{
+ "family": "Market-neutral intraday long/short spread: every day at one decision bar, LONG the strongest 1-2 names by return-vs-NIFTY with heavy morning volume AND SHORT the weakest 1-2 names, equal rupee amounts, per-leg ATR stops (capped), optional per-leg targets, everything covered at 15:15",
+ "slug": "r2_ls_neutral",
+ "written_at": "2026-11-04 06:20 IST, BEFORE any backtest of this family. Checked so far: panel shape (1010 days x 75 slots x 498 syms, 2022-10-03..2026-11-03), day counts per period (A 497, B 495), decision-slot numbers (10:15->11, 10:30->14, 10:45->17, 15:15 square-off->71), and kit.sim speed on arbitrary legs (outcomes not printed or inspected). Round-1 trade files were NOT opened.",
+ "data": "kit.load() on panel4y (5-min bars, today's NIFTY 500 + NIFTY 50, split/bonus-adjusted). Nothing before 2022-10-03 and no vault file is read. 2022-10-03..2022-10-31 is warm-up only (RVOL / med_to history); trading days start 2022-11-01.",
+ "validation_scheme": {
+  "A_choose": "2022-11-01..2024-10-31 (497 sessions). ALL configs are run here; the frozen rule is chosen here only, by the selection rule below.",
+  "B_confirm": "2024-11-01..2026-11-03 (495 sessions). The single frozen rule is run here ONCE; nothing is changed afterwards, whatever the result. The full grid is computed on B only AFTER the freeze, for information (it can never change the frozen rule).",
+  "A_years": "A1 = 2022-11-01..2023-10-31, A2 = 2023-11-01..2024-10-31",
+  "B_years": "B1 = 2024-11-01..2025-10-31, B2 = 2025-11-01..2026-11-03",
+  "why": "A is mostly a rising market and B contains the Nov-2024..Feb-2026 correction; a market-neutral spread chosen on A must still earn on B, which is exactly the claim this family makes."
+ },
+ "rules": {
+  "decision": "At the CLOSE of slot k = kit.close_slot(t), t in the grid (1015 -> 11, 1030 -> 14, 1045 -> 17). One decision per day. Uses slots <= k of day d and days < d only.",
+  "nifty": "n_ret = NC[d,k] / npc[d] - 1; if not finite -> no trade that day. NO direction gate (the spread trades every day).",
+  "universe_guards": "finite C[d,k,s], pc[d,s], O[d,0,s] and RVOL; pc[d,s] > Rs100; med_to[d,s] >= 50e5 (median 5-min turnover of the prior 10 sessions >= Rs50 lakh); |O[d,0,s]/pc - 1| < 0.20 (corporate-action guard); decision bar traded H[d,k,s] > L[d,k,s]; long legs need r = C[d,k]/pc - 1 < +0.18, short legs need r > -0.18 (circuit guards)",
+  "signal": "rel = (C[d,k,s]/pc[d,s] - 1) - n_ret. RVOL = cumv[d,k,s] / mean of cumv[d',k,s] over the previous 10 sessions d' in which the name had >= (k+1)/2 bars by slot k (at least 5 such sessions, mean > 0) -- identical to round 1 (sel_core.Data.rvol).",
+  "long_candidates": "guards pass, RVOL >= Y, rel > 0 and rel >= X; ranked by rel DESCENDING (ties: symbol order, stable sort)",
+  "short_candidates": "guards pass, RVOL >= Y, rel < 0 and rel <= -X; ranked by rel ASCENDING (most negative first; ties: symbol order)",
+  "pairing": "n = min(N, #long candidates, #short candidates). If n == 0 -> no trade that day (both sides are required, so the book is always two-sided at entry). Long the top n long candidates and short the top n short candidates.",
+  "size": "DEPLOY Rs1,98,000 per day split equally: each leg gets Rs1,98,000 / (2n) (Rs99k long + Rs99k short in total). shares = floor(notional / entry) inside kit.sim. Not compounded.",
+  "entry": "Market order at the OPEN of slot k+1 (kit.sim entry_slot = k+1). A leg whose entry bar is frozen (H == L, locked at a price band), or whose entry price or atr[d,k,s] is missing / <= 0, is unfilled and skipped; no substitute; the other legs still trade.",
+  "stop": "Per leg, a = atr[d,k,s] (ATR% at the decision bar). Long: round(max(entry*(1 - ks*a), entry*0.95), 2). Short: round(min(entry*(1 + ks*a), entry*1.05), 2). ks = 'cap5' means a plain 5% stop. kit.sim: stop wins a bar touching both; a gap through fills at the worse of stop and the bar open.",
+  "target": "Optional per leg: long entry*(1 + tg*a), short entry*(1 - tg*a); tg = none -> no target.",
+  "exit": "Anything still open is covered at the CLOSE of the 15:10 bar (slot 71, the 15:15 square-off; kit.sim default).",
+  "costs": "kit.sim on every leg: engine intraday charges on slipped fills + 0.03%/side (headline) and 0.06%/side (net_2x). Short legs pay STT on the sell leg (kit._nets)."
+ },
+ "grid": {
+  "stage1_entries": {
+   "fixed_exits": "ks = 3 (3 x ATR, cap 5%), no target, cover 15:15",
+   "t": ["1015", "1030", "1045"],
+   "Y_rvol_min": [2, 3],
+   "X_min_abs_rel": [0.0, 0.03],
+   "N_pairs_max": [1, 2],
+   "n_configs": 24,
+   "neighbours": "adjacent decision time(s) at the same Y, X, N; the other Y; the other X; the other N (all else equal)",
+   "carry_forward": "plateau(c) = mean A net (0.03%/side) over c and its stage-1 neighbours. E* = the highest plateau(c) among configs with >= 150 A trading days AND A1 net > 0 AND A2 net > 0. If none qualifies: the highest plateau(c) among configs with >= 150 A trading days."
+  },
+  "stage2_exits_on_Estar": {
+   "ks_stop_atr": [1.5, 2, 3, "cap5"],
+   "tg_target_atr": [0.75, 1.0, 1.5, 2.0, null],
+   "n_configs": 20,
+   "note": "(ks 3, no target) is E* itself, so 19 are new",
+   "neighbours": "one step in ks along 1.5 < 2 < 3 < cap5 and one step in tg along 0.75 < 1.0 < 1.5 < 2.0 < none (all else equal)"
+  },
+  "total_distinct_configs": 43,
+  "log": "every config's A result is written to grid_A.csv"
+ },
+ "selection_rule": {
+  "eligible": "A stage-2 config is ELIGIBLE if on A: net at 0.03%/side > 0, net at 0.06%/side > 0, leg-level PF >= 1.10, A1 net > 0 and A2 net > 0, >= 150 trading days, and ALL its stage-2 neighbours have A net (0.03%) > 0.",
+  "pick": "plateau2(c) = mean A net over c and its stage-2 neighbours. If any eligible config has an A day-level win rate (day's summed P&L of all legs > 0) >= 60%: FROZEN = the highest plateau2 among those (the owner wants a high win rate, but only with real money). Otherwise FROZEN = the highest plateau2 among the eligible.",
+  "if_none_eligible": "The family FAILS on A. FROZEN = the highest plateau2 among stage-2 configs with >= 150 A trading days; it is still run once on B and in vault_test.py, only to document the result."
+ },
+ "confirmation_bar_on_B": {
+  "pass_requires_all": [
+   "B net at 0.03%/side > 0",
+   "B net at 0.06%/side > 0",
+   "B leg-level profit factor >= 1.10",
+   "B per-day t (kit.summary t_day) >= 1.5",
+   "B1 net > 0 AND B2 net > 0 (each 12-month block of B makes money at 0.03%/side)"
+  ],
+  "reported_not_required": "day-level and leg-level win rate (owner's 70% wish), share of positive months, worst month, what Rs2L becomes per 12-month block, long-leg and short-leg results separately"
+ },
+ "diagnostics_after_the_freeze (reported, never used to choose)": [
+  "long legs alone and short legs alone (kit.summary), A and B",
+  "day-level win rate, gross bps per leg, share of legs closed by stop / target / 15:15",
+  "pure-signal check without stops or costs: pick's return from the entry open to the 15:10 close minus NIFTY's over the same window, long and short, per 12-month block",
+  "5-minute-late entry (fill at the open of slot k+2)",
+  "net without the 3 best days",
+  "random-pair benchmark: on each day the frozen rule trades, replace the picks with random names from the same guarded universe (no rel / RVOL condition), same n, sizes and exits; 20 seeds",
+  "full 43-config grid on B (computed after the freeze)"
+ ],
+ "yardsticks": "kit.summary on the leg rows (n, win, net, net_2x, per_year, months_pos, worst_month, pf, t_day) plus a day-level frame; kit.monthly; Rs2L at the end of each 12-month block = 2,00,000 + that block's net (fixed Rs1.98L deployed per day, not compounded).",
+ "prior_expectation": "Round trip costs are about 14-17 bps per leg at 0.03%/side (about 20-23 bps at 0.06%), so the spread must earn roughly 30+ bps per pair-day gross. Round 1 suggests strong longs and weak shorts each carry a small relative edge; whether the two together clear costs on both legs is untested. A clean negative is an acceptable outcome."
+}

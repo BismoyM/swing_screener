@@ -1,0 +1,15 @@
+{
+ "written_at": "2026-11-03 (before any IS grid run; fresh data not loaded)",
+ "family": "selective_strength",
+ "idea": "Far more selective early strength: at a fixed decision bar close buy only the top-K (K<=2) NIFTY-500 names whose return since the prior session's last 5-min close minus NIFTY's (RS) is >= rs AND whose cumulative volume since 09:15 is >= rvol x its 10-session average for the same window, only when NIFTY itself is up since its prior close. Capital concentrated: 1.98L split equally across the names picked at the decision (1 name -> 1.98L). Stop = entry x (1 - atr x ATR%14), never more than 5% below entry. No target. Exit 15:15 (15:10 bar close).",
+ "universe": "intraday_v2 backtest filter: prior close > Rs100, median 5-min turnover over prior 10 sessions >= Rs50 lakh; guards: |gap| < 20%, day return < 18%, decision bar H > L",
+ "entry": "OPEN of the bar after the decision bar (decision 10:15 = close of the 10:10 bar, entry 10:15 bar open)",
+ "costs": "calculate_intraday_charges on slipped fills + 0.03%/side adverse slippage; also 0.06%/side; also gross 0-cost",
+ "stageA_grid": {"t": ["1015", "1030", "1045"], "rs": [0.02, 0.03, 0.04], "rvol": [2, 3], "k": 2, "atr": 3, "mkt": "up", "size": "split", "n_configs": 18},
+ "is_gates": "n>=60; net(0.03%)>0; PF>1.10; >=4 of 6 IS months (18th..17th windows) net>0; net(0.06%)>0; net ex top-3 trades >0",
+ "selection_rule": "Among Stage-A configs passing all IS gates whose in-grid one-step neighbours (t +-15min, rs +-1pt, rvol 2<->3) are all net(0.03%)>0, choose the highest net at 0.06%/side (tie: more trades). If none qualifies, lock the highest net(0.06%) config anyway, flagged as failing.",
+ "stageB": "Robustness/plateau of the chosen config ONLY (never changes the choice): k=1 (1.98L single name), atr 2 and 4, out-of-grid edge neighbours where the choice sits on a grid edge (t 10:00/11:00, rs 1%/5%, rvol 1.5/4); info only: mkt=all, scan 10:15-10:45 first triggers",
+ "plateau_gate": "every one-step neighbour (in-grid t/rs/rvol, k, atr+-1, edge neighbours) net(0.03%)>0 in IS",
+ "fresh": "2026-09-19..2026-11-02 Yahoo 5-min, run once on the locked config: PASS needs net(0.03%)>0 and PF>1.05",
+ "config_budget": "<= 26 configs"
+}

@@ -1,0 +1,6 @@
+NF-C-g3-s1   IS default: 30 tr net 81,967 dd -28,570 | no re-entry on stop day: 30 tr win 86.7 net 81,967 dd -28,570
+BN-A-g5-s1   IS default: 41 tr net 29,127 dd -43,100 | no re-entry on stop day: 41 tr win 75.6 net 29,127 dd -43,100
+BN-L-g5-s1   IS default: 22 tr net -6,783 dd -49,070 | no re-entry on stop day: 22 tr win 72.7 net -2,571 dd -46,548
+NF-C-g3-s1   OOS entries on the day a same-index stop closed: 0
+BN-A-g5-s1   OOS entries on the day a same-index stop closed: 0
+BN-L-g5-s1   OOS entries on the day a same-index stop closed: 0

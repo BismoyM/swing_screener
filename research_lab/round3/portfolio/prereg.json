@@ -1,0 +1,81 @@
+{
+  "title": "Round 3 portfolio analyst -- Rs2,00,000 portfolios from the surviving components",
+  "written": "2026-11-04 (before any portfolio-level number was computed)",
+  "ai_assisted": true,
+  "folder": "research_lab/round3/portfolio/ (the only folder written)",
+
+  "what_was_known_before_writing": [
+    "Component results for 2021-26 were given in the task text: momentum yearly results on several universes (static list, real F&O list, survivorship-free panel, verifier PIT top-150) and the original BANKNIFTY condor yearly P&L (+37.0k, +63.1k, +18.0k, +36.4k, +9.0k, +12.4k).",
+    "Earlier-round documents read before writing: vrp_clean_check (FSP settlement fix, one bad wing print on 2024-05-29), round3/banknifty_monthly_condor and round3/nifty_weekly_condor reports (margin estimates, monthly-only BANKNIFTY context; neither is used as a component).",
+    "Therefore portfolio weights are NOT fitted to returns. The five portfolios below are fixed by capital and margin logic only, and every one is reported."
+  ],
+
+  "components": {
+    "momentum": {
+      "rule": "Exact live rule (momentum_lab/momentum_paper.py) via research_lab/round3/momentum_long_history/momlib.simulate, imported read-only: month-end rank by 252-session return, top 10 equal weight, 5% re-weight band, cash when NIFTY close <= 200-session SMA, fills at the signal close.",
+      "base_universe": "Real month-by-month F&O list: a Yahoo ticker is eligible on date d if it had a close in gamma_lab underlying_panel on the latest panel date <= d (renames mapped as in run_all.py; dead names HDFC/IDFC/MINDTREE/PEL/GUJGASLTD priced from momentum_enhance/adj_close.parquet). This is the universe the live engine actually trades. Fix: the panel starts 2021-01-01, so for rebalance dates in the 7 days before that the first panel date's list is used (otherwise Jan-2021 is an artificial cash month).",
+      "base_cost": "0.25% of traded value per side (verifier's realistic post-2015 level; covers DP charges on Rs10k-20k slots).",
+      "alternatives_reported_not_selected": [
+        "survivorship-free exchange panel series research_lab/intraday_3y/momentum_monthly_fo.csv (2022-02..2026-09, 0.20%/side, reference accounting)",
+        "verifier-corrected point-in-time top-150 by 126-session traded value, 0.25%/side (round3 verifiers' corrected universe)"
+      ],
+      "reproduction_targets": "real F&O list at 0.20%/side WITHOUT the Jan-2021 fix must match results.pkl surv_mon['yahoo_pit_fo'] month by month; PIT top-150 at 0.25% should be close to the verifier's corrected 2021-26 rows (+112.8%, -1.6%, +46.9%, +23.5%, +7.1%, +2.2%)."
+    },
+    "condor": {
+      "reference_C0": "vrp_lab/vrp_backtest.simulate('BANKNIFTY','iron_condor', dict(date_from='2021-01-01', date_to='2026-11-01', vrp_min=0.05, stop_mult=2.0, slippage=1.0, risk_rs=15000)) -- must reproduce 109 trades, 82.6% win and the yearly figures in the task text.",
+      "portfolio_version_C1": "Own replica of simulate() (must match C0 trade by trade when run with C0 settings) with realism changes: (i) the contract's real lot size (mode of plausible lot values 15/25/30/35 among that day's rows of the traded expiry) instead of one lot of 25 for all dates; (ii) expiring legs settle at the official final settlement price (the expiring contracts' settle on expiry day; equals the panel close from 2024) -- the documented clean-check fix for 2021-23; (iii) an entry leg must have traded volume > 0 that day (removes the documented 2024-05-29 zero-volume wing print; the nearest strike with volume is used instead); (iv) STT 0.125% on the intrinsic value of long legs that finish in the money at expiry; (v) margin-capped sizing below.",
+      "sizing": "risk_target = 7.5% of the margin capital available at entry (Rs15,000 on Rs2L, the original size). lots = max(1, round(risk_target / (max_loss_per_unit x lot))) -- the original formula with the real lot -- then reduced one lot at a time until peak margin <= margin capital available; if one lot does not fit, no entry that day (the engine keeps scanning later days, like the live engine).",
+      "margin_model_base_conservative": "peak margin = max(call width, put width) x units (SPAN proxy, credit not netted) + 2% of notional (spot x units) on EACH of the two short legs, + another 2% on each short leg for positions held into an expiry on/after 2024-11-20 (SEBI expiry-day extra ELM).",
+      "margin_model_light_sensitivity": "width x units + 2% of notional once (one leg), no expiry-day add-on.",
+      "charges": "gamma_lab.costs.option_charges + 1% slippage per fill, as the original."
+    }
+  },
+
+  "capital_rules": {
+    "no_double_use": "The same rupee is never both a stock holding and option margin. No pledging of shares. Margin is cash held in the trading account.",
+    "idle_cash_yield": "0% in all base numbers (as the components). A 6%/yr liquid-fund yield on idle cash/margin is shown only as an add-on line.",
+    "calendar_year_runs": "Each calendar year starts with Rs2,00,000 split per the portfolio rule (2026 = Jan..Sep, options data end 2026-09-18; the momentum book is in cash Mar-Oct 2026). Momentum uses the continuous monthly series; condor trades count in the year/month of their exit; the condor engine runs continuously and its capital state resets to the target split each 1 January.",
+    "three_year_run": "Rs2,00,000 at the close of 2023-10-31, months Nov-2023..Sep-2026 (35 months), condor engine starts flat on 2023-11-01, split restored to target each 1 January (rebalancing cost ignored, <0.1%/yr)."
+  },
+
+  "portfolios": {
+    "P1_momentum_only": "100% momentum sleeve: 10 stocks of ~Rs20k each when NIFTY > 200-day average, else all cash.",
+    "P2_condor_only": "100% condor sleeve: Rs2L cash as margin for the BANKNIFTY condor (risk target 7.5% of sleeve value, margin cap = sleeve value).",
+    "P3_half_half": "Rs1L momentum (10 x ~Rs10k) + Rs1L cash as condor margin (risk target 7.5% of condor sleeve, cap = condor sleeve value). Sleeves kept separate within a year.",
+    "P4_momentum_plus_idle_cash_condors": "One pot. When NIFTY > 200-day average at the month-end rebalance, all of it is in the momentum book and no condor may be opened that month. When the momentum book is in cash, the whole pot is condor margin for that month (risk target 7.5% of the pot), and a condor may be opened only if its expiry is on or before that month's last trading day (so the cash is free at the next rebalance). Condor P&L stays in the pot.",
+    "P5_half_half_plus_idle_cash": "As P3, but in a month when the momentum book is in cash, its cash is added to the condor's margin capital for entries that expire on or before that month's last trading day (risk target 7.5% of the margin capital used)."
+  },
+
+  "metrics": {
+    "trades": "Closed round trips: each stock position from purchase to full sale (including the sale when the book goes to cash), and each condor. Counted in the month/year of exit. Win = net P&L > 0 after costs (momentum: (1+gross)(1-c)/(1+c)-1 > 0). Stock-month picks and their win rate are also reported because the momentum research used them.",
+    "monthly_table": "Nov-2023..Sep-2026: trades closed, winning trades, momentum positions held / up, momentum Rs, condor Rs, net Rs, running value.",
+    "positive_months": "months with net P&L > 0 divided by all months in the window (a cash month with no trade counts as not positive); share of active months also shown.",
+    "worst_month": "lowest monthly return (% of value at month start) and its Rs.",
+    "max_drawdown": "month-end and daily (momentum daily marks + condor daily mark-to-market at settles).",
+    "periods": "calendar years 2021..2026; the 3-year window; also 2021-23 (condor in-sample) vs 2024-26 (condor out-of-sample). The momentum family was chosen on 2021-26 data, so no part of 2021-26 is out-of-sample for it."
+  },
+
+  "recommendation_rule": {
+    "R1": "Rs2L ends above Rs2L in every calendar year 2021..2026.",
+    "R2": "average calendar-year gain >= Rs14,000 (7%, about a bank fixed deposit) AND 3-year-window CAGR >= 7% ('real profit').",
+    "R3": "trade win rate over 2021-01..2026-09 >= 65% ('about 70%').",
+    "ranking": "R1+R2+R3 > R1+R2 > R1+R3 > rest; ties by 3-year end value. Also stated: whether R1-R3 hold in the current instrument regime (2025-01..2026-09, BANKNIFTY monthly-only). If nothing meets R1+R2+R3, say so plainly."
+  },
+
+  "sensitivities_all_reported": [
+    "S1 momentum universe: survivorship-free panel; verifier PIT top-150",
+    "S2 condor margin: light model",
+    "S3 momentum cost 0.20%/side (research level)",
+    "S4 integer shares: names whose unadjusted price exceeds the slot (Rs20k in P1, Rs10k in P3/P5) are skipped and the next-ranked name is taken",
+    "S5 idle cash/margin earns 6%/yr (add-on)",
+    "S6 condor slippage 2% per fill",
+    "S7 condor reference C0 (lot 25, panel settle, Rs15k, no margin) for P2"
+  ],
+
+  "procedure": [
+    "1. Write this file.",
+    "2. Engine checks only (no portfolio numbers): C1 replica in C0 mode == simulate() trade by trade; momentum real-F&O at 0.20% without fix == results.pkl.",
+    "3. Run all portfolios and sensitivities ONCE (run_all.py); any rerun after a bug fix is logged in run_log.txt with the reason.",
+    "4. Report every configuration."
+  ]
+}

@@ -1,0 +1,135 @@
+=== (1) OVERLAY vs STATIC ALLOCATION OF THE 'none' BOOK WITH THE SAME MAX DRAWDOWN (cash 0%) ===
+gap = CAGR(overlay) - CAGR(static mix with equal maxDD); >0 means the overlay beats simply holding less
+
+pit150 FULL
+  ma200     month-end: overlay  20.6%/ -36.1%  static w=0.74  18.5%  gap  +2.2 | 21 offsets: gap median  -5.5 [ -9.8.. +4.8]  overlay beats static on 19%  median w 0.88
+  ma100     month-end: overlay  21.6%/ -32.9%  static w=0.67  16.8%  gap  +4.7 | 21 offsets: gap median  -4.1 [-11.7.. +6.3]  overlay beats static on 33%  median w 0.78
+  voltarget month-end: overlay  15.5%/ -37.4%  static w=0.77  19.2%  gap  -3.6 | 21 offsets: gap median  -4.2 [ -7.5.. +2.9]  overlay beats static on 10%  median w 0.79
+  stop15    month-end: overlay  24.4%/ -48.4%  static w=1.00  24.4%  gap  -0.0 | 21 offsets: gap median  -0.2 [ -2.3.. +1.0]  overlay beats static on 38%  median w 1.00
+
+pit150 IS
+  ma200     month-end: overlay  18.8%/ -34.7%  static w=0.94  21.8%  gap  -3.1 | 21 offsets: gap median  -7.2 [ -9.0.. +2.9]  overlay beats static on 14%  median w 1.00
+  ma100     month-end: overlay  17.7%/ -30.8%  static w=0.82  19.1%  gap  -1.4 | 21 offsets: gap median  -7.6 [-16.4.. +0.7]  overlay beats static on 14%  median w 0.97
+  voltarget month-end: overlay  16.7%/ -26.6%  static w=0.69  16.3%  gap  +0.4 | 21 offsets: gap median  +0.2 [ -1.6.. +2.3]  overlay beats static on 62%  median w 0.70
+  stop15    month-end: overlay  23.5%/ -32.8%  static w=0.88  20.5%  gap  +3.0 | 21 offsets: gap median  -0.4 [ -2.4.. +3.0]  overlay beats static on 48%  median w 0.96
+
+pit150 OOS
+  ma200     month-end: overlay  22.8%/ -31.4%  static w=0.65  17.5%  gap  +5.3 | 21 offsets: gap median  -6.0 [-11.2.. +5.3]  overlay beats static on 10%  median w 0.88
+  ma100     month-end: overlay  26.1%/ -29.9%  static w=0.62  16.6%  gap  +9.4 | 21 offsets: gap median  +1.4 [-10.9..+15.7]  overlay beats static on 57%  median w 0.72
+  voltarget month-end: overlay  14.2%/ -35.8%  static w=0.77  20.3%  gap  -6.1 | 21 offsets: gap median  -6.6 [-11.0.. +1.2]  overlay beats static on 10%  median w 0.77
+  stop15    month-end: overlay  25.4%/ -40.6%  static w=0.89  23.4%  gap  +2.0 | 21 offsets: gap median  +0.4 [ -3.1.. +4.9]  overlay beats static on 57%  median w 0.94
+
+pit100 FULL
+  ma200     month-end: overlay  17.9%/ -37.3%  static w=1.00  24.2%  gap  -6.3 | 21 offsets: gap median  -7.9 [-10.5.. -3.6]  overlay beats static on 0%  median w 1.00
+  ma100     month-end: overlay  16.7%/ -28.5%  static w=0.75  18.5%  gap  -1.8 | 21 offsets: gap median  -8.4 [-12.2.. +2.2]  overlay beats static on 14%  median w 0.92
+  voltarget month-end: overlay  14.3%/ -34.8%  static w=0.92  22.6%  gap  -8.2 | 21 offsets: gap median  -6.0 [-10.0.. +0.2]  overlay beats static on 10%  median w 0.86
+  stop15    month-end: overlay  24.9%/ -37.5%  static w=1.00  24.4%  gap  +0.6 | 21 offsets: gap median  -0.2 [ -2.7.. +0.6]  overlay beats static on 29%  median w 0.98
+
+pit100 IS
+  ma200     month-end: overlay  16.6%/ -23.8%  static w=0.88  20.9%  gap  -4.2 | 21 offsets: gap median  -6.9 [-11.8.. +0.7]  overlay beats static on 5%  median w 1.00
+  ma100     month-end: overlay  13.4%/ -21.5%  static w=0.79  18.6%  gap  -5.2 | 21 offsets: gap median  -7.7 [-18.0.. -3.2]  overlay beats static on 0%  median w 0.92
+  voltarget month-end: overlay  16.0%/ -21.0%  static w=0.76  18.1%  gap  -2.1 | 21 offsets: gap median  -0.9 [ -2.7.. +2.3]  overlay beats static on 19%  median w 0.75
+  stop15    month-end: overlay  24.6%/ -25.4%  static w=0.94  22.3%  gap  +2.3 | 21 offsets: gap median  +0.2 [ -1.8.. +2.3]  overlay beats static on 62%  median w 0.97
+
+pit100 OOS
+  ma200     month-end: overlay  19.4%/ -37.3%  static w=1.00  25.1%  gap  -5.6 | 21 offsets: gap median  -7.4 [-12.9.. -4.9]  overlay beats static on 0%  median w 0.98
+  ma100     month-end: overlay  20.6%/ -28.5%  static w=0.75  19.3%  gap  +1.3 | 21 offsets: gap median  -6.4 [-14.8.. +7.6]  overlay beats static on 29%  median w 0.86
+  voltarget month-end: overlay  12.4%/ -34.8%  static w=0.92  23.4%  gap -11.0 | 21 offsets: gap median  -9.4 [-13.1.. -1.7]  overlay beats static on 0%  median w 0.86
+  stop15    month-end: overlay  25.3%/ -37.5%  static w=1.00  25.2%  gap  +0.2 | 21 offsets: gap median  -0.6 [ -2.9.. +1.3]  overlay beats static on 33%  median w 0.97
+
+pit200 FULL
+  ma200     month-end: overlay  24.4%/ -33.1%  static w=0.68  20.6%  gap  +3.8 | 21 offsets: gap median  -6.9 [-11.9.. +3.8]  overlay beats static on 19%  median w 0.88
+  ma100     month-end: overlay  24.9%/ -30.2%  static w=0.62  18.7%  gap  +6.2 | 21 offsets: gap median  -5.6 [-14.2.. +6.3]  overlay beats static on 38%  median w 0.80
+  voltarget month-end: overlay  18.5%/ -37.1%  static w=0.77  23.2%  gap  -4.8 | 21 offsets: gap median  -4.1 [ -7.6.. +4.2]  overlay beats static on 14%  median w 0.76
+  stop15    month-end: overlay  28.3%/ -47.1%  static w=1.00  29.8%  gap  -1.5 | 21 offsets: gap median  -0.8 [ -2.1.. +2.5]  overlay beats static on 19%  median w 0.98
+
+pit200 IS
+  ma200     month-end: overlay  23.2%/ -33.1%  static w=1.00  30.1%  gap  -6.9 | 21 offsets: gap median  -9.3 [-12.7.. -3.3]  overlay beats static on 0%  median w 1.00
+  ma100     month-end: overlay  21.0%/ -28.4%  static w=0.85  25.6%  gap  -4.7 | 21 offsets: gap median  -9.4 [-17.8.. -0.6]  overlay beats static on 0%  median w 1.00
+  voltarget month-end: overlay  21.2%/ -22.5%  static w=0.65  19.7%  gap  +1.5 | 21 offsets: gap median  +0.8 [ -2.9.. +2.3]  overlay beats static on 62%  median w 0.68
+  stop15    month-end: overlay  28.9%/ -30.9%  static w=0.93  28.1%  gap  +0.8 | 21 offsets: gap median  -1.0 [ -3.2.. +2.1]  overlay beats static on 24%  median w 0.99
+
+pit200 OOS
+  ma200     month-end: overlay  25.7%/ -30.1%  static w=0.61  18.6%  gap  +7.0 | 21 offsets: gap median  -5.4 [-12.7.. +7.0]  overlay beats static on 10%  median w 0.88
+  ma100     month-end: overlay  29.5%/ -28.8%  static w=0.58  17.8%  gap +11.7 | 21 offsets: gap median  +0.8 [-14.8..+16.4]  overlay beats static on 52%  median w 0.71
+  voltarget month-end: overlay  15.5%/ -36.8%  static w=0.78  23.4%  gap  -7.9 | 21 offsets: gap median  -7.0 [-10.5.. +2.1]  overlay beats static on 19%  median w 0.74
+  stop15    month-end: overlay  27.5%/ -42.5%  static w=0.93  27.5%  gap  -0.0 | 21 offsets: gap median  +0.1 [ -1.7.. +3.4]  overlay beats static on 52%  median w 0.94
+
+fo_real REF
+  ma200     month-end: overlay  28.1%/ -20.4%  static w=0.67  20.1%  gap  +8.0 | 21 offsets: gap median  -1.5 [ -8.5..+12.4]  overlay beats static on 38%  median w 0.85
+  ma100     month-end: overlay  22.0%/ -19.6%  static w=0.64  19.2%  gap  +2.8 | 21 offsets: gap median  -1.2 [-16.8..+12.9]  overlay beats static on 48%  median w 0.78
+  voltarget month-end: overlay  18.4%/ -17.6%  static w=0.57  17.1%  gap  +1.3 | 21 offsets: gap median  +2.1 [ +1.0.. +3.5]  overlay beats static on 100%  median w 0.58
+  stop15    month-end: overlay  29.4%/ -27.7%  static w=0.95  28.3%  gap  +1.1 | 21 offsets: gap median  +0.8 [ -1.3.. +2.3]  overlay beats static on 67%  median w 0.98
+
+=== (2) NEWEY-WEST t (3 lags) of the monthly return gap overlay - none (month-end, 0.20%) ===
+per                FULL    IS   OOS    P1    P2    P3   REF
+uni     ov                                                 
+fo_real absmom      NaN   NaN   NaN   NaN   NaN   NaN -1.77
+        breadth     NaN   NaN   NaN   NaN   NaN   NaN -1.26
+        ma100       NaN   NaN   NaN   NaN   NaN   NaN -1.34
+        ma200       NaN   NaN   NaN   NaN   NaN   NaN -0.53
+        sma10m      NaN   NaN   NaN   NaN   NaN   NaN -0.53
+        stop15      NaN   NaN   NaN   NaN   NaN   NaN -0.77
+        voltarget   NaN   NaN   NaN   NaN   NaN   NaN -2.81
+pit100  absmom    -2.71 -1.09 -2.75 -0.95 -0.84 -2.62   NaN
+        breadth   -1.94 -2.22 -0.72 -1.94 -1.61 -0.48   NaN
+        ma100     -2.37 -2.45 -1.07 -2.43 -1.25 -0.99   NaN
+        ma200     -2.06 -1.85 -1.20 -1.21 -1.89 -0.93   NaN
+        sma10m    -2.20 -2.05 -1.20 -1.21 -2.13 -0.93   NaN
+        stop15     0.47  1.15 -0.19  0.60  1.02 -0.19   NaN
+        voltarget -4.11 -3.41 -2.90 -2.60 -2.16 -2.99   NaN
+pit150  absmom    -2.59 -0.76 -3.02 -1.13 -0.26 -2.83   NaN
+        breadth   -1.89 -1.21 -1.47 -1.31 -0.88 -1.23   NaN
+        ma100     -1.15 -1.43 -0.36 -1.90 -0.43 -0.28   NaN
+        ma200     -1.29 -1.17 -0.75 -1.18 -0.90 -0.54   NaN
+        sma10m    -1.38 -1.32 -0.75 -1.18 -1.09 -0.54   NaN
+        stop15    -0.54  0.10 -0.71  0.56 -0.04 -0.71   NaN
+        voltarget -3.53 -2.58 -2.59 -2.33 -1.28 -2.65   NaN
+pit200  absmom    -2.84 -0.93 -3.14 -1.18 -0.47 -2.89   NaN
+        breadth   -2.45 -1.93 -1.63 -1.53 -1.90 -1.33   NaN
+        ma100     -1.62 -1.99 -0.44 -2.10 -0.92 -0.33   NaN
+        ma200     -1.65 -1.51 -0.89 -1.40 -1.17 -0.62   NaN
+        sma10m    -1.81 -1.73 -0.89 -1.40 -1.47 -0.62   NaN
+        stop15    -2.35 -1.56 -1.78 -0.75 -1.40 -1.80   NaN
+        voltarget -3.76 -2.84 -2.68 -2.35 -1.68 -2.71   NaN
+
+mean gap x12 (pts/yr):
+per                 FULL    IS    OOS     P1     P2     P3    REF
+uni     ov                                                       
+fo_real absmom       NaN   NaN    NaN    NaN    NaN    NaN  -8.19
+        breadth      NaN   NaN    NaN    NaN    NaN    NaN  -8.05
+        ma100        NaN   NaN    NaN    NaN    NaN    NaN  -8.04
+        ma200        NaN   NaN    NaN    NaN    NaN    NaN  -2.87
+        sma10m       NaN   NaN    NaN    NaN    NaN    NaN  -2.87
+        stop15       NaN   NaN    NaN    NaN    NaN    NaN  -0.42
+        voltarget    NaN   NaN    NaN    NaN    NaN    NaN -11.13
+pit100  absmom     -7.41 -3.66 -11.69  -4.54  -3.15 -12.60    NaN
+        breadth    -6.25 -8.35  -3.87 -10.52  -6.57  -2.95    NaN
+        ma100      -7.94 -9.69  -5.96 -11.68  -6.61  -6.22    NaN
+        ma200      -6.74 -6.71  -6.76  -5.53  -8.93  -6.00    NaN
+        sma10m     -7.39 -7.94  -6.76  -5.53 -11.12  -6.00    NaN
+        stop15      0.25  0.63  -0.18   0.19   0.94  -0.21    NaN
+        voltarget -10.40 -7.63 -13.55  -7.97  -5.75 -15.54    NaN
+pit150  absmom     -7.51 -2.84 -12.82  -5.48  -1.19 -13.58    NaN
+        breadth    -7.35 -4.98 -10.04  -7.02  -4.54  -9.63    NaN
+        ma100      -4.05 -5.68  -2.19  -8.72  -2.32  -1.95    NaN
+        ma200      -4.69 -4.68  -4.70  -5.59  -4.93  -3.86    NaN
+        sma10m     -5.05 -5.36  -4.70  -5.59  -6.14  -3.86    NaN
+        stop15     -0.32  0.06  -0.75   0.14  -0.04  -0.86    NaN
+        voltarget  -9.73 -7.11 -12.72  -8.89  -3.98 -14.56    NaN
+pit200  absmom     -9.74 -3.91 -16.38  -7.58  -1.98 -16.97    NaN
+        breadth    -9.24 -8.13 -10.51 -10.19  -7.62  -9.75    NaN
+        ma100      -5.81 -8.64  -2.58 -11.65  -5.06  -2.15    NaN
+        ma200      -6.04 -6.63  -5.37  -8.54  -6.07  -4.22    NaN
+        sma10m     -6.76 -7.97  -5.37  -8.54  -8.46  -4.22    NaN
+        stop15     -1.49 -1.16  -1.87  -0.66  -1.42  -2.14    NaN
+        voltarget -11.78 -9.12 -14.80  -9.67  -6.96 -16.81    NaN
+
+none - ma200 FULL 2010-26, NW t across 21 offsets (top-150 / 100 / 200):
+  pit150: month-end 1.29  median 2.45  [1.13..3.28]  share > 1.96: 71%
+  pit100: month-end 2.06  median 2.59  [1.76..3.11]  share > 1.96: 95%
+  pit200: month-end 1.65  median 2.58  [1.38..3.26]  share > 1.96: 86%
+
+=== (3) idle cash at 6%/yr, top-150, 0.20%: ma200 gain vs cash 0%, OOS and FULL, across offsets ===
+  OOS: month-end ma200 22.8% -> 24.8% (+2.1); median gain +1.8 pts; with cash 6% none - ma200 median 6.5 pts [1.0..11.8]; pos months month-end 49% -> 71%
+  FULL: month-end ma200 20.6% -> 22.6% (+2.0); median gain +1.9 pts; with cash 6% none - ma200 median 6.2 pts [0.9..9.2]; pos months month-end 53% -> 73%

@@ -1,0 +1,12 @@
+OOS t0945_open_all_k3_none           n= 192 pf=1.503 net=   49249 gross=   70196 gpf=1.794 ex3=   29144
+OOS t0945_open_up_k3_none            n= 105 pf=1.316 net=   16351 gross=   27798 gpf=1.596 ex3=    4855
+OOS t0945_pc_all_k3_none             n= 192 pf=1.402 net=   37579 gross=   58422 gpf=1.697 ex3=   18243
+OOS t0945_pc_up_k3_none              n= 105 pf=1.223 net=   11321 gross=   22730 gpf=1.502 ex3=    -358
+OOS t1015_open_all_k3_none           n= 192 pf=1.177 net=   17023 gross=   37849 gpf=1.436 ex3=    2909
+OOS t1015_open_up_k3_none            n=  96 pf=1.066 net=    3183 gross=   13620 gpf=1.314 ex3=   -8997
+OOS t1015_pc_all_k3_none             n= 192 pf=1.115 net=   10878 gross=   31624 gpf=1.374 ex3=   -3238
+OOS t1015_pc_up_k3_none              n=  96 pf=1.052 net=    2390 gross=   12795 gpf=1.310 ex3=  -10840
+OOS t1045_open_all_k3_none           n= 192 pf=0.825 net=  -17333 gross=    3520 gpf=1.040 ex3=  -30178
+OOS t1045_open_up_k3_none            n=  96 pf=0.818 net=   -9015 gross=    1444 gpf=1.033 ex3=  -19690
+OOS t1045_pc_all_k3_none             n= 192 pf=0.949 net=   -4849 gross=   15925 gpf=1.188 ex3=  -17726
+OOS t1045_pc_up_k3_none              n=  96 pf=0.932 net=   -3249 gross=    7145 gpf=1.169 ex3=  -14280

@@ -1,0 +1,7 @@
+loaded in 3.0s  IS days=60 OOS days=64
+t1000_pc_all_k3_atr3_ratchet             n= 171 win= 45.6 pf=1.207 net=    21881 avg=  128.0 gross=    40506 gpf=1.423 bps=  36.2 dd=  -18307 ex3=     802 mpos=2
+t1030_pc_all_k3_atr3_ratchet             n= 171 win= 45.6 pf=1.241 net=    22110 avg=  129.3 gross=    40635 gpf=1.496 bps=  36.9 dd=  -14644 ex3=    8124 mpos=2
+t1015_pc_all_k2_atr3_ratchet             n= 114 win= 50.0 pf=1.165 net=    11187 avg=   98.1 gross=    23551 gpf=1.382 bps=  32.2 dd=  -10441 ex3=   -3635 mpos=3
+t1015_pc_all_k3_atr2_ratchet             n= 171 win= 43.9 pf=1.293 net=    24794 avg=  145.0 gross=    43342 gpf=1.584 bps=  39.5 dd=  -11242 ex3=    9531 mpos=3
+t1015_pc_all_k3_atr4_ratchet             n= 171 win= 50.9 pf=1.303 net=    28761 avg=  168.2 gross=    47310 gpf=1.550 bps=  43.2 dd=  -14006 ex3=   13498 mpos=3
+done 3.2s

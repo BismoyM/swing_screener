@@ -1,0 +1,72 @@
+  built 100/500 symbols, candidates so far 4608  (2s)
+  built 200/500 symbols, candidates so far 9031  (4s)
+  built 300/500 symbols, candidates so far 13211  (5s)
+  built 400/500 symbols, candidates so far 17471  (7s)
+  built 500/500 symbols, candidates so far 21566  (8s)
+candidates (loosest filter): 21566  syms=485  (9s)
+
+=== RAW EDGE: loosest pool (ret>=1.5%, dist<=0.5%, rv60>=1.0, NIFTY 30m>=0), first signal per stock-day, base exit ===
+  IS: n=1825  mean gross +9.0 bps  median -3.3 bps  win(gross) 48.0%   stop-outs 26.4%
+  OOS: n=1744  mean gross +4.2 bps  median -7.4 bps  win(gross) 44.6%   stop-outs 28.0%
+  cost per round trip at Rs66k ~= charges ~Rs70 + slippage ~Rs40 => ~16.5 bps needed to break even
+
+=== CORE GRID (selection on IS only) ===
+config                                      |    n  win%     PF       net     avg    gross0   gPF   gbps || OOS    n  win%     PF       net     avg    gross0   gPF   gbps
+core_r1.5_d0.3_v1.0                         |  154  33.1   0.49    -22458  -145.8     -5781  0.83   -5.7 || OOS  195  41.0   0.94     -2784   -14.3     18382  1.54   14.6
+core_r1.5_d0.3_v1.5                         |  151  33.8   0.48    -21563  -142.8     -5259  0.83   -5.3 || OOS  194  39.2   0.86     -6694   -34.5     14301  1.40   11.2
+core_r1.5_d0.3_v2.0                         |  147  36.1   0.52    -19342  -131.6     -3473  0.89   -3.5 || OOS  194  36.1   0.78    -11123   -57.3      9933  1.27    7.9
+core_r1.5_d0.5_v1.0                         |  158  32.3   0.56    -19230  -121.7     -2114  0.94   -2.0 || OOS  202  35.6   0.53    -26885  -133.1     -5039  0.89   -3.6
+core_r1.5_d0.5_v1.5                         |  157  35.7   0.65    -14155   -90.2      2858  1.10    2.8 || OOS  201  35.8   0.55    -24717  -123.0     -2941  0.93   -2.1
+core_r1.5_d0.5_v2.0                         |  155  34.8   0.57    -18051  -116.5     -1245  0.96   -1.3 || OOS  205  34.1   0.53    -26570  -129.6     -4333  0.90   -3.0
+core_r2.0_d0.3_v1.0                         |  150  34.0   0.50    -21507  -143.4     -5268  0.84   -5.3 || OOS  194  41.2   0.94     -2548   -13.1     18506  1.54   14.7
+core_r2.0_d0.3_v1.5                         |  147  34.0   0.48    -21125  -143.7     -5209  0.83   -5.3 || OOS  192  39.6   0.89     -5319   -27.7     15458  1.44   12.4
+core_r2.0_d0.3_v2.0                         |  144  36.1   0.53    -18930  -131.5     -3364  0.89   -3.5 || OOS  192  35.4   0.77    -11790   -61.4      9030  1.24    7.5
+core_r2.0_d0.5_v1.0                         |  156  32.7   0.57    -18315  -117.4     -1416  0.96   -1.3 || OOS  202  35.6   0.53    -26885  -133.1     -5039  0.89   -3.6
+core_r2.0_d0.5_v1.5                         |  155  36.1   0.65    -14007   -90.4      2784  1.09    2.8 || OOS  201  35.8   0.55    -24717  -123.0     -2941  0.93   -2.1
+core_r2.0_d0.5_v2.0                         |  153  34.6   0.60    -16892  -110.4      -304  0.99   -0.4 || OOS  204  34.3   0.52    -27393  -134.3     -5269  0.88   -3.7
+core_r3.0_d0.3_v1.0                         |  143  35.0   0.52    -19806  -138.5     -4321  0.86   -4.7 || OOS  188  42.0   1.00         9     0.0     20389  1.60   16.9
+core_r3.0_d0.3_v1.5                         |  139  34.5   0.55    -17242  -124.0     -2194  0.93   -2.4 || OOS  181  40.3   0.92     -3685   -20.4     15935  1.45   13.7
+core_r3.0_d0.3_v2.0                         |  138  37.0   0.58    -16547  -119.9     -1610  0.95   -1.8 || OOS  178  38.8   0.81     -9302   -52.3      9984  1.28    8.8
+core_r3.0_d0.5_v1.0                         |  154  33.1   0.59    -17277  -112.2      -593  0.98   -0.5 || OOS  199  36.2   0.55    -24916  -125.2     -3400  0.92   -2.3
+core_r3.0_d0.5_v1.5                         |  151  35.8   0.64    -14227   -94.2      2132  1.07    2.1 || OOS  195  36.4   0.59    -21976  -112.7      -829  0.98   -0.4
+core_r3.0_d0.5_v2.0                         |  148  34.5   0.59    -17528  -118.4     -1467  0.95   -1.6 || OOS  192  37.0   0.59    -21630  -112.7      -788  0.98   -0.4
+
+best core by IS net: core_r2.0_d0.5_v1.5
+
+=== VARIANTS around best core ===
+config                                      |    n  win%     PF       net     avg    gross0   gPF   gbps || OOS    n  win%     PF       net     avg    gross0   gPF   gbps
+core_r2.0_d0.5_v1.5|nifty_none              |  177  33.3   0.52    -24895  -140.7     -5732  0.85   -4.8 || OOS  221  32.1   0.60    -26762  -121.1     -2766  0.95   -2.1
+core_r2.0_d0.5_v1.5|nifty_30+day            |  101  36.6   0.72     -7511   -74.4      3452  1.17    5.1 || OOS   95  35.8   0.63     -9921  -104.4       402  1.02    0.8
+core_r2.0_d0.5_v1.5|rank_rv60               |  156  33.3   0.49    -22595  -144.8     -5664  0.83   -5.5 || OOS  196  35.2   0.79    -11395   -58.1      9819  1.24    7.8
+core_r2.0_d0.5_v1.5|trail_ratchet           |  156  35.3   0.59    -15997  -102.5       901  1.03    0.9 || OOS  203  34.0   0.54    -25208  -124.2     -3227  0.92   -2.1
+core_r2.0_d0.5_v1.5|trail_3barlow           |  172  27.3   0.55    -17453  -101.5      1177  1.04    0.9 || OOS  225  22.2   0.48    -29051  -129.1     -4706  0.87   -3.0
+core_r2.0_d0.5_v1.5|target_2R               |  159  39.0   0.67    -12786   -80.4      4443  1.15    4.4 || OOS  205  37.6   0.69    -16803   -82.0      5407  1.13    4.3
+core_r2.0_d0.5_v1.5|stop_60minlow           |  145  42.1   0.81     -6439   -44.4      9266  1.36    9.9 || OOS  191  38.7   0.58    -22246  -116.5     -1546  0.96   -1.0
+ore_r2.0_d0.5_v1.5|window_early(14:00-14:20)|  123  38.2   0.69     -9710   -78.9      3601  1.15    4.5 || OOS  150  32.0   0.47    -23759  -158.4     -7449  0.78   -7.6
+core_r2.0_d0.5_v1.5|window_late(14:25-14:45)|  125  32.0   0.51    -16374  -131.0     -2833  0.89   -3.5 || OOS  166  34.3   0.61    -16105   -97.0      1849  1.06    1.9
+
+CHOSEN (highest IS net, >=40 IS trades): core_r2.0_d0.5_v1.5|stop_60minlow
+plateau neighbours (IS net / OOS net):
+  core_r1.5_d0.5_v1.5                      IS n=148 net=-8084 PF=0.77 | OOS n=191 net=-22246 PF=0.58
+  core_r2.0_d0.3_v1.5                      IS n=140 net=-17541 PF=0.54 | OOS n=181 net=-3628 PF=0.92
+  core_r2.0_d0.5_v1.0                      IS n=150 net=-15845 PF=0.61 | OOS n=192 net=-24047 PF=0.55
+  core_r2.0_d0.5_v2.0                      IS n=142 net=-9041 PF=0.75 | OOS n=194 net=-24587 PF=0.54
+  core_r3.0_d0.5_v1.5                      IS n=143 net=-9371 PF=0.74 | OOS n=184 net=-19956 PF=0.60
+
+monthly net (gross0):
+  2026-04:     -8673   (    -2387)   n=58
+  2026-05:     -2016   (     3592)   n=52
+  2026-06:       961   (     7133)   n=57
+  2026-07:     -1557   (     6273)   n=72
+  2026-08:     -9342   (    -2400)   n=64
+  2026-09:     -8058   (    -4489)   n=33
+exit reasons: {'eod': 275, 'stop': 61}
+avg stop distance: 1.40%   avg hold to exit min: 55 min
+top-5 symbols by net: {'ASHOKLEY': 1321.0, 'MEESHO': 1732.0, 'DATAPATTNS': 2090.0, 'JMFINANCIL': 2421.0, 'ECLERX': 4018.0}
+worst-5 symbols by net: {'RAINBOW': -2769.0, 'INTELLECT': -1612.0, 'IKS': -1608.0, 'ABDL': -1510.0, 'HEG': -1442.0}
+
+CHECKS: {"net_IS>0": false, "net_OOS>0": false, "trades_IS>=40": true, "trades_OOS>=40": true, "PF_IS>1.05": false, "PF_OOS>1.05": false, "plateau_IS_neighbours_net>0": false, "months_profitable>=4of6": false, "ex_top3_IS>0": false, "ex_top3_OOS>0": false}
+VERDICT: FAIL
+sensitivity turn20>=Rs50cr: IS {'trades': 140, 'win': np.float64(41.4), 'pf': np.float64(0.87), 'net': -3818.0, 'avg': -27.3, 'gross': 11335.0, 'gpf': np.float64(1.525), 'maxdd': -11109.0, 'avg_gross_bps': 12.6, 'avg_cost_rs': 108.2, 'net_ex_top3': -7461.0}  OOS {'trades': 190, 'win': np.float64(43.2), 'pf': np.float64(0.707), 'net': -13303.0, 'avg': -70.0, 'gross': 7192.0, 'gpf': np.float64(1.209), 'maxdd': -20433.0, 'avg_gross_bps': 6.3, 'avg_cost_rs': 107.9, 'net_ex_top3': -19885.0}
+
+configs tried: 27   runtime 37s

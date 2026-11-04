@@ -1,0 +1,51 @@
+[s1] t1015_Y2_X0_N1_ks3_tgnone                days 479 legs  956 net   -14,039 net2x   -70,390 PF 0.98  dayW  43.4 legW  45.8 A1    1,759 A2  -15,798 long   -9,510 short   -4,530
+[s1] t1015_Y2_X0_N2_ks3_tgnone                days 479 legs 1845 net   -48,831 net2x  -104,764 PF 0.94  dayW  45.1 legW  44.0 A1  -11,162 A2  -37,670 long  -20,859 short  -27,972
+[s1] t1015_Y2_X3_N1_ks3_tgnone                days 256 legs  512 net    -4,146 net2x   -34,324 PF 0.99  dayW  44.9 legW  46.3 A1   16,300 A2  -20,445 long  -17,776 short   13,630
+[s1] t1015_Y2_X3_N2_ks3_tgnone                days 256 legs  761 net   -29,738 net2x   -59,789 PF 0.94  dayW  43.0 legW  44.4 A1    7,589 A2  -37,328 long  -26,314 short   -3,424
+[s1] t1015_Y3_X0_N1_ks3_tgnone                days 402 legs  804 net   -19,017 net2x   -66,355 PF 0.97  dayW  44.0 legW  45.5 A1   21,123 A2  -40,141 long  -37,146 short   18,129
+[s1] t1015_Y3_X0_N2_ks3_tgnone                days 402 legs 1387 net   -72,866 net2x  -119,850 PF 0.89  dayW  42.3 legW  44.9 A1   -1,419 A2  -71,447 long  -71,875 short     -991
+[s1] t1015_Y3_X3_N1_ks3_tgnone                days 207 legs  414 net    30,509 net2x     6,140 PF 1.08  dayW  48.3 legW  47.6 A1   42,319 A2  -11,810 long  -26,342 short   56,851
+[s1] t1015_Y3_X3_N2_ks3_tgnone                days 207 legs  555 net    -4,787 net2x   -29,086 PF 0.99  dayW  44.9 legW  45.0 A1   32,359 A2  -37,146 long  -34,411 short   29,624
+[s1] t1030_Y2_X0_N1_ks3_tgnone                days 481 legs  961 net   -14,601 net2x   -71,284 PF 0.98  dayW  42.8 legW  44.3 A1   19,199 A2  -33,800 long   25,022 short  -39,622
+[s1] t1030_Y2_X0_N2_ks3_tgnone                days 481 legs 1846 net   -43,894 net2x  -100,037 PF 0.94  dayW  41.8 legW  43.7 A1    2,007 A2  -45,901 long    5,455 short  -49,349
+[s1] t1030_Y2_X3_N1_ks3_tgnone                days 269 legs  538 net   -12,837 net2x   -44,561 PF 0.97  dayW  42.4 legW  46.3 A1   26,423 A2  -39,261 long  -18,710 short    5,873
+[s1] t1030_Y2_X3_N2_ks3_tgnone                days 269 legs  802 net   -35,293 net2x   -66,828 PF 0.93  dayW  40.1 legW  43.8 A1   10,505 A2  -45,798 long  -23,446 short  -11,847
+[s1] t1030_Y3_X0_N1_ks3_tgnone                days 398 legs  796 net   -11,355 net2x   -58,214 PF 0.98  dayW  44.0 legW  44.7 A1    9,864 A2  -21,219 long   -9,403 short   -1,952
+[s1] t1030_Y3_X0_N2_ks3_tgnone                days 398 legs 1334 net   -72,031 net2x  -118,595 PF 0.89  dayW  41.2 legW  44.1 A1  -18,654 A2  -53,377 long  -42,599 short  -29,432
+[s1] t1030_Y3_X3_N1_ks3_tgnone                days 217 legs  434 net     6,708 net2x   -18,852 PF 1.02  dayW  44.7 legW  47.5 A1   16,221 A2   -9,513 long  -21,175 short   27,883
+[s1] t1030_Y3_X3_N2_ks3_tgnone                days 217 legs  587 net    -6,331 net2x   -31,802 PF 0.98  dayW  43.3 legW  45.3 A1    8,424 A2  -14,754 long  -19,283 short   12,953
+[s1] t1045_Y2_X0_N1_ks3_tgnone                days 478 legs  954 net   -21,119 net2x   -77,364 PF 0.97  dayW  43.5 legW  44.5 A1   10,004 A2  -31,123 long  -23,241 short    2,122
+[s1] t1045_Y2_X0_N2_ks3_tgnone                days 478 legs 1822 net   -72,694 net2x  -128,478 PF 0.9   dayW  41.6 legW  42.3 A1  -17,991 A2  -54,703 long  -44,226 short  -28,468
+[s1] t1045_Y2_X3_N1_ks3_tgnone                days 279 legs  558 net   -19,793 net2x   -52,690 PF 0.96  dayW  41.9 legW  44.1 A1   -8,405 A2  -11,388 long  -46,329 short   26,535
+[s1] t1045_Y2_X3_N2_ks3_tgnone                days 279 legs  812 net   -40,962 net2x   -73,683 PF 0.92  dayW  43.0 legW  42.9 A1  -21,175 A2  -19,787 long  -37,401 short   -3,561
+[s1] t1045_Y3_X0_N1_ks3_tgnone                days 396 legs  792 net    -7,546 net2x   -54,195 PF 0.99  dayW  44.4 legW  45.2 A1   22,959 A2  -30,505 long  -32,048 short   24,502
+[s1] t1045_Y3_X0_N2_ks3_tgnone                days 396 legs 1318 net   -52,667 net2x   -98,989 PF 0.91  dayW  44.2 legW  43.8 A1   -5,847 A2  -46,821 long  -44,055 short   -8,613
+[s1] t1045_Y3_X3_N1_ks3_tgnone                days 213 legs  426 net    19,811 net2x    -5,289 PF 1.05  dayW  43.7 legW  46.7 A1   17,085 A2    2,725 long  -23,472 short   43,283
+[s1] t1045_Y3_X3_N2_ks3_tgnone                days 213 legs  591 net      -496 net2x   -25,496 PF 1.0   dayW  44.6 legW  45.0 A1     -922 A2      426 long  -21,112 short   20,616
+
+E* = t1045_Y3_X3_N1_ks3_tgnone  plateau -263  (highest plateau among >=150 days and both A-years positive)
+
+[s2] t1045_Y3_X3_N1_ks1.5_tg0.75              days 213 legs  426 net   -68,263 net2x   -93,369 PF 0.63  dayW  46.5 legW  67.1 A1  -11,350 A2  -56,912 long  -56,484 short  -11,779
+[s2] t1045_Y3_X3_N1_ks1.5_tg1                 days 213 legs  426 net   -63,219 net2x   -88,323 PF 0.7   dayW  41.8 legW  61.0 A1   -5,688 A2  -57,530 long  -58,222 short   -4,997
+[s2] t1045_Y3_X3_N1_ks1.5_tg1.5               days 213 legs  426 net   -34,489 net2x   -59,588 PF 0.86  dayW  44.6 legW  53.5 A1    1,478 A2  -35,967 long  -51,449 short   16,960
+[s2] t1045_Y3_X3_N1_ks1.5_tg2                 days 213 legs  426 net   -16,831 net2x   -41,931 PF 0.94  dayW  45.5 legW  47.9 A1    3,317 A2  -20,147 long  -41,471 short   24,640
+[s2] t1045_Y3_X3_N1_ks1.5_tgnone              days 213 legs  426 net    56,363 net2x    31,263 PF 1.19  dayW  46.9 legW  38.5 A1   29,751 A2   26,612 long   -6,384 short   62,747
+[s2] t1045_Y3_X3_N1_ks2_tg0.75                days 213 legs  426 net   -76,355 net2x  -101,465 PF 0.62  dayW  54.0 legW  71.4 A1  -10,387 A2  -65,967 long  -55,220 short  -21,135
+[s2] t1045_Y3_X3_N1_ks2_tg1                   days 213 legs  426 net   -72,217 net2x   -97,324 PF 0.69  dayW  47.4 legW  65.5 A1   -5,353 A2  -66,864 long  -57,603 short  -14,614
+[s2] t1045_Y3_X3_N1_ks2_tg1.5                 days 213 legs  426 net   -47,294 net2x   -72,395 PF 0.83  dayW  46.5 legW  57.7 A1   -1,585 A2  -45,708 long  -54,904 short    7,610
+[s2] t1045_Y3_X3_N1_ks2_tg2                   days 213 legs  426 net   -40,990 net2x   -66,091 PF 0.86  dayW  46.9 legW  51.6 A1   -2,881 A2  -38,109 long  -53,122 short   12,132
+[s2] t1045_Y3_X3_N1_ks2_tgnone                days 213 legs  426 net    31,243 net2x     6,144 PF 1.09  dayW  45.1 legW  42.5 A1   22,077 A2    9,166 long  -19,363 short   50,607
+[s2] t1045_Y3_X3_N1_ks3_tg0.75                days 213 legs  426 net   -78,315 net2x  -103,427 PF 0.62  dayW  60.1 legW  75.1 A1  -15,171 A2  -63,144 long  -52,466 short  -25,849
+[s2] t1045_Y3_X3_N1_ks3_tg1                   days 213 legs  426 net   -80,553 net2x  -105,663 PF 0.68  dayW  52.1 legW  69.2 A1  -11,573 A2  -68,980 long  -57,242 short  -23,311
+[s2] t1045_Y3_X3_N1_ks3_tg1.5                 days 213 legs  426 net   -58,869 net2x   -83,972 PF 0.8   dayW  47.4 legW  61.5 A1   -9,003 A2  -49,866 long  -56,618 short   -2,251
+[s2] t1045_Y3_X3_N1_ks3_tg2                   days 213 legs  426 net   -45,129 net2x   -70,232 PF 0.86  dayW  47.4 legW  56.3 A1   -8,207 A2  -36,923 long  -50,938 short    5,808
+[s2] t1045_Y3_X3_N1_ks3_tgnone                days 213 legs  426 net    19,811 net2x    -5,289 PF 1.05  dayW  43.7 legW  46.7 A1   17,085 A2    2,725 long  -23,472 short   43,283
+[s2] t1045_Y3_X3_N1_kscap5_tg0.75             days 213 legs  426 net   -70,172 net2x   -95,283 PF 0.65  dayW  63.8 legW  77.2 A1  -12,044 A2  -58,128 long  -51,191 short  -18,982
+[s2] t1045_Y3_X3_N1_kscap5_tg1                days 213 legs  426 net   -71,083 net2x   -96,192 PF 0.71  dayW  56.3 legW  71.8 A1   -7,865 A2  -63,218 long  -54,639 short  -16,445
+[s2] t1045_Y3_X3_N1_kscap5_tg1.5              days 213 legs  426 net   -46,402 net2x   -71,507 PF 0.84  dayW  52.1 legW  64.6 A1   -1,531 A2  -44,871 long  -49,523 short    3,120
+[s2] t1045_Y3_X3_N1_kscap5_tg2                days 213 legs  426 net   -27,883 net2x   -52,988 PF 0.91  dayW  51.6 legW  59.4 A1      922 A2  -28,805 long  -38,521 short   10,638
+[s2] t1045_Y3_X3_N1_kscap5_tgnone             days 213 legs  426 net    36,985 net2x    11,882 PF 1.1   dayW  47.9 legW  49.5 A1   21,449 A2   15,536 long  -11,270 short   48,254
+
+FROZEN = t1045_Y3_X3_N1_ks1.5_tgnone  (NONE ELIGIBLE -> family FAILS on A; documented rule = highest plateau2 among >=150 days)
+
+distinct configs run: 43  (7s)

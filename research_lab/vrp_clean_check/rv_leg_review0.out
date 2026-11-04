@@ -1,0 +1,16 @@
+
+===== BANKNIFTY
+  IS: original entries 83, VRP<5 with futures RV: 6
+  IS: clean/FSP same-day, panel RV : n=83 PF=1.89 net=67,106
+  IS: clean/FSP same-day, futures RV: n=82 PF=1.94 net=67,655
+  OOS: original entries 26, VRP<5 with futures RV: 2
+  OOS: clean/FSP same-day, panel RV : n=26 PF=2.66 net=35,684
+  OOS: clean/FSP same-day, futures RV: n=31 PF=1.8 net=27,248
+
+===== NIFTY
+  IS: original entries 39, VRP<5 with futures RV: 3
+  IS: clean/FSP same-day, panel RV : n=39 PF=1.02 net=729
+  IS: clean/FSP same-day, futures RV: n=39 PF=0.88 net=-5,392
+  OOS: original entries 30, VRP<5 with futures RV: 1
+  OOS: clean/FSP same-day, panel RV : n=30 PF=1.47 net=19,543
+  OOS: clean/FSP same-day, futures RV: n=32 PF=1.48 net=20,077

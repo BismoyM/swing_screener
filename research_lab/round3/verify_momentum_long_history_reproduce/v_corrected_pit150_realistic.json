@@ -1,0 +1,211 @@
+{
+ "oos": {
+  "trades": 940,
+  "win": 55.3,
+  "net": 451100.0,
+  "return_pct": 16.6,
+  "max_dd": -26.2,
+  "months_pos_pct": 49.6,
+  "pf": 2.27,
+  "worst_month": -18.5
+ },
+ "yearly": [
+  {
+   "year": "2010",
+   "trades": 110,
+   "win": 56.4,
+   "net": 44900.0,
+   "end_value_on_2L": 244900.0,
+   "months": 11,
+   "invested": 11,
+   "ret": 22.4,
+   "nifty": 25.7
+  },
+  {
+   "year": "2011",
+   "trades": 30,
+   "win": 46.7,
+   "net": -7800.0,
+   "end_value_on_2L": 192200.0,
+   "months": 12,
+   "invested": 5,
+   "ret": -3.9,
+   "nifty": -24.6
+  },
+  {
+   "year": "2012",
+   "trades": 90,
+   "win": 66.7,
+   "net": 60200.0,
+   "end_value_on_2L": 260200.0,
+   "months": 12,
+   "invested": 10,
+   "ret": 30.1,
+   "nifty": 27.7
+  },
+  {
+   "year": "2013",
+   "trades": 90,
+   "win": 51.1,
+   "net": 4300.0,
+   "end_value_on_2L": 204300.0,
+   "months": 12,
+   "invested": 10,
+   "ret": 2.1,
+   "nifty": 6.8
+  },
+  {
+   "year": "2014",
+   "trades": 120,
+   "win": 58.3,
+   "net": 227500.0,
+   "end_value_on_2L": 427500.0,
+   "months": 12,
+   "invested": 12,
+   "ret": 113.8,
+   "nifty": 31.4
+  },
+  {
+   "year": "2015",
+   "trades": 70,
+   "win": 44.3,
+   "net": -5700.0,
+   "end_value_on_2L": 194300.0,
+   "months": 12,
+   "invested": 9,
+   "ret": -2.8,
+   "nifty": -4.1
+  },
+  {
+   "year": "2016",
+   "trades": 70,
+   "win": 57.1,
+   "net": 23000.0,
+   "end_value_on_2L": 223000.0,
+   "months": 12,
+   "invested": 7,
+   "ret": 11.5,
+   "nifty": 3.0
+  },
+  {
+   "year": "2017",
+   "trades": 110,
+   "win": 63.6,
+   "net": 82500.0,
+   "end_value_on_2L": 282500.0,
+   "months": 12,
+   "invested": 12,
+   "ret": 41.3,
+   "nifty": 28.6
+  },
+  {
+   "year": "2018",
+   "trades": 100,
+   "win": 42.0,
+   "net": -38300.0,
+   "end_value_on_2L": 161700.0,
+   "months": 12,
+   "invested": 12,
+   "ret": -19.2,
+   "nifty": 3.2
+  },
+  {
+   "year": "2019",
+   "trades": 80,
+   "win": 48.8,
+   "net": -2500.0,
+   "end_value_on_2L": 197500.0,
+   "months": 12,
+   "invested": 10,
+   "ret": -1.2,
+   "nifty": 12.0
+  },
+  {
+   "year": "2020",
+   "trades": 70,
+   "win": 65.7,
+   "net": 63000.0,
+   "end_value_on_2L": 263000.0,
+   "months": 12,
+   "invested": 8,
+   "ret": 31.5,
+   "nifty": 14.9
+  },
+  {
+   "year": "2021",
+   "trades": 120,
+   "win": 63.3,
+   "net": 225500.0,
+   "end_value_on_2L": 425500.0,
+   "months": 12,
+   "invested": 12,
+   "ret": 112.8,
+   "nifty": 24.1
+  },
+  {
+   "year": "2022",
+   "trades": 80,
+   "win": 47.5,
+   "net": -3200.0,
+   "end_value_on_2L": 196800.0,
+   "months": 12,
+   "invested": 10,
+   "ret": -1.6,
+   "nifty": 4.3
+  },
+  {
+   "year": "2023",
+   "trades": 100,
+   "win": 61.0,
+   "net": 93800.0,
+   "end_value_on_2L": 293800.0,
+   "months": 12,
+   "invested": 11,
+   "ret": 46.9,
+   "nifty": 20.0
+  },
+  {
+   "year": "2024",
+   "trades": 120,
+   "win": 50.0,
+   "net": 46900.0,
+   "end_value_on_2L": 246900.0,
+   "months": 12,
+   "invested": 12,
+   "ret": 23.4,
+   "nifty": 8.8
+  },
+  {
+   "year": "2025",
+   "trades": 80,
+   "win": 53.8,
+   "net": 14100.0,
+   "end_value_on_2L": 214100.0,
+   "months": 12,
+   "invested": 9,
+   "ret": 7.0,
+   "nifty": 10.5
+  },
+  {
+   "year": "2026",
+   "trades": 20,
+   "win": 45.0,
+   "net": 4400.0,
+   "end_value_on_2L": 204400.0,
+   "months": 10,
+   "invested": 3,
+   "ret": 2.2,
+   "nifty": -11.8
+  }
+ ],
+ "ins": {
+  "trades": 520,
+  "win": 55.2,
+  "net": 381500.0,
+  "return_pct": 27.7,
+  "max_dd": -24.4,
+  "months_pos_pct": 50.0,
+  "pf": 2.53,
+  "worst_month": -11.0
+ }
+}

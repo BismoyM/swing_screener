@@ -1,0 +1,8 @@
+1. overlap bars matched 2124 (angel 2124, yahoo 2175); close diff bp: median 0.00, mean|.| 0.04, >5bp 0.0%; 5-min return corr 0.9996
+   (shifted-by-one-bar corr -0.1159 -> labels aligned if much lower)
+2. locked config on overlap (IS dates):
+   angel index fills                trades 1 net -189 gross -31 days ['2026-08-20']
+   yahoo ^NSEI -> NIFTYBEES fills   trades 1 net -189 gross -31 days ['2026-08-20']
+3. NIFTYBEES minus ^NSEI, 10:30 open -> 15:10 close, all days (n, mean bp, sd bp, t):
+   overlap (IS dates): (29, np.float64(3.02), np.float64(7.87), np.float64(2.07))
+   fresh window      : (29, np.float64(3.86), np.float64(8.53), np.float64(2.43))

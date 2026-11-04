@@ -1,0 +1,18 @@
+IS sanity (no bug, fixed size) net 32,948 vs lab 32,948
+OOS sanity (no bug, fixed size) net 9,627 vs lab 9,627
+
+slip 0.00% sizing=fixed live_ratchet_rule=False | IS net   39,623 pf 1.46 t  1.61 | OOS net   17,087 pf 1.19 t  0.84
+slip 0.00% sizing=fixed live_ratchet_rule=True  | IS net  -24,434 pf 0.72 t -1.45 | OOS net  -27,817 pf 0.70 t -1.82
+slip 0.00% sizing=live  live_ratchet_rule=False | IS net   39,677 pf 1.55 t  1.92 | OOS net   13,569 pf 1.16 t  0.73
+slip 0.00% sizing=live  live_ratchet_rule=True  | IS net  -16,628 pf 0.77 t -1.22 | OOS net  -26,832 pf 0.69 t -1.90
+slip 0.03% sizing=fixed live_ratchet_rule=False | IS net   32,948 pf 1.37 t  1.34 | OOS net    9,627 pf 1.10 t  0.47
+slip 0.03% sizing=fixed live_ratchet_rule=True  | IS net  -31,090 pf 0.66 t -1.85 reasons {'eod': 126, 'ratchet_stop': 30, 'stop': 15} | OOS net  -35,265 pf 0.64 t -2.30 reasons {'eod': 140, 'stop': 28, 'ratchet_stop': 24}
+slip 0.03% sizing=live  live_ratchet_rule=False | IS net   33,724 pf 1.45 t  1.63 | OOS net    6,547 pf 1.07 t  0.35
+slip 0.03% sizing=live  live_ratchet_rule=True  | IS net  -22,564 pf 0.71 t -1.65 | OOS net  -33,842 pf 0.63 t -2.40
+slip 0.06% sizing=fixed live_ratchet_rule=False | IS net   26,274 pf 1.28 t  1.07 | OOS net    2,166 pf 1.02 t  0.11
+slip 0.06% sizing=fixed live_ratchet_rule=True  | IS net  -37,745 pf 0.61 t -2.25 | OOS net  -42,712 pf 0.58 t -2.79
+slip 0.06% sizing=live  live_ratchet_rule=False | IS net   27,771 pf 1.36 t  1.35 | OOS net     -475 pf 0.99 t -0.03
+slip 0.06% sizing=live  live_ratchet_rule=True  | IS net  -28,500 pf 0.64 t -2.09 | OOS net  -40,851 pf 0.57 t -2.90
+
+IS: trades exited early by the live ratchet rule: 25; their backtest net 71,044 -> live 7,006 (change -64,038); backtest top-5 trades net [4407.0, 4764.0, 4917.0, 5140.0, 5206.0] -> live [-110.0, 1469.0, 2017.0, 1274.0, -108.0]
+OOS: trades exited early by the live ratchet rule: 20; their backtest net 52,393 -> live 7,502 (change -44,891); backtest top-5 trades net [4254.0, 4507.0, 4509.0, 4526.0, 5081.0] -> live [1318.0, -110.0, 1538.0, 1609.0, 1128.0]

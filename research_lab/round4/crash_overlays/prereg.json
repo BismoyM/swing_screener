@@ -1,0 +1,78 @@
+{
+ "study": "round4/crash_overlays -- does any SIMPLE market overlay cut the drawdown of the monthly momentum rotation without killing the return?",
+ "written_at": "2026-11-04 13:30 IST, after reading the round-3 report + both verifier folders and a data-quality scan (open-price sanity, calendar warm-up, panel layout). BEFORE any overlay backtest was run.",
+ "prior_knowledge_disclosed": "From round 3 (PIT top-150, fills at the signal close, holding months 2010-02..2020-12): live 200-day filter 17.4% CAGR, maxDD -25.8% month-end / -35.5% daily marks; no filter 20.6% CAGR, maxDD about -39% month-end. The 200-dma 'drawdown cap' was shown to depend on the rebalance day (filter_offsets.out). Nothing else about the overlays below had been computed by me. The overlay list and the shape of the selection rule were given by the task, not chosen from data.",
+
+ "data": {
+  "prices": "round3/yahoo_daily.pkl via round3/momentum_long_history/momlib.load_yahoo(clean=True): incomplete last row 2026-11-04 dropped, sessions with <50% coverage dropped, stale zero-volume fills / reverting spikes / level shifts cleaned exactly as round 3 (imported read-only, bytecode writing disabled). md5 momlib.py 6f169ea91e1f9da679f7f9b4adc9b1ea, yahoo_daily.pkl 039a8628858b45e5145c1e2160bb0a04.",
+  "pit_universe": "point-in-time top-k by trailing traded value, reused from round3/verify_momentum_long_history_robustness/eng.py (liquidity_rank: mean of close x volume over the trailing 126 sessions, zero-volume days excluded, min 100 observations, ranked among all 507 Yahoo names that day; top_liquid(rank, k)). k = 150 base; k = 100 and 200 robustness. md5 eng.py b75dc3c7a43ae66f16ea51cb1728aa9c.",
+  "nifty": "Yahoo ^NSEI price index from the same pickle, aligned to the stock calendar (ffill <= 3 sessions).",
+  "nifty_tr_proxy": "monthly NIFTY 50 price return + 1.3%/12 (dividends), as in round 3. Used only as a benchmark.",
+  "known_bias": "Dead / delisted names (DHFL, PC Jeweller, Jet Airways, Vakrangee, Infibeam, Reliance Capital, Unitech, HDIL, ...) are absent from the Yahoo list; results are biased upward and the bias concentrates in 2011-13 and 2018. Discussed in the report; not measurable before 2021."
+ },
+
+ "strategy_frozen": {
+  "signal_date": "last trading day of each calendar month (calendar of the cleaned panel)",
+  "ranking": "trailing 252-session return = product of daily returns over the last 253 rows (closes ffilled <= 3 sessions; one-day drops >25% matching a split/bonus ratio within 3% neutralised); eligible = >=95% non-missing closes in the window AND a price on the signal day AND in the universe on the signal day (eng.Panel.mom, identical to the live pick_targets)",
+  "portfolio": "top 10 by momentum (stable sort), each sized to exposure x equity / 10; a kept name is re-weighted only if >5% off its slot (live REWEIGHT_BAND); exits first, then trims, then buys scaled down together if cash is short (live order and live cost-inclusive buy sizing)",
+  "execution_primary": "at the OPEN of the next trading session (= first trading day of the next month), proxy for the live 09:35 fill; if no open that day then that day's close; if no price at all then the last close",
+  "cost": "0.20% of traded value per side on every buy / sell / trim / top-up (live COST_PCT)",
+  "cash": "idle cash earns 0% (live engine)",
+  "valuation": "daily marks at closes; a name without a print is valued at its last close; no look-ahead exclusion of names that stop trading",
+  "shares": "fractional",
+  "note": "momentum ranks and universes do not depend on the overlay"
+ },
+
+ "overlays_exactly_these_8": {
+  "none": "always invested (exposure 1)",
+  "ma200": "LIVE: invested iff NIFTY close on the signal day > simple average of the last 200 NIFTY closes; else 100% cash",
+  "ma100": "same with the last 100 closes",
+  "sma10m": "invested iff the NIFTY month-end close > the average of the last 10 month-end closes (current one included); else cash",
+  "absmom": "invested iff NIFTY close / NIFTY close 252 sessions earlier - 1 > 0; else cash",
+  "breadth": "invested iff more than 50% of the names in the universe on the signal day (PIT top-k, same k as the strategy) close above their own 200-session simple average (closes ffilled <= 3, average needs >= 180 valid closes in the 200-session window; names without a valid average are left out of the count); else cash",
+  "voltarget": "exposure e = min(1, 0.15 / sigma), sigma = sample st.dev. of the last 60 daily returns of the fully-invested ('none') book up to the signal close x sqrt(252); each target gets e x equity / 10, the rest stays in cash; set once a month at the rebalance (drifts intra-month). Warm-up: while the 'none' book has fewer than 60 sessions of history (the first 3 rebalances, Jan-Mar 2010) sigma is the 60-session realised vol of an equal-weight basket of the 10 new targets.",
+  "stop15": "per-stock stop checked at month-end closes: at each signal date any held name whose close is <= 85% of its entry price (fill price; weighted average on top-ups, unchanged on trims, as the live ledger) is sold at the next open and excluded for the coming month; its 1/10 slot stays in cash until the next month-end rebalance; it can be bought again later at a fresh entry price. Otherwise identical to 'none'."
+ },
+
+ "periods": {
+  "IS_selection": "calendar months 2010-02..2018-12 (Jan-2010 is impossible: the first 252-session window ends on 2010-01-29). The IS script truncates all data at 2018-12-31, so no later price can influence the choice.",
+  "OOS_confirmation": "calendar months 2019-01..2026-10, run ONCE after the pick is frozen in pick.json; the book is simulated continuously from 2010.",
+  "monthly_return": "equity at the month-end close / equity at the previous month-end close - 1 (includes the cost of the rebalance executed on the first session of the month)"
+ },
+
+ "metrics": {
+  "cagr": "prod(1+r)^(12/n) - 1 over the period's months",
+  "maxdd_daily": "largest peak-to-trough fall of the daily close marks inside the period, starting from the equity at the last close before the period (PRIMARY drawdown measure)",
+  "maxdd_month_end": "same on month-end marks",
+  "worst_12m": "worst rolling 12-month compounded return inside the period",
+  "pos_months_pct / neg_months_pct": "share of months with r > 0 / r < 0 (cash months at 0% count as neither)",
+  "excess_vs_nifty_tr": "CAGR minus CAGR of the NIFTY TR proxy over the same months; t_stat = Newey-West (3 lags) t of the monthly excess",
+  "other": "worst month, months invested, average exposure, turnover and cost drag per year",
+  "calendar_years": "return of the continuous book in each calendar year, value of Rs2,00,000 at the end of that year if started afresh on 1 Jan (2L x (1 + year return)), max drawdown inside the year (daily), positive months, months invested; 2010 = Feb-Dec, 2026 = Jan-Oct"
+ },
+
+ "selection_rule": {
+  "where": "IS months 2010-02..2018-12, PIT top-150, primary assumptions (next-open fills, 0.20%/side, cash 0%, month-end signal)",
+  "eligible": "CAGR(overlay) >= CAGR(none) - 2.00 percentage points",
+  "score": "CAGR / |maxDD on daily marks|",
+  "pick": "the eligible overlay with the highest score; 'none' competes. If the pick is 'none' the answer is a clean negative: no overlay improves the return-per-drawdown within the 2-point return budget.",
+  "freeze": "pick + full IS table written to pick.json before the OOS script exists in runnable form; the pick is not revised after OOS is seen."
+ },
+
+ "oos_protocol": {
+  "configs": "{pick, ma200, none} (deduplicated) on PIT top-150 = the confirmation; the same overlays on PIT top-100 and top-200 = robustness; all primary assumptions; run once",
+  "report_only_extras_for_the_same_overlays": ["top-150 with 0.25%/side cost", "top-150 with idle cash at 6%/yr", "top-150 with fills at the signal close (round-3 convention)", "timing luck: signal 0..20 sessions before each month's last session", "survivorship-free 2021-26 references (R4)"],
+  "no_other_overlay_is_run_on_OOS": true
+ },
+
+ "robustness_report_only_never_used_for_selection": {
+  "R1": "IS: all 8 overlays on PIT top-100 and top-200; flag whether the pick also satisfies the rule there",
+  "R2": "IS: all 8 overlays on top-150 with 0.25%/side cost; with idle cash at 6%/yr (daily accrual by calendar days); with fills at the signal close",
+  "R3": "timing luck: all 8 overlays (IS) and the OOS overlays (OOS) on top-150 with the signal on the trading day 0..20 sessions before each month's last session (execution next open; the 10-month average then uses the closes of those signal days; monthly returns stay calendar months). Report median and range and the share of offsets where an overlay is eligible and beats 'none' on the score at the same offset.",
+  "R4": "survivorship-free 2021-26 references for the OOS overlays only: (a) Yahoo prices + the real month-by-month F&O membership implied by gamma_lab underlying_panel.parquet (dead names HDFC, IDFC, MINDTREE, PEL, GUJGASLTD priced from momentum_enhance/adj_close.parquet, renames as round 3), months 2021-02..2026-10, next-open fills, breadth universe = F&O members; (b) underlying_panel closes split_adjust()-ed exactly as intraday_3y/momentum_monthly.py, universe = panel stocks, NIFTY from the panel, fills at the signal close (panel opens are derived, not traded prints), months 2022-02..2026-08",
+  "R5": "engine check: with fills at the signal close, ma200, top-150 my engine must reproduce the verifier's month-by-month pit150 series (verify_momentum_long_history_robustness/analysis_out.pkl) on IS months; IS rows of the continuous OOS run must equal the truncated IS run (no look-ahead)"
+ },
+
+ "planned_config_count": "IS: 24 primary (8 overlays x 3 universes) + 24 sensitivities + 160 timing offsets = 208. OOS: up to 9 primary + 9 sensitivities + 60 offsets + 6 references = up to 84. Every run is written to overlays_is.csv / overlays_oos.csv.",
+ "outputs": ["overlays_is.csv", "overlays_oos.csv", "yearly_2L.csv", "report.txt", "pick.json", "code + logs"]
+}

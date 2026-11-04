@@ -1,0 +1,6 @@
+primary   OR30_ATR3_T2R_c1300_gap_down   IS-overlap n= 5 ETF-exec net= -1926 gross_bp=-11.47 | index-proxy net= -1926 gross_bp=-11.47
+primary   OR30_ATR3_T2R_c1300_gap_down   FRESH      n= 9 ETF-exec net= -1329 gross_bp=0.54 | index-proxy net= -2090 gross_bp=-3.74
+secondary OR30_ATR3_T2R_c1300_none       IS-overlap n= 8 ETF-exec net= -3144 gross_bp=-11.87 | index-proxy net= -3221 gross_bp=-12.36
+secondary OR30_ATR3_T2R_c1300_none       FRESH      n=18 ETF-exec net=  1255 gross_bp=11.53 | index-proxy net=  -209 gross_bp=7.41
+ETF minus index, 10:00 open -> 15:10 close, all sessions IS-overlap: n=29 mean=3.15bp sd=8.12 t=2.09
+ETF minus index, 10:00 open -> 15:10 close, all sessions FRESH: n=29 mean=4.03bp sd=8.83 t=2.46

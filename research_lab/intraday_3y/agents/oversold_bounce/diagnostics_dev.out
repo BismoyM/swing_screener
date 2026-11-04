@@ -1,0 +1,51 @@
+D1. Drift entry-open -> 15:15 close, gross bps (no stop/target, before ~14 bps costs):
+    picks vs. 2 random liquid names at the same decision bar
+                   n        mean_bps        median_bps          up%            t       
+kind            pick random     pick random       pick random  pick random  pick random
+trig X    conf                                                                         
+R25  0.02 green  450    748    -10.5   -5.2      -15.7   -3.4  44.9   48.0 -1.57  -1.22
+          none   611    868     -2.2    3.3       -6.1   -2.0  48.3   48.6 -0.37   0.74
+     0.03 green  315    552     -7.6   -5.0       -7.2    0.9  47.3   50.7 -0.78  -0.95
+          none   436    714     -8.0    0.5       -0.4   -0.1  49.5   49.7 -0.97   0.10
+     0.04 green  190    354     -6.9   -4.5       -8.6   -0.6  47.4   49.2 -0.50  -0.74
+          none   299    512    -13.4   -6.1       -9.9   -7.7  45.8   46.3 -1.18  -1.17
+V2   0.02 green  632    904    -14.0    0.6      -19.1   -6.4  43.2   45.8 -2.44   0.13
+          none   756    916     -8.1    4.9      -12.8   -4.5  44.7   47.4 -1.46   1.21
+     0.03 green  503    818    -25.5   -4.8      -22.3   -4.2  41.6   47.7 -3.28  -1.29
+          none   579    846    -17.0   -3.1      -14.6   -3.3  43.9   47.2 -2.13  -0.76
+     0.04 green  347    604    -36.0   -2.5      -23.5   -5.0  40.9   47.2 -3.15  -0.58
+          none   418    664    -17.4    0.4      -17.6   -4.9  43.5   47.1 -1.91   0.08
+V3   0.02 green  550    890     -6.8   -0.6      -16.6   -4.6  44.2   47.4 -0.99  -0.14
+          none   655    910     -3.6   -6.3      -11.5   -4.6  45.6   45.8 -0.63  -1.61
+     0.03 green  439    786    -14.3   -7.2      -12.9   -6.3  46.2   46.4 -1.82  -1.66
+          none   509    836    -12.9   -2.1       -8.7   -3.8  46.6   47.4 -1.53  -0.43
+     0.04 green  300    550    -26.2   -4.7      -16.8   -7.5  44.0   45.6 -2.12  -0.94
+          none   368    636    -13.6   -3.6       -4.8   -9.3  47.3   44.8 -1.18  -0.70
+
+D2. V2_X3_none picks, drift by nifty_bucket:
+                n  mean_bps   up%     t
+nifty_bucket                           
+-0.5..0%      266      -7.7  44.0 -0.78
+0..+0.5%      237     -18.7  44.3 -1.56
+>+0.5%         76     -44.3  42.1 -1.31
+
+D2. V2_X3_none picks, drift by time:
+                       n  mean_bps   up%     t
+time                                          
+11:00 (window open)  391     -20.5  42.7 -1.91
+after 11:00          188      -9.7  46.3 -0.95
+
+D2. V2_X3_none picks, drift by zb:
+            n  mean_bps   up%     t
+zb                                 
+z<=-4     200      -7.2  48.0 -0.60
+-4<z<=-3  161     -12.6  42.9 -1.05
+-3<z<=-2  218     -29.2  40.8 -1.85
+
+D2. V2_X3_none picks, drift by yr:
+          n  mean_bps   up%     t
+yr                               
+DEV-y1  258     -14.4  46.1 -1.14
+DEV-y2  321     -19.1  42.1 -1.86
+
+D3. Excursions of all picks (bps from entry): median MFE 79, median MAE -90, median ATR 37 bps; share reaching +1 ATR: 71.9%, share hitting -3 ATR: 39.6%

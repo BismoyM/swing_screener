@@ -1,0 +1,8 @@
+data rows 2462 names 507 last 2018-12-31  [0.5s]
+one run 0.02s
+months compared 107 max |diff| 6.66e-16 mean |diff| 1.39e-16
+CAGR mine 0.18134 ref 0.18134
+identical name sets 1.000 of 107
+Empty DataFrame
+Columns: [mine, ref]
+Index: []

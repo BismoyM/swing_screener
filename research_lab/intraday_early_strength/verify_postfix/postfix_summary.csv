@@ -1,0 +1,7 @@
+variant,split,n,bt_net,bt_pf,live_net,live_pf,same_exit,live_better,live_worse,bt_top3,live_top3
+ratchet_on,IS,171,32948,1.366,32948,1.366,171,0,1,15263,15263
+ratchet_on,OOS,192,9627,1.101,9522,1.099,191,1,5,14116,14116
+ratchet_on,ALL,363,42575,1.229,42469,1.229,362,1,6,15427,15427
+ratchet_off,IS,171,30408,1.326,30657,1.329,170,1,1,15263,15263
+ratchet_off,OOS,192,9065,1.095,8959,1.093,191,1,5,14116,14116
+ratchet_off,ALL,363,39473,1.209,39617,1.21,361,2,6,15427,15427

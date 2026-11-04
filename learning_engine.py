@@ -158,18 +158,33 @@ def _gates() -> Dict[str, object]:
 # data loading
 # --------------------------------------------------------------------------
 def load_closed_trades(db_path: str = INTRADAY_DB) -> List[Dict]:
-    """Read closed intraday paper trades (read-only). Returns [] if absent."""
+    """Read closed intraday paper trades (read-only). Returns [] if absent.
+
+    NOTE on risk fields: `stop_loss` is MUTATED by the trailing ratchet, so it is
+    the final stop, not the entry-time risk. Any analyzer computing risk or R
+    must use `initial_stop_loss`; using `stop_loss` is circular because winners
+    trail into profit and therefore appear to have had a tiny or negative stop.
+    """
     if not os.path.exists(db_path):
         return []
     conn = sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)
     conn.row_factory = sqlite3.Row
     try:
+        # `initial_stop_loss` was added later, and this reader opens the DB
+        # read-only so it cannot run the migration itself. Select it only when
+        # it exists: naming it unconditionally would raise OperationalError,
+        # which the handler below would turn into "no trades" -- silently
+        # blinding the learning engine instead of degrading one field.
+        have = {r["name"] for r in conn.execute("PRAGMA table_info(id_positions)")}
+        optional = [c for c in ("initial_stop_loss",) if c in have]
+        cols = ["symbol", "sector", "setup_type", "ics", "entry_time", "exit_time",
+                "exit_reason", "net_pnl", "gross_pnl", "charges_total", "status",
+                "entry_price", "target", "stop_loss", "shares"] + optional
         rows = [dict(r) for r in conn.execute(
-            """SELECT symbol, sector, setup_type, ics, entry_time, exit_time,
-                      exit_reason, net_pnl, gross_pnl, charges_total, status,
-                      entry_price, target, stop_loss, shares
-               FROM id_positions
-               WHERE status = 'CLOSED' AND net_pnl IS NOT NULL""")]
+            "SELECT %s FROM id_positions "
+            "WHERE status = 'CLOSED' AND net_pnl IS NOT NULL" % ", ".join(cols))]
+        for r in rows:
+            r.setdefault("initial_stop_loss", None)
     except sqlite3.Error:
         rows = []
     finally:

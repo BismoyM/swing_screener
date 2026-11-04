@@ -1,0 +1,62 @@
+sleeve long T gate=True: 327 trades on A (1s)
+sleeve long T gate=False: 568 trades on A (1s)
+sleeve long H gate=True: 327 trades on A (1s)
+sleeve long H gate=False: 568 trades on A (1s)
+sleeve short T gate=True: 113 trades on A (1s)
+sleeve short T gate=False: 248 trades on A (1s)
+sleeve short H gate=True: 113 trades on A (1s)
+sleeve short H gate=False: 248 trades on A (1s)
+
+GRID on A (2022-11-01..2024-10-31), sorted by per_year:
+                      n  n_long  n_short   win     net  net_2x  per_year  months_pos  worst_month    pf  t_day  gross_bps  eligible
+name                                                                                                                               
+BR50_b0_T_gON       302     271       31  47.0   95933   73474     51681        73.9       -35728  1.27   1.27       38.6      True
+SMA50_b0_T_gON      297     260       37  47.5   87499   65178     47137        60.9       -35728  1.25   1.18       38.2      True
+TR10_b0_T_gON       291     240       51  47.8   87159   64354     43729        58.3       -20297  1.26   1.25       37.9      True
+SMA20_b0_T_gON      311     256       55  47.9   76005   51548     38133        58.3       -25558  1.21   1.06       30.4      True
+BR50_band_T_gOFF    439     403       36  46.2   69842   36488     37961        47.8       -31799  1.12   0.79       25.3     False
+SMA50_b0_T_gOFF     496     427       69  47.4   68433   29896     36758        56.5       -31799  1.11   0.72       25.8      True
+BR50_b0_T_gOFF      515     452       63  46.4   58606   18749     31479        52.2       -31799  1.09   0.60       24.6     False
+SMA50_band_T_gON    225     207       18  45.8   52307   36000     29079        59.1       -26772  1.20   0.79       33.8      True
+BR50_band_T_gON     266     245       21  45.5   51015   31390     27728        60.9       -35728  1.16   0.72       28.9      True
+SMA50_band_T_gOFF   370     334       36  45.9   33154    5372     18376        40.9       -22731  1.07   0.41       20.6     False
+SMA100_b0_T_gON     287     271       16  45.6   23297    2355     13927        61.9       -35728  1.07   0.38       28.1     False
+TR10_b0_T_gOFF      489     384      105  47.2   26577  -13746     13316        50.0       -23955  1.04   0.30       20.3     False
+SMA20_band_T_gON    214     185       29  45.8   26537   10120     13314        41.7       -16155  1.10   0.42       26.0     False
+TR10_b0_H_gON       291     240       51  68.0   19061   -3735      9563        50.0       -24585  1.09   0.53       14.3     False
+SMA20_b0_H_gON      311     256       55  68.2   18680   -5771      9372        45.8       -24585  1.08   0.50       12.6     False
+TR10_band_T_gON     217     181       36  43.8   17439     444      8749        33.3       -17730  1.07   0.28       21.4     False
+SMA100_band_T_gOFF  418     407       11  44.7   13347  -16958      8180        57.1       -31799  1.02   0.18       20.6     False
+SMA20_b0_T_gOFF     501     398      103  46.7   13072  -27945      6559        50.0       -20498  1.02   0.14       15.4     False
+SMA100_b0_T_gOFF    484     455       29  45.5   10539  -25666      6300        42.9       -31799  1.02   0.13       21.9     False
+SMA100_band_T_gON   250     245        5  44.4    6323  -11309      3888        61.1       -35728  1.02   0.11       25.4     False
+SMA50_b0_H_gON      297     260       37  66.7    1531  -20780       825        47.8       -24585  1.01   0.04        9.8     False
+BR50_b0_H_gON       302     271       31  66.9     280  -22163       151        52.2       -24585  1.00   0.01       10.5     False
+TR10_band_H_gON     217     181       36  66.4   -2698  -19696     -1354        41.7       -22185  0.98  -0.09        9.0     False
+SMA50_band_H_gON    225     207       18  67.1   -6344  -22648     -3527        40.9       -24585  0.97  -0.20        8.2     False
+SMA20_band_T_gOFF   344     285       59  45.6  -14602  -42263     -7326        33.3       -16374  0.97  -0.19       11.2     False
+TR10_band_T_gOFF    362     288       74  44.8  -19157  -48931     -9598        37.5       -19240  0.96  -0.24       10.7     False
+SMA20_band_H_gON    214     185       29  64.0  -20964  -37377    -10518        37.5       -25922  0.89  -0.65        2.0     False
+BR50_band_H_gON     266     245       21  64.7  -27514  -47125    -14954        47.8       -24585  0.88  -0.78        2.9     False
+SMA100_b0_H_gON     287     271       16  65.9  -33854  -54773    -20238        47.6       -24585  0.86  -1.01        4.9     False
+TR10_band_H_gOFF    362     288       74  64.4  -53722  -83500    -26916        37.5       -23403  0.84  -1.24        1.5     False
+SMA100_band_H_gON   250     245        5  65.2  -45462  -63074    -27954        38.9       -24585  0.79  -1.46        0.6     False
+TR10_b0_H_gOFF      489     384      105  65.0  -58456  -98764    -29288        33.3       -27304  0.87  -1.15        3.8     False
+SMA50_band_H_gOFF   370     334       36  64.1  -55350  -83123    -30678        31.8       -27304  0.84  -1.26       -0.2     False
+SMA20_band_H_gOFF   344     285       59  62.5  -70382  -98038    -35312        45.8       -27141  0.79  -1.61       -3.1     False
+SMA20_b0_H_gOFF     501     398      103  64.3  -71669 -112673    -35958        33.3       -27304  0.85  -1.39        0.5     False
+BR50_band_H_gOFF    439     403       36  63.8  -69397 -102723    -37719        34.8       -27304  0.83  -1.46        0.6     False
+SMA50_b0_H_gOFF     496     427       69  64.1  -79262 -117772    -42574        39.1       -27304  0.83  -1.55       -0.3     False
+BR50_b0_H_gOFF      515     452       63  63.7  -97805 -137624    -52534        34.8       -27304  0.80  -1.89       -1.2     False
+SMA100_band_H_gOFF  418     407       11  63.4 -104383 -134648    -63970        28.6       -27304  0.73  -2.55       -5.4     False
+SMA100_b0_H_gOFF    484     455       29  63.4 -126249 -162409    -75470        28.6       -27304  0.73  -2.72       -4.7     False
+
+references (not selectable):
+           n  n_long  n_short   win     net  net_2x  per_year  months_pos  worst_month    pf  t_day  gross_bps
+name                                                                                                          
+NOREG_T  432     319      113  49.3  172857  136441     86607        58.3       -26936  1.33   1.82       41.0
+NOREG_H  432     319      113  69.2   39502    3112     19792        50.0       -22798  1.12   0.89       16.9
+
+PICK: BR50_b0_T_gON  (no eligible config has A win >= 65%: highest A per_year among eligible); eligible: 7 of 40
+{"ind": "BR50", "banded": false, "pkg": "T", "gate": true, "n_long": 271, "n_short": 31, "n": 302, "win": 47.0, "net": 95933, "net_2x": 73474, "per_year": 51681, "months_pos": 73.9, "worst_month": -35728, "pf": 1.27, "t_day": 1.27, "gross_bps": 38.6, "stop_pct": 16.2, "tgt_pct": 0.0, "days": 190, "eligible": true}
+done in 1s

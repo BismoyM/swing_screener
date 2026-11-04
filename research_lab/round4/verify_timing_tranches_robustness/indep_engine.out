@@ -1,0 +1,11 @@
+pit_top150 sched  L cost 0.0020: indep CAGR 20.5904% vs tt_lib 20.5904% | maxDD -36.106% vs -36.106% | max |equity ratio-1| 4.44e-16
+pit_top150 sched  L cost 0.0040: indep CAGR 18.8878% vs tt_lib 18.8878% | maxDD -37.234% vs -37.234% | max |equity ratio-1| 8.88e-16
+pit_top150 sched  5 cost 0.0020: indep CAGR 18.7522% vs tt_lib 18.7522% | maxDD -37.672% vs -37.672% | max |equity ratio-1| 6.66e-16
+pit_top150 sched 11 cost 0.0020: indep CAGR 14.5659% vs tt_lib 14.5659% | maxDD -47.939% vs -47.939% | max |equity ratio-1| 2.00e-15
+pit_top150 sched 11 cost 0.0040: indep CAGR 13.0209% vs tt_lib 13.0209% | maxDD -49.344% vs -49.344% | max |equity ratio-1| 1.11e-15
+pit_top150 sched 16 cost 0.0020: indep CAGR 15.2923% vs tt_lib 15.2923% | maxDD -52.430% vs -52.430% | max |equity ratio-1| 1.44e-15
+pit_top150 sched  1 cost 0.0020: indep CAGR 21.2454% vs tt_lib 21.2454% | maxDD -32.795% vs -32.795% | max |equity ratio-1| 5.55e-16
+pit_top150 sched 10 cost 0.0020: indep CAGR 14.7645% vs tt_lib 14.7645% | maxDD -49.090% vs -49.090% | max |equity ratio-1| 5.55e-16
+pit_top150 sched 21 cost 0.0020: indep CAGR 21.5503% vs tt_lib 21.5503% | maxDD -36.487% vs -36.487% | max |equity ratio-1| 8.88e-16
+pit_top100 sched  L cost 0.0020: indep CAGR 17.7329% vs tt_lib 17.7329% | maxDD -37.299% vs -37.299% | max |equity ratio-1| 4.44e-16
+pit_top100 sched 11 cost 0.0020: indep CAGR 12.3880% vs tt_lib 12.3880% | maxDD -39.691% vs -39.691% | max |equity ratio-1| 6.66e-16

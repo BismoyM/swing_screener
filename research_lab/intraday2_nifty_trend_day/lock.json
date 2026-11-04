@@ -1,0 +1,89 @@
+{
+ "locked_at_utc": "2026-11-03T10:28:09+00:00",
+ "status": "IS_FAIL",
+ "chosen_name": "A_e1030_X0.50_N0.25_twap",
+ "chosen_cfg": {
+  "fam": "A",
+  "entry": "10:30",
+  "X": 0.005,
+  "N": 0.0025,
+  "stop": "twap"
+ },
+ "is_stats": {
+  "name": "A_e1030_X0.50_N0.25_twap",
+  "trades": 19,
+  "win%": 26.3,
+  "pf": 0.285,
+  "net": -3720,
+  "gross": -714,
+  "avg_gross_bp": -1.9,
+  "net_ex_top3": -5048,
+  "per_day_t": -2.2,
+  "maxdd": -3985,
+  "stops": 13,
+  "month_net": [
+   -728,
+   -662,
+   -472,
+   -1412,
+   -258,
+   -189
+  ],
+  "months_pos": 0,
+  "net_2xslip": -4472,
+  "gross_0cost": -714,
+  "cal_month_net": {
+   "2026-03": -269,
+   "2026-04": -1121,
+   "2026-05": -211,
+   "2026-06": -215,
+   "2026-07": -1394,
+   "2026-08": -511
+  },
+  "eligible": false
+ },
+ "plateau": {
+  "grid": [
+   [
+    "A_e1030_X0.25_N0.25_twap",
+    -7405
+   ],
+   [
+    "A_e1100_X0.50_N0.25_twap",
+    -8259
+   ]
+  ],
+  "extra": [
+   [
+    "A_e1030_X0.50_N0.15_twap",
+    -3994
+   ],
+   [
+    "A_e1030_X0.50_N0.40_twap",
+    -3966
+   ]
+  ]
+ },
+ "configs_tried_is": 26,
+ "selection_rule": "eligible on all IS criteria; highest IS net whose one-step neighbours (grid + extra) are all net-positive; else highest IS net flagged IS_FAIL",
+ "fresh_protocol": {
+  "window": [
+   "2026-09-19",
+   "2026-11-02"
+  ],
+  "signal_series": "^NSEI 5-min (Yahoo), same definitions as IS (prev close = last 5-min close of the previous session)",
+  "execution_series": "NIFTYBEES.NS 5-min (Yahoo): entry = entry-bar Open, stop checked on NIFTYBEES bar Low from the entry bar, exit at the 15:10 bar close",
+  "stop_mapping": "stop_etf = entry_etf * stop_idx / index Open of the entry bar",
+  "notional": 198000.0,
+  "slippage_per_side": [
+   0.0001,
+   0.0002
+  ],
+  "pass_rule": "fresh net after costs (0.01%/side) > 0 and PF > 1.05"
+ },
+ "fresh_data_dir_listing_at_lock": [],
+ "sha256": {
+  "trend_core.py": "e6179956ddba59793663028db0f181546dce19c378a3c575fd3bc8fa8db0bb11",
+  "is_grid.py": "0b733c7a84530a6e2b89fa08f367e0d15b6d805c7bb4e8e6c49ebad9a033ce2e"
+ }
+}

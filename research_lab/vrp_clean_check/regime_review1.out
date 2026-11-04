@@ -1,0 +1,155 @@
+====================================================================================================
+BANKNIFTY
+
+-- variant 1: OOS all            n= 26 net=   38,374 PF= 2.79 win= 80.8% mean=  1,476
+   OOS weekly era (exp<=2024-11-20) n= 18 net=   25,699 PF= 2.74 win= 83.3% mean=  1,428
+   OOS monthly-only (exp>2024-11-20) n=  8 net=   12,675 PF= 2.89 win= 75.0% mean=  1,584
+   OOS Tuesday-expiry era (exp>=2025-09-01) n=  4 net=   14,690 PF=  inf win=100.0% mean=  3,672
+   OOS monthly-expiry trades in weekly era n=  4 net=    7,884 PF=  inf win=100.0% mean=  1,971
+entry_date     expiry exp_dow ent_dow  dte  ntd     iv     rv    vrp reason     net
+2024-12-16 2024-12-24     Tue     Mon    8    6 0.1622 0.1120 0.0501   stop -6636.0
+2025-01-28 2025-01-30     Thu     Tue    2    2 0.2391 0.1873 0.0518 expiry  1893.0
+2025-05-26 2025-05-29     Thu     Mon    3    3 0.2543 0.1658 0.0885 expiry  2805.0
+2025-06-18 2025-06-26     Thu     Wed    8    6 0.1482 0.0914 0.0568 expiry   -77.0
+2025-11-18 2025-11-25     Tue     Tue    7    5 0.1222 0.0698 0.0524 expiry  2250.0
+2026-01-21 2026-01-27     Tue     Wed    6    3 0.1312 0.0810 0.0503 expiry  2085.0
+2026-03-23 2026-03-30     Mon     Mon    7    4 0.3841 0.2563 0.1278 expiry  5795.0
+2026-05-18 2026-05-26     Tue     Mon    8    6 0.2472 0.1733 0.0739 expiry  4560.0
+
+-- variant 2: OOS all            n= 26 net=   34,913 PF= 2.63 win= 80.8% mean=  1,343
+   OOS weekly era (exp<=2024-11-20) n= 18 net=   22,238 PF= 2.51 win= 83.3% mean=  1,235
+   OOS monthly-only (exp>2024-11-20) n=  8 net=   12,675 PF= 2.89 win= 75.0% mean=  1,584
+   OOS Tuesday-expiry era (exp>=2025-09-01) n=  4 net=   14,690 PF=  inf win=100.0% mean=  3,672
+   OOS monthly-expiry trades in weekly era n=  4 net=    7,884 PF=  inf win=100.0% mean=  1,971
+signal_date entry_date     expiry exp_dow ent_dow  dte  ntd     iv     rv    vrp reason     net
+ 2024-12-16 2024-12-16 2024-12-24     Tue     Mon    8    6 0.1622 0.1120 0.0501   stop -6636.0
+ 2025-01-28 2025-01-28 2025-01-30     Thu     Tue    2    2 0.2391 0.1873 0.0518 expiry  1893.0
+ 2025-05-26 2025-05-26 2025-05-29     Thu     Mon    3    3 0.2543 0.1658 0.0885 expiry  2805.0
+ 2025-06-18 2025-06-18 2025-06-26     Thu     Wed    8    6 0.1482 0.0914 0.0568 expiry   -77.0
+ 2025-11-18 2025-11-18 2025-11-25     Tue     Tue    7    5 0.1222 0.0698 0.0524 expiry  2250.0
+ 2026-01-21 2026-01-21 2026-01-27     Tue     Wed    6    3 0.1312 0.0810 0.0503 expiry  2085.0
+ 2026-03-23 2026-03-23 2026-03-30     Mon     Mon    7    4 0.3841 0.2563 0.1278 expiry  5795.0
+ 2026-05-18 2026-05-18 2026-05-26     Tue     Mon    8    6 0.2472 0.1733 0.0739 expiry  4560.0
+
+   IS entries by entry-weekday x DTE (n, net):
+                 n      net
+   ent_dow dte             
+   Fri     5     1   3296.0
+           6     4   9320.0
+   Mon     2     2   1834.0
+           3    41  27199.0
+   Thu     6     1   2557.0
+           7    19  13594.0
+   Tue     2    10   1661.0
+   Wed     7     1   1952.0
+           8     4   6169.0
+
+   OOS entries by entry-weekday x DTE (n, net):
+                n      net
+   ent_dow dte            
+   Mon     2    9  13057.0
+           3    2   5155.0
+           7    1   5795.0
+           8    2  -2076.0
+   Thu     6    2  -4343.0
+   Tue     2    1   1893.0
+           7    1   2250.0
+           8    2   6372.0
+   Wed     6    1   2085.0
+           7    4   4802.0
+           8    1    -77.0
+
+   IS: mean IV_cal/IV_td factor 1.120; mean VRP_cal 7.0 vs VRP_td 4.6 pts
+   IS: entries still >=5 pts on a trading-day-consistent VRP: n= 30 net=   58,926 PF= 6.14 win= 90.0% mean=  1,964
+   IS: entries that fall below 5 pts                         : n= 53 net=    8,656 PF= 1.14 win= 77.4% mean=    163
+
+   OOS: mean IV_cal/IV_td factor 1.091; mean VRP_cal 7.7 vs VRP_td 6.1 pts
+   OOS: entries still >=5 pts on a trading-day-consistent VRP: n= 14 net=   18,393 PF= 2.24 win= 71.4% mean=  1,314
+   OOS: entries that fall below 5 pts                         : n= 12 net=   16,520 PF= 3.49 win= 91.7% mean=  1,377
+
+   IS: top-1/3/5 winners = 6% / 19% / 31% of net 67,582; PF ex top-1 1.84, ex top-3 1.73
+   top 5: 2021-03-31->2021-04-08 vrp 8.6 net 4,368; 2022-02-24->2022-03-03 vrp 10.2 net 4,340; 2022-03-07->2022-03-10 vrp 20.3 net 4,179; 2022-01-27->2022-02-03 vrp 16.7 net 4,144; 2022-03-14->2022-03-17 vrp 7.8 net 3,770
+
+   OOS: top-1/3/5 winners = 17% / 46% / 67% of net 34,913; PF ex top-1 2.36, ex top-3 1.88
+   top 5: 2026-03-23->2026-03-30 vrp 12.8 net 5,795; 2024-05-29->2024-06-05 vrp 25.8 net 5,744; 2026-05-18->2026-05-26 vrp 7.4 net 4,560; 2024-01-31->2024-02-07 vrp 5.2 net 3,877; 2024-07-16->2024-07-24 vrp 6.0 net 3,336
+
+   by year (variant 2):
+          n      net     pf
+   yr                      
+   2021  28  27427.0   2.08
+   2022  41  33223.0   1.84
+   2023  14   6932.0   1.68
+   2024  19  15602.0   1.73
+   2025   4   6871.0  90.23
+   2026   3  12440.0    inf
+
+-- variant 3: OOS all            n= 17 net=   21,311 PF= 1.95 win= 82.4% mean=  1,254
+   OOS weekly era (exp<=2024-11-20) n=  9 net=   15,465 PF= 3.35 win= 88.9% mean=  1,718
+   OOS monthly-only (exp>2024-11-20) n=  8 net=    5,846 PF= 1.37 win= 75.0% mean=    731
+   OOS Tuesday-expiry era (exp>=2025-09-01) n=  4 net=   14,543 PF=  inf win=100.0% mean=  3,636
+   OOS monthly-expiry trades in weekly era n=  1 net=    1,676 PF=  inf win=100.0% mean=  1,676
+signal_date entry_date     expiry exp_dow ent_dow  dte  ntd     iv     rv    vrp reason      net
+ 2024-12-16 2024-12-17 2024-12-24     Tue     Tue    7    5 0.1622 0.1120 0.0501   stop -11140.0
+ 2025-02-18 2025-02-19 2025-02-27     Thu     Wed    8    5 0.1846 0.1200 0.0646 expiry   3764.0
+ 2025-05-26 2025-05-27 2025-05-29     Thu     Tue    2    2 0.2543 0.1658 0.0885 expiry   3453.0
+ 2025-06-17 2025-06-18 2025-06-26     Thu     Wed    8    6 0.1485 0.0918 0.0567 expiry  -4774.0
+ 2025-11-18 2025-11-19 2025-11-25     Tue     Wed    6    4 0.1222 0.0698 0.0524 expiry   2472.0
+ 2026-01-21 2026-01-22 2026-01-27     Tue     Thu    5    2 0.1312 0.0810 0.0503 expiry   2689.0
+ 2026-03-23 2026-03-24 2026-03-30     Mon     Tue    6    3 0.3841 0.2563 0.1278 expiry   6131.0
+ 2026-05-18 2026-05-19 2026-05-26     Tue     Tue    7    5 0.2472 0.1733 0.0739 expiry   3251.0
+====================================================================================================
+NIFTY
+
+-- variant 1: OOS all            n= 30 net=   19,295 PF= 1.47 win= 76.7% mean=    643
+
+-- variant 2: OOS all            n= 30 net=   14,906 PF= 1.36 win= 76.7% mean=    497
+
+   IS entries by entry-weekday x DTE (n, net):
+                 n      net
+   ent_dow dte             
+   Fri     6     2   4367.0
+   Mon     2     1   1454.0
+           3    18  -9838.0
+   Thu     6     1   2023.0
+           7     9  13177.0
+   Tue     2     7 -11799.0
+   Wed     8     1   1345.0
+
+   OOS entries by entry-weekday x DTE (n, net):
+                 n      net
+   ent_dow dte             
+   Fri     4     1   2738.0
+   Mon     2     1   2939.0
+           3    12   -888.0
+           7     1   4712.0
+           8     1   3289.0
+   Thu     7     4  13968.0
+   Tue     2     7  -9983.0
+           7     2  -5415.0
+   Wed     6     1   3546.0
+
+   IS: mean IV_cal/IV_td factor 1.114; mean VRP_cal 6.8 vs VRP_td 4.8 pts
+   IS: entries still >=5 pts on a trading-day-consistent VRP: n= 16 net=    6,612 PF= 1.41 win= 75.0% mean=    413
+   IS: entries that fall below 5 pts                         : n= 23 net=   -5,883 PF= 0.77 win= 65.2% mean=   -256
+
+   OOS: mean IV_cal/IV_td factor 1.125; mean VRP_cal 8.7 vs VRP_td 6.7 pts
+   OOS: entries still >=5 pts on a trading-day-consistent VRP: n= 14 net=   21,060 PF= 2.43 win= 85.7% mean=  1,504
+   OOS: entries that fall below 5 pts                         : n= 16 net=   -6,154 PF= 0.77 win= 68.8% mean=   -385
+
+   IS: top-1/3/5 winners = 449% / 1080% / 1657% of net 729; PF ex top-1 0.94, ex top-3 0.83
+   top 5: 2022-01-27->2022-02-03 vrp 11.1 net 3,272; 2022-05-12->2022-05-19 vrp 5.8 net 2,417; 2022-06-17->2022-06-23 vrp 7.0 net 2,186; 2023-01-27->2023-02-02 vrp 8.1 net 2,181; 2021-10-28->2021-11-03 vrp 5.8 net 2,023
+
+   OOS: top-1/3/5 winners = 35% / 91% / 136% of net 14,906; PF ex top-1 1.24, ex top-3 1.03
+   top 5: 2024-05-30->2024-06-06 vrp 23.6 net 5,187; 2026-03-23->2026-03-30 vrp 12.4 net 4,712; 2025-01-30->2025-02-06 vrp 11.7 net 3,601; 2026-03-04->2026-03-10 vrp 12.6 net 3,546; 2026-05-18->2026-05-26 vrp 5.4 net 3,289
+
+   by year (variant 2):
+          n      net    pf
+   yr                     
+   2021  15  11868.0  3.22
+   2022  20 -17029.0  0.53
+   2023   4   5890.0   inf
+   2024  15  -5611.0  0.79
+   2025   9  11647.0  2.81
+   2026   6   8870.0  2.06
+
+-- variant 3: OOS all            n= 21 net=   23,951 PF= 2.15 win= 81.0% mean=  1,141

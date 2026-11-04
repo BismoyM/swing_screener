@@ -17,7 +17,10 @@ Imported by:    morning_brief.py
 
 from datetime import date, timedelta
 
-import yfinance as yf
+try:
+    import yfinance as yf
+except Exception:
+    yf = None  # optional: only needed by _nifty_return_since(); tax/journal stats work without it
 
 from journal import get_stats, get_open_trades
 from config import CAPITAL, MAX_POSITIONS
@@ -229,6 +232,80 @@ def _compute_stcg_tax():
         'estimated_tax': estimated_tax,
         'net_after_tax': net_after_tax,
         'tax_rate_pct':  20.0,
+    }
+
+
+# Standard Indian advance-tax cumulative schedule (Sec 211): by each due date,
+# this % of the FULL YEAR's estimated tax liability must be paid so far.
+_ADVANCE_TAX_SCHEDULE = [
+    ('Jun 15', 6, 15, 15.0),
+    ('Sep 15', 9, 15, 45.0),
+    ('Dec 15', 12, 15, 75.0),
+    ('Mar 15', 3, 15, 100.0),
+]
+
+
+def _advance_tax_ladder(estimated_tax_ytd, fy_start):
+    """
+    Build the advance-tax due-date ladder for the current FY, using the
+    STCG tax estimated *so far* as a stand-in for full-year liability.
+    This is necessarily an approximation — it assumes the rest of the year
+    looks like the trades already closed, and it does NOT know about any
+    other income the user has. Always a floor estimate, not a filing figure.
+    """
+    today = date.today()
+    rows = []
+    for label, month, day, pct in _ADVANCE_TAX_SCHEDULE:
+        year = fy_start.year if month >= 4 else fy_start.year + 1
+        due_date = date(year, month, day)
+        cumulative_due = round(estimated_tax_ytd * pct / 100.0, 2)
+        rows.append({
+            'label':          label,
+            'due_date':       due_date.isoformat(),
+            'cumulative_pct': pct,
+            'cumulative_due': cumulative_due,
+            'status':         'PAST' if due_date < today else ('NEXT' if due_date >= today else 'UPCOMING'),
+        })
+    # mark exactly one "NEXT" — the earliest not-yet-past deadline
+    seen_next = False
+    for r in rows:
+        if r['status'] == 'PAST':
+            continue
+        if not seen_next:
+            r['status'] = 'NEXT'
+            seen_next = True
+        else:
+            r['status'] = 'UPCOMING'
+    return rows
+
+
+def get_tax_summary():
+    """
+    Public wrapper: equity STCG estimate + advance-tax ladder + an honest
+    note that F&O (options) is separate business income, not STCG, and
+    cannot be estimated here without knowing the user's income slab.
+
+    IMPORTANT: this is a directional estimate only, for planning — not a
+    filing figure. It only knows about trades in this platform's own
+    journal; it has no visibility into other income, deductions or trades
+    made outside this system.
+    """
+    stcg = _compute_stcg_tax()
+    ladder = _advance_tax_ladder(stcg['estimated_tax'], _fy_start())
+    return {
+        'stcg':            stcg,
+        'advance_tax_ladder': ladder,
+        'fno_note': (
+            "Options (F&O) P&L is taxed as non-speculative BUSINESS INCOME at your "
+            "applicable income-tax slab rate, not the 20% STCG rate above. It is not "
+            "estimated here because that depends on your total income from all sources. "
+            "See the Options paper book's realized P&L for the turnover figure to hand "
+            "to your CA."
+        ),
+        'disclaimer': (
+            "Estimate only, for planning — not a filing figure. Based solely on trades "
+            "recorded in this platform; consult a CA before making any tax payment."
+        ),
     }
 
 

@@ -1,0 +1,247 @@
+CRASH OVERLAYS FOR THE MONTHLY MOMENTUM ROTATION -- research round 4 (research_lab/round4/crash_overlays)
+================================================================================================================
+Question: the momentum rotation's long history has losing years (2018) and could fall 40-50% in a crash. Does any
+          SIMPLE market overlay cut the drawdown without killing the return?
+Data:     round3/yahoo_daily.pkl cleaned exactly as round 3 (momlib.load_yahoo; last row 2026-11-04 dropped), point-in-
+          time top-150 names by trailing traded value (verifier's eng.liquidity_rank/top_liquid; top-100/200 robustness).
+Rule:     live rule -- month-end 252-session momentum, top 10 equal weight (5% re-weight band), 0.20%/side, idle cash 0%;
+          signal at the month-end close, fill at the next session's OPEN (proxy for the live 09:35 fill).
+Protocol: prereg.json written before any overlay test; selection on 2010-02..2018-12 only (data truncated at 2018-12-31);
+          pick frozen in pick.json (2026-11-04 13:34:25); 2019-01..2026-10 run once for {stop15, ma200, none}.
+Configs:  208 in-sample + 84 out-of-sample = 292, all in overlays_is.csv / overlays_oos.csv.
+
+PLAIN ANSWER
+----------------------------------------------------------------------------------------------------------------
+1. No overlay cuts the drawdown for free. In 2010-18 every market-timing filter (200-day, 100-day, 10-month average,
+   NIFTY 12m return, breadth) cost 2.6-5.4 pts a year vs no overlay (23.2% CAGR). The best of them
+   (12m return) cut the worst fall from -36.6% to -28.1%; the live 200-day filter only to -34.7%.
+   Vol targeting cut it to -26.6% but only by holding ~70% of the book: CAGR 16.7%, the same return
+   per unit of drawdown as no overlay (0.63 vs 0.63).
+2. The pre-registered rule (CAGR within 2 points of 'none', then best CAGR/|maxDD|) picked the -15% month-end stop:
+   2010-18 23.5% CAGR, maxDD -32.8% (none 23.2%, -36.6%). Everything else failed the 2-point budget.
+3. Out of sample (2019-01..2026-10, PIT top-150) the stop kept the return (25.4% vs 25.8% for none) but the worst
+   fall was still -40.6% (none -44.3%; NIFTY TR 11.5%/yr). It cannot help in a fast crash -- COVID cost
+   -40.6% with or without it -- and over 2010-26 its worst fall (-48.4%) is no better than no overlay's (-47.4%).
+   Across the 21 possible rebalance days it beats 'none' on return/drawdown on 43% of them in-sample and 52% out of
+   sample: a 1-4 point drawdown trim, not crash protection.
+4. The LIVE 200-day filter is the only overlay that cut the out-of-sample drawdown a lot: -31.4% vs -44.3%,
+   for 22.8% vs 25.8% CAGR (2010-26: 20.6% vs 24.4%, maxDD -36.1% vs -47.4%).
+   At month-end it protected in 2011, 2013, 2015-16, COVID, 2022, 2024-25 and 2026 but whipsawed in 2018 (-34.7% vs -28.1%).
+   Month-end is its luckiest day: across the 21 rebalance days its out-of-sample drawdown is -41.0% at the median
+   (month-end -31.4%, none -45.1%) and it costs 8.1 pts of CAGR on the median day.
+   On the real F&O list 2021-26 it cost only 1.8 pts/yr for a 9 pts shallower worst fall (-20.4% vs -29.1%).
+5. On the owner's yardsticks no overlay helps. Losing calendar years 2010-26: none 5 (2011, 2016, 2018, 2022, 2025),
+   live 200-day filter 6 (2011, 2015, 2018, 2019, 2022, 2026); worst year none -12.6%, 200-day -18.1%.
+   Positive months 2010-26: none 64%, stop 63%, 200-day 53% (its cash months are flat). Parking risk-off cash in a
+   liquid fund (~6%) would add about 2 points a year to the 200-day version and lift its positive months to 71% (2019-26).
+6. Dead names (2018: DHFL, PC Jeweller, Vakrangee, Infibeam, Jet Airways; 2010-13: Unitech, HDIL, Lanco, Educomp...)
+   are missing, so every drawdown here is too shallow. In 2018 NIFTY stayed above its 200-day average through most
+   of the collapses, so the NIFTY filters would not have avoided them, and most fell within a month, so a month-end
+   stop would not have either. In 2011 the trend filters sat in cash most of the year and would have dodged part of
+   the 2010-13 collapses, so the bias slightly understates their 2011 benefit. Net: the absolute numbers are too
+   rosy, but the bias does not hide a free overlay.
+7. Live engine: change nothing. Do not add the stop, vol targeting, breadth or another trend filter; keep the 200-day
+   filter as the drawdown brake, knowing it costs a few points a year and its backtested protection partly reflects
+   the lucky month-end calendar. The only reliable way to a shallower drawdown is to hold less of the strategy.
+
+1. IN-SAMPLE SELECTION -- holding months 2010-02..2018-12 (107), PIT top-150, primary assumptions
+----------------------------------------------------------------------------------------------------------------
+overlay                        CAGR maxDD d maxDD m worst12 pos m neg m  expo   vs TR  NW t score  eligible
+none (always invested)        23.2%  -36.6%  -32.5%  -26.9%   64%   36%  100%  +12.4%  2.10  0.63  yes
+NIFTY > 200-day avg (LIVE)    18.8%  -34.7%  -24.5%  -18.1%   57%   25%   74%   +8.0%  1.34  0.54  no 
+NIFTY > 100-day avg           17.7%  -30.8%  -25.2%  -19.4%   51%   28%   66%   +6.9%  1.09  0.58  no 
+NIFTY > 10-month avg          18.0%  -34.7%  -24.5%  -18.6%   57%   25%   73%   +7.2%  1.21  0.52  no 
+NIFTY 12m return > 0          20.6%  -28.1%  -21.9%  -12.6%   57%   28%   81%   +9.8%  1.66  0.73  no 
+breadth > 50% above 200d      18.3%  -37.4%  -32.3%  -27.1%   50%   25%   67%   +7.5%  1.22  0.49  no 
+vol target 15% (60d)          16.7%  -26.6%  -23.2%  -19.6%   64%   36%   70%   +5.9%  1.26  0.63  no 
+-15% stop at month-end        23.5%  -32.8%  -26.6%  -20.4%   64%   36%   98%  +12.7%  2.13  0.72  yes  <- PICK
+maxDD d = daily close marks (selection measure); maxDD m = month-end marks; worst12 = worst rolling 12 months; pos/neg m
+= share of months up/down (cash months are 0%); expo = average invested fraction; vs TR = CAGR minus NIFTY TR proxy
+(10.8%/yr); NW t = Newey-West t of the monthly excess; score = CAGR/|maxDD d|. Eligibility bar = CAGR(none) - 2 pts = 21.2%.
+
+2. IN-SAMPLE ROBUSTNESS -- report only, never used for the choice
+----------------------------------------------------------------------------------------------------------------
+PIT top-100: rule would pick 'stop15'.   none 23.7% / -26.7%;  stop 24.6% / -25.4%;  200-day 16.6% / -23.8%;  vol target 16.0% / -21.0%
+PIT top-200: rule would pick 'stop15'.   none 30.1% / -32.8%;  stop 28.9% / -30.9%;  200-day 23.2% / -33.1%;  vol target 21.2% / -22.5%
+0.25%/side cost                               : rule would pick 'stop15' (eligible besides none: stop15); none 22.7%, 200-day 18.3%
+idle cash at 6%/yr                            : rule would pick 'absmom' (eligible besides none: absmom, stop15); none 23.2%, 200-day 20.6%
+fills at the signal close (round-3 convention): rule would pick 'stop15' (eligible besides none: stop15); none 22.4%, 200-day 18.1%
+With cash at 6% the 12m-return filter (absmom) slips inside the 2-point budget and would be picked -- the choice
+between 'stop' and 'absmom' is decided by the cash assumption, i.e. it is not a robust preference.
+
+Timing luck, top-150: the same rule with the signal 0..20 sessions before each month's last session (21 variants)
+overlay                           CAGR med [min..max]    maxDD d med [worst..best]  eligible  beats none
+none (always invested)         24.1% [20.8%..28.9%]    -30.7% [-36.6%..-26.8%]     100%          -
+NIFTY > 200-day avg (LIVE)     17.7% [12.5%..21.5%]    -31.4% [-34.7%..-25.7%]       5%         0%
+NIFTY > 100-day avg            16.2% [5.4%..18.3%]    -28.3% [-36.2%..-24.0%]       0%         0%
+NIFTY > 10-month avg           17.1% [12.4%..20.9%]    -31.4% [-34.7%..-24.4%]       0%         0%
+NIFTY 12m return > 0           20.1% [16.1%..25.7%]    -28.1% [-34.4%..-25.7%]       0%         0%
+breadth > 50% above 200d       17.4% [14.5%..20.4%]    -31.6% [-39.4%..-25.7%]       0%         0%
+vol target 15% (60d)           17.7% [15.0%..20.7%]    -22.6% [-26.6%..-19.5%]       0%         0%
+-15% stop at month-end         23.5% [20.5%..26.6%]    -30.1% [-36.7%..-26.1%]      95%        43%
+'beats none' = eligible AND higher CAGR/|maxDD| than 'none' on the same rebalance day. Only the stop is ever close
+to 'none'; it wins on less than half of the days. Of the trend filters only the 200-day one is ever eligible (1 day of 21).
+
+3. OUT-OF-SAMPLE CONFIRMATION -- holding months 2019-01..2026-10 (94), run once
+----------------------------------------------------------------------------------------------------------------
+universe / overlay             CAGR maxDD d maxDD m worst12 pos m neg m  expo   vs TR  NW t score   Rs2L ->
+PIT top-150 stop15            25.4%  -40.6%  -35.4%  -26.0%   63%   37%   97%  +13.8%  1.78  0.63   11.75L
+PIT top-150 ma200             22.8%  -31.4%  -27.0%  -18.6%   49%   31%   71%  +11.2%  1.23  0.73    9.97L
+PIT top-150 none              25.8%  -44.3%  -40.3%  -26.0%   64%   36%  100%  +14.3%  1.81  0.58   12.07L
+PIT top-100 stop15            25.3%  -37.5%  -27.2%  -22.3%   60%   40%   98%  +13.8%  1.72  0.68   11.73L
+PIT top-100 ma200             19.4%  -37.3%  -29.1%  -25.6%   46%   34%   71%   +7.9%  0.87  0.52    8.03L
+PIT top-100 none              25.2%  -37.5%  -31.2%  -25.5%   59%   41%  100%  +13.7%  1.71  0.67   11.60L
+PIT top-200 stop15            27.5%  -42.5%  -40.7%  -27.9%   62%   38%   98%  +16.0%  1.89  0.65   13.43L
+PIT top-200 ma200             25.7%  -30.1%  -25.6%  -18.8%   49%   31%   71%  +14.2%  1.50  0.85   11.98L
+PIT top-200 none              29.4%  -44.9%  -43.4%  -27.8%   63%   37%  100%  +17.9%  2.06  0.65   15.03L
+NIFTY TR proxy same months: 11.5%/yr. Rs2L compounded over the 94 months.
+Deepest falls (top-150): none 2024-07-12 -> 2025-03-13 (2024-25 small/mid-cap correction); stop 2020-02-20 -> 2020-03-23 (COVID);
+200-day 2022-01-20 -> 2023-02-27.
+
+Whole history 2010-02..2026-10 (continuous book, PIT top-150; IS + OOS together, for context):
+  stop15    24.4%  -48.4%  -40.5%  -26.0%   63%   37%   98%  +13.2%  2.72  0.50   Rs2L -> 77.2L
+  ma200     20.6%  -36.1%  -27.0%  -24.3%   53%   28%   72%   +9.5%  1.79  0.57   Rs2L -> 46.2L
+  none      24.4%  -47.4%  -40.3%  -26.9%   64%   36%  100%  +13.3%  2.72  0.51   Rs2L -> 77.5L
+
+Report-only variants, 2019-01..2026-10, top-150:
+  0.25%/side         stop15 24.8% / -40.6% / pos 63%   ma200 22.4% / -31.6% / pos 49%   none 25.3% / -44.4% / pos 64%
+  cash at 6%/yr      stop15 25.5% / -40.6% / pos 63%   ma200 24.8% / -30.0% / pos 71%   none 25.8% / -44.2% / pos 64%
+  fills at the close stop15 25.5% / -40.8% / pos 64%   ma200 24.4% / -29.9% / pos 49%   none 26.3% / -44.9% / pos 65%
+Timing luck out of sample (21 rebalance days):
+  stop15   CAGR med 25.4% [22.3%..30.5%]  maxDD d med -42.4% [-48.9%..-38.7%]  worst12 med -29.3%  within 2 pts of none 67%, beats none 52%
+  ma200    CAGR med 18.8% [12.7%..25.1%]  maxDD d med -41.0% [-48.2%..-31.4%]  worst12 med -34.3%  within 2 pts of none 0%, beats none 10%
+  none     CAGR med 26.9% [23.9%..29.7%]  maxDD d med -45.1% [-51.0%..-41.1%]  worst12 med -28.4%
+  -> month-end (the live day) gives the 200-day filter its shallowest drawdown of all 21 days; at the median day
+     it trims the drawdown by only 4 pts and costs 8.1 pts a year.
+
+4. SURVIVORSHIP-FREE REFERENCES 2021-26 (names that left F&O are included)
+----------------------------------------------------------------------------------------------------------------
+reference / overlay            CAGR maxDD d maxDD m worst12 pos m neg m  expo   vs TR  NW t score
+real F&O 21-26 stop15         29.4%  -27.7%  -26.9%  -17.2%   67%   33%   99%  +18.4%  2.33  1.06
+real F&O 21-26 ma200          28.1%  -20.4%  -12.9%   -5.5%   55%   26%   74%  +17.1%  2.26  1.38
+real F&O 21-26 none           29.9%  -29.1%  -26.8%  -16.4%   68%   32%  100%  +18.9%  2.40  1.03
+PIT150 21-26 stop15           31.2%  -40.4%  -35.4%  -20.8%   59%   41%   97%  +20.3%  1.96  0.77
+PIT150 21-26 ma200            26.0%  -31.4%  -27.0%  -18.6%   49%   32%   74%  +15.1%  1.45  0.83
+PIT150 21-26 none             31.1%  -44.3%  -40.3%  -24.6%   61%   39%  100%  +20.1%  1.90  0.70
+panel 22-26 stop15            20.7%  -29.1%  -28.7%  -17.0%   65%   35%   99%  +11.9%  1.62  0.71
+panel 22-26 ma200             21.0%  -16.8%  -11.7%   -6.9%   45%   35%   71%  +12.1%  1.77  1.25
+panel 22-26 none              21.6%  -28.8%  -28.7%  -15.5%   65%   35%  100%  +12.7%  1.77  0.75
+PIT150 22-26 stop15           20.7%  -40.4%  -35.4%  -20.8%   55%   45%   97%  +11.8%  1.23  0.51
+PIT150 22-26 ma200            13.1%  -29.4%  -27.0%  -18.6%   42%   38%   71%   +4.3%  0.54  0.44
+PIT150 22-26 none             20.6%  -44.3%  -40.3%  -24.6%   56%   44%  100%  +11.8%  1.21  0.47
+real F&O list = Yahoo prices + the month-by-month F&O membership from underlying_panel (dead names priced from
+adj_close), 2021-02..2026-10, next-open fills. panel = survivorship-free exchange panel, split_adjust, fills at the close,
+2022-02..2026-08. On the live universe the drawdowns were much smaller than on the PIT proxy (the proxy holds non-F&O
+PSU/defence/rail names that crashed in 2024-25); the stop changed nothing, the 200-day filter cut the worst fall by
+9 pts / 12 pts for 1.8 pts / 0.6 pts of CAGR (PIT150 rows = the same months on the proxy).
+
+5. STRESS EPISODES -- worst peak-to-trough inside each window, daily marks, PIT top-150 (OOS windows: 3 overlays only)
+----------------------------------------------------------------------------------------------------------------
+episode              window               nifty     none    ma200    ma100   sma10m   absmom  breadth voltarge   stop15
+2011 bear            2010-11..2011-12    -27.9%   -27.6%   -17.8%   -17.8%   -17.8%   -27.6%   -17.8%   -17.3%   -25.9%
+2013 taper           2013-05..2013-08    -14.6%   -18.7%   -12.8%   -12.7%   -12.8%   -18.7%    -6.3%   -15.2%   -18.7%
+2015-16 fall         2015-03..2016-02    -22.5%   -36.6%   -22.4%   -14.8%   -25.9%   -21.8%   -20.2%   -26.6%   -32.8%
+2018 midcap crash    2018-01..2018-12    -14.5%   -28.1%   -34.7%   -30.8%   -34.7%   -28.1%   -37.4%   -19.3%   -28.1%
+2020 COVID           2020-01..2020-05    -38.4%   -40.6%    -7.0%        -        -        -        -        -   -40.6%
+2021-22 fall         2021-10..2022-06    -17.2%   -34.6%   -23.2%        -        -        -        -        -   -32.2%
+2024-25 fall         2024-07..2025-03    -15.8%   -44.2%   -29.4%        -        -        -        -        -   -40.4%
+2026 fall            2026-01..2026-10    -15.6%   -14.2%    -7.0%        -        -        -        -        -   -14.2%
+The 200-day filter shines when NIFTY happens to sit below its average at a month-end just before the worst of a
+fall (end-Feb 2020 before the March crash, 2011, 2015-16, Jan-Apr 2025) and hurts when it flips out and back in
+at the wrong moments (2018). The stop and vol targeting trim a few points in most episodes; neither is a crash switch.
+
+6. CALENDAR YEARS -- value of Rs2,00,000 at year-end if started afresh on 1 Jan (PIT top-150; 2019+ = out of sample)
+----------------------------------------------------------------------------------------------------------------
+year  NIFTY TR |      none     ma200     ma100    sma10m    absmom   breadth voltarget    stop15 | maxDD in year: none / 200d / stop
+2010      2.54 |      2.52      2.52      2.28      2.52      2.52      2.52      2.40      2.52 | -17% / -17% / -17%
+2011      1.53 |      1.79      1.96      2.00      1.96      2.08      1.81      1.86      1.80 | -22% / -12% / -21%
+2012      2.59 |      3.24      2.64      2.84      2.64      2.18      2.64      2.94      3.24 | -5% / -5% / -5%
+2013      2.16 |      2.36      2.08      1.97      2.08      2.36      2.10      2.24      2.37 | -19% / -13% / -19%
+2014      2.66 |      4.28      4.28      3.93      4.28      4.28      4.28      3.44      4.28 | -11% / -11% / -11%
+2015      1.94 |      2.07      1.97      2.09      1.85      2.09      2.02      2.02      2.07 | -22% / -22% / -22%
+2016      2.09 |      1.86      2.22      2.28      2.22      1.95      2.17      1.97      1.92 | -27% / -22% / -22%
+2017      2.61 |      3.31      2.86      2.85      2.86      3.31      3.31      2.72      3.31 | -14% / -14% / -14%
+2018      2.09 |      1.75      1.64      1.61      1.64      1.75      1.46      1.84      1.72 | -28% / -35% / -28%
+2019      2.27 |      2.15      1.94                                                        2.15 | -12% / -15% / -12%
+2020      2.33 |      2.32      2.66                                                        2.24 | -41% / -10% / -41%
+2021      2.51 |      4.27      4.27                                                        4.30 | -11% / -11% / -11%
+2022      2.11 |      1.96      1.91                                                        1.99 | -35% / -23% / -32%
+2023      2.43 |      3.43      2.89                                                        3.38 | -23% / -22% / -22%
+2024      2.20 |      2.49      2.49                                                        2.58 | -29% / -29% / -26%
+2025      2.24 |      1.94      2.15                                                        1.91 | -29% / -17% / -27%
+2026      1.78 |      2.25      1.97                                                        2.19 | -14% / -7% / -14%
+Values in Rs lakh. 2010 = Feb-Dec, 2026 = Jan-Oct. Overlays not confirmed out of sample are shown for 2010-18 only.
+Each year compounds the continuous book's monthly returns (a fresh start would pay ~0.2% more entry cost).
+
+7. DEAD NAMES -- how the missing collapses bias this conclusion
+----------------------------------------------------------------------------------------------------------------
+Missing from every Yahoo list: DHFL, Reliance Capital, Jet Airways (gone), and PC Jeweller, Vakrangee, Infibeam (still
+listed but neither F&O in 2021-26 nor in today's NIFTY 500), plus the 2010-13 realty/infra failures (Unitech, HDIL,
+Lanco, IVRCL, Educomp). Several were heavily traded high-momentum names that a 2017-18 top-10 book would likely have held.
+* Level: every overlay's CAGR is too high and every drawdown too shallow. The damage concentrates in 2018 and 2011-13,
+  which are in the selection window. Each held name that collapses 60% costs the book about 6%. Holding two or three
+  of them in 2018 (plausible) would turn 2018 from about -13% (none) / -18% (200-day) into roughly -20% to -30%.
+  That is an estimate; it cannot be measured before 2021.
+* Ranking of overlays, 2018: NIFTY stayed above its 200-day average through most of Jan-Sep 2018 (the filter went to
+  cash only for Apr and Nov 2018), so the NIFTY trend filters would have held these names into their collapse just
+  like 'none'. A month-end stop cannot avoid a fall that happens within the month (most did, often within days);
+  after a 50%+ fall the 12-month ranking usually drops the name at the next rebalance anyway. So the stop gains
+  little over 'none', mainly on multi-month slides. Breadth was the worst overlay in 2018 even without them.
+* Ranking of overlays, 2010-13: the realty/infra names rebounded hard in 2009 (likely 12-month winners in early 2010), then
+  collapsed from late 2010. The trend filters were in cash Feb-Mar 2011 and Jun 2011-Feb 2012, so they would have
+  dodged part of that damage that 'none' and the stop would have taken. Here the bias flatters 'none' a little.
+* Net: the missing names make the drawdown problem look smaller than it is for every overlay. The effect on the
+  ranking is two-sided (2018 hurts all alike; 2011 would have favoured the trend filters somewhat) and small next to
+  the 3-6 point return cost of those filters, so it is unlikely to hide a free overlay. The 2021-26 survivorship-free
+  references, which include names that left F&O, show the same picture as the long history.
+
+8. WHAT TO DO WITH THE LIVE ENGINE (momentum_lab/momentum_paper.py)
+----------------------------------------------------------------------------------------------------------------
+* No change to the rule. None of the tested overlays earned a place: the IS pick (-15% month-end stop) only trims the
+  worst fall by a few points out of sample and wins on about half of the rebalance days; the other overlays cost more
+  than the 2-point budget in 2010-18 and were not run out of sample.
+* Keep the 200-day filter as a brake, not an engine. It costs ~3-4 points a year over 2010-26 on the PIT proxy and
+  ~2 pts a year on the real F&O list 2021-26. It does not reduce losing calendar years, but it does shorten
+  the deep falls (COVID, 2024-25, 2026). Its backtested protection partly reflects the month-end calendar, which was
+  the luckiest day out of sample. Dropping it would have raised the yearly outcomes and the share of positive
+  months, at the price of 45-50% falls -- but the return gap is not statistically solid (none minus 200-day, mean monthly gap x12: +4.7 pts/yr,
+  Newey-West t 1.29 over 2010-26; t 0.53 on the real F&O list), so it is a risk-appetite choice for the owner, not a finding.
+  The stop's gap to 'none' is noise in every sample (t -0.54 over 2010-26).
+* Plan for a 30-50% fall at some point with any of these overlays (PIT proxy 2010-26 at month-end: none -47%, 200-day
+  -36%, and up to -48% for the 200-day filter on other rebalance days; real F&O list 2021-26: -29% / -20%). A smaller
+  drawdown needs a smaller allocation: vol targeting showed the trade is proportional (~70% exposure -> ~70% of the
+  drawdown and ~70% of the return).
+* Cheap improvement, not an overlay: the engine earns 0% on risk-off cash (Mar-Oct 2026, ~27% of all months 2010-26).
+  At ~6% in a liquid/overnight fund the 200-day version gains ~2 points a year and its flat months turn positive
+  (2019-26 positive months 49% -> 71%). Worth modelling in the paper ledger.
+
+9. DEVIATIONS, CHECKS, CAVEATS
+----------------------------------------------------------------------------------------------------------------
+D1 (logged): the first OOS execution had a script bug -- the '0.25%/side' and 'cash 6%' report-only groups were run
+    with primary settings (the cost/cash arguments were not passed). Fixed and re-run; every other OOS row (incl. the
+    confirmation rows) is identical to the first execution (checked numerically). The first attempt is kept as
+    overlays_oos_attempt1_buggy_sens.csv and run_oos_attempt1.out. The pick and the primary OOS numbers are unaffected.
+Checks: engine with close fills reproduces the robustness verifier's pit150 series month by month (max diff 7e-16,
+    identical holdings, check_engine.out); IS months of the continuous run equal the truncated IS run exactly (no
+    look-ahead); every overlay switch, the vol-target exposure and the stop rule were recomputed independently on IS
+    data before the OOS run (validate_is.out: all pass).
+Caveats: (i) PIT top-k is a liquidity proxy, not the real F&O list (it holds more volatile non-F&O names; 2021-26
+    drawdowns were much smaller on the real list); (ii) the traded-value ranking uses cleaned closes, so names with
+    level-shift corrections (e.g. TRENT, VEDL, Tata Motors demerger) have slightly understated pre-shift liquidity --
+    reused unchanged from round 3 for comparability; (iii) 09:35 fills approximated by the open; fractional shares;
+    no taxes (STCG) -- overlays that trade less are slightly favoured after tax; (iv) one OOS path of 94 months with
+    3-4 episodes is too short to rank overlays with confidence -- t-stats of the excess vs NIFTY are 1.2-1.8 OOS;
+    (v) the selection measure (one worst drawdown) is driven by single episodes, which is why the timing-luck view
+    is reported; (vi) NIFTY TR = price index + 1.3%/yr proxy.
+
+10. FILES (all in this folder)
+----------------------------------------------------------------------------------------------------------------
+prereg.json        pre-registration (written before any overlay test)
+engine.py          simulator + overlays + metrics (reuses round-3 momlib.py and verifier eng.py read-only)
+check_engine.py    R5 engine check vs the verifier (check_engine.out)
+run_is.py          in-sample selection -> overlays_is.csv, pick.json, is_yearly.csv, is_runs.pkl (run_is.out)
+validate_is.py     independent overlay-mechanics checks on IS data before OOS (validate_is.out)
+run_oos.py         out-of-sample confirmation -> overlays_oos.csv, oos_yearly.csv, oos_runs.pkl (run_oos.out)
+analysis.py        stress episodes, return-gap tests, merged yearly table -> episodes.csv, gap_tests.csv, yearly_2L.csv
+make_report.py     this report
+overlays_oos_attempt1_buggy_sens.csv, run_oos_attempt1.out   first OOS execution (see D1)

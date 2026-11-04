@@ -1,0 +1,115 @@
+[stage1] 30 configs in 5.3s
+
+STAGE 1 -- IN-SAMPLE ONLY (2021-01-01..2023-12-31)
+                              name       sym cycle mode   k   w  sma  vrp stop  IS_trades  IS_ret_pct  IS_cagr_pct  IS_sharpe  IS_sharpe_m  IS_maxdd_pct  IS_win_pct  IS_pf  IS_avgR  IS_net_ex_top2_rs  eligible
+        NIFTY-W|G0_put_always|k0.5     NIFTY     W  PUT 0.5 0.5  NaN  NaN None        156        5.52         1.85       0.32         0.36         -9.44        80.1   1.12    0.019            49095.0      True
+        NIFTY-W|G0_put_always|k1.0     NIFTY     W  PUT 1.0 0.5  NaN  NaN None        156        5.53         1.85       0.52         0.50         -5.84        88.5   1.27    0.018            52356.0      True
+         NIFTY-W|G1_put_sma50|k0.5     NIFTY     W  PUT 0.5 0.5 50.0  NaN None         92        3.89         1.31       0.30         0.31        -10.09        80.4   1.16    0.024            32857.0      True
+         NIFTY-W|G1_put_sma50|k1.0     NIFTY     W  PUT 1.0 0.5 50.0  NaN None         92        8.01         2.66       1.09         0.99         -4.23        90.2   2.06    0.045            77524.0      True
+        NIFTY-W|G2_both_sma50|k0.5     NIFTY     W BOTH 0.5 0.5 50.0  NaN None        145       -8.19        -2.87      -0.44        -0.40        -16.40        73.1   0.87   -0.027           -90844.0      True
+        NIFTY-W|G2_both_sma50|k1.0     NIFTY     W BOTH 1.0 0.5 50.0  NaN None        145        7.99         2.65       0.78         0.63         -4.76        88.3   1.48    0.028            75692.0      True
+          NIFTY-W|G3_put_vrp0|k0.5     NIFTY     W  PUT 0.5 0.5  NaN  0.0 None        106        8.83         2.92       0.64         0.71         -8.12        82.1   1.33    0.044            82200.0      True
+          NIFTY-W|G3_put_vrp0|k1.0     NIFTY     W  PUT 1.0 0.5  NaN  0.0 None        106       10.08         3.32       1.41         1.54         -3.19        90.6   2.22    0.049            98066.0      True
+    NIFTY-W|G4_put_sma50_vrp0|k0.5     NIFTY     W  PUT 0.5 0.5 50.0  0.0 None         72        1.55         0.52       0.14         0.15         -8.10        79.2   1.09    0.014             9455.0      True
+    NIFTY-W|G4_put_sma50_vrp0|k1.0     NIFTY     W  PUT 1.0 0.5 50.0  0.0 None         72        7.03         2.34       1.16         1.25         -2.23        90.3   2.40    0.050            67791.0      True
+        NIFTY-M|G0_put_always|k0.5     NIFTY     M  PUT 0.5 0.5  NaN  NaN None         36        4.68         1.57       0.59         0.64         -3.83        83.3   1.69    0.070            40522.0      True
+        NIFTY-M|G0_put_always|k1.0     NIFTY     M  PUT 1.0 0.5  NaN  NaN None         36        4.97         1.67       1.12         1.94         -1.34        94.4   4.64    0.072            46781.0      True
+         NIFTY-M|G1_put_sma50|k0.5     NIFTY     M  PUT 0.5 0.5 50.0  NaN None         18        2.02         0.68       0.37         0.38         -3.67        83.3   1.62    0.066            14452.0     False
+         NIFTY-M|G1_put_sma50|k1.0     NIFTY     M  PUT 1.0 0.5 50.0  NaN None         18        2.89         0.98       0.87         2.49         -1.21        94.4  19.12    0.085            26216.0     False
+        NIFTY-M|G2_both_sma50|k0.5     NIFTY     M BOTH 0.5 0.5 50.0  NaN None         33        1.35         0.46       0.15         0.14         -6.28        75.8   1.15    0.026             1956.0      True
+        NIFTY-M|G2_both_sma50|k1.0     NIFTY     M BOTH 1.0 0.5 50.0  NaN None         33        2.25         0.76       0.44         0.48         -2.06        90.9   1.71    0.037            19416.0      True
+          NIFTY-M|G3_put_vrp0|k0.5     NIFTY     M  PUT 0.5 0.5  NaN  0.0 None         27        0.95         0.32       0.14         0.13         -4.44        77.8   1.18    0.024             3436.0      True
+          NIFTY-M|G3_put_vrp0|k1.0     NIFTY     M  PUT 1.0 0.5  NaN  0.0 None         27        3.16         1.06       0.79         1.21         -1.36        92.6   3.36    0.062            28664.0      True
+    NIFTY-M|G4_put_sma50_vrp0|k0.5     NIFTY     M  PUT 0.5 0.5 50.0  0.0 None         17        1.60         0.54       0.36         0.30         -3.69        82.4   1.52    0.058            10262.0     False
+    NIFTY-M|G4_put_sma50_vrp0|k1.0     NIFTY     M  PUT 1.0 0.5 50.0  0.0 None         17        2.69         0.91       0.85         2.34         -1.22        94.1  17.91    0.084            24168.0     False
+    BANKNIFTY-M|G0_put_always|k0.5 BANKNIFTY     M  PUT 0.5 0.5  NaN  NaN None         36        3.05         1.03       0.36         0.39         -3.38        77.8   1.10    0.014               16.0      True
+    BANKNIFTY-M|G0_put_always|k1.0 BANKNIFTY     M  PUT 1.0 0.5  NaN  NaN None         35        4.80         1.61       1.04         1.13         -2.02        94.3   3.22    0.067            39085.0      True
+     BANKNIFTY-M|G1_put_sma50|k0.5 BANKNIFTY     M  PUT 0.5 0.5 50.0  NaN None         17       -0.43        -0.15      -0.06        -0.08         -4.24        64.7   0.66   -0.072           -34298.0     False
+     BANKNIFTY-M|G1_put_sma50|k1.0 BANKNIFTY     M  PUT 1.0 0.5 50.0  NaN None         17        3.12         1.05       0.98         1.97         -0.93        94.1  39.56    0.090            25713.0     False
+    BANKNIFTY-M|G2_both_sma50|k0.5 BANKNIFTY     M BOTH 0.5 0.5 50.0  NaN None         33       -5.70        -1.98      -0.57        -0.56         -8.73        60.6   0.58   -0.117           -93353.0      True
+    BANKNIFTY-M|G2_both_sma50|k1.0 BANKNIFTY     M BOTH 1.0 0.5 50.0  NaN None         33        0.33         0.11       0.06         0.06         -3.49        84.8   1.05    0.004            -2611.0      True
+      BANKNIFTY-M|G3_put_vrp0|k0.5 BANKNIFTY     M  PUT 0.5 0.5  NaN  0.0 None         24        0.23         0.08       0.03         0.03         -3.48        75.0   1.03    0.005            -7445.0      True
+      BANKNIFTY-M|G3_put_vrp0|k1.0 BANKNIFTY     M  PUT 1.0 0.5  NaN  0.0 None         23        2.16         0.73       0.59         0.52         -2.07        95.7   2.05    0.047            17055.0      True
+BANKNIFTY-M|G4_put_sma50_vrp0|k0.5 BANKNIFTY     M  PUT 0.5 0.5 50.0  0.0 None         14       -1.34        -0.46      -0.23        -0.26         -3.66        64.3   0.74   -0.048           -22966.0     False
+BANKNIFTY-M|G4_put_sma50_vrp0|k1.0 BANKNIFTY     M  PUT 1.0 0.5 50.0  0.0 None         14        2.68         0.91       1.09         1.72         -0.53       100.0    inf    0.096            22309.0     False
+
+CELL RANKING (mean IS Sharpe over k=0.5/1.0; eligible cells only)
+                     cell  mean_IS_sharpe  all_eligible
+      NIFTY-W|G3_put_vrp0           1.025          True
+    NIFTY-M|G0_put_always           0.855          True
+BANKNIFTY-M|G0_put_always           0.700          True
+     NIFTY-W|G1_put_sma50           0.695          True
+NIFTY-W|G4_put_sma50_vrp0           0.650          True
+      NIFTY-M|G3_put_vrp0           0.465          True
+    NIFTY-W|G0_put_always           0.420          True
+  BANKNIFTY-M|G3_put_vrp0           0.310          True
+    NIFTY-M|G2_both_sma50           0.295          True
+    NIFTY-W|G2_both_sma50           0.170          True
+BANKNIFTY-M|G2_both_sma50          -0.255          True
+
+CHOSEN (IS only): NIFTY-W|G3_put_vrp0|k1.0  IS Sharpe 1.41  IS trades 106  -> {'sym': 'NIFTY', 'cycle': 'W', 'mode': 'PUT', 'k': 1.0, 'w': 0.5, 'sma': None, 'vrp': 0.0, 'stop': None}
+
+====================================================================================================
+OUT-OF-SAMPLE (2024-01-01..2026-09-18) -- revealed after the IS choice above
+
+Stage 1, all configs (IS Sharpe shown for reference):
+                              name  IS_trades  IS_sharpe  OOS_trades  OOS_ret_pct  OOS_sharpe  OOS_maxdd_pct  OOS_pf  PASS
+        NIFTY-W|G0_put_always|k0.5        156       0.32         141       -18.85       -1.08         -19.81    0.69 False
+        NIFTY-W|G0_put_always|k1.0        156       0.52         141       -14.01       -1.15         -18.48    0.61 False
+         NIFTY-W|G1_put_sma50|k0.5         92       0.30          89       -13.39       -0.97         -16.28    0.66 False
+         NIFTY-W|G1_put_sma50|k1.0         92       1.09          89        -7.06       -0.73         -11.30    0.65 False
+        NIFTY-W|G2_both_sma50|k0.5        145      -0.44         141       -14.45       -0.80         -22.28    0.76 False
+        NIFTY-W|G2_both_sma50|k1.0        145       0.78         141        -6.28       -0.55         -12.10    0.78 False
+          NIFTY-W|G3_put_vrp0|k0.5        106       0.64          93        -9.75       -0.68         -11.03    0.74 False
+          NIFTY-W|G3_put_vrp0|k1.0        106       1.41          93        -8.32       -0.84         -12.05    0.63 False
+    NIFTY-W|G4_put_sma50_vrp0|k0.5         72       0.14          53        -9.65       -0.86         -10.99    0.60 False
+    NIFTY-W|G4_put_sma50_vrp0|k1.0         72       1.16          53        -6.11       -0.74          -9.01    0.56 False
+        NIFTY-M|G0_put_always|k0.5         36       0.59          32        -1.68       -0.23          -5.44    0.83 False
+        NIFTY-M|G0_put_always|k1.0         36       1.12          32        -3.54       -0.79          -5.29    0.56 False
+         NIFTY-M|G1_put_sma50|k0.5         18       0.37          20        -1.38       -0.23          -4.70    0.78 False
+         NIFTY-M|G1_put_sma50|k1.0         18       0.87          20        -3.19       -0.82          -4.68    0.46 False
+        NIFTY-M|G2_both_sma50|k0.5         33       0.15          32        -0.04       -0.00          -5.28    0.97 False
+        NIFTY-M|G2_both_sma50|k1.0         33       0.44          32        -4.95       -0.96          -6.41    0.51 False
+          NIFTY-M|G3_put_vrp0|k0.5         27       0.14          23        -2.61       -0.38          -4.95    0.70 False
+          NIFTY-M|G3_put_vrp0|k1.0         27       0.79          23        -2.73       -0.67          -3.76    0.53 False
+    NIFTY-M|G4_put_sma50_vrp0|k0.5         17       0.36          14        -3.82       -0.67          -6.00    0.48 False
+    NIFTY-M|G4_put_sma50_vrp0|k1.0         17       0.85          14        -4.25       -1.12          -5.26    0.29 False
+    BANKNIFTY-M|G0_put_always|k0.5         36       0.36          30         1.71        0.21          -2.98    1.55 False
+    BANKNIFTY-M|G0_put_always|k1.0         35       1.04          29         1.22        0.24          -2.38    1.40 False
+     BANKNIFTY-M|G1_put_sma50|k0.5         17      -0.06          18        -0.58       -0.08          -2.77    1.30 False
+     BANKNIFTY-M|G1_put_sma50|k1.0         17       0.98          17        -0.70       -0.15          -2.52    0.81 False
+    BANKNIFTY-M|G2_both_sma50|k0.5         33      -0.57          30        -3.92       -0.43          -7.98    0.86 False
+    BANKNIFTY-M|G2_both_sma50|k1.0         33       0.06          29        -4.68       -0.72          -8.22    0.51 False
+      BANKNIFTY-M|G3_put_vrp0|k0.5         24       0.03          17         1.58        0.24          -3.12    1.36 False
+      BANKNIFTY-M|G3_put_vrp0|k1.0         23       0.59          16         1.45        0.39          -1.68    2.61 False
+BANKNIFTY-M|G4_put_sma50_vrp0|k0.5         14      -0.23           9         0.88        0.16          -2.60    1.37 False
+BANKNIFTY-M|G4_put_sma50_vrp0|k1.0         14       1.09           8         0.23        0.06          -1.68    1.25 False
+
+Stage 2, chosen config + neighbours (IS and OOS):
+                           name    k    w  sma   vrp  stop  IS_trades  IS_ret_pct  IS_sharpe  IS_maxdd_pct  OOS_trades  OOS_ret_pct  OOS_sharpe  OOS_maxdd_pct  PASS
+CHOSEN|NIFTY-W|G3_put_vrp0|k1.0 1.00 0.50 None  0.00   NaN        106       10.08       1.41         -3.19          93        -8.32       -0.84         -12.05 False
+                      nbr|k0.75 0.75 0.50 None  0.00   NaN        106        9.32       0.88         -6.43          93        -9.22       -0.75         -11.68 False
+                      nbr|k1.25 1.25 0.50 None  0.00   NaN        106        7.89       1.42         -3.43          93        -4.94       -0.64          -7.79 False
+                      nbr|w0.25 1.00 0.25 None  0.00   NaN        106        7.86       0.84         -5.79          93       -11.94       -1.00         -15.75 False
+                       nbr|w1.0 1.00 1.00 None  0.00   NaN        106        7.22       1.29         -3.28          93        -3.43       -0.48          -6.33 False
+                   nbr|vrp-0.02 1.00 0.50 None -0.02   NaN        130        5.09       0.53         -5.75         117       -15.13       -1.33         -19.11 False
+                   nbr|vrp+0.02 1.00 0.50 None  0.02   NaN         55        5.32       0.90         -2.28          39         0.37        0.07          -3.48 False
+                     nbr|stop2x 1.00 0.50 None  0.00   2.0        106       10.17       1.58         -2.46          93        -1.96       -0.24          -5.69 False
+
+Reference iron condor in this engine:
+                                 name  IS_trades  IS_ret_pct  IS_sharpe  IS_maxdd_pct  IS_pf  OOS_trades  OOS_ret_pct  OOS_sharpe  OOS_maxdd_pct  OOS_pf
+REF|BANKNIFTY IC vrp>=5 (this engine)         70        3.92       0.31         -5.61   1.19          15         5.35        1.31          -1.21   17.08
+
+Chosen config: per-year net P&L (Rs, risk Rs 20k/trade on Rs 10L) and trades
+      trades       net   win  worstR
+year                                
+2021      33  44484.12  90.9 -0.4334
+2022      33  33991.49  87.9 -0.6782
+2023      40  24520.46  92.5 -1.0864
+2024      30 -30611.83  83.3 -1.0866
+2025      41 -10701.59  87.8 -1.0252
+2026      22 -44099.74  77.3 -1.0328
+  IS: total 102,996  top1 2,552  top2 4,930  ex-top2 98,066  worst -21,728  max-loss trades 2
+  OOS: total -85,413  top1 2,693  top2 5,290  ex-top2 -90,703  worst -21,732  max-loss trades 7
+
+TOTAL CONFIGS RUN (stage1 + stage2 + reference): 38   elapsed 6.7s

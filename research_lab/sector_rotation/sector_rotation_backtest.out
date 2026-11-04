@@ -1,0 +1,188 @@
+prices: 287 stocks (after chaining 11 renames), 2021-01-01 -> 2026-09-18; 26 pre-2024 closes repaired from futures; 181 corporate-action factors applied {'strike_shift': 113, 'split_bonus_rights': 61, 'relaunch': 7}
+unmapped stocks (excluded): []
+sectors defined: 35; sectors with >= 3 members per month: min 15, median 20, max 26
+evaluation: first holding month 2022-01-03, last period 2026-09-01 -> 2026-09-18
+
+L03_K2_reg                         IS   11.4% vs  11.1% Shp  0.72 DD -19.2% | OOS   18.3% vs   2.7% Shp  1.31 DD -12.8% | PASS
+L03_K2_noreg                       IS   14.6% vs  11.1% Shp  0.69 DD -28.3% | OOS   16.2% vs   2.7% Shp  0.84 DD -24.5% | PASS
+L03_K3_reg                         IS    4.8% vs  11.1% Shp  0.37 DD -20.2% | OOS   17.2% vs   2.7% Shp  1.39 DD -10.3% | fail
+L03_K3_noreg                       IS    7.5% vs  11.1% Shp  0.44 DD -27.2% | OOS   11.3% vs   2.7% Shp  0.66 DD -26.4% | fail
+L03_K4_reg                         IS    6.3% vs  11.1% Shp  0.45 DD -19.1% | OOS   17.6% vs   2.7% Shp  1.38 DD -13.0% | fail
+L03_K4_noreg                       IS   10.3% vs  11.1% Shp  0.57 DD -24.1% | OOS   11.9% vs   2.7% Shp  0.68 DD -26.7% | fail
+L06_K2_reg                         IS    5.5% vs  11.1% Shp  0.37 DD -23.4% | OOS    2.8% vs   2.7% Shp  0.28 DD -16.3% | fail
+L06_K2_noreg                       IS   13.4% vs  11.1% Shp  0.66 DD -25.9% | OOS   -2.3% vs   2.7% Shp -0.04 DD -25.5% | fail
+L06_K3_reg                         IS    6.9% vs  11.1% Shp  0.46 DD -20.7% | OOS    5.3% vs   2.7% Shp  0.46 DD -15.9% | fail
+L06_K3_noreg                       IS   12.4% vs  11.1% Shp  0.65 DD -26.8% | OOS    1.1% vs   2.7% Shp  0.15 DD -24.0% | fail
+L06_K4_reg                         IS    9.6% vs  11.1% Shp  0.62 DD -17.9% | OOS    6.3% vs   2.7% Shp  0.54 DD -16.2% | fail
+L06_K4_noreg                       IS   12.3% vs  11.1% Shp  0.63 DD -27.2% | OOS   -0.5% vs   2.7% Shp  0.06 DD -28.2% | fail
+L09_K2_reg                         IS   11.7% vs  11.1% Shp  0.74 DD -17.6% | OOS    3.9% vs   2.7% Shp  0.36 DD -17.3% | PASS
+L09_K2_noreg                       IS   18.9% vs  11.1% Shp  0.99 DD -21.2% | OOS   -5.0% vs   2.7% Shp -0.20 DD -31.7% | fail
+L09_K3_reg                         IS   11.7% vs  11.1% Shp  0.84 DD -15.9% | OOS    8.6% vs   2.7% Shp  0.70 DD -18.5% | PASS
+L09_K3_noreg                       IS   21.1% vs  11.1% Shp  1.16 DD -19.4% | OOS    1.3% vs   2.7% Shp  0.16 DD -28.9% | fail
+L09_K4_reg                         IS   13.4% vs  11.1% Shp  0.93 DD -16.2% | OOS    7.9% vs   2.7% Shp  0.65 DD -20.1% | PASS
+L09_K4_noreg                       IS   24.1% vs  11.1% Shp  1.26 DD -19.8% | OOS    1.8% vs   2.7% Shp  0.19 DD -31.3% | fail
+L12_K2_reg                         IS   13.7% vs  11.1% Shp  0.76 DD -17.8% | OOS   14.9% vs   2.7% Shp  1.13 DD -17.7% | PASS
+L12_K2_noreg                       IS   21.6% vs  11.1% Shp  1.00 DD -17.8% | OOS    9.6% vs   2.7% Shp  0.54 DD -33.1% | PASS
+L12_K3_reg                         IS   12.8% vs  11.1% Shp  0.76 DD -16.4% | OOS   10.3% vs   2.7% Shp  0.81 DD -20.2% | PASS
+L12_K3_noreg                       IS   21.4% vs  11.1% Shp  1.01 DD -21.4% | OOS    4.7% vs   2.7% Shp  0.33 DD -34.5% | PASS
+L12_K4_reg                         IS   17.4% vs  11.1% Shp  1.05 DD -14.6% | OOS   10.6% vs   2.7% Shp  0.83 DD -18.6% | PASS
+L12_K4_noreg                       IS   26.3% vs  11.1% Shp  1.22 DD -21.6% | OOS    5.1% vs   2.7% Shp  0.35 DD -33.0% | PASS
+
+IS-selected config (max IS Sharpe among IS-beaters): L09_K4_noreg
+IS ranking (top 8 by IS Sharpe):
+      config  IS_cagr  IS_nifty_cagr  IS_sharpe  IS_maxdd  OOS_cagr  OOS_nifty_cagr  OOS_sharpe  OOS_maxdd  pass_both
+L09_K4_noreg 0.240974       0.111097   1.257980 -0.198430  0.018354         0.02659    0.188765  -0.313260      False
+L12_K4_noreg 0.263298       0.111097   1.216304 -0.215666  0.051225         0.02659    0.348859  -0.329817       True
+L09_K3_noreg 0.210902       0.111097   1.158669 -0.194147  0.013089         0.02659    0.161551  -0.289466      False
+  L12_K4_reg 0.174218       0.111097   1.048367 -0.146441  0.106017         0.02659    0.831395  -0.185634       True
+L12_K3_noreg 0.213947       0.111097   1.008887 -0.213526  0.046975         0.02659    0.327471  -0.345280       True
+L12_K2_noreg 0.215793       0.111097   1.002238 -0.178015  0.096417         0.02659    0.544671  -0.331482       True
+L09_K2_noreg 0.189376       0.111097   0.986051 -0.212376 -0.050390         0.02659   -0.200087  -0.317462      False
+  L09_K4_reg 0.134044       0.111097   0.927770 -0.162062  0.079106         0.02659    0.651339  -0.201088       True
+
+neighbours of the chosen config:
+  L06_K4_noreg                       IS   12.3% vs  11.1% Shp  0.63 DD -27.2% | OOS   -0.5% vs   2.7% Shp  0.06 DD -28.2% | fail
+  L12_K4_noreg                       IS   26.3% vs  11.1% Shp  1.22 DD -21.6% | OOS    5.1% vs   2.7% Shp  0.35 DD -33.0% | PASS
+  L09_K3_noreg                       IS   21.1% vs  11.1% Shp  1.16 DD -19.4% | OOS    1.3% vs   2.7% Shp  0.16 DD -28.9% | fail
+  L09_K4_reg                         IS   13.4% vs  11.1% Shp  0.93 DD -16.2% | OOS    7.9% vs   2.7% Shp  0.65 DD -20.1% | PASS
+neighbours passing both windows: 2/4; whole grid passing: 11/24
+
+chosen config, full stats:
+  IS: periods 24, CAGR 24.1% vs NIFTY 11.1% (excess +13.0%), Sharpe 1.26 (NIFTY 0.75), vol 18.5%, maxDD(daily) -19.8% (NIFTY -16.5%), beta 1.11, beat NIFTY 71% of months, invested 24 months, avg 32 stocks, 232 position entries, turnover/rebalance 55%, cost drag 1.34%/yr
+  OOS: periods 33, CAGR 1.8% vs NIFTY 2.7% (excess -0.8%), Sharpe 0.19 (NIFTY 0.27), vol 18.3%, maxDD(daily) -31.3% (NIFTY -15.8%), beta 1.07, beat NIFTY 55% of months, invested 33 months, avg 35 stocks, 358 position entries, turnover/rebalance 72%, cost drag 1.74%/yr
+
+sector picks by holding month (chosen config):
+                                                             sectors  n_stocks     net   nifty
+exec                                                                                          
+2022-01-03                     IT|Power-Renewables|Telecom|Chemicals        30 -0.0414 -0.0033
+2022-02-01       Power-Renewables|IT|Consumer-Durables|Capital-Goods        27 -0.0531 -0.0555
+2022-03-02             Power-Renewables|Consumer-Durables|IT|Telecom        26  0.0538  0.0639
+2022-04-01           Power-Renewables|IT|Consumer-Durables|Chemicals        34 -0.0232 -0.0330
+2022-05-02  Power-Renewables|Capital-Goods|Consumer-Durables|Telecom        19 -0.0364 -0.0329
+2022-06-01               Power-Renewables|Telecom|Auto|Capital-Goods        22 -0.0383 -0.0468
+2022-07-01             Power-Renewables|Auto|Capital-Goods|Chemicals        30  0.1414  0.1019
+2022-08-01           Capital-Goods|Power-Renewables|Hospitality|Auto        20  0.0427  0.0114
+2022-09-01           Capital-Goods|Auto|Hospitality|Power-Renewables        21 -0.0479 -0.0374
+2022-10-03                    Hospitality|Capital-Goods|Auto|Banking        30  0.0842  0.0752
+2022-11-01                    Capital-Goods|Hospitality|Auto|Banking        30  0.0331  0.0373
+2022-12-01                 Capital-Goods|Auto-Ancillary|Banking|Auto        36 -0.0158 -0.0333
+2023-01-02                 Capital-Goods|Banking|Auto-Ancillary|Auto        35 -0.0265 -0.0320
+2023-02-01                 Capital-Goods|Banking|Auto-Ancillary|Auto        36 -0.0076 -0.0091
+2023-03-01         Banking|Capital-Goods|Auto-Ancillary|Infra-Cement        39 -0.0037 -0.0035
+2023-04-03               Capital-Goods|Banking|Metals|Auto-Ancillary        37  0.0686  0.0439
+2023-05-02              Banking|Capital-Goods|Oil-Gas|Auto-Ancillary        39  0.0417  0.0188
+2023-06-01              Capital-Goods|Banking|Auto-Ancillary|Oil-Gas        39  0.0457  0.0440
+2023-07-03                  Auto-Ancillary|Capital-Goods|NBFC|Realty        42  0.0611  0.0217
+2023-08-01                  Capital-Goods|Realty|Auto-Ancillary|NBFC        41  0.0223 -0.0157
+2023-09-01                  Capital-Goods|NBFC|Realty|Auto-Ancillary        41  0.0107  0.0055
+2023-10-03              Power-Renewables|Realty|Capital-Goods|Pharma        27 -0.0231 -0.0279
+2023-11-01             Realty|Telecom|Power-Renewables|Capital-Goods        17  0.1164  0.0682
+2023-12-01                          Realty|Capital-Goods|NBFC|Pharma        46  0.0612  0.0722
+2024-01-01             Realty|Telecom|Power-Renewables|Capital-Goods        17  0.0529 -0.0020
+2024-02-01                  Power-Renewables|Realty|Capital-Goods|IT        24  0.0611  0.0296
+2024-03-01             Power-Renewables|Realty|Telecom|Capital-Goods        17  0.0537  0.0055
+2024-04-01             Power-Renewables|Realty|Capital-Goods|Telecom        17  0.0439  0.0083
+2024-05-02              Power-Renewables|Metals|Capital-Goods|Realty        22  0.0943  0.0272
+2024-06-03              Metals|Capital-Goods|Power-Renewables|Realty        22 -0.0231  0.0377
+2024-07-01                Capital-Goods|Realty|Metals|Auto-Ancillary        27 -0.0003  0.0360
+2024-08-01             Oil-Gas|Capital-Goods|Power-Renewables|Metals        30 -0.0327  0.0107
+2024-09-02            Oil-Gas|Power-Renewables|Capital-Goods|Telecom        25  0.0097  0.0205
+2024-10-01               Capital-Goods|Oil-Gas|Power-Renewables|Auto        28 -0.1060 -0.0579
+2024-11-01                        Pharma|Retail|Capital-Goods|Realty        29  0.0017 -0.0012
+2024-12-02                        Retail|Pharma|Metals|Capital-Goods        42 -0.0156 -0.0220
+2025-01-01                                   Retail|Pharma|IT|Realty        39 -0.0857 -0.0161
+2025-02-03                             IT|Pharma|Retail|Infra-Cement        45 -0.1005 -0.0532
+2025-03-03                                IT|Pharma|Retail|Insurance        37  0.0496  0.0473
+2025-04-01                                Pharma|Retail|Insurance|IT        37  0.0319  0.0510
+2025-05-02                           Pharma|NBFC|Retail|Infra-Cement        58  0.0440  0.0152
+2025-06-02                       Infra-Cement|NBFC|Banking|Chemicals        60  0.0444  0.0334
+2025-07-01                       NBFC|Banking|Infra-Cement|Chemicals        61 -0.0651 -0.0382
+2025-08-01                          NBFC|Banking|Infra-Cement|Pharma        63  0.0002  0.0024
+2025-09-01                               Auto|New-Age|NBFC|Logistics        42  0.0154  0.0086
+2025-10-01                                  Auto|NBFC|Metals|Banking        59  0.0493  0.0373
+2025-11-03                      New-Age|Metals|NBFC|Exchange-Fintech        48  0.0138  0.0160
+2025-12-01                   Exchange-Fintech|Logistics|NBFC|Telecom        41  0.0064 -0.0011
+2026-01-01                          Auto|Telecom|Metals|Cables-Wires        23 -0.0257 -0.0405
+2026-02-02                      Metals|Auto|Telecom|Exchange-Fintech        26  0.0105 -0.0089
+2026-03-02                          Metals|Auto|Cables-Wires|Telecom        23 -0.1136 -0.0879
+2026-04-01                                Metals|Telecom|Auto|Pharma        33  0.0831  0.0635
+2026-05-04             Metals|Capital-Goods|Telecom|Power-Renewables        33  0.0457 -0.0305
+2026-06-01             Metals|Telecom|Capital-Goods|Exchange-Fintech        30 -0.0242  0.0267
+2026-07-01             Exchange-Fintech|Telecom|Capital-Goods|Metals        30 -0.0129  0.0320
+2026-08-03                      Auto-Ancillary|Pharma|Metals|Telecom        34  0.0184 -0.0290
+2026-09-01                 Metals|Auto-Ancillary|Cables-Wires|Pharma        34 -0.0295 -0.0295
+
+concentration checks (chosen config):
+  IS: drop 1 best excess month(s) -> CAGR 18.2% vs NIFTY 7.8% (excess +10.4%)
+  IS: drop 2 best excess month(s) -> CAGR 10.8% vs NIFTY 2.6% (excess +8.2%)
+  IS: drop 3 best excess month(s) -> CAGR 7.6% vs NIFTY 1.5% (excess +6.2%)
+  IS sum of monthly return contributions by sector (count = months held):
+                        sum  count  share
+   sector                                
+   Capital-Goods      0.184     21  0.374
+   Realty             0.087      6  0.177
+   Banking            0.072      9  0.145
+   Auto-Ancillary     0.058     10  0.117
+   Chemicals          0.043      3  0.087
+   Power-Renewables   0.037     11  0.074
+   NBFC               0.035      4  0.071
+   Auto               0.019      9  0.038
+   Hospitality        0.016      4  0.033
+   Metals             0.015      1  0.030
+   Oil-Gas            0.008      2  0.017
+   Infra-Cement       0.006      1  0.012
+   Pharma             0.004      2  0.008
+   Telecom           -0.012      5 -0.025
+   Consumer-Durables -0.018      4 -0.037
+   IT                -0.060      4 -0.122
+  IS best/worst single month: +14.1% / -5.3%
+  OOS: drop 1 best excess month(s) -> CAGR 0.2% vs NIFTY 3.9% (excess -3.7%)
+  OOS: drop 2 best excess month(s) -> CAGR -3.3% vs NIFTY 3.0% (excess -6.2%)
+  OOS: drop 3 best excess month(s) -> CAGR -5.3% vs NIFTY 3.1% (excess -8.5%)
+  OOS sum of monthly return contributions by sector (count = months held):
+                       sum  count  share
+   sector                               
+   Capital-Goods     0.072     15  0.507
+   NBFC              0.056      8  0.391
+   Realty            0.055      9  0.383
+   Power-Renewables  0.054     10  0.381
+   Insurance         0.036      2  0.249
+   Telecom           0.034     13  0.236
+   Metals            0.019     16  0.132
+   Banking           0.017      4  0.120
+   Pharma            0.016     11  0.112
+   Auto-Ancillary    0.005      3  0.038
+   Retail           -0.002      7 -0.012
+   New-Age          -0.005      2 -0.034
+   Infra-Cement     -0.005      5 -0.035
+   Chemicals        -0.006      2 -0.043
+   Logistics        -0.009      2 -0.061
+   Exchange-Fintech -0.011      5 -0.075
+   Auto             -0.035      7 -0.244
+   Oil-Gas          -0.037      3 -0.256
+   IT               -0.045      5 -0.318
+   Cables-Wires     -0.067      3 -0.472
+  OOS best/worst single month: +9.4% / -11.4%
+
+robustness variants of the chosen config (diagnostic, not for selection):
+  L09_K4_noreg | stock_ew weighting  IS   22.4% vs  11.1% Shp  1.11 DD -22.8% | OOS    3.9% vs   2.7% Shp  0.29 DD -32.9% | PASS
+  L09_K4_noreg | skip 1 month        IS   20.7% vs  11.1% Shp  1.03 DD -24.5% | OOS    3.8% vs   2.7% Shp  0.29 DD -31.6% | PASS
+  L09_K4_noreg | bottom-K sectors (losers) IS   16.2% vs  11.1% Shp  0.99 DD -16.2% | OOS   11.3% vs   2.7% Shp  0.65 DD -19.4% | PASS
+  L09_K4_noreg | min 4 members/sector IS   22.4% vs  11.1% Shp  1.16 DD -19.3% | OOS    6.9% vs   2.7% Shp  0.46 DD -27.2% | PASS
+  L09_K4_noreg | 13 broad sectors    IS   17.7% vs  11.1% Shp  0.93 DD -22.3% | OOS    2.8% vs   2.7% Shp  0.24 DD -29.2% | PASS
+  L09_K4_noreg | price-only (no dividend credit) IS   23.4% vs  11.1% Shp  1.23 DD -20.1% | OOS    2.2% vs   2.7% Shp  0.21 DD -31.1% | fail
+  L01_K4_noreg | 1m industry mom     IS    7.7% vs  11.1% Shp  0.50 DD -27.0% | OOS    2.3% vs   2.7% Shp  0.21 DD -32.4% | fail
+  baseline EW all sectors (sector_ew), regime=False IS   17.1% vs  11.1% Shp  0.93 DD -21.6% | OOS    7.9% vs   2.7% Shp  0.55 DD -25.3% | PASS
+  baseline EW all stocks (stock_ew), regime=False IS   17.3% vs  11.1% Shp  0.94 DD -21.9% | OOS    9.0% vs   2.7% Shp  0.62 DD -22.9% | PASS
+
+correlation with live strategy momentum_backtest.run(lookback=12, skip=0, top=10, regime=True):
+  as live (raw panel closes)   IS : corr 0.63 (n=23), both-invested months corr 0.85 (n=17)
+  as live (raw panel closes)   OOS: corr 0.30 (n=33), both-invested months corr 0.38 (n=22)
+  as live (raw panel closes)   ALL: corr 0.47 (n=56), both-invested months corr 0.63 (n=39)
+  as live (raw panel closes)   live-mom12 itself (2022-01 onward): IS {'cagr': np.float64(22.4), 'maxdd': np.float64(-11.3), 'sharpe': np.float64(1.07), 'win_m': np.float64(48.0)}  OOS {'cagr': np.float64(8.9), 'maxdd': np.float64(-14.1), 'sharpe': np.float64(0.71), 'win_m': np.float64(45.0)}
+  on adjusted closes           IS : corr 0.56 (n=23), both-invested months corr 0.78 (n=17)
+  on adjusted closes           OOS: corr 0.44 (n=33), both-invested months corr 0.57 (n=22)
+  on adjusted closes           ALL: corr 0.49 (n=56), both-invested months corr 0.68 (n=39)
+  on adjusted closes           live-mom12 itself (2022-01 onward): IS {'cagr': np.float64(25.3), 'maxdd': np.float64(-10.1), 'sharpe': np.float64(1.23), 'win_m': np.float64(48.0)}  OOS {'cagr': np.float64(17.1), 'maxdd': np.float64(-9.9), 'sharpe': np.float64(1.35), 'win_m': np.float64(45.0)}
+
+TOTAL configurations evaluated: 33 (24 grid + 9 robustness/baselines)

@@ -1,0 +1,37 @@
+{
+  "status": "NONE ELIGIBLE -> closest (E1 only), does NOT meet the IS bar",
+  "name": "E3|X3|k0.8|w0.5|XS",
+  "cfg": {
+    "entry": "E3",
+    "gate": "X3",
+    "short_sd": 0.8,
+    "wing_sd": 0.5,
+    "exit": "XS",
+    "events": false,
+    "slip": 1.0,
+    "lag": 0,
+    "risk": 20000.0
+  },
+  "cells": [
+    [
+      "E3",
+      "X3"
+    ],
+    [
+      "E5",
+      "X3"
+    ]
+  ],
+  "n_configs": 77,
+  "n_eligible": 0,
+  "IS": {
+    "trades": 85,
+    "win": 60.0,
+    "pf": 1.23,
+    "net": 56230.0,
+    "worst_year": 11711.0,
+    "net2021": 15731.0,
+    "net2022": 11711.0,
+    "net2023": 28788.0
+  }
+}

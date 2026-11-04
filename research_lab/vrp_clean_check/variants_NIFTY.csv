@@ -1,0 +1,11 @@
+variant,desc,IS_trades,IS_PF,IS_Sharpe,IS_net,IS_win,IS_stops,IS_maxdd,OOS_trades,OOS_PF,OOS_Sharpe,OOS_net,OOS_win,OOS_stops,OOS_maxdd,IS_PF_CI90,OOS_PF_CI90,IS_t,OOS_t,IS_sig_fill_fail,OOS_sig_fill_fail
+1,original engine as-is (Sharpe from identical replica's daily MTM),39,1.15,0.19,5846,74.4,1,-17952.0,30,1.47,0.6,19295,76.7,2,-19956.0,,,,,,
+1r,"replica of original (raw, same-day, panel settle)",39,1.15,0.19,5846,74.4,1,-17952.0,30,1.47,0.6,19295,76.7,2,-19956.0,"(np.float64(0.62), np.float64(2.79))","(np.float64(0.74), np.float64(3.69))",0.35,0.87,39/39/0,31/31/0
+2g,clean ATM-IV gate only; raw legs; panel settle,39,1.15,0.19,5846,74.4,1,-17952.0,30,1.47,0.6,19295,76.7,2,-19956.0,"(np.float64(0.62), np.float64(2.79))","(np.float64(0.74), np.float64(3.69))",0.35,0.87,39/39/0,31/31/0
+2c,clean legs/marks only; raw gate; panel settle,39,1.15,0.19,5846,74.4,1,-17952.0,30,1.36,0.46,14906,76.7,2,-19956.0,"(np.float64(0.62), np.float64(2.79))","(np.float64(0.7), np.float64(3.43))",0.35,0.72,39/39/0,31/31/0
+2p,clean gate+legs; panel settle,39,1.15,0.19,5846,74.4,1,-17952.0,30,1.36,0.46,14906,76.7,2,-19956.0,"(np.float64(0.62), np.float64(2.79))","(np.float64(0.7), np.float64(3.43))",0.35,0.72,39/39/0,31/31/0
+2,clean gate+legs; FSP settle  [VARIANT 2],39,1.02,0.02,729,69.2,1,-20176.0,30,1.36,0.46,14906,76.7,2,-19956.0,"(np.float64(0.55), np.float64(2.31))","(np.float64(0.7), np.float64(3.43))",0.04,0.72,39/39/0,31/31/0
+2s,= 2 with strict no-arb tol (1pt+2%),39,1.02,0.02,729,69.2,1,-20176.0,30,1.36,0.46,14906,76.7,2,-19956.0,"(np.float64(0.55), np.float64(2.31))","(np.float64(0.7), np.float64(3.43))",0.04,0.72,39/39/0,31/31/0
+3,clean; signal t -> fill t+1 (legs fixed at t); same-day stop; FSP  [VARIANT 3],31,1.41,0.32,15273,71.0,0,-19188.0,21,2.15,0.71,23951,81.0,0,-12049.0,"(np.float64(0.51), np.float64(4.16))","(np.float64(0.89), np.float64(9.15))",0.57,1.47,31/31/0,23/22/1
+3s,= 3 + stop executed next day,31,1.41,0.32,15273,71.0,0,-19188.0,21,2.15,0.71,23951,81.0,0,-12049.0,"(np.float64(0.51), np.float64(4.16))","(np.float64(0.89), np.float64(9.15))",0.57,1.47,31/31/0,23/22/1
+3r,= 3 but legs re-selected from t+1 data (gate from t),31,1.24,0.24,6219,77.4,0,-10768.0,21,1.83,0.61,17044,81.0,0,-7480.0,"(np.float64(0.6), np.float64(3.35))","(np.float64(0.79), np.float64(7.12))",0.47,1.17,31/31/0,22/22/0

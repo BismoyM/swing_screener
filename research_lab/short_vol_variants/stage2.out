@@ -1,0 +1,82 @@
+chosen (from stage 1, IS only): {'name': 'NIFTY|dc16_05|crush', 'struct_key': 'dc16_05', 'gate_key': 'crush', 'idx': 'NIFTY', 'tenor': 'W', 'eligible': False, 'IS_sharpe': 0.34, 'IS_trades': 27, 'n_configs_stage1': 28, 'n_configs_stage1b': 8}
+
+Chosen + neighbours (IS and OOS):
+       role                                 name  IS_trades  IS_ann_ret_pct  IS_sharpe  IS_maxdd_pct  IS_pf  IS_win_pct  IS_top2_share  IS_net_ex_top2  OOS_trades  OOS_ann_ret_pct  OOS_sharpe  OOS_maxdd_pct  OOS_pf  OOS_win_pct  OOS_top2_share  OOS_net_ex_top2
+     CHOSEN                  NIFTY|dc16_05|crush         27            1.04       0.34         -2.36   1.46        74.1           1.05           -0.15          41             1.21        0.42          -4.45    1.42         70.7            0.61             1.27
+  neighbour NIFTY|dc16_05|crush|short_delta=0.11         27            0.85       0.30         -2.24   1.40        74.1           1.23           -0.57          42             1.03        0.39          -4.12    1.44         76.2            0.48             1.43
+  neighbour NIFTY|dc16_05|crush|short_delta=0.21         27            1.30       0.40         -2.40   1.50        74.1           0.77            0.87          41             0.94        0.32          -4.94    1.27         63.4            0.83             0.42
+  neighbour   NIFTY|dc16_05|crush|wing_delta=0.1         27            1.18       0.32         -3.41   1.38        74.1           0.76            0.82          41            -0.71       -0.17          -9.07    0.89         70.7             NaN            -4.54
+  neighbour  NIFTY|dc16_05|crush|crush_spike=0.1         45            1.07       0.30         -4.36   1.25        73.3           1.17           -0.52          45             1.02        0.33          -5.43    1.30         71.1            0.72             0.75
+  neighbour  NIFTY|dc16_05|crush|crush_spike=0.2         20            1.28       0.47         -2.36   1.87        75.0           0.85            0.57          36             1.26        0.52          -3.06    1.54         72.2            0.58             1.40
+  neighbour    NIFTY|dc16_05|crush|crush_off=0.1         22            2.45       0.93         -2.05   2.78        86.4           0.46            3.91          32             1.16        0.45          -3.12    1.38         71.9            1.04            -0.12
+  neighbour   NIFTY|dc16_05|crush|stop_mult=None         27            1.27       0.42         -2.15   1.58        74.1           0.85            0.54          41             1.34        0.46          -4.36    1.47         73.2            0.55             1.62
+other_index              BANKNIFTY|dc16_05|crush         35            0.15       0.05         -3.51   1.05        68.6           3.99           -1.28          21            -0.28       -0.13          -4.92    0.89         66.7             NaN            -3.37
+other_index                   BOTH|dc16_05|crush         62            0.39       0.14         -2.84   1.14        71.0           1.37           -0.43          62             0.25        0.12          -4.75    1.09         69.4            2.37            -0.89
+
+Full base grid, IS vs OOS (selection was made on IS only):
+                       name  IS_trades  IS_sharpe  IS_ann_ret_pct  OOS_trades  OOS_sharpe  OOS_ann_ret_pct  OOS_maxdd_pct
+        NIFTY|dc16_05|crush         27       0.34            1.04          41        0.42             1.21          -4.45
+        NIFTY|dc25_10|crush         27       0.33            1.44          41       -0.13            -0.52         -10.22
+         BOTH|dc16_05|crush         62       0.14            0.39          62        0.12             0.25          -4.75
+    BANKNIFTY|dc16_05|crush         35       0.05            0.15          21       -0.13            -0.28          -4.92
+  BANKNIFTY|dc16_05|noevent        152      -0.06           -0.35          63       -0.72            -2.76         -12.15
+      NIFTY|dc16_05|noevent        152      -0.23           -1.18         135       -0.30            -1.66         -15.42
+         NIFTY|fly100|crush         27      -0.24           -1.65          41       -0.70            -4.78         -23.29
+         BOTH|dc25_10|crush         62      -0.28           -1.01          62       -0.18            -0.52          -7.61
+         NIFTY|cal050|crush         27      -0.30           -1.01          41       -0.61            -2.43         -14.02
+     NIFTY|fly100|all|Mtp50         37      -0.32           -1.91          31        0.42             2.43          -9.11
+        NIFTY|dc16_05|all|M         39      -0.32           -0.47          33        1.06             1.41          -2.23
+      BANKNIFTY|dc16_05|all        155      -0.33           -1.86          68       -1.06            -4.12         -14.96
+          NIFTY|dc25_10|all        156      -0.34           -2.72         141       -0.91            -7.21         -27.06
+    BANKNIFTY|dc16_05|all|M         38      -0.35           -0.60          32       -0.05            -0.07          -2.89
+          NIFTY|dc16_05|all        156      -0.36           -1.87         141       -0.25            -1.34         -15.19
+      NIFTY|dc25_10|noevent        152      -0.36           -2.97         135       -0.89            -7.02         -26.55
+  BANKNIFTY|dc25_10|noevent        152      -0.38           -3.18          62       -0.77            -4.22         -15.04
+   BANKNIFTY|fly100|noevent        152      -0.62           -8.65          62       -1.01            -8.71         -29.05
+          BOTH|fly100|crush         62      -0.64           -3.38          62       -0.54            -2.53         -14.13
+    NIFTY|dc16_05|all|Mtp50         45      -0.65           -0.97          39        0.49             0.64          -2.03
+      BANKNIFTY|dc25_10|all        155      -0.67           -5.41          67       -1.04            -5.98         -19.06
+    BANKNIFTY|dc25_10|crush         35      -0.70           -3.07          21       -0.02            -0.07          -5.96
+           NIFTY|fly100|all        156      -0.74          -11.09         141       -1.24           -17.26         -55.02
+     BANKNIFTY|fly100|crush         35      -0.74           -4.71          21        0.03             0.15          -5.50
+          BOTH|cal050|crush         62      -0.79           -2.41          62       -0.66            -1.63          -9.54
+BANKNIFTY|dc16_05|all|Mtp50         51      -0.84           -2.07          36        0.72             0.91          -1.17
+ BANKNIFTY|fly100|all|Mtp50         37      -0.84           -4.57          31        0.52             2.81          -7.45
+       NIFTY|fly100|noevent        152      -0.86          -12.66         135       -1.21           -16.53         -53.07
+         NIFTY|fly100|all|M         37      -0.90           -5.96          31        0.81             4.95          -8.97
+     BANKNIFTY|fly100|all|M         37      -0.92           -5.79          31        0.09             0.49          -7.89
+     BANKNIFTY|cal050|crush         35      -0.97           -3.41          21       -0.15            -0.38          -4.89
+       BANKNIFTY|fly100|all        155      -0.99          -13.41          67       -1.22           -10.75         -32.49
+       NIFTY|cal050|noevent        152      -1.30           -9.35         134       -2.21           -15.97         -45.87
+           NIFTY|cal050|all        156      -1.33           -9.73         140       -2.19           -16.95         -48.49
+   BANKNIFTY|cal050|noevent        152      -1.34           -9.51          60       -1.31            -5.99         -17.33
+       BANKNIFTY|cal050|all        155      -1.47          -10.50          65       -0.96            -5.61         -17.70
+
+Chosen yearly return % of capital (2% max-loss risk per trade): {'2021': 3.41, '2022': 1.09, '2023': -1.45, '2024': 2.09, '2025': 0.62, '2026': 0.52}
+
+Chosen top-5 / bottom-5 trades:
+  sym entry_date  exit_date reason                                                                        legs  cash_u  maxloss     net     R
+NIFTY 2021-11-22 2021-11-25 expiry SC18000@2021-11-25;LC18100@2021-11-25;SP17550@2021-11-25;LP17400@2021-11-25   75.19  20000.0 16124.0 0.806
+NIFTY 2022-04-18 2022-04-21 expiry SC17700@2022-04-21;LC17850@2022-04-21;SP17250@2022-04-21;LP17100@2022-04-21   66.88  20000.0 15844.0 0.792
+NIFTY 2024-01-12 2024-01-18 expiry SC21950@2024-01-18;LC22200@2024-01-18;SP21300@2024-01-18;LP21050@2024-01-18   90.77  20000.0 11189.0 0.559
+NIFTY 2024-02-12 2024-02-15 expiry SC22050@2024-02-15;LC22200@2024-02-15;SP21500@2024-02-15;LP21300@2024-02-15   60.18  20000.0  8396.0 0.420
+NIFTY 2022-03-21 2022-03-24 expiry SC17600@2022-03-24;LC17800@2022-03-24;SP16950@2022-03-24;LP16650@2022-03-24   87.49  20000.0  8026.0 0.401
+  sym entry_date  exit_date reason                                                                        legs  cash_u  maxloss      net      R
+NIFTY 2023-02-17 2023-02-23   stop SC18300@2023-02-23;LC18450@2023-02-23;SP17800@2023-02-23;LP17550@2023-02-23   35.81  20000.0 -20522.0 -1.026
+NIFTY 2022-02-16 2022-02-24 expiry SC17850@2022-02-24;LC18200@2022-02-24;SP16800@2022-02-24;LP16200@2022-02-24   70.25  20000.0 -18605.0 -0.930
+NIFTY 2024-11-29 2024-12-05 expiry SC24450@2024-12-05;LC24700@2024-12-05;SP23550@2024-12-05;LP23200@2024-12-05   49.22  20000.0 -13732.0 -0.687
+NIFTY 2021-10-08 2021-10-14 expiry SC18100@2021-10-14;LC18300@2021-10-14;SP17500@2021-10-14;LP17200@2021-10-14   36.07  20000.0 -12841.0 -0.642
+NIFTY 2024-11-08 2024-11-14   stop SC24600@2024-11-14;LC24900@2024-11-14;SP23750@2024-11-14;LP23400@2024-11-14   36.89  20000.0 -11863.0 -0.593
+  IS: n=27 net=30,514  ex-top1=14,390  ex-top2=-1,454  ex-top5=-21,279  worst=-20,522  missing-price-days=0
+  OOS: n=41 net=32,289  ex-top1=21,100  ex-top2=12,704  ex-top5=-8,742  worst=-13,732  missing-price-days=0
+
+Correlation with the live BANKNIFTY VRP condor:
+  replica stats: {'IS_trades': 70, 'IS_ann_ret_pct': np.float64(0.97), 'IS_sharpe': 0.21, 'IS_maxdd_pct': -6.21, 'OOS_trades': 15, 'OOS_ann_ret_pct': np.float64(2.33), 'OOS_sharpe': 1.41, 'OOS_maxdd_pct': -1.1}
+  corr daily, chosen vs replica: {'IS': 0.116, 'OOS': 0.093, 'FULL': 0.102}
+  corr weekly, chosen vs replica: {'IS': 0.149, 'OOS': 0.073, 'FULL': 0.116}
+  corr monthly, chosen vs ORIGINAL vrp_backtest condor: {'IS': 0.099, 'OOS': 0.43, 'FULL': 0.206}
+  corr monthly, chosen vs replica: {'IS': 0.022, 'OOS': 0.23, 'FULL': 0.039}
+  IS: replica alone sharpe=0.21 ann=0.97% | replica+chosen sharpe=0.35 ann=2.01% maxdd=-7.92%
+  OOS: replica alone sharpe=1.41 ann=2.33% | replica+chosen sharpe=1.02 ann=3.55% maxdd=-3.62%
+
+[stage 2 done in 52s]

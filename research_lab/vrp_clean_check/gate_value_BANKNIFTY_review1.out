@@ -1,0 +1,93 @@
+====================================================================================================
+BANKNIFTY  (1 lot, same-day entry at settle, clean data, every day with a clean condor)
+
+-- IS: days 709, gated 187, expiry clusters 154; mean P&L gated 440 vs ungated -94
+   gate premium (raw             ):    534  [90%    -40,   1132]
+   gate premium (within dow x DTE):    509  [90%    -80,   1092]
+   mean P&L on gated days:    440  [90%   -101,    898]
+   P&L by VRP bucket (cal-IV minus RV, vol pts):
+              size    mean
+   vrp                    
+   (-100, 0]   136   345.0
+   (0, 2]      140  -295.0
+   (2, 3]       86  -420.0
+   (3, 4]       82   -24.0
+   (4, 5]       78  -216.0
+   (5, 6]       63  -200.0
+   (6, 7]       39   369.0
+   (7, 10]      58   531.0
+   (10, 100]    27  1838.0
+   trading-day-consistent gate (IV_td-RV>=5): gated days 111; mean gated P&L 773; within-cell premium 911 [90% 105, 1699]
+   mean IV_cal/IV_td on gated days 1.111; on all days 1.045
+
+-- OOS: days 310, gated 50, expiry clusters 68; mean P&L gated 359 vs ungated -326
+   gate premium (raw             ):    686  [90%   -897,   2327]
+   gate premium (within dow x DTE):    522  [90%  -1003,   2121]
+   mean P&L on gated days:    359  [90%  -1049,   1768]
+   P&L by VRP bucket (cal-IV minus RV, vol pts):
+              size    mean
+   vrp                    
+   (-100, 0]   100  -532.0
+   (0, 2]       74  -556.0
+   (2, 3]       28   -19.0
+   (3, 4]       29    56.0
+   (4, 5]       29   290.0
+   (5, 6]       19  -713.0
+   (6, 7]        5  2599.0
+   (7, 10]      14  -257.0
+   (10, 100]    12  1842.0
+   trading-day-consistent gate (IV_td-RV>=5): gated days 51; mean gated P&L -269; within-cell premium 491 [90% -1243, 2033]
+   mean IV_cal/IV_td on gated days 1.070; on all days 0.988
+
+-- live regime monthly-only (expiry > 2024-11-20): days 104, gated 13 in 8 expiry cycles (of 22)
+   mean P&L gated 134 (n=13) vs ungated -308
+   mean IV_cal/IV_td: all days 0.959; entry-day weekday x DTE mix:
+             n  gated      f
+   dow dte                  
+   Fri 3     1      0  0.695
+       4    11      0  0.820
+       5     1      0  0.932
+       6     7      0  0.941
+   Mon 2     1      0  1.204
+       3     8      2  1.139
+       7     1      1  0.910
+       8    12      2  1.010
+   Thu 5    11      0  0.896
+       6     1      0  0.983
+       7     8      1  0.974
+   Tue 2     8      3  1.091
+       6     1      0  0.851
+       7    12      2  0.979
+       8     1      0  0.951
+   Wed 5     1      0  0.761
+       6    11      1  0.943
+       8     8      1  1.006
+
+-- live regime Tuesday expiries (expiry >= 2025-09-01): days 56, gated 5 in 4 expiry cycles (of 12)
+   mean P&L gated 3690 (n=5) vs ungated 564
+   mean IV_cal/IV_td: all days 0.913; entry-day weekday x DTE mix:
+             n  gated      f
+   dow dte                  
+   Fri 3     1      0  0.695
+       4    10      0  0.817
+   Mon 7     1      1  0.910
+       8    11      1  1.007
+   Thu 5    10      0  0.892
+   Tue 6     1      0  0.851
+       7    11      2  0.975
+   Wed 5     1      0  0.761
+       6    10      1  0.939
+
+-- IS weekly era for comparison: weekday x DTE mix of gated days and IV_cal/IV_td
+              n  gated      f  pnl_gated
+   dow dte                              
+   Fri 5     20      1  0.902     3296.0
+       6    123     12  0.955     2299.0
+   Mon 2     19      3  1.153     1454.0
+       3    127     62  1.170      484.0
+   Thu 6     20      1  0.960     2557.0
+       7    125     21  0.990      273.0
+   Tue 2    123     57  1.172      -96.0
+       8      8      0  1.018        NaN
+   Wed 7     20      2  0.999    -2105.0
+       8    124     28  1.013      656.0

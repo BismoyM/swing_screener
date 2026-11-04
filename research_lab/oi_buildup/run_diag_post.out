@@ -1,0 +1,21 @@
+a) locked LS oi_mom k=60 R=20 N=15, rebalance phase sensitivity
+  offset  0: IS cagr  11.17 sh  1.05 dd -10.73 | OOS cagr   3.14 sh  0.33 dd -24.85
+  offset  5: IS cagr   9.65 sh  0.94 dd -10.10 | OOS cagr   6.08 sh  0.59 dd -12.73
+  offset 10: IS cagr   7.77 sh  0.78 dd -11.43 | OOS cagr   2.96 sh  0.32 dd -16.26
+  offset 15: IS cagr   5.15 sh  0.54 dd -11.56 | OOS cagr   7.19 sh  0.65 dd -19.06
+
+b) daily rank IC x100 (forward open->open excess), NW t; IS vs OOS
+  OI change k= 1 -> fwd h= 1  IS: IC  -2.89  t  -8.89  days 736
+  OI change k= 1 -> fwd h= 1  OOS: IC  -1.23  t  -3.47  days 668
+  OI change k= 1 -> fwd h= 5  IS: IC  -2.09  t  -5.84  days 732
+  OI change k= 1 -> fwd h= 5  OOS: IC  -1.43  t  -3.15  days 664
+  OI change k=60 -> fwd h=20  IS: IC   3.18  t   3.38  days 658
+  OI change k=60 -> fwd h=20  OOS: IC   1.64  t   1.60  days 649
+
+c) overlap of the locked LS book
+  IS: corr(oi_mom LS, 60d price-mom LS) -0.03   corr(oi_mom LS, NIFTY) -0.01   price-mom LS: {'cagr': np.float64(-3.91), 'sharpe': np.float64(-0.16), 'maxdd': np.float64(-27.66), 'vol': np.float64(16.7)}
+  OOS: corr(oi_mom LS, 60d price-mom LS) -0.17   corr(oi_mom LS, NIFTY) -0.13   price-mom LS: {'cagr': np.float64(-1.61), 'sharpe': np.float64(-0.01), 'maxdd': np.float64(-28.62), 'vol': np.float64(16.6)}
+
+d) concentration of the locked LS book (gross P&L in NAV units)
+  IS: trades 1020, gross 0.493 (long leg 0.781, short leg -0.288); top-1 7.7%, top-5 31.3%, top-10 51.4%; gross ex top-10 0.240; top-3 symbols [('IDEA', 0.074), ('NATIONALUM', 0.054), ('AARTIIND', 0.051)]
+  OOS: trades 1020, gross 0.282 (long leg 0.343, short leg -0.061); top-1 15.7%, top-5 48.9%, top-10 84.9%; gross ex top-10 0.043; top-3 symbols [('OFSS', 0.072), ('BEL', 0.038), ('BERGEPAINT', 0.035)]

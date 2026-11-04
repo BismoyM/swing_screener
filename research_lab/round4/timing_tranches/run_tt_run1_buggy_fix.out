@@ -1,0 +1,56 @@
+[   0.4s] yahoo 4399 2009-01-02 .. 2026-11-03 | tickers 507
+[   1.8s] panel 1410 2021-01-01 .. 2026-09-18 | names 298 | split adjustments 40 | artefact fixes (fix variant) 19
+[   1.8s]    fix ('ASTRAL', '2023-03-14', -0.2597, -0.016, 1.3293, 'yahoo')
+[   1.8s]    fix ('BERGEPAINT', '2023-09-22', -0.155, 0.0663, 1.2618, 'yahoo')
+[   1.8s]    fix ('CONCOR', '2025-07-04', -0.1954, 0.0058, 1.25, 'yahoo')
+[   1.8s]    fix ('GAIL', '2022-09-06', -0.3215, 0.0207, 1.5042, 'yahoo')
+[   1.8s]    fix ('HINDPETRO', '2024-06-21', -0.3493, -0.0239, 1.5, 'yahoo')
+[   1.8s]    fix ('IOC', '2022-06-30', -0.2293, 0.0143, 1.3162, 'yahoo')
+[   1.8s]    fix ('IRCTC', '2021-10-28', -0.7731, 0.1059, 4.8749, 'yahoo')
+[   1.8s]    fix ('MOTHERSON', '2022-10-03', -0.3316, 0.0039, 1.5019, 'yahoo')
+[   1.8s]    fix ('MOTHERSON', '2025-07-18', -0.3438, -0.0157, 1.5, 'yahoo')
+[   1.8s]    fix ('PEL', '2022-08-30', -0.4107, 0.0293, 1.7466, 'adj_close')
+[   1.8s]    fix ('PFC', '2023-09-21', -0.202, 0.0008, 1.2541, 'yahoo')
+[   1.8s]    fix ('POWERGRID', '2021-07-29', -0.267, -0.0215, 1.3349, 'yahoo')
+[   1.8s]    fix ('POWERGRID', '2023-09-12', -0.2775, -0.0357, 1.3347, 'yahoo')
+[   1.8s]    fix ('RECLTD', '2022-08-17', -0.237, 0.0238, 1.3418, 'yahoo')
+[   1.8s]    fix ('RELIANCE', '2023-07-19', -0.2192, 0.0076, 1.2905, 'yahoo')
+[   1.8s]    fix ('RELIANCE', '2023-07-20', 0.1938, -0.0012, 0.8367, 'yahoo')
+[   1.8s]    fix ('SIEMENS', '2025-04-07', -0.4293, -0.0278, 1.7036, 'yahoo')
+[   1.8s]    fix ('TATAMOTORS', '2025-10-14', -0.4015, 0.0, 1.6709, 'yahoo')
+[   1.8s]    fix ('TRENT', '2026-06-04', -0.3335, -0.0003, 1.5, 'yahoo')
+[   2.5s] pit_top100 cost 0.002: singles done
+[   3.0s] pit_top100 cost 0.0025: singles done
+[   3.6s] pit_top150 cost 0.002: singles done
+[   4.2s] pit_top150 cost 0.0025: singles done
+[   4.8s] pit_top200 cost 0.002: singles done
+[   5.3s] pit_top200 cost 0.0025: singles done
+[   5.5s] fo_panel cost 0.002: singles done
+[   5.7s] fo_panel cost 0.0025: singles done
+[   5.9s] fo_panel_fix cost 0.002: singles done
+[   6.1s] fo_panel_fix cost 0.0025: singles done
+[   6.2s] offsets.csv rows 220
+[   6.4s] pit_top100 cost 0.002: tranches done
+[   6.7s] pit_top100 cost 0.0025: tranches done
+[   6.9s] pit_top150 cost 0.002: tranches done
+[   7.2s] pit_top150 cost 0.0025: tranches done
+[   7.4s] pit_top200 cost 0.002: tranches done
+[   7.7s] pit_top200 cost 0.0025: tranches done
+[   7.8s] fo_panel cost 0.002: tranches done
+[   8.0s] fo_panel cost 0.0025: tranches done
+[   8.1s] fo_panel_fix cost 0.002: tranches done
+[   8.3s] fo_panel_fix cost 0.0025: tranches done
+[   8.3s] tranches.csv rows 300 (configs 270 )
+[   8.3s] DECISION fo_panel 0.002 {'median_single_ex_tr': 0.0851, 'median_single_maxdd': -0.2147, 'k4_ex_tr': 0.1105, 'k4_maxdd': -0.1626, 'cond1': True, 'cond2': True, 'L_ex_tr': 0.1056, 'L_maxdd': -0.1676, 'k4_dd_vs_L': True, 'k4_phase_ex_min': 0.0684, 'k4_phase_ex_med': 0.0867, 'k4_phase_dd_min': -0.2026, 'k4_phase_dd_med': -0.1639, 'k4_phase_pass': 4, 'k4_phase_n': 5, 'pass': True}
+[   8.3s] DECISION fo_panel 0.0025 {'median_single_ex_tr': 0.0815, 'median_single_maxdd': -0.2169, 'k4_ex_tr': 0.1068, 'k4_maxdd': -0.1625, 'cond1': True, 'cond2': True, 'L_ex_tr': 0.1016, 'L_maxdd': -0.1676, 'k4_dd_vs_L': True, 'k4_phase_ex_min': 0.0648, 'k4_phase_ex_med': 0.083, 'k4_phase_dd_min': -0.2035, 'k4_phase_dd_med': -0.1639, 'k4_phase_pass': 4, 'k4_phase_n': 5, 'pass': True}
+[   8.3s] DECISION fo_panel_fix 0.002 {'median_single_ex_tr': 0.0858, 'median_single_maxdd': -0.2131, 'k4_ex_tr': 0.1003, 'k4_maxdd': -0.1512, 'cond1': True, 'cond2': True, 'L_ex_tr': 0.0937, 'L_maxdd': -0.1556, 'k4_dd_vs_L': True, 'k4_phase_ex_min': 0.0586, 'k4_phase_ex_med': 0.0824, 'k4_phase_dd_min': -0.2026, 'k4_phase_dd_med': -0.1596, 'k4_phase_pass': 2, 'k4_phase_n': 5, 'pass': True}
+[   8.3s] DECISION fo_panel_fix 0.0025 {'median_single_ex_tr': 0.0822, 'median_single_maxdd': -0.2142, 'k4_ex_tr': 0.0966, 'k4_maxdd': -0.1512, 'cond1': True, 'cond2': True, 'L_ex_tr': 0.0895, 'L_maxdd': -0.1555, 'k4_dd_vs_L': True, 'k4_phase_ex_min': 0.0549, 'k4_phase_ex_med': 0.0789, 'k4_phase_dd_min': -0.2035, 'k4_phase_dd_med': -0.1623, 'k4_phase_pass': 2, 'k4_phase_n': 5, 'pass': True}
+[   8.3s] DECISION pit_top100 0.002 {'median_single_ex_tr': 0.0225, 'median_single_maxdd': -0.4225, 'k4_ex_tr': 0.0339, 'k4_maxdd': -0.3491, 'cond1': True, 'cond2': True, 'L_ex_tr': 0.066, 'L_maxdd': -0.373, 'k4_dd_vs_L': True, 'k4_phase_ex_min': 0.0213, 'k4_phase_ex_med': 0.0293, 'k4_phase_dd_min': -0.4012, 'k4_phase_dd_med': -0.3853, 'k4_phase_pass': 4, 'k4_phase_n': 5, 'pass': True}
+[   8.3s] DECISION pit_top100 0.0025 {'median_single_ex_tr': 0.0187, 'median_single_maxdd': -0.4251, 'k4_ex_tr': 0.03, 'k4_maxdd': -0.352, 'cond1': True, 'cond2': True, 'L_ex_tr': 0.062, 'L_maxdd': -0.376, 'k4_dd_vs_L': True, 'k4_phase_ex_min': 0.0174, 'k4_phase_ex_med': 0.0255, 'k4_phase_dd_min': -0.4041, 'k4_phase_dd_med': -0.3883, 'k4_phase_pass': 4, 'k4_phase_n': 5, 'pass': True}
+[   8.3s] DECISION pit_top150 0.002 {'median_single_ex_tr': 0.0673, 'median_single_maxdd': -0.4315, 'k4_ex_tr': 0.0658, 'k4_maxdd': -0.369, 'cond1': False, 'cond2': True, 'L_ex_tr': 0.0946, 'L_maxdd': -0.3611, 'k4_dd_vs_L': False, 'k4_phase_ex_min': 0.0698, 'k4_phase_ex_med': 0.0742, 'k4_phase_dd_min': -0.4205, 'k4_phase_dd_med': -0.3749, 'k4_phase_pass': 5, 'k4_phase_n': 5, 'pass': False}
+[   8.3s] DECISION pit_top150 0.0025 {'median_single_ex_tr': 0.0632, 'median_single_maxdd': -0.4341, 'k4_ex_tr': 0.0617, 'k4_maxdd': -0.3744, 'cond1': False, 'cond2': True, 'L_ex_tr': 0.0904, 'L_maxdd': -0.3641, 'k4_dd_vs_L': False, 'k4_phase_ex_min': 0.0657, 'k4_phase_ex_med': 0.0701, 'k4_phase_dd_min': -0.4229, 'k4_phase_dd_med': -0.3774, 'k4_phase_pass': 5, 'k4_phase_n': 5, 'pass': False}
+[   8.3s] DECISION pit_top200 0.002 {'median_single_ex_tr': 0.0927, 'median_single_maxdd': -0.4629, 'k4_ex_tr': 0.0987, 'k4_maxdd': -0.366, 'cond1': True, 'cond2': True, 'L_ex_tr': 0.1333, 'L_maxdd': -0.3305, 'k4_dd_vs_L': False, 'k4_phase_ex_min': 0.0909, 'k4_phase_ex_med': 0.0986, 'k4_phase_dd_min': -0.4363, 'k4_phase_dd_med': -0.4032, 'k4_phase_pass': 4, 'k4_phase_n': 5, 'pass': True}
+[   8.3s] DECISION pit_top200 0.0025 {'median_single_ex_tr': 0.0885, 'median_single_maxdd': -0.4667, 'k4_ex_tr': 0.0946, 'k4_maxdd': -0.3716, 'cond1': True, 'cond2': True, 'L_ex_tr': 0.1292, 'L_maxdd': -0.333, 'k4_dd_vs_L': False, 'k4_phase_ex_min': 0.0868, 'k4_phase_ex_med': 0.0944, 'k4_phase_dd_min': -0.4387, 'k4_phase_dd_med': -0.4061, 'k4_phase_pass': 4, 'k4_phase_n': 5, 'pass': True}
+[   8.4s] yearly_2L.csv rows 27
+[   8.5s] practicality {'asof': '2026-11-03', 'n_live_universe': 210, 'n_fo': 210, 'over_20k': '4 names', 'over_10k': 12, 'over_6667': 16, 'over_5k': '22 names', 'median_price': 1056.1000366210938}
+[   8.5s] exec audit rows (|open/close-1|>15% on a traded name) 190 | big-move rows in held panel names 145

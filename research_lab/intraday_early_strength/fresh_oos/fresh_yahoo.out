@@ -1,0 +1,4 @@
+source=yahoo 2026-09-19..2026-11-02
+  slippage 0.03%/side: {'days': 29, 'trades': 87, 'win%': np.float64(43.7), 'pf': np.float64(0.91), 'net': -4520, 'gross': 4935, 'per_trade': np.float64(-52.0), 'per_day_t': np.float64(-0.26), 'maxdd': -16330, 'net_ex_top3': -18800, 'stops': 19}
+  slippage 0.06%/side: {'days': 29, 'trades': 87, 'win%': np.float64(43.7), 'pf': np.float64(0.84), 'net': -7920, 'gross': 4935, 'per_trade': np.float64(-91.0), 'per_day_t': np.float64(-0.46), 'maxdd': -18383, 'net_ex_top3': -22082, 'stops': 19}
+yahoo runs done

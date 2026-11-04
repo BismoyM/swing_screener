@@ -1,0 +1,12 @@
+no-look-ahead OK at 1015 (slot 11): 8 longs / 0 shorts at X=0.03,Y=3
+no-look-ahead OK at 1030 (slot 14): 9 longs / 0 shorts at X=0.03,Y=3
+no-look-ahead OK at 1045 (slot 17): 11 longs / 0 shorts at X=0.03,Y=3
+leg geometry OK (fill at open of k+1, stops/targets per prereg, shares = notional // entry)
+pairing OK:        sym  side  rank  n_pairs      rel  rvol
+      GRSE  long     1        2  0.07922  7.41
+      HFCL  long     2        2  0.07498  5.85
+AUROPHARMA short     1        2 -0.02717  2.71
+    MARUTI short     2        2 -0.01719  3.00
+flat round trip cost on Rs99,000: long 14.4 bps (2x slip 20.4), short 14.4 bps
+flat round trip cost on Rs49,500: long 16.7 bps (2x slip 22.7), short 16.7 bps
+ALL MECHANICS CHECKS PASSED

@@ -1,0 +1,38 @@
+[1] sanity L09_K4_noreg: daily-equity end 1.615530 vs prod(1+net) 1.615530
+
+[2] equal-weight baselines with the NIFTY 200d regime filter:
+   baseline EW all sectors, regime=True IS    9.7% vs  11.1% Shp  0.71 DD -16.4% | OOS    8.8% vs   2.7% Shp  0.86 DD -13.6% | fail
+   baseline EW all stocks, regime=True IS   10.4% vs  11.1% Shp  0.75 DD -15.6% | OOS    8.7% vs   2.7% Shp  0.87 DD -13.0% | fail
+
+[3] top-K minus bottom-K sector spread (gross, no regime), mean monthly % [t-stat]:
+ L  K  IS_spread%  IS_t  IS_win%  OOS_spread%  OOS_t  OOS_win%
+ 3  2        1.37  1.41       67        -0.81  -0.74        48
+ 3  3       -0.05 -0.06       46        -0.48  -0.53        55
+ 3  4       -0.21 -0.30       42        -0.30  -0.38        52
+ 6  2        0.24  0.26       50        -1.11  -1.06        48
+ 6  3       -0.23 -0.30       46        -0.34  -0.36        45
+ 6  4       -0.26 -0.42       50        -0.60  -0.66        48
+ 9  2        0.39  0.49       46        -1.66  -1.44        48
+ 9  3        0.47  0.68       58        -0.84  -0.74        52
+ 9  4        0.56  1.00       62        -0.72  -0.74        52
+12  2        0.31  0.43       58        -0.28  -0.22        48
+12  3        0.44  0.72       62        -0.74  -0.76        42
+12  4        1.00  1.71       62         0.01   0.01        45
+
+[4] live mom12 monthly returns, raw panel vs adjusted closes -- largest gaps:
+               raw  adjusted    diff
+date                                
+2026-01-30 -0.1408   -0.0163  0.1244
+2025-06-30  0.0198    0.1098  0.0900
+2022-09-30 -0.0706   -0.0042  0.0663
+2024-05-31  0.0076    0.0394  0.0318
+2023-11-30  0.1534    0.1288 -0.0245
+2024-10-31 -0.0440   -0.0672 -0.0232
+2022-04-29 -0.0368   -0.0591 -0.0223
+2024-06-28  0.0344    0.0133 -0.0212
+2024-07-31  0.0428    0.0628  0.0199
+2023-09-29  0.0830    0.1017  0.0186
+   raw-run holdings for 2026-01-30 and their RAW monthly returns:
+   {'LTF': -0.094, 'ABCAPITAL': -0.05, 'RBLBANK': -0.054, 'LAURUSLABS': -0.129, 'MCX': -0.773, 'MUTHOOTFIN': 0.005, 'AUBANK': -0.012, 'MANAPPURAM': -0.077, 'NYKAA': -0.104, 'UPL': -0.115}
+
+extra evaluations in this script: 14

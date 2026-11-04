@@ -1,0 +1,43 @@
+FINAL CONFIG (pre-registered rule, status: FAILED_ON_DEV (fallback: highest score, run once on HOLDOUT for information)): R25_X4_green_vwap-atr3
+DEV  {'n': 190, 'win': 41.6, 'net': -66507, 'net_2x': -87424, 'per_year': -33368, 'months_pos': 41.7, 'worst_month': -13142, 'pf': np.float64(0.74), 't_day': -1.71}
+DEV robustness entry_one_bar_later: {'n': 190, 'win': 41.1, 'net': -64713, 'net_2x': -85637, 'per_year': -32467, 'months_pos': 37.5, 'worst_month': -19523, 'pf': np.float64(0.74), 't_day': -1.66}
+DEV robustness market_gate_removed: {'n': 243, 'win': 40.3, 'net': -74110, 'net_2x': -100229, 'per_year': -37182, 'months_pos': 41.7, 'worst_month': -17138, 'pf': np.float64(0.77), 't_day': -1.64}
+DEV robustness net_without_best_5: -97991
+DEV robustness dev_year_nets: {'2022-11..2023-10': -26907, '2023-11..2024-10': -39600}
+DEV robustness by_decision_hour: {11: {'n': 131, 'net': -52164}, 12: {'n': 24, 'net': -19479}, 13: {'n': 32, 'net': 10456}, 14: {'n': 3, 'net': -5320}}
+DEV      {'n': 190, 'win': 41.6, 'net': -66507, 'net_2x': -87424, 'per_year': -33368, 'months_pos': 41.7, 'worst_month': -13142, 'pf': np.float64(0.74), 't_day': -1.71, 'gross_bps': -7.5, 'reasons': {'eod': 77, 'stop': 73, 'target': 40}}
+HOLDOUT  {'n': 190, 'win': 41.6, 'net': -66507, 'net_2x': -87424, 'per_year': -33368, 'months_pos': 41.7, 'worst_month': -13142, 'pf': np.float64(0.74), 't_day': -1.71, 'gross_bps': -7.5, 'reasons': {'eod': 77, 'stop': 73, 'target': 40}}
+SEEN     {'n': 190, 'win': 41.6, 'net': -66507, 'net_2x': -87424, 'per_year': -33368, 'months_pos': 41.7, 'worst_month': -13142, 'pf': np.float64(0.74), 't_day': -1.71, 'gross_bps': -7.5, 'reasons': {'eod': 77, 'stop': 73, 'target': 40}}
+MONTHLY
+         trades  wins  win%      net       cum period   net_2x
+month                                                         
+2022-11      39     9  23.1 -38323.0  -38323.0    DEV -42585.0
+2022-12      12     6  50.0   7403.0  -30920.0    DEV   6332.0
+2023-01      18     9  50.0   3309.0  -27611.0    DEV   1181.0
+2023-02      30    15  50.0 -39426.0  -67037.0    DEV -42938.0
+2023-03      21     6  28.6 -15048.0  -82085.0    DEV -17537.0
+2023-04       9     0   0.0  -7717.0  -89802.0    DEV  -8780.0
+2023-05      27    15  55.6  11255.0  -78547.0    DEV   8052.0
+2023-06      27    15  55.6  -2812.0  -81359.0    DEV  -5301.0
+2023-07      30    18  60.0     50.0  -81309.0    DEV  -3146.0
+2023-08      21    12  57.1  14212.0  -67097.0    DEV  11720.0
+2023-09      18    12  66.7  12086.0  -55011.0    DEV   9953.0
+2023-10      18     3  16.7 -25709.0  -80720.0    DEV -27479.0
+2023-11      15     6  40.0   1971.0  -78749.0    DEV    192.0
+2023-12      24     9  37.5 -32419.0 -111168.0    DEV -35258.0
+2024-01      21     6  28.6 -15387.0 -126555.0    DEV -17872.0
+2024-02      39    21  53.8   8302.0 -118253.0    DEV   4388.0
+2024-03      27    12  44.4  16715.0 -101538.0    DEV  14224.0
+2024-04      15     3  20.0 -35534.0 -137072.0    DEV -37298.0
+2024-05      21     6  28.6 -15052.0 -152124.0    DEV -17142.0
+2024-06      18     9  50.0  31837.0 -120287.0    DEV  29694.0
+2024-07      27     9  33.3 -19656.0 -139943.0    DEV -22846.0
+2024-08      18     9  50.0 -12623.0 -152566.0    DEV -14752.0
+2024-09      36    15  41.7  -7743.0 -160309.0    DEV -11994.0
+2024-10      39    12  30.8 -39211.0 -199520.0    DEV -43081.0
+CALENDAR YEARS (Rs1.98L per decision, not compounded)
+year  trades  win    net  net_2x  months_pos  months  rs2L_becomes
+2022      51 29.4 -30920  -36253           1       2        169080
+2023     258 46.5 -80250 -109341           6      12        119750
+2024     261 39.1 -88352 -116679           3      10        111648
+HOLDOUT pass (net > 0 and PF > 1.05): False ; HOLDOUT win >= 60%: False

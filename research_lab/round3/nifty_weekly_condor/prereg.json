@@ -1,0 +1,106 @@
+{
+  "study": "NIFTY weekly VRP-gated iron condor (round3/nifty_weekly_condor)",
+  "ai_assisted": true,
+  "registered_at": "2026-11-04, before any P&L of any config was computed (only data-quality checks and IS gate pass-rates, which contain no P&L, were looked at)",
+  "question": "Can a NIFTY weekly defined-risk premium-selling rule give >=70% winning trades AND profit in (almost) every calendar year with >=~25 trades a year, judged by what Rs2,00,000 becomes each year?",
+  "prior_expectation": "Negative is likely. Seen before this study: NIFTY condor at legacy VRP>=5 (calendar IV - RV20) had PF 1.15 IS / 1.47 OOS on few trades; unconditional NIFTY weekly condor lost money; NIFTY weekly put-writes failed OOS (research_lab/options_putwrite); short_vol_variants found nothing that cleared its IS bar. IS gate pass-rates show the legacy gate passes on only ~7% of weekly cycle starts (2021-23), so >=25 trades/yr forces a gate near the median VRP.",
+
+  "data": {
+    "options": "~/gamma_lab_data/parquet/by_symbol/NIFTY.parquet, EOD settle (== close for traded contracts)",
+    "spot": "official NIFTY close from research_lab/round3/yahoo_daily.pkl['nifty'] (matches the published close exactly 2024+; the gamma_lab panel close 2021-23 is a PCP reconstruction, used only as fallback)",
+    "expiry_settlement": "FSP = settle of the expiring rows on the expiry day (one unique value per expiry, equals published close 2024+)",
+    "vix": "yahoo_daily.pkl['vix'], forward-filled at most 3 sessions",
+    "calendar": "trading sessions = option-data dates U Yahoo NIFTY dates; expiries = days with FSP rows (Thursday until 2025-08-28, Tuesday from 2025-09-02, holiday-shifted ones included)"
+  },
+
+  "periods": {
+    "assignment": "by weekly cycle (expiry date). A cycle = sessions from the previous real expiry day (inclusive) to its expiry (exclusive of entry on expiry day itself).",
+    "in_sample": "cycles with expiry 2021-01-14 .. 2023-12-28 (entries can be on 2021-01-07 .. 2023-12-27)",
+    "out_of_sample": "cycles with expiry 2024-01-04 .. 2026-09-15 (run ONCE, for the pick only, plus the pre-registered sensitivities and the secondary walk-forward below)",
+    "calendar_year_reporting": "by exit date"
+  },
+
+  "fixed_engine": {
+    "position_limit": "at most one open condor and at most one trade per weekly cycle; no re-entry in the same cycle after a stop/profit-take",
+    "iv": "ATM IV of the traded (nearest live) weekly expiry at day-d settles: strike nearest spot among strikes with CE&PE volume>0 & OI>0, within 1% of spot, put-call-parity spot within 1%; mean of CE/PE IV; r=6.5%. Two clocks: IV_cal with T=calendar days/365; IV_td with T=sessions-to-expiry/252 (sessions after d up to and including the expiry day).",
+    "rv": "RV_n = stdev of the last n daily log returns of the official close x sqrt(252), known at day-d close",
+    "strikes": "S = PCP spot of the ATM strike; SD = S*IV_cal*sqrt(days/365) (clock-free total variance). Short call/put = liquid strike nearest S +/- k*SD (must be OTM); long wings = liquid strike nearest short +/- w*SD, strictly beyond the short. Liquid = volume >= 100 lots and OI > 0 on the entry day. Skip if any chosen strike is further than max(75 pts, 0.1*SD) from its target, if a wing is not cheaper than its short, if net credit <= 0 or width <= credit.",
+    "fills": "entry at day-d settle with 1% adverse slippage per leg (SELL x0.99, BUY x1.01); early exits (stop/profit-take) at that day's settle with 1% adverse slippage; expiry = cash settlement at FSP intrinsic (no slippage, it is not a fill)",
+    "charges": "gamma_lab/costs.py dated schedule (STT on sell premium, exchange, SEBI, stamp on buys, GST 18% on brokerage+exchange+SEBI, Rs20 per executed order). Orders counted correctly: an expiry-settled leg has no exit order. Exercise STT on long legs that finish ITM: 0.125% of intrinsic value (0.15% from 2026-04-01). Conservative addition: option sell-premium STT 0.15% from 2026-04-01 (Budget 2026; costs.py leaves it at 0.10%).",
+    "stops_and_targets": "checked once per day on EOD settles, from the session after entry up to the session before expiry (never on expiry day); exits execute at that same EOD settle -- intraday breaches are invisible with this data (declared limitation)",
+    "sizing_rs2L": "risk budget Rs20,000 per trade; lots = floor(20000 / ((width - net credit) * lot_size)), width = wider of the two wings, lot_size = that contract's lot on the entry day. If floor = 0, the too-wide wing(s) are moved inward one liquid strike at a time until one lot fits; skip if impossible. Margin estimate per position = max loss + 2% of short notional (S*units), reported; capital Rs2,00,000 never compounded.",
+    "win": "a trade with net Rs > 0 after slippage and all charges"
+  },
+
+  "levels": {
+    "entry": {
+      "E5": "close of the first session of the cycle (= previous expiry day): ~4-5 sessions to expiry (3 at the 2025-09 Thursday->Tuesday transition)",
+      "E3": "close of the session with exactly 3 sessions to expiry (skip cycle if that date is missing)",
+      "EF": "close of the first session of the cycle with 2 <= sessions-to-expiry <= 5 at which the gate passes"
+    },
+    "gate": {
+      "G0": "none",
+      "GL": "legacy: IV_cal - RV20 >= 5 vol pts (the vrp_backtest/vrp_paper rule; reference only)",
+      "T0": "IV_td - RV20 >= 0",
+      "T1": "IV_td - RV20 >= 1",
+      "T2": "IV_td - RV20 >= 2",
+      "R2": "IV_td - RV10 >= 2",
+      "X2": "VIX - RV20 >= 2",
+      "X3": "VIX - RV20 >= 3",
+      "X4": "VIX - RV20 >= 4",
+      "P50": "VIX percentile rank over the trailing 252 sessions >= 50% (IV-percentile lever)"
+    },
+    "structure": {"short_sd": [0.8, 1.0, 1.25], "wing_sd": [0.3, 0.5], "base": "short 1.0 SD, wing +0.5 SD"},
+    "exit": {
+      "X1": "stop when cost-to-close - credit >= 2 x credit (base, = live BANKNIFTY rule)",
+      "X0": "no stop, hold to expiry (risk is defined by the wings)",
+      "XP": "profit-take when cost-to-close <= 50% of credit, plus the 2x credit stop",
+      "XS": "underlying stop: exit when the EOD spot closes at/through either short strike"
+    },
+    "events": {
+      "off": "base",
+      "on": "skip a cycle if a pre-announced event falls in (entry date, expiry]: Union Budget days, scheduled RBI MPC decision days (the 2022-05-04 off-cycle hike is excluded as not knowable), 2024-06-04 Lok Sabha results. RBI dates after 2026-02-06 are not available offline -> list ends there (declared)."
+    }
+  },
+
+  "configs": {
+    "stage_A": "entry {E5,E3,EF} x gate {G0,GL,T0,T1,T2,R2,X2,X3,X4,P50} with base structure, exit X1, events off. EF x G0 is identical to E5 x G0 and is not run -> 29 configs.",
+    "stage_B": "for the TOP-2 stage-A (entry, gate) cells: short {0.8,1.0,1.25} x wing {0.3,0.5} x exit {X1,X0,XP,XS} (24 incl. the stage-A base, 23 new) + base with events on (1 new) -> 24 new per cell, 48 total",
+    "total_max": 77,
+    "stage_A_cell_ranking": "rank stage-A configs that have >=75 IS trades and >=20 in each IS year by worst IS calendar-year net (Rs at Rs2L sizing); ties -> higher total IS net. Top 2 distinct cells. If fewer than 2 meet the trade count, fill by worst-year net among all stage-A configs with >=60 IS trades, then by total IS net."
+  },
+
+  "selection_rule_IS_only": {
+    "eligibility": [
+      "E1 IS trades >= 75 and >= 20 in each of 2021, 2022, 2023",
+      "E2 IS win rate >= 70%",
+      "E3 IS net > 0 in each of 2021, 2022, 2023 (calendar years by exit date)",
+      "E4 IS profit factor >= 1.2"
+    ],
+    "score": "maximise the WORST IS calendar-year net (Rs at the Rs2L sizing); ties -> higher total IS net -> fewer non-base levels",
+    "if_none_eligible": "the study is a negative for the bar. A 'closest' config is still nominated for the single OOS run, chosen by the same score among configs meeting E1 only, and reported as NOT meeting the IS bar."
+  },
+
+  "out_of_sample_bar": {
+    "all_of": [
+      "OOS win rate >= 70%",
+      "OOS total net > 0 and OOS PF >= 1.1",
+      "net > 0 in at least 5 of the 6 calendar years 2021..2026 (2026 partial to Sep) and in at least 2 of the 3 OOS years",
+      "OOS trades >= 68 (25/yr over 2.7 years)",
+      "OOS net still > 0 with 2% slippage per fill"
+    ]
+  },
+
+  "sensitivities_for_the_pick": [
+    "slippage 2% per fill (IS and OOS)",
+    "t+1: gate on day t, strikes chosen and filled at day t+1 settles (one-day delay)",
+    "liquidity: minimum entry-leg volume reported per trade"
+  ],
+
+  "walk_forward": {
+    "WF_IS": "anchored yearly re-selection with the same eligibility/score on the training years (>=20 trades in each training year, win >=70%, net>0 each training year, PF>=1.2; score = worst training-year net): train 2021 -> trade 2022; train 2021-22 -> trade 2023. Run twice: over stage A only (non-adaptive set) and over A+B (caveat: B's cells were chosen with full-IS information). If nothing is eligible the walk-forward stays flat that year.",
+    "WF_OOS_secondary": "run once AFTER the pick's OOS result is recorded, cannot change the pick: train 2021-23 -> 2024 (= the pick), train 2021-24 -> 2025, train 2021-25 -> 2026 (partial). Needs all configs evaluated on 2024-2025; reported in full."
+  },
+
+  "reporting": "every config's IS trades, win%, PF, net, per-year net, max drawdown; the pick's trades.csv (2021-01..2026-09) with entry/exit dates, lots, net Rs, reason; monthly P&L; yearly end value of Rs2L (not compounded); report.txt"
+}

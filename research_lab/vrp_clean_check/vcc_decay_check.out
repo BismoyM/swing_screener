@@ -1,0 +1,47 @@
+
+===== BANKNIFTY: next-session change in clean ATM IV (vol pts), 1-day gaps, by weekday x DTE cell
+--- IS: cells with >=3 obs each side
+         count_ungated  count_gated  mean_ungated  mean_gated  diff
+dow dte                                                            
+Mon 2             14.0          3.0         -0.78       -3.36 -2.58
+    3             59.0         60.0         -0.11       -1.52 -1.40
+Thu 7             96.0         21.0         -0.35       -1.65 -1.30
+Tue 2             59.0         56.0          1.02        0.49 -0.53
+Wed 8             89.0         29.0         -0.65       -1.85 -1.20
+    gated-day-weighted mean (gated - ungated) within cell: -1.09 vol pts over 169 gated days; cells with negative diff: 5/5
+    next-day |index return| gated 0.89% vs ungated 0.75%
+--- OOS: cells with >=3 obs each side
+         count_ungated  count_gated  mean_ungated  mean_gated  diff
+dow dte                                                            
+Mon 2             24.0         14.0          0.11       -0.32 -0.43
+    3              6.0          3.0         -0.62        1.58  2.19
+Thu 6             30.0          6.0         -0.73        0.69  1.42
+Tue 2              4.0          4.0          0.70        1.12  0.43
+    8             28.0          5.0         -0.61       -3.73 -3.12
+Wed 7             28.0          6.0         -0.69       -1.64 -0.95
+    gated-day-weighted mean (gated - ungated) within cell: -0.28 vol pts over 38 gated days; cells with negative diff: 3/6
+    next-day |index return| gated 0.94% vs ungated 0.65%
+
+===== NIFTY: next-session change in clean ATM IV (vol pts), 1-day gaps, by weekday x DTE cell
+--- IS: cells with >=3 obs each side
+         count_ungated  count_gated  mean_ungated  mean_gated  diff
+dow dte                                                            
+Mon 3              101           28         -0.24       -2.05 -1.81
+Thu 7              120           10         -0.51       -2.60 -2.09
+Tue 2              102           24          0.64       -0.39 -1.03
+Wed 8              120           11         -0.53       -1.46 -0.93
+    gated-day-weighted mean (gated - ungated) within cell: -1.46 vol pts over 73 gated days; cells with negative diff: 4/4
+    next-day |index return| gated 0.82% vs ungated 0.61%
+--- OOS: cells with >=3 obs each side
+         count_ungated  count_gated  mean_ungated  mean_gated  diff
+dow dte                                                            
+Mon 3             62.0         15.0         -0.35       -1.34 -1.00
+    8             43.0          3.0         -0.59       -5.33 -4.74
+Thu 5             42.0          3.0         -0.46        3.10  3.56
+    7             67.0          4.0         -0.30        0.36  0.66
+Tue 2             57.0         18.0          0.68       -0.34 -1.01
+    7             43.0          3.0         -0.21        0.36  0.56
+Wed 6             41.0          4.0         -0.66       -2.63 -1.97
+    8             66.0          5.0         -0.61       -0.91 -0.30
+    gated-day-weighted mean (gated - ungated) within cell: -0.76 vol pts over 55 gated days; cells with negative diff: 5/8
+    next-day |index return| gated 0.86% vs ungated 0.53%

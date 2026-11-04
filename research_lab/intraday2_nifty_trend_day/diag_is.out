@@ -1,0 +1,36 @@
+IS sessions with prior close: 123   NIFTY 22987 -> 23294 (15:10 closes)
+day (prev close -> 15:10): mean -5.8 bp, up days 43%
+
+entry 10:30 -> 15:10 close, no stop:
+  all                      n=123 mean   -6.5 bp  median   -9.5  t -1.33  win  39%
+  trend(up,>twap,nearHi)   n= 45 mean  -16.1 bp  median  -10.8  t -3.14  win  33%
+  up & >twap               n= 48 mean  -18.2 bp  median  -11.3  t -3.64  win  31%
+  down & <twap             n= 38 mean   -5.6 bp  median   -7.5  t -0.54  win  37%
+  up & <twap               n= 16 mean   12.2 bp  median   21.2  t  0.90  win  56%
+  down & >twap             n= 21 mean    4.2 bp  median  -11.1  t  0.27  win  48%
+
+entry 11:00 -> 15:10 close, no stop:
+  all                      n=123 mean   -5.0 bp  median   -8.0  t -0.99  win  40%
+  trend(up,>twap,nearHi)   n= 44 mean  -17.4 bp  median  -11.8  t -3.50  win  36%
+  up & >twap               n= 44 mean  -17.4 bp  median  -11.8  t -3.50  win  36%
+  down & <twap             n= 42 mean   -7.4 bp  median   -8.9  t -0.90  win  33%
+  up & <twap               n= 21 mean    6.3 bp  median   -1.0  t  0.47  win  48%
+  down & >twap             n= 16 mean   20.7 bp  median    6.9  t  0.92  win  56%
+
+entry 12:00 -> 15:10 close, no stop:
+  all                      n=123 mean   -6.0 bp  median   -7.3  t -1.38  win  39%
+  trend(up,>twap,nearHi)   n= 38 mean  -11.8 bp  median   -8.9  t -2.28  win  37%
+  up & >twap               n= 45 mean   -8.3 bp  median   -8.3  t -1.55  win  40%
+  down & <twap             n= 44 mean  -14.3 bp  median   -8.8  t -1.83  win  32%
+  up & <twap               n= 16 mean   -6.3 bp  median   -8.0  t -0.63  win  44%
+  down & >twap             n= 18 mean   20.0 bp  median    9.4  t  1.26  win  50%
+
+entry 13:00 -> 15:10 close, no stop:
+  all                      n=123 mean   -7.1 bp  median   -2.7  t -1.83  win  44%
+  trend(up,>twap,nearHi)   n= 38 mean   -7.8 bp  median   -3.5  t -1.48  win  45%
+  up & >twap               n= 43 mean  -11.1 bp  median   -6.7  t -2.12  win  42%
+  down & <twap             n= 38 mean  -12.4 bp  median   -2.1  t -1.69  win  39%
+  up & <twap               n= 20 mean    0.0 bp  median    0.2  t  0.00  win  50%
+  down & >twap             n= 22 mean    3.5 bp  median    0.5  t  0.28  win  50%
+
+11:00 trend signals that later trade back to the decision TWAP before 15:15: 40/44

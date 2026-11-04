@@ -1,0 +1,75 @@
+{
+ "written_at": "2026-11-04, BEFORE any backtest in this folder. Seen beforehand: round-3 report.txt and both verifier folders (including verify_..._robustness/timing_luck.csv = month-end-backward offsets 0..20, fills at the signal close), and four pure data scans run here (Yahoo open quality, sessions per month, panel-vs-Yahoo open/close agreement, list of >15% one-day moves in the split-adjusted panel vs Yahoo). No strategy result was computed in this folder before this file was written.",
+ "question": "How much of the live monthly momentum rule's result is the luck of WHICH DAY it rebalances, and does tranching (K equal sub-books on staggered days) keep the edge while removing that luck?",
+
+ "live_rule_frozen": {
+  "source": "momentum_lab/momentum_paper.py as reproduced by round3/momentum_long_history/momlib.py (Signals/simulate) -- nothing is re-tuned",
+  "signal": "trailing 252-session return = product of daily returns over the last 253 rows of closes forward-filled up to 3 sessions; one-day drops beyond 25% that match a split/bonus ratio (0.5,1/3,2/3,0.25,0.4,0.6,0.2,0.1) within 3% set to 0; eligible = >=95% non-missing (ffilled) closes in the 253-row window AND a (ffilled) close on the ranking day",
+  "regime": "NIFTY 50 close on the ranking day > its 200-session simple average -> hold the top 10, else 100% cash earning 0",
+  "weights": "every target sized to equity/10 at the execution prices; a kept name re-weighted only if >5% off its slot; buys scaled together if cash is short (exact momlib/live arithmetic)",
+  "cost": "PRIMARY 0.20% of traded value per side on every sell, trim, buy and top-up (live COST_PCT). SENSITIVITY 0.25%/side (all configs re-run).",
+  "valuation": "daily marks at closes; a held name with no later price is valued and sold at its last close (no look-ahead exclusion)"
+ },
+
+ "execution": "rank at the CLOSE of the ranking day d; every trade at the OPEN of the next session d+1 (live engine: ranks on the last close, trades 09:35 next day). Execution price = that session's open, else that session's close, else last close. Yahoo opens are the round-3 cleaned opens (stale/spike/level-shift masks applied by momlib.load_yahoo); panel opens are split-adjusted with the same factors split_adjust() finds on the closes. Audit: every executed trade whose open differs from the same session's close by >15% is listed in the report; nothing is cleaned after the run.",
+
+ "schedules": {
+  "forward_offsets": "o = 1..21: ranking day = the o-th trading session of the calendar month; if the month has fewer than o sessions (months have 17..23), its last session (clamp). Execution at the next session's open.",
+  "L_live": "ranking day = last trading session of the month (the live rule); execution at the open of the first session of the next month",
+  "single_offset_distribution": "the 21 forward offsets 1..21. L is reported separately, with its rank inside that distribution (offsets >= 18 coincide with L in short months -- reported, not removed)."
+ },
+
+ "universes": {
+  "pit_top100 / pit_top150 / pit_top200": "Yahoo panel (507 tickers, round3/yahoo_daily.pkl, cleaned exactly by momlib.load_yahoo(clean=True): last incomplete row 2026-11-04 dropped, <50%-coverage sessions dropped, stale fills / reverting spikes / level shifts per round-3 prereg). Universe at ranking day d = names ranked <= k by trailing 126-session average traded value (close x volume where volume>0, min 100 obs), ranked across all tickers on d (round-3 eng.liquidity_rank / top_liquid).",
+  "fo_panel (PRIMARY panel)": "gamma_lab underlying_panel.parquet (2021-01-01..2026-09-18), closes split-adjusted with momlib.split_adjust (exact copy of intraday_3y/momentum_monthly.py split_adjust); opens adjusted with the same factors. Universe at d = every stock with a panel price on d (the panel holds a name only while it is in F&O = the real month-by-month F&O membership); the 95% coverage rule implies ~12 months of F&O tenure. NIFTY = Yahoo ^NSEI reindexed to the panel calendar (ffill <=3), as the live engine uses ^NSEI.",
+  "fo_panel_fix (SENSITIVITY, decided from the pre-run scan only)": "same panel, plus: on every day where the split-adjusted panel's one-day return (previous panel close within 3 sessions) exceeds 15% in size AND differs from the Yahoo (cleaned, renamed) return of that name and day by more than 10 points, the panel's earlier closes and opens are rescaled so that day's return equals the Yahoo return (unadjusted bonuses: GAIL, HINDPETRO, MOTHERSON x2, POWERGRID x2, PFC, RECLTD, IOC, ASTRAL, CONCOR, BERGEPAINT; demergers: SIEMENS, TATAMOTORS, RELIANCE/JFS; pcp glitches 2021-22; IRCTC split day). Names absent from Yahoo use momentum_enhance/adj_close.parquet's return for that day (PEL 2022-08-30 demerger). Panel results are price returns (no dividends) -- like-for-like benchmark is NIFTY price; NIFTY TR is also shown."
+ },
+
+ "windows": {
+  "yahoo": "steady state: equity normalised at T0 = close of 2010-02-26 (by then every schedule has ranked at least once; data start 2009-01-02 + 252 sessions), measured through 2026-10-30 = calendar months 2010-03..2026-10 (200 months). Sub-periods reported: 2010-03..2020-12 and 2021-01..2026-10.",
+  "panel": "T0 = close of 2022-02-28 (panel starts 2021-01-01; every schedule has ranked by then), measured through 2026-08-31 = months 2022-03..2026-08 (54 months; the partial Sep-2026 is excluded).",
+  "rankings before T0 are allowed (warm-up) so that every schedule is in its own steady state at T0; nothing is tuned on any window"
+ },
+
+ "benchmarks": "NIFTY 50 price (Yahoo ^NSEI) and NIFTY TR proxy = price x 1.013^(years since T0), i.e. +1.3%/yr dividends (round-3 assumption; actual NIFTY yield 2010-26 roughly 1.1-1.6%). Excess = strategy CAGR minus benchmark CAGR over the identical window.",
+
+ "metrics": "CAGR (calendar days/365.25); excess CAGR vs NIFTY and vs NIFTY TR; Newey-West t (3 lags) of calendar-month excess returns vs NIFTY TR; max drawdown on daily closes (primary) and on month-end closes; worst calendar month; % positive calendar months (cash months count as not positive); traded value (buys+sells) per year as % of average equity; cost paid per year as % of average equity; sell orders and buy orders per year; Rs2L end value (compounded); COVID-window loss (max drawdown 2020-01-31..2020-04-30, daily).",
+
+ "tranches": {
+  "construction": "K equal sub-books at T0, each a full independent copy of the live rule on its own schedule (no money moves between tranches); portfolio = sum of the sub-books, marked daily. Because the rule is scale-free with fractional shares this equals the average of the single-schedule equity curves normalised at T0; costs/turnover/orders aggregate the same way.",
+  "canonical (what the live engine would run; it keeps the live month-end tranche)": {"K2": ["11", "L"], "K3": ["7", "14", "L"], "K4": ["5", "11", "16", "L"]},
+  "stagger_formula": "offsets round_half_up(j*21/K), j=1..K-1, plus L",
+  "phase_families (robustness, report only)": {"K2": "{p, p+11}, p=1..10", "K3": "{p, p+7, p+14}, p=1..7", "K4": "{p, p+5, p+11, p+16}, p=1..5"},
+  "reference (report only)": "K=21 = all 21 forward offsets equally (the luck-free 'average day' reference)",
+  "secondary accounting": "tranches re-equalised to 1/K at each calendar-year start (used for the per-year Rs2L table: each year is a fresh Rs2L split equally across the K running sub-books)"
+ },
+
+ "yearly_2L": "per calendar year, each year on its own (Rs2L at the previous year-end close, or T0 for the first year): K=4 canonical (equal tranches at the year start), live L alone, median / worst / best of the 21 single offsets for that year, NIFTY, NIFTY TR; for pit_top150 (2010 = Mar-Dec, 2026 = Jan-Oct) and fo_panel (2022 = Mar-Dec, 2026 = Jan-Aug); fo_panel_fix added for information.",
+
+ "decision_rule": {
+  "primary_test": "universe pit_top150, Yahoo window 2010-03..2026-10, cost 0.20%/side, canonical K=4 tranche {5, 11, 16, L}",
+  "recommend_tranching_iff": [
+   "(1) excess CAGR vs NIFTY TR of K=4  >=  median over the 21 forward single offsets of excess CAGR vs NIFTY TR, AND",
+   "(2) max drawdown (daily closes) of K=4 is no worse than (>=, both negative) the median over the 21 forward single offsets of max drawdown (daily closes)"
+  ],
+  "otherwise": "keep the single month-end rebalance",
+  "no tolerance band": "literal comparison; margins are reported",
+  "robustness (reported, does not override the primary)": "same two conditions on pit_top100, pit_top200, fo_panel, fo_panel_fix and at 0.25%/side; also K=4 drawdown vs the live month-end L's drawdown; K=4 phase family min/median. If the primary passes but most checks fail (or vice versa) the report says so explicitly.",
+  "forward_estimate_method": "plain-English edge going forward = median single-offset excess vs NIFTY TR (and the K=4 excess) across pit_top100/150/200 2010-26 and the panel 2022-26, minus an allowance for the dead names missing from Yahoo (DHFL, PC Jeweller, Jet Airways, Reliance Capital, Unitech, HDIL ... ; round-3 guess: a few points a year concentrated in 2011/2018-type years) and before tax (20% STCG not modelled)."
+ },
+
+ "hypotheses_stated_before_running": [
+  "H1: the live month-end L sits in the upper part of the forward-offset distribution on the point-in-time universes (round 3 found the month-end best/near-best with close fills).",
+  "H2: the cross-phase spread of CAGR for K=4 is much smaller than the cross-offset spread for K=1 (that is what tranching is for).",
+  "H3: K=4's CAGR is close to or above the median single offset (its wealth is the average of its sub-books' wealth, and the CAGR of an average wealth is >= the average CAGR); its drawdown is the uncertain part."
+ ],
+
+ "configs_planned": "single schedules: 22 (21 forward + L) x 5 universes (pit_top100, pit_top150, pit_top200, fo_panel, fo_panel_fix) x 2 costs = 220; tranche aggregations: (3 canonical + 22 phase variants + K=21 reference) = 26 x 5 x 2 = 260; total 480, all written to offsets.csv / tranches.csv.",
+
+ "known_biases": [
+  "Dead names (DHFL, PC Jeweller, Jet Airways, Reliance Capital, Vakrangee, Infibeam, Unitech, HDIL, Lanco, IVRCL, Educomp, Pantaloon ...) are missing from Yahoo, so 2010-20 point-in-time universes are drawn from survivors: levels are biased up for every offset alike; the relative tranche-vs-single comparison is much less affected, but the crash months those names would have added could change which offsets were lucky.",
+  "PIT universes are drawn from today's NIFTY 500 + F&O 2021-26 names (507 tickers).",
+  "Panel 2021-23 closes are put-call-parity derived (noisy); panel is price-only (no dividends); only 54 months.",
+  "No taxes, integer shares or per-order DP charges in the main runs; Rs2L practicality (4 x 10 slots of Rs5,000) is assessed separately from today's share prices and order counts."
+ ]
+}

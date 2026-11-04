@@ -1,0 +1,4 @@
+source=angel 2026-03-18..2026-09-17
+  slippage 0.03%/side: {'days': 121, 'trades': 363, 'win%': np.float64(50.7), 'pf': np.float64(1.21), 'net': 38792, 'gross': 78085, 'per_trade': np.float64(106.9), 'per_day_t': np.float64(1.2), 'maxdd': -11366, 'net_ex_top3': 23365, 'stops': 45}
+  slippage 0.06%/side: {'days': 121, 'trades': 363, 'win%': np.float64(49.6), 'pf': np.float64(1.13), 'net': 24658, 'gross': 78085, 'per_trade': np.float64(67.9), 'per_day_t': np.float64(0.76), 'maxdd': -12482, 'net_ex_top3': 9353, 'stops': 45}
+angel validation done

@@ -1,0 +1,12 @@
+{
+  "name": "NIFTY|dc16_05|crush",
+  "struct_key": "dc16_05",
+  "gate_key": "crush",
+  "idx": "NIFTY",
+  "tenor": "W",
+  "eligible": false,
+  "IS_sharpe": 0.34,
+  "IS_trades": 27,
+  "n_configs_stage1": 28,
+  "n_configs_stage1b": 8
+}

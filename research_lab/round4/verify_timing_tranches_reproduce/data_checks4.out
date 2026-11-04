@@ -1,0 +1,19 @@
+panel names with a price, by Jan of year: {2021: 132, 2022: 186, 2023: 189, 2024: 183, 2025: 223, 2026: 208}
+panel dates not in Yahoo calendar: []
+|panel - yahoo| daily close return, median by year (bp): {2021: 14.6, 2022: 14.7, 2023: 14.0, 2024: 0.0, 2025: 0.0, 2026: 0.0}
+   90th pct by year (bp): {2021: 45.0, 2022: 46.0, 2023: 42.0, 2024: 1.0, 2025: 1.0, 2026: 1.0}
+
+execution name-days (panel runs, all 22 schedules): log(panel open/close) - log(yahoo open/close), bp
+           count  mean  median
+side                          
+BUY   28420000.0  -9.6    -8.2
+SELL  30220000.0  -8.0    -8.2
+      mean       median      
+side   BUY  SELL    BUY  SELL
+year                         
+2022 -13.3 -11.1  -10.4 -12.4
+2023 -12.8 -11.4  -10.6 -11.5
+2024 -12.0 -11.7  -12.2 -13.3
+2025  -1.6  -2.0   -2.3  -1.6
+2026  -4.5   1.0    3.0   3.4
+-> a buy executed at an open that is X bp lower than Yahoo's (relative to the close) earns X bp; sells the opposite.

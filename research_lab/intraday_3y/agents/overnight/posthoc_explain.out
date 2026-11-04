@@ -1,0 +1,12 @@
+final config, mean log-bps per leg (median in brackets)
+  DEV      n=527 15:15->15:20   13.6 (  9.7) | 15:20->close   -8.9 ( -6.8) | close->open   52.2 ( 39.8) | open->09:30   10.0 ( -8.9)
+  HOLDOUT  n=318 15:15->15:20    6.6 (  5.2) | 15:20->close  -15.5 ( -9.8) | close->open   32.2 ( 26.6) | open->09:30    9.5 ( -1.8)
+  SEEN     n=128 15:15->15:20    2.1 (  2.9) | 15:20->close   -6.0 (  0.2) | close->open   17.1 ( 20.2) | open->09:30  -22.8 (-21.5)
+
+unconditional universe (all base names, every day / NIFTY-up days): mean gross bps, 15:15 open -> exit
+  DEV      X0915: all  24.3 / up-days  28.5 (n=92356) | X0930: all  19.7 / up-days  25.4 (n=92356)
+  HOLDOUT  X0915: all  10.5 / up-days  21.8 (n=76198) | X0930: all   6.5 / up-days  18.2 (n=76198)
+  SEEN     X0915: all  14.3 / up-days  14.3 (n=29409) | X0930: all   9.4 / up-days   8.4 (n=29409)
+  NIFTY DEV: mean close->next-open 10.3 bps over 497 nights
+  NIFTY HOLDOUT: mean close->next-open 4.5 bps over 328 nights
+  NIFTY SEEN: mean close->next-open -2.5 bps over 165 nights

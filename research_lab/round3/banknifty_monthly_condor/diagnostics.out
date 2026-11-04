@@ -1,0 +1,121 @@
+configs with net>0: IS 17 / 40 ; OOS 34 / 40
+median trade win rate: IS 73.3  OOS 82.1
+
+mean net by gate:
+        IS_net  OOS_net  IS_trades  OOS_trades
+gate                                         
+g3   -32903.0  30123.0       46.0        31.0
+g5    16570.0  16179.0       26.0        16.0
+
+mean net by schedule:
+         IS_net  OOS_net  IS_trades  OOS_trades
+sched                                         
+A      -3877.0  34519.0       54.0        34.0
+B     -29445.0  35718.0       40.0        26.0
+C      12672.0    423.0       25.0        15.0
+D       6757.0  37352.0       34.0        24.0
+L     -26940.0   7742.0       27.0        18.0
+
+mean net by underlying:
+        IS_net  OOS_net  IS_trades  OOS_trades
+und                                          
+BN   -16892.0  18582.0       34.0        21.0
+BOTH  -6950.0  42803.0       50.0        34.0
+NF     8068.0  12637.0       24.0        18.0
+
+mean net by short SD (BN only):
+         IS_net  OOS_net
+sd                     
+s1    -16623.0  25937.0
+s1.25 -17162.0  11226.0
+
+OOS annualised (2.72 yr) net / Rs2L, distribution over 40 configs (%):
+count    40.0
+mean      4.3
+std       5.6
+min      -9.1
+25%       1.5
+50%       3.5
+75%       7.4
+max      17.1
+
+full-period (IS+OOS, 5.7 yr) net by config, top/bottom 8:
+               IS_net  OOS_net  FULL_net  IS_trades  OOS_trades    IS_dd   OOS_dd
+config                                                                           
+BOTH-D-g5-s1  69267.0  40175.0  109442.0         40          30 -29241.0 -22363.0
+BOTH-A-g5-s1  58497.0  47969.0  106466.0         51          34 -48280.0 -44480.0
+NF-C-g3-s1    81967.0  22621.0  104588.0         30          21 -28570.0 -29211.0
+BOTH-B-g5-s1  28273.0  62849.0   91122.0         42          28 -29603.0 -13264.0
+NF-D-g3-s1     9620.0  71329.0   80949.0         31          24 -50285.0 -16807.0
+BOTH-D-g3-s1 -31555.0  92812.0   61257.0         66          47 -82225.0 -48553.0
+BN-D-g5-s1    33633.0  22554.0   56187.0         25          18 -26356.0 -22328.0
+NF-A-g3-s1    18538.0  36601.0   55139.0         59          41 -66927.0 -47388.0
+                IS_net  OOS_net  FULL_net  IS_trades  OOS_trades
+config                                                          
+BOTH-L-g3-s1  -64588.0 -17940.0  -82528.0         51          34
+NF-L-g3-s1    -25633.0 -49458.0  -75091.0         22          16
+NF-B-g3-s1    -67870.0  11785.0  -56085.0         38          26
+BN-A-g3-s1.25 -58634.0  17589.0  -41045.0         68          41
+BN-B-g3-s1.25 -56954.0  18177.0  -38777.0         46          31
+BN-C-g5-s1     -3411.0 -31002.0  -34413.0         12           6
+BN-L-g3-s1.25 -48133.0  18973.0  -29160.0         29          20
+BN-D-g3-s1    -55760.0  34515.0  -21245.0         35          24
+
+configs with FULL net >= 7%/yr of 2L (~Rs79.8k over 5.7 yr): ['NF-C-g3-s1', 'NF-D-g3-s1', 'BOTH-A-g5-s1', 'BOTH-B-g5-s1', 'BOTH-D-g5-s1']
+
+BN-A-g5-s1 by window:
+          n          net           win%       
+split   IS OOS       IS      OOS    IS    OOS
+window                                       
+W1       6   3 -12692.0 -23658.0  67.0   33.0
+W2       6   3   9281.0  -7344.0  83.0   67.0
+W3      14   6   -515.0  23060.0  71.0  100.0
+W4      15  11  33053.0  27313.0  80.0   91.0
+
+BN-A-g3-s1 by window:
+          n          net           win%      
+split   IS OOS       IS      OOS    IS   OOS
+window                                      
+W1      18   8 -30007.0  -4014.0  67.0  75.0
+W2      15  12  12466.0  13123.0  80.0  83.0
+W3      19  10 -28878.0  26048.0  63.0  90.0
+W4      17  12 -14199.0  31684.0  65.0  92.0
+
+NF-A-g3-s1 by window:
+          n          net           win%       
+split   IS OOS       IS      OOS    IS    OOS
+window                                       
+W1      14  14  28121.0  25413.0  86.0   79.0
+W2      16   7  53846.0  -2792.0  88.0   71.0
+W3      12   8 -33696.0  34237.0  58.0  100.0
+W4      17  12 -29733.0 -20257.0  59.0   50.0
+
+NF-A-g5-s1 by window:
+         n          net           win%       
+split  IS OOS       IS     OOS     IS    OOS
+window                                      
+W1      5   3  16522.0  5664.0   80.0   67.0
+W2      2   1   7901.0  5088.0  100.0  100.0
+W3      3   2  10818.0  5814.0  100.0  100.0
+W4      9   8 -12117.0 -4628.0   67.0   75.0
+
+BOTH-A-g5-s1 by window:
+          n          net           win%       
+split   IS OOS       IS      OOS    IS    OOS
+window                                       
+W1      11   6   3830.0 -17994.0  73.0   50.0
+W2       8   4  14894.0  -2256.0  88.0   75.0
+W3      14   6  -2399.0  22396.0  71.0  100.0
+W4      18  18  42172.0  45823.0  83.0   89.0
+
+primary IS: n 30 win 86.7% avg win 4,342 avg loss -7,729 payoff 0.56  breakeven win% 64.0
+
+primary OOS: n 21 win 76.2% avg win 4,556 avg loss -10,055 payoff 0.45  breakeven win% 68.8
+baseline IS: n 22 win 72.7% avg win 4,906 avg loss -14,212 payoff 0.35  breakeven win% 74.3
+baseline OOS: n 12 win 91.7% avg win 4,030 avg loss -11,794 payoff 0.34  breakeven win% 74.5
+BN-A-g5-s1   IS: months 36 active 22 positive 17 negative 5 worst -28,432 best 11,255
+BN-A-g5-s1   OOS: months 33 active 18 positive 15 negative 3 worst -36,739 best 10,254
+BN-L-g5-s1   IS: months 36 active 20 positive 15 negative 5 worst -33,654 best 6,298
+BN-L-g5-s1   OOS: months 33 active 12 positive 11 negative 1 worst -11,794 best 5,599
+NF-C-g3-s1   IS: months 36 active 21 positive 18 negative 3 worst -15,405 best 10,549
+NF-C-g3-s1   OOS: months 33 active 16 positive 12 negative 4 worst -19,709 best 11,037

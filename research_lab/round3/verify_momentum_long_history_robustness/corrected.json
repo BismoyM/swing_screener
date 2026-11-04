@@ -1,0 +1,262 @@
+{
+ "blocks": {
+  "fo": {
+   "oos": {
+    "trades": 940,
+    "win": 57.6,
+    "net": 722600.0,
+    "return_pct": 27.3,
+    "max_dd": -25.7,
+    "months_pos_pct": 53.4,
+    "pf": 3.24,
+    "worst_month": -15.5,
+    "max_dd_daily": -35.7
+   },
+   "ins": {
+    "trades": 520,
+    "win": 57.9,
+    "net": 552400.0,
+    "return_pct": 42.2,
+    "max_dd": -19.9,
+    "months_pos_pct": 50.0,
+    "pf": 4.83,
+    "worst_month": -10.1,
+    "max_dd_daily": -20.8
+   }
+  },
+  "pit100": {
+   "oos": {
+    "trades": 940,
+    "win": 54.8,
+    "net": 348700.0,
+    "return_pct": 14.4,
+    "max_dd": -18.2,
+    "months_pos_pct": 48.1,
+    "pf": 2.18,
+    "worst_month": -12.4,
+    "max_dd_daily": -26.4
+   },
+   "ins": {
+    "trades": 520,
+    "win": 57.3,
+    "net": 336100.0,
+    "return_pct": 25.9,
+    "max_dd": -27.3,
+    "months_pos_pct": 45.7,
+    "pf": 2.63,
+    "worst_month": -13.4,
+    "max_dd_daily": -35.3
+   }
+  },
+  "pit150": {
+   "oos": {
+    "trades": 940,
+    "win": 55.3,
+    "net": 469500.0,
+    "return_pct": 17.4,
+    "max_dd": -25.8,
+    "months_pos_pct": 49.6,
+    "pf": 2.34,
+    "worst_month": -18.4,
+    "max_dd_daily": -35.5
+   },
+   "ins": {
+    "trades": 520,
+    "win": 55.2,
+    "net": 386600.0,
+    "return_pct": 28.1,
+    "max_dd": -24.1,
+    "months_pos_pct": 50.0,
+    "pf": 2.56,
+    "worst_month": -11.0,
+    "max_dd_daily": -29.9
+   }
+  },
+  "pit200": {
+   "oos": {
+    "trades": 940,
+    "win": 56.0,
+    "net": 620500.0,
+    "return_pct": 22.3,
+    "max_dd": -23.5,
+    "months_pos_pct": 50.4,
+    "pf": 2.57,
+    "worst_month": -16.9,
+    "max_dd_daily": -33.9
+   },
+   "ins": {
+    "trades": 520,
+    "win": 53.8,
+    "net": 392200.0,
+    "return_pct": 28.6,
+    "max_dd": -23.6,
+    "months_pos_pct": 45.7,
+    "pf": 2.6,
+    "worst_month": -11.9,
+    "max_dd_daily": -28.9
+   }
+  },
+  "fo&pit150": {
+   "oos": {
+    "trades": 940,
+    "win": 55.7,
+    "net": 463700.0,
+    "return_pct": 18.0,
+    "max_dd": -19.7,
+    "months_pos_pct": 50.4,
+    "pf": 2.55,
+    "worst_month": -12.9,
+    "max_dd_daily": -29.4
+   },
+   "ins": {
+    "trades": 520,
+    "win": 59.2,
+    "net": 526700.0,
+    "return_pct": 39.6,
+    "max_dd": -22.9,
+    "months_pos_pct": 54.3,
+    "pf": 3.67,
+    "worst_month": -12.0,
+    "max_dd_daily": -25.5
+   }
+  }
+ },
+ "yearly_pit150": [
+  {
+   "year": "2010",
+   "trades": 110,
+   "win": 56.4,
+   "net": 48500.0,
+   "end_value_on_2L": 248500.0,
+   "note": "PIT top-150 live rule; 11/11 months invested; ret +24.2% vs NIFTY TRI +27.1% (excess -2.9%); static fo +45%, PIT100 +35%, PIT200 +30%"
+  },
+  {
+   "year": "2011",
+   "trades": 30,
+   "win": 46.7,
+   "net": -6600.0,
+   "end_value_on_2L": 193400.0,
+   "note": "PIT top-150 live rule; 3/12 months invested; ret -3.3% vs NIFTY TRI -23.6% (excess +20.3%); static fo -9%, PIT100 -3%, PIT200 -10%"
+  },
+  {
+   "year": "2012",
+   "trades": 90,
+   "win": 66.7,
+   "net": 63600.0,
+   "end_value_on_2L": 263600.0,
+   "note": "PIT top-150 live rule; 9/12 months invested; ret +31.8% vs NIFTY TRI +29.3% (excess +2.5%); static fo +55%, PIT100 +29%, PIT200 +49%"
+  },
+  {
+   "year": "2013",
+   "trades": 90,
+   "win": 51.1,
+   "net": 6600.0,
+   "end_value_on_2L": 206600.0,
+   "note": "PIT top-150 live rule; 9/12 months invested; ret +3.3% vs NIFTY TRI +8.1% (excess -4.8%); static fo +7%, PIT100 +4%, PIT200 -1%"
+  },
+  {
+   "year": "2014",
+   "trades": 120,
+   "win": 58.3,
+   "net": 231400.0,
+   "end_value_on_2L": 431400.0,
+   "note": "PIT top-150 live rule; 12/12 months invested; ret +115.7% vs NIFTY TRI +33.1% (excess +82.7%); static fo +114%, PIT100 +58%, PIT200 +133%"
+  },
+  {
+   "year": "2015",
+   "trades": 70,
+   "win": 44.3,
+   "net": -4900.0,
+   "end_value_on_2L": 195100.0,
+   "note": "PIT top-150 live rule; 7/12 months invested; ret -2.5% vs NIFTY TRI -2.8% (excess +0.3%); static fo +12%, PIT100 +8%, PIT200 +2%"
+  },
+  {
+   "year": "2016",
+   "trades": 70,
+   "win": 57.1,
+   "net": 23000.0,
+   "end_value_on_2L": 223000.0,
+   "note": "PIT top-150 live rule; 7/12 months invested; ret +11.5% vs NIFTY TRI +4.4% (excess +7.1%); static fo +7%, PIT100 +3%, PIT200 +1%"
+  },
+  {
+   "year": "2017",
+   "trades": 110,
+   "win": 63.6,
+   "net": 83800.0,
+   "end_value_on_2L": 283800.0,
+   "note": "PIT top-150 live rule; 11/12 months invested; ret +41.9% vs NIFTY TRI +30.3% (excess +11.6%); static fo +90%, PIT100 +32%, PIT200 +69%"
+  },
+  {
+   "year": "2018",
+   "trades": 100,
+   "win": 42.0,
+   "net": -37700.0,
+   "end_value_on_2L": 162300.0,
+   "note": "PIT top-150 live rule; 10/12 months invested; ret -18.8% vs NIFTY TRI +4.5% (excess -23.3%); static fo -19%, PIT100 -5%, PIT200 -16%"
+  },
+  {
+   "year": "2019",
+   "trades": 80,
+   "win": 48.8,
+   "net": -1900.0,
+   "end_value_on_2L": 198100.0,
+   "note": "PIT top-150 live rule; 8/12 months invested; ret -1.0% vs NIFTY TRI +13.5% (excess -14.4%); static fo +5%, PIT100 -6%, PIT200 +0%"
+  },
+  {
+   "year": "2020",
+   "trades": 70,
+   "win": 65.7,
+   "net": 63700.0,
+   "end_value_on_2L": 263700.0,
+   "note": "PIT top-150 live rule; 7/12 months invested; ret +31.9% vs NIFTY TRI +16.4% (excess +15.5%); static fo +55%, PIT100 +20%, PIT200 +54%"
+  },
+  {
+   "year": "2021",
+   "trades": 120,
+   "win": 63.3,
+   "net": 226700.0,
+   "end_value_on_2L": 426700.0,
+   "note": "PIT top-150 live rule; 12/12 months invested; ret +113.4% vs NIFTY TRI +25.7% (excess +87.6%); static fo +87%, PIT100 +47%, PIT200 +96%"
+  },
+  {
+   "year": "2022",
+   "trades": 80,
+   "win": 47.5,
+   "net": -2400.0,
+   "end_value_on_2L": 197600.0,
+   "note": "PIT top-150 live rule; 8/12 months invested; ret -1.2% vs NIFTY TRI +5.7% (excess -6.9%); static fo +12%, PIT100 -5%, PIT200 -1%"
+  },
+  {
+   "year": "2023",
+   "trades": 100,
+   "win": 61.0,
+   "net": 94900.0,
+   "end_value_on_2L": 294900.0,
+   "note": "PIT top-150 live rule; 10/12 months invested; ret +47.4% vs NIFTY TRI +21.6% (excess +25.9%); static fo +88%, PIT100 +59%, PIT200 +68%"
+  },
+  {
+   "year": "2024",
+   "trades": 120,
+   "win": 50.0,
+   "net": 47700.0,
+   "end_value_on_2L": 247700.0,
+   "note": "PIT top-150 live rule; 12/12 months invested; ret +23.9% vs NIFTY TRI +10.2% (excess +13.7%); static fo +79%, PIT100 +58%, PIT200 +34%"
+  },
+  {
+   "year": "2025",
+   "trades": 80,
+   "win": 53.8,
+   "net": 15000.0,
+   "end_value_on_2L": 215000.0,
+   "note": "PIT top-150 live rule; 8/12 months invested; ret +7.5% vs NIFTY TRI +11.9% (excess -4.4%); static fo +7%, PIT100 +4%, PIT200 +4%"
+  },
+  {
+   "year": "2026",
+   "trades": 20,
+   "win": 45.0,
+   "net": 4700.0,
+   "end_value_on_2L": 204700.0,
+   "note": "PIT top-150 live rule; 2/10 months invested; ret +2.3% vs NIFTY TRI -10.8% (excess +13.1%); static fo +3%, PIT100 +5%, PIT200 -4%"
+  }
+ ]
+}

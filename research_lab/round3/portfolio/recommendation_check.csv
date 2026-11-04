@@ -1,0 +1,34 @@
+config,portfolio,momentum_variant,margin_model,condor_slippage_pct,cash_yield,R1_every_year_positive,R2_real_profit,R3_win_ge_65,profitable_years,years_with_full_data,avg_year_net,w3_end_value,w3_cagr,win_pct_2021_26,win_pct_2025_26
+BASE,P1,base,conservative,1.0,0.0,False,True,False,5,6,59266,410682,27.98,57.46,58.54
+BASE,P2,base,conservative,1.0,0.0,True,True,True,6,6,27575,256389,8.89,81.65,85.71
+BASE,P3,base,conservative,1.0,0.0,False,True,True,5,6,42876,315940,16.97,66.2,59.52
+BASE,P4,base,conservative,1.0,0.0,True,True,False,6,6,66439,430081,30.02,60.0,61.36
+BASE,P5,base,conservative,1.0,0.0,True,True,True,6,6,48358,339534,19.9,66.43,61.36
+S2 light margin,P2,base,light,1.0,0.0,True,True,True,6,6,27575,257638,9.07,81.65,85.71
+S2 light margin,P3,base,light,1.0,0.0,True,True,True,6,6,46687,340260,19.98,66.55,62.5
+S2 light margin,P4,base,light,1.0,0.0,True,True,False,6,6,66439,431503,30.17,60.0,61.36
+S2 light margin,P5,base,light,1.0,0.0,True,True,True,6,6,49878,344000,20.44,66.55,62.5
+S1 momentum universe pit150,P1,pit150,conservative,1.0,0.0,False,True,False,5,6,63512,332123,18.99,48.7,45.65
+S1 momentum universe panel,P1,panel,conservative,1.0,0.0,,True,,4,4,36163,412603,28.18,,
+S3 momentum cost 0.20%,P1,cost020,conservative,1.0,0.0,False,True,False,5,6,60105,414041,28.34,57.46,58.54
+S1 momentum universe pit150,P3,pit150,conservative,1.0,0.0,True,True,False,6,6,45000,282511,12.57,60.14,46.81
+S1 momentum universe panel,P3,panel,conservative,1.0,0.0,,True,,5,4,31325,317306,17.15,,
+S3 momentum cost 0.20%,P3,cost020,conservative,1.0,0.0,False,True,True,5,6,43296,317308,17.15,66.2,59.52
+S1 momentum universe pit150,P4,pit150,conservative,1.0,0.0,True,True,False,6,6,69393,349894,21.14,51.89,48.98
+S1 momentum universe panel,P4,panel,conservative,1.0,0.0,,True,,5,4,42398,432460,30.27,,
+S3 momentum cost 0.20%,P4,cost020,conservative,1.0,0.0,True,True,False,6,6,67291,433469,30.37,60.0,61.36
+S1 momentum universe pit150,P5,pit150,conservative,1.0,0.0,True,True,False,6,6,50482,296438,14.44,60.4,48.98
+S1 momentum universe panel,P5,panel,conservative,1.0,0.0,,True,,6,4,36807,330266,18.76,,
+S3 momentum cost 0.20%,P5,cost020,conservative,1.0,0.0,True,True,True,6,6,48778,340909,20.06,66.43,61.36
+S4 integer shares (Rs20k slots),P1,int20k,conservative,1.0,0.0,False,True,False,5,6,60325,419291,28.89,58.66,60.98
+S4 integer shares (Rs10k slots),P3,int10k,conservative,1.0,0.0,False,True,True,5,6,41594,304702,15.53,66.67,61.9
+S4 integer shares (Rs10k slots),P5,int10k,conservative,1.0,0.0,True,True,True,6,6,47076,323063,17.87,66.9,63.64
+S5 idle cash earns 6%,P1,base,conservative,1.0,0.06,True,True,False,6,6,62077,433087,30.33,57.46,58.54
+S5 idle cash earns 6%,P2,base,conservative,1.0,0.06,True,True,True,6,6,40338,300896,15.03,81.65,85.71
+S5 idle cash earns 6%,P3,base,conservative,1.0,0.06,True,True,True,6,6,50734,352075,21.4,66.2,59.52
+S5 idle cash earns 6%,P4,base,conservative,1.0,0.06,True,True,False,6,6,69753,453929,32.45,60.0,61.36
+S5 idle cash earns 6%,P5,base,conservative,1.0,0.06,True,True,True,6,6,56400,377038,24.28,66.43,61.36
+S6 condor slippage 2%,P2,base,conservative,2.0,0.0,True,True,True,6,6,21919,252473,8.32,80.73,85.71
+S6 condor slippage 2%,P3,base,conservative,2.0,0.0,False,True,True,5,6,40227,312915,16.59,65.85,59.52
+S6 condor slippage 2%,P4,base,conservative,2.0,0.0,True,True,False,6,6,65924,429480,29.96,60.0,61.36
+S6 condor slippage 2%,P5,base,conservative,2.0,0.0,True,True,True,6,6,44687,336003,19.47,66.08,61.36

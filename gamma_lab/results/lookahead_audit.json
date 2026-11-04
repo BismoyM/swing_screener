@@ -1,0 +1,112 @@
+{
+  "truncation": {
+    "cutoff": "2024-06-28",
+    "symbols": [
+      {
+        "symbol": "NIFTY",
+        "n_full": 103,
+        "n_truncated": 103,
+        "identical": true
+      },
+      {
+        "symbol": "BANKNIFTY",
+        "n_full": 101,
+        "n_truncated": 101,
+        "identical": true
+      },
+      {
+        "symbol": "RELIANCE",
+        "n_full": 18,
+        "n_truncated": 18,
+        "identical": true
+      },
+      {
+        "symbol": "HDFCBANK",
+        "n_full": 25,
+        "n_truncated": 25,
+        "identical": true
+      },
+      {
+        "symbol": "INFY",
+        "n_full": 19,
+        "n_truncated": 19,
+        "identical": true
+      }
+    ],
+    "mismatches": 0,
+    "compared": 266,
+    "passed": true
+  },
+  "poisoning": {
+    "cutoff": "2024-06-28",
+    "symbols": [
+      {
+        "symbol": "NIFTY",
+        "n_clean": 103,
+        "n_poisoned": 103,
+        "identical": true
+      },
+      {
+        "symbol": "BANKNIFTY",
+        "n_clean": 101,
+        "n_poisoned": 101,
+        "identical": true
+      },
+      {
+        "symbol": "RELIANCE",
+        "n_clean": 18,
+        "n_poisoned": 18,
+        "identical": true
+      },
+      {
+        "symbol": "HDFCBANK",
+        "n_clean": 26,
+        "n_poisoned": 26,
+        "identical": true
+      },
+      {
+        "symbol": "INFY",
+        "n_clean": 19,
+        "n_poisoned": 19,
+        "identical": true
+      }
+    ],
+    "mismatches": 0,
+    "passed": true
+  },
+  "shifts": {
+    "symbol": "NIFTY",
+    "checked": 3005,
+    "oi_prev_bad": 0,
+    "next_open_bad": 0,
+    "vol_ma_bad": 0,
+    "cross_contract_bleed": 0,
+    "passed": true
+  },
+  "ordering": {
+    "n": 3470,
+    "entry_not_after_signal": 0,
+    "exit_before_entry": 0,
+    "exit_after_expiry": 0,
+    "passed": true
+  },
+  "probe": {
+    "honest_entry_next_open": {
+      "trades": 1770,
+      "win_rate": 29.548022598870055,
+      "profit_factor": 0.7444369596419566,
+      "net_pnl": -1530958.378203879,
+      "expectancy": -864.948236273378
+    },
+    "biased_entry_signal_close": {
+      "trades": 1788,
+      "win_rate": 21.476510067114095,
+      "profit_factor": 0.3475041307388646,
+      "net_pnl": -4466818.106868055,
+      "expectancy": -2498.22041771144
+    },
+    "win_rate_inflation_pp": -8.07151253175596,
+    "pf_inflation": -0.39693282890309195
+  },
+  "all_passed": true
+}

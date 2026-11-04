@@ -1,0 +1,22 @@
+[   2.1s] pit_top100 regime 0.002 done
+[   2.5s] pit_top100 regime 0.0025 done
+[   2.8s] pit_top100 regime 0.004 done
+[   3.2s] pit_top100 NO-regime 0.002 done
+[   3.5s] pit_top150 regime 0.002 done
+[   3.8s] pit_top150 regime 0.0025 done
+[   4.1s] pit_top150 regime 0.004 done
+[   4.5s] pit_top150 NO-regime 0.002 done
+[   4.8s] pit_top200 regime 0.002 done
+[   5.1s] pit_top200 regime 0.0025 done
+[   5.4s] pit_top200 regime 0.004 done
+[   5.8s] pit_top200 NO-regime 0.002 done
+[   5.9s] fo_panel regime 0.002 done
+[   5.9s] fo_panel regime 0.0025 done
+[   6.0s] fo_panel regime 0.004 done
+[   6.1s] fo_panel NO-regime 0.002 done
+[   6.2s] fo_panel_fix regime 0.002 done
+[   6.3s] fo_panel_fix regime 0.0025 done
+[   6.4s] fo_panel_fix regime 0.004 done
+[   6.5s] fo_panel_fix NO-regime 0.002 done
+[   6.7s] saved rerun.pkl 440 runs
+[   7.5s] reproduction vs offsets.csv: rows 220 max |dCAGR| 4.986799178319234e-07 max |dDD| 4.99214788479696e-07 max |dEx| 4.996712064386788e-07

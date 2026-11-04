@@ -1,0 +1,5 @@
+IS sessions: 124
+mean bp (n): open->15:10 -4.89 (124) | 10:00->15:10 -3.66 | 11:00->15:10 -4.89
+OR15 up-break entry -> 15:10 close, no stop: n=68 mean=-7.23bp median=-3.61bp hit=48.5% t=-1.27
+OR30 up-break entry -> 15:10 close, no stop: n=62 mean=-4.41bp median=-1.27bp hit=48.4% t=-0.83
+OR45 up-break entry -> 15:10 close, no stop: n=57 mean=-7.43bp median=-7.48bp hit=42.1% t=-1.35

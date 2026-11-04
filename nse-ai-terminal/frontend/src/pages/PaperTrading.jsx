@@ -330,12 +330,91 @@ function PositionsTab({ ov, positions, navigate }) {
   );
 }
 
+/* ───────────────────────── Options analytics helpers ───────────────────────── */
+// All derived client-side from opt.closed_trades — no backend change needed.
+function computeOptionsPerf(closed) {
+  const n = closed.length;
+  const empty = {
+    winRate: null, profitFactor: null, avgWin: null, avgLoss: null,
+    grossProfit: 0, grossLoss: 0, chargesTotal: 0, chargesLeakPct: null,
+    streak: 0, streakKind: null, equityCurve: [],
+  };
+  if (!n) return empty;
+
+  const sorted = [...closed].sort((a, b) => new Date(a.exit_date || 0) - new Date(b.exit_date || 0));
+  let grossProfit = 0, grossLoss = 0, chargesTotal = 0, wins = 0, losses = 0;
+  let winSum = 0, lossSum = 0;
+  let cumulative = 0;
+  const equityCurve = [];
+
+  sorted.forEach((t) => {
+    const net = t.net_pnl ?? 0;
+    const gross = t.gross_pnl ?? net;
+    chargesTotal += t.charges_total ?? 0;
+    if (gross >= 0) grossProfit += gross; else grossLoss += Math.abs(gross);
+    if (net >= 0) { wins += 1; winSum += net; } else { losses += 1; lossSum += Math.abs(net); }
+    cumulative += net;
+    equityCurve.push({ date: t.exit_date || "", cumulative: Math.round(cumulative) });
+  });
+
+  // current streak: consecutive W/L counting back from most recent close
+  let streak = 0, streakKind = null;
+  for (let i = sorted.length - 1; i >= 0; i--) {
+    const isWin = (sorted[i].net_pnl ?? 0) >= 0;
+    const kind = isWin ? "W" : "L";
+    if (streakKind === null) { streakKind = kind; streak = 1; }
+    else if (kind === streakKind) streak += 1;
+    else break;
+  }
+
+  return {
+    winRate: n ? (wins / n) * 100 : null,
+    profitFactor: grossLoss > 0 ? grossProfit / grossLoss : (grossProfit > 0 ? Infinity : null),
+    avgWin: wins ? winSum / wins : null,
+    avgLoss: losses ? lossSum / losses : null,
+    grossProfit, grossLoss, chargesTotal,
+    chargesLeakPct: grossProfit + grossLoss > 0 ? (chargesTotal / (grossProfit + grossLoss)) * 100 : null,
+    streak, streakKind,
+    equityCurve,
+  };
+}
+
+function OptionsEquityCurve({ equityCurve }) {
+  if (!equityCurve.length) return null;
+  return (
+    <Panel title="Equity Curve · Options Book" testId="opt-equity-curve">
+      <div className="h-52">
+        <ResponsiveContainer width="100%" height="100%">
+          <AreaChart data={equityCurve} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+            <defs>
+              <linearGradient id="optEquityFill" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#22c55e" stopOpacity={0.35} />
+                <stop offset="100%" stopColor="#22c55e" stopOpacity={0} />
+              </linearGradient>
+            </defs>
+            <CartesianGrid strokeDasharray="3 3" stroke="rgba(255,255,255,0.06)" vertical={false} />
+            <XAxis dataKey="date" tick={{ fontSize: 10, fill: "#64748b" }} axisLine={false} tickLine={false} />
+            <YAxis tick={{ fontSize: 10, fill: "#64748b" }} axisLine={false} tickLine={false} width={56}
+                   tickFormatter={(v) => fmtINR(v, { compact: true })} />
+            <Tooltip
+              contentStyle={{ background: "#0a0a0a", border: "1px solid rgba(255,255,255,0.1)", fontSize: 11 }}
+              formatter={(v) => [fmtINR(v, { compact: true }), "Cumulative net P&L"]}
+            />
+            <Area type="monotone" dataKey="cumulative" stroke="#22c55e" strokeWidth={1.5} fill="url(#optEquityFill)" />
+          </AreaChart>
+        </ResponsiveContainer>
+      </div>
+    </Panel>
+  );
+}
+
 /* ─────────────────────────── Options ─────────────────────────── */
 function OptionsTab({ opt }) {
   if (!opt) return <div className="p-4"><div className="h-64 terminal-panel animate-pulse" /></div>;
   const positions = opt.positions || [];
   const closed = opt.closed_trades || [];
   const strat = (s) => String(s || "").replace(/_/g, " ");
+  const perf = computeOptionsPerf(closed);
   return (
     <div className="space-y-4" data-testid="options-tab">
       {/* KPI strip */}
@@ -350,12 +429,24 @@ function OptionsTab({ opt }) {
         <Stat label="Return" value={fmtPct(opt.return_pct)} tone={(opt.return_pct ?? 0) >= 0 ? "bull" : "bear"} testId="opt-stat-return" />
       </div>
 
+      {/* Performance KPI strip — win rate / profit factor / streak / charges leak (Vyuha-inspired) */}
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-px bg-white/[0.06] border border-white/[0.08]">
+        <Stat label="Win Rate" value={perf.winRate != null ? fmtPct(perf.winRate) : "—"} tone={perf.winRate >= 50 ? "bull" : "bear"} testId="opt-stat-winrate" />
+        <Stat label="Profit Factor" value={perf.profitFactor != null ? (perf.profitFactor === Infinity ? "∞" : fmtNum(perf.profitFactor)) : "—"} tone={perf.profitFactor >= 1 ? "bull" : "bear"} testId="opt-stat-pf" />
+        <Stat label="Avg Win / Loss" value={`${perf.avgWin != null ? fmtINR(perf.avgWin, { compact: true }) : "—"} / ${perf.avgLoss != null ? fmtINR(-perf.avgLoss, { compact: true }) : "—"}`} tone="default" testId="opt-stat-avgwl" />
+        <Stat label="Current Streak" value={perf.streak ? `${perf.streak} ${perf.streakKind === "W" ? "wins" : "losses"}` : "—"} tone={perf.streakKind === "W" ? "bull" : perf.streakKind === "L" ? "bear" : "default"} testId="opt-stat-streak" />
+        <Stat label="Charges Leak" value={perf.chargesLeakPct != null ? fmtPct(perf.chargesLeakPct) : "—"} sub={fmtINR(perf.chargesTotal, { compact: true }) + " paid"} tone={perf.chargesLeakPct > 15 ? "bear" : "default"} testId="opt-stat-charges" />
+        <Stat label="Closed Trades" value={closed.length} tone="cyan" testId="opt-stat-closedn" />
+      </div>
+
       <div className="flex flex-wrap items-center gap-2 text-[10px] font-mono uppercase tracking-wider text-slate-500" data-testid="opt-source">
         <span className={opt.is_live ? "text-bull" : "text-slate-500"}>●</span>
         <span>{opt.price_source || "Book · cost basis"}</span>
         <span className="text-slate-600">·</span>
         <span>Isolated ₹2,00,000 paper book — net P&amp;L includes charges</span>
       </div>
+
+      <OptionsEquityCurve equityCurve={perf.equityCurve} />
 
       <Panel title={`Open Option Positions · ${positions.length}`} testId="opt-positions" className="p-0">
         {positions.length ? (
@@ -1326,7 +1417,7 @@ function IntradayTab({ ov, navigate }) {
             </table>
           </div>
         ) : (
-          <div className="p-6"><Empty icon="⚡" title="No open intraday positions" sub="A BUY NOW (ICS ≥ 70) signal during market hours opens a position here." /></div>
+          <div className="p-6"><Empty icon="⚡" title="No open intraday positions" sub="The 10:30 selective-strength decision (intraday_v2) opens up to 2 positions here, closed by 15:15." /></div>
         )}
       </Panel>
 

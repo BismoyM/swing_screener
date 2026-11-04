@@ -1,0 +1,18 @@
+==========================================================================================
+BANKNIFTY IS: gated days 187 in 31 months; total 1-lot P&L 82,204; top-3 months 51,117 (62%); ex top-3 months mean/day 188
+   top months: 2022-01 n=8 22,206; 2021-06 n=9 16,113; 2022-03 n=5 12,798; 2022-11 n=7 12,726
+   VRP>=10 days: 27 in months ['2021-04', '2021-06', '2021-09', '2021-10', '2021-11', '2022-01', '2022-02', '2022-03', '2022-05', '2022-06', '2023-01', '2023-02']
+BANKNIFTY OOS: gated days 50 in 19 months; total 1-lot P&L 17,970; top-3 months 41,933 (233%); ex top-3 months mean/day -599
+   top months: 2024-05 n=5 23,382; 2024-01 n=3 10,229; 2026-05 n=2 8,321; 2024-03 n=3 6,275
+   VRP>=10 days: 12 in months ['2024-05', '2024-06', '2024-07', '2024-08', '2024-10', '2024-11', '2025-05', '2026-03']
+   IS: engine trades mean 814/trade (n=83) vs all gated days mean 440/day (n=187)
+   OOS: engine trades mean 1343/trade (n=26) vs all gated days mean 359/day (n=50)
+==========================================================================================
+NIFTY IS: gated days 82 in 23 months; total 1-lot P&L 7,171; top-3 months 20,743 (289%); ex top-3 months mean/day -212
+   top months: 2021-06 n=9 8,730; 2022-09 n=6 6,385; 2023-01 n=3 5,628; 2023-03 n=4 4,986
+   VRP>=10 days: 8 in months ['2022-01', '2022-02', '2022-03', '2023-01']
+NIFTY OOS: gated days 63 in 18 months; total 1-lot P&L 44,296; top-3 months 50,635 (114%); ex top-3 months mean/day -155
+   top months: 2026-03 n=11 23,008; 2025-01 n=7 17,947; 2026-01 n=4 9,680; 2024-07 n=8 8,632
+   VRP>=10 days: 17 in months ['2024-05', '2024-06', '2024-07', '2024-08', '2024-11', '2025-01', '2025-04', '2026-03']
+   IS: engine trades mean 19/trade (n=39) vs all gated days mean 87/day (n=82)
+   OOS: engine trades mean 497/trade (n=30) vs all gated days mean 703/day (n=63)

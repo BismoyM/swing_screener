@@ -1,0 +1,330 @@
+==============================================================================================================
+ROUND 3 -- VRP-GATED IRON CONDOR ON MONTHLY EXPIRIES (BANKNIFTY; NIFTY sleeve)  --  Rs2,00,000 account
+folder: research_lab/round3/banknifty_monthly_condor/     ai_assisted: true
+==============================================================================================================
+
+VERDICT (plain English)
+  * The live paper rule, run on the instrument that exists today (BANKNIFTY monthly expiries only), trades
+    about 6 times a year, wins 79% of trades, and over 2021-01..2026-09 turned Rs2L into Rs2L + Rs25.8k
+    (about +2.3% a year). It LOST money in 2021-2023 (-Rs6.8k, 73% win) and made Rs32.5k in 2024-26.
+    Two of six calendar years were negative (2021, 2023). Its worst month was -Rs33.7k. This is the realistic
+    future of the current paper book: a high win rate and very little money.
+  * More entries per monthly cycle (at about 28/21/14/7 days to expiry, each VRP-gated) can bring back
+    frequency: about 8-20 trades a year instead of ~6. The extra money does not come with them reliably.
+    Entries early in the cycle (22-35 days) LOST money on BANKNIFTY in both periods, and at the looser
+    3-point gate every multi-entry BANKNIFTY config lost money in-sample (-Rs15k to -Rs61k).
+  * The pre-registered pick (NIFTY monthly, early-cycle windows, gate 3 points) did well in-sample:
+    +Rs82.0k, 87% win. Out of sample it decayed to +Rs22.6k over 2.7 years (76% win, PF 1.45, max DD
+    -Rs29.2k), which is about 4.2% a year on Rs2L. It FAILS my own bar on one criterion: profit
+    >= 7% a year, the fixed-deposit level. It passes the other six. Its OOS profit also disappears
+    (-Rs12.2k) under the paper engine's sizing rule. It is not robust.
+  * Selection did not predict out-of-sample: the rank correlation between IS score and OOS net was
+    -0.09 over 40 configs. 2024-26 was a friendly period for selling monthly condors (34 of 40
+    configs were profitable, against 17 of 40 in 2021-23). So the OOS profit of the selected config
+    is weak evidence of skill.
+  * THE TRADE-OFF, PLAINLY: the 73-92% win rate is real and comes almost free with this structure.
+    It comes with average losses 2-3x the average win: the strategy needs ~65-75% wins just to break
+    even. On Rs2L, only 1-2 condors fit inside the margin, and the money made was about 2-4.5% a year,
+    below a fixed deposit. In a bad regime (2021-23) the live rule lost money despite winning 73% of
+    trades. Do not add capital to this family on this evidence. Keep the paper book as data
+    collection only.
+
+--------------------------------------------------------------------------------------------------------------
+1. WHAT WAS TESTED
+--------------------------------------------------------------------------------------------------------------
+  Live rule (vrp_lab/vrp_paper.py): enter only if ATM implied vol of the traded expiry minus 20-day realized vol
+  >= gate (live: 5 vol points); iron condor with shorts nearest spot +/- 1.0 SD and long wings a further 0.5 SD out
+  (SD = S x IV x sqrt(DTE/365)); stop when the cost to close >= 3x credit (loss >= 2x credit), checked once a day
+  at the close from the day after entry, never on expiry day; otherwise held to expiry and cash-settled at the
+  official close (FSP). Only the MONTHLY contract of each month is used in 2021-2024 (weekly era), so the backtest
+  sees the contract cycle BANKNIFTY has had since late 2024 (12 monthly expiries a year).
+  Entry windows on the front monthly (days to expiry): W1 22-35, W2 15-21, W3 9-14, W4 2-8. Schedules:
+    L = live rule today (W4 only, one open condor per index, re-entry while flat)
+    A = W1+W2+W3+W4, one entry per window, overlapping;  B = W3+W4 overlapping (late cycle)
+    C = W1+W2 overlapping (early cycle);  D = W1..W4 but one open condor per index at a time
+  Grid: underlying {BN, NF, BOTH (shared Rs2L margin)} x schedule {L,A,B,C,D} x gate {3,5} x short SD {1.0, 1.25 (BN only)}
+  = 40 configs, all pre-registered (prereg.json) before any P&L was computed.
+
+  REALISM
+  * EOD settles (settle = close for traded options); every entry leg must pass a no-arbitrage screen and a
+    put-call-parity screen (ported from the validated research_lab/vrp_clean_check/vcc_lib.py) and have
+    volume >= 50 lots and OI >= 50 lots that day. Stop marks must pass the same price screens.
+  * Slippage 1% (base) and 2% of premium on every fill, minimum one tick. Expiry legs settle at FSP intrinsic.
+  * Charges: Rs20/order, exchange fee, SEBI fee, stamp duty, GST, option-sale STT (dated 0.05% -> 0.0625% (2023-04)
+    -> 0.10% (2024-10) -> 0.15% (2026-04, Budget-2026 rise applied conservatively, not independently verified)),
+    and STT on EXERCISED in-the-money long legs at expiry (0.125% of intrinsic; 0.15% from 2026-04). Charges
+    averaged ~Rs120-130 per condor.
+  * Sizing: target max loss Rs20,000 per entry, never above Rs25,000 (lots reduced, or the entry skipped if one
+    lot alone exceeds Rs25k). Margin per condor = worst-side width x units (SPAN proxy, credit not netted) +
+    2% of notional exposure margin on EACH short leg. Total margin of open condors <= Rs2,00,000.
+  * DATA FIXES (found while building the data layer): (a) NSE re-dated live contracts several times (expiry
+    weekday changes 2024-03, 2025-01, 2025-09; holiday shifts e.g. 2023-06-29 -> 06-28); the data shows one
+    contract under two labels -- merged; (b) the lot_size column is wrong on some quarterly contracts
+    (BANKNIFTY 2023-09/12 show 5 instead of 15; NIFTY quarterlies 2021-2023 show 25 instead of 50) -- repaired;
+    (c) expiry settles at FSP; the panel close for 2021-23 is a put-call-parity reconstruction (up to 152 points
+    off FSP), so it is used only for spot/RV, as in the validated engine.
+
+--------------------------------------------------------------------------------------------------------------
+2. PROCEDURE / AUDIT TRAIL
+--------------------------------------------------------------------------------------------------------------
+  prereg.json written 2026-11-04T12:01:02 (code hashes inside) after structural checks only (gate frequency,
+  widths, credits, margin, liquidity; explore_structure.out) and a no-outcome smoke test (smoke_test.out).
+  IS run (run_is.out): 40 configs x 2 slippages on 2021-01-01..2023-12-29, no 2024+ data loaded.
+  Selection rule -> NF-C-g3-s1 (best IS score among eligible configs; 5 eligible: NF-C-g3-s1, BOTH-D-g5-s1, BOTH-A-g5-s1, BOTH-B-g5-s1, BN-A-g5-s1).
+  prereg_addendum.json written 2026-11-04T12:02:14, BEFORE the OOS pass: because the rule picked a NIFTY config,
+  the only IS-eligible BANKNIFTY config (BN-A-g5-s1) is designated as the secondary.
+  ONE out-of-sample pass started 2026-11-04T12:04:00+05:30 (oos_pass.out): all 40 configs + own bar + sensitivities.
+  A dry run of the OOS script on IS dates only (dry_*.csv / dry_oos_pass.out) was used to test the code paths first.
+  After the OOS pass bmc_engine.py gained one default-OFF diagnostic flag (no_reentry_on_stop_day);
+  diag_reentry.py asserts the default still reproduces the stored IS results exactly.
+
+--------------------------------------------------------------------------------------------------------------
+3. TASK (1): THE LIVE RULE ON MONTHLY EXPIRIES ONLY  [BN-L-g5-s1]  2021-01..2026-09
+--------------------------------------------------------------------------------------------------------------
+ year  trades   win      net  end_value_on_2L  worst_month  worst_trade                                        note
+ 2021       8  62.5 -11623.0         188377.0     -33654.0     -20827.0 partial: entries from late Jan (RV warm-up)
+ 2022      12  83.3  16359.0         216359.0     -20744.0     -20744.0                                            
+ 2023       2  50.0 -11519.0         188481.0     -15697.0     -15697.0                                            
+ 2024       6  83.3   9786.0         209786.0     -11794.0     -11794.0                                            
+ 2025       4 100.0  11792.0         211792.0         74.0         74.0                                            
+ 2026       2 100.0  10962.0         210962.0       5363.0       5363.0           partial: to 2026-09-18 (data end)
+  IS 2021-23 : 22 trades, win 72.7%, PF 0.92, net -6.8k, max DD -49.1k
+  OOS 2024-26: 12 trades, win 91.7%, PF 3.76, net +32.5k, max DD -12.2k
+  Full: 34 trades, 79.4% win, PF 1.27, +Rs25.8k on Rs2L in 5.7 years, max DD -Rs49.1k, worst month -Rs33.7k,
+  worst trade -Rs20.8k (full-width loss at expiry). Avg win Rs4.5k vs avg loss Rs13.9k -> break-even win rate ~75%.
+  Entry one day later (t+1): IS -Rs38.2k, OOS +Rs17.1k -- the short-DTE entries depend on same-day timing,
+  as the weekly-era clean check already found.
+  Compare the weekly-era result (109 trades, every year positive): monthly-only leaves ~6 trades a year and
+  yearly P&L of roughly +/-Rs10-15k.
+  Live-timing check (post-hoc, diag_reentry.out): the backtest, like the validated engine, lets the live rule
+  re-open on the day a stop closed it; the live engine cannot (its stop check runs at 15:25, after the entry
+  window). Blocking that changes one IS trade: IS -Rs2.6k instead of -Rs6.8k (still negative); OOS unchanged.
+
+--------------------------------------------------------------------------------------------------------------
+4. TASK (2): RESTORING FREQUENCY -- BANKNIFTY SCHEDULES (1% slippage, Rs at the Rs2L sizing)
+--------------------------------------------------------------------------------------------------------------
+               IS_tr  IS_win   IS_net    IS_dd  OOS_tr  OOS_win  OOS_net   OOS_dd  OOS_2024  OOS_2025  OOS_2026  FULL_net  tr_per_yr
+config                                                                                                                              
+BN-L-g3-s1        29    69.0 -35774.0 -54906.0      20     80.0  15850.0 -29138.0    9732.0   14253.0   -8135.0  -19924.0        8.7
+BN-L-g3-s1.25     29    72.4 -48133.0 -61300.0      20     85.0  18973.0 -22205.0     578.0   20020.0   -1625.0  -29160.0        8.7
+BN-L-g5-s1        22    72.7  -6783.0 -49070.0      12     91.7  32540.0 -12172.0    9786.0   11792.0   10962.0   25757.0        6.0
+BN-L-g5-s1.25     21    76.2 -19492.0 -47343.0      12     91.7  19071.0 -10044.0    4241.0   10008.0    4822.0    -421.0        5.9
+BN-A-g3-s1        69    68.1 -60618.0 -89925.0      42     85.7  66841.0 -54192.0   19488.0   23521.0   23832.0    6223.0       19.7
+BN-A-g3-s1.25     68    69.1 -58634.0 -80299.0      41     82.9  17589.0 -49060.0    3932.0    5497.0    8160.0  -41045.0       19.4
+BN-A-g5-s1        41    75.6  29127.0 -43100.0      23     82.6  19371.0 -44445.0   16705.0  -10098.0   12764.0   48498.0       11.4
+BN-A-g5-s1.25     42    78.6  23485.0 -25274.0      21     85.7   3240.0 -38896.0   12647.0  -16451.0    7044.0   26725.0       11.2
+BN-B-g3-s1        47    68.1 -59405.0 -73804.0      32     81.2  48644.0 -39608.0   17363.0   22338.0    8943.0  -10761.0       14.0
+BN-B-g3-s1.25     46    69.6 -56954.0 -66710.0      31     80.6  18177.0 -29268.0   -8632.0   25003.0    1806.0  -38777.0       13.7
+BN-B-g5-s1        34    73.5  10305.0 -33187.0      19     89.5  40949.0 -12172.0   16496.0   11689.0   12764.0   51254.0        9.4
+BN-B-g5-s1.25     32    78.1  -4613.0 -37269.0      18     88.9  25456.0 -10048.0    8502.0    9910.0    7044.0   20843.0        8.9
+BN-C-g3-s1        33    72.7 -17541.0 -87797.0      20     80.0   9109.0 -47934.0    3034.0   -6222.0   12297.0   -8432.0        9.4
+BN-C-g3-s1.25     31    71.0 -15511.0 -46910.0      17     82.4   4692.0 -40053.0   16197.0  -15505.0    4000.0  -10819.0        8.5
+BN-C-g5-s1        12    75.0  -3411.0 -51948.0       6     50.0 -31002.0 -45231.0     209.0  -31211.0       0.0  -34413.0        3.2
+BN-C-g5-s1.25     15    73.3   9311.0 -21301.0       5     60.0 -26242.0 -40053.0    4145.0  -30387.0       0.0  -16931.0        3.6
+BN-D-g3-s1        35    65.7 -55760.0 -81705.0      24     83.3  34515.0 -39112.0    -426.0   22832.0   12109.0  -21245.0       10.5
+BN-D-g3-s1.25     33    69.7 -25104.0 -53120.0      24     83.3  21368.0 -28017.0    7028.0   10061.0    4279.0   -3736.0       10.1
+BN-D-g5-s1        25    80.0  33633.0 -26356.0      18     83.3  22554.0 -22328.0    8667.0    3757.0   10130.0   56187.0        7.6
+BN-D-g5-s1.25     24    83.3  24026.0 -13541.0      16     87.5   9939.0 -20668.0    7741.0   -2914.0    5112.0   33965.0        7.1
+  Reading: at the live 5-point gate the multi-entry schedules A/B/D add 25-90% more trades and were positive in
+  both periods (full +Rs48k to +Rs56k = 4-5% a year), with drawdowns of -Rs12k to -Rs44k. At the 3-point
+  gate the same schedules lost Rs55-61k in 2021-23 and made Rs34-67k in 2024-26: the extra trades are a bet on
+  the regime, not an edge. The wider 1.25 SD shorts raised the win rate a little and lowered profit.
+  BN-A-g5-s1 by window (IS / OOS net): W1 -12.7k / -23.7k, W2 +9.3k / -7.3k, W3 -0.5k / +23.1k, W4 +33.1k / +27.3k
+  -> the early-cycle BANKNIFTY entries lose; the late-cycle (2-14 DTE) entries carry the result.
+
+--------------------------------------------------------------------------------------------------------------
+5. TASK (3): NIFTY MONTHLY SLEEVE AND THE COMBINED BOOK (1% slippage)
+--------------------------------------------------------------------------------------------------------------
+              IS_tr  IS_win   IS_net    IS_dd  OOS_tr  OOS_win  OOS_net   OOS_dd  OOS_2024  OOS_2025  OOS_2026  FULL_net
+config                                                                                                                  
+NF-L-g3-s1       22    68.2 -25633.0 -49971.0      16     56.2 -49458.0 -84249.0  -64339.0    1058.0   13823.0  -75091.0
+NF-L-g5-s1        9    66.7 -12117.0 -30635.0       9     77.8   -570.0 -21519.0    -334.0   -9458.0    9222.0  -12687.0
+NF-A-g3-s1       59    72.9  18538.0 -66927.0      41     73.2  36601.0 -47388.0  -14888.0   11069.0   40420.0   55139.0
+NF-A-g5-s1       19    78.9  23124.0 -27209.0      14     78.6  11938.0 -19508.0   11951.0   -9458.0    9445.0   35062.0
+NF-B-g3-s1       38    65.8 -67870.0 -89704.0      26     73.1  11785.0 -41127.0  -30018.0   15770.0   26033.0  -56085.0
+NF-B-g5-s1       12    75.0  -1299.0 -23935.0      11     81.8   5244.0 -19508.0    4302.0   -9458.0   10400.0    3945.0
+NF-C-g3-s1       30    86.7  81967.0 -28570.0      21     76.2  22621.0 -29211.0     411.0    2222.0   19988.0  104588.0
+NF-C-g5-s1        7    85.7  24423.0  -7050.0       4     75.0  10752.0  -5625.0   11707.0       0.0    -955.0   35175.0
+NF-D-g3-s1       31    74.2   9620.0 -50285.0      24     87.5  71329.0 -16807.0   29192.0   18471.0   23666.0   80949.0
+NF-D-g5-s1       15    80.0  29926.0 -16216.0      12     75.0   6124.0 -19508.0    7315.0   -9458.0    8267.0   36050.0
+BOTH-L-g3-s1     51    68.6 -64588.0 -92728.0      34     67.6 -17940.0 -59334.0  -27819.0    8792.0    1087.0  -82528.0
+BOTH-L-g5-s1     30    73.3  -3002.0 -55619.0      21     85.7  43467.0 -13264.0   15822.0    7461.0   20184.0   40465.0
+BOTH-A-g3-s1     86    68.6 -64534.0 -97278.0      57     80.7  72606.0 -69511.0  -10502.0   38468.0   44640.0    8072.0
+BOTH-A-g5-s1     51    78.4  58497.0 -48280.0      34     82.4  47969.0 -44480.0   32150.0   -5212.0   21031.0  106466.0
+BOTH-B-g3-s1     68    64.7 -83995.0 -91250.0      42     83.3  72642.0 -56644.0    4379.0   47910.0   20353.0  -11353.0
+BOTH-B-g5-s1     42    76.2  28273.0 -29603.0      28     89.3  62849.0 -13264.0   23110.0   16575.0   23164.0   91122.0
+BOTH-C-g3-s1     52    75.0   3415.0 -62240.0      35     77.1  33701.0 -51870.0   -1143.0    6035.0   28809.0   37116.0
+BOTH-C-g5-s1     19    78.9  18724.0 -51777.0      10     60.0 -20250.0 -45231.0   11916.0  -31211.0    -955.0   -1526.0
+BOTH-D-g3-s1     66    69.7 -31555.0 -82225.0      47     85.1  92812.0 -48553.0   25577.0   33808.0   33427.0   61257.0
+BOTH-D-g5-s1     40    80.0  69267.0 -29241.0      30     80.0  40175.0 -22363.0   22352.0    -574.0   18397.0  109442.0
+  NIFTY early-cycle entries (W1) were positive in both periods while NIFTY W4 entries lost in both
+  (NF-A-g3: W1 +28.1k / +25.4k, W4 -29.7k / -20.3k) -- the opposite of BANKNIFTY. This window pattern is a
+  POST-HOC observation, not a validated rule (see section 9).
+
+--------------------------------------------------------------------------------------------------------------
+6. THE SELECTED CONFIG  [NF-C-g3-s1]  (pre-registered rule)  and the BANKNIFTY secondary [BN-A-g5-s1]
+--------------------------------------------------------------------------------------------------------------
+  NF-C-g3-s1: NIFTY monthly; entries in W1 (22-35 DTE) and W2 (15-21 DTE), at most one per window, overlapping allowed;
+  gate ATM IV - RV20 >= 3 vol points; shorts 1.0 SD, wings +0.5 SD; stop at loss 2x credit (close, from day+1);
+  hold to monthly expiry; size Rs20k target / Rs25k cap max loss; margin cap Rs2L.
+
+  NF-C-g3-s1
+    IS : 30 trades, win 86.7%, PF 3.65, net +82.0k (2% slip +75.4k), max DD -28.6k, worst month -15.4k, worst trade -13.2k, positive months 85.7% of active
+    OOS: 21 trades, win 76.2%, PF 1.45, net +22.6k (2% slip +23.6k), max DD -29.2k, worst month -19.7k, worst trade -13.9k, positive months 75.0% of active (36.4% of all 33 months)
+ year  trades   win     net  end_value_on_2L  pos_months  neg_months  worst_month  worst_trade                                        note
+ 2021      11  90.9 46397.0         246397.0           6           1      -2347.0      -2347.0 partial: entries from late Jan (RV warm-up)
+ 2022       8 100.0 34360.0         234360.0           7           0       3454.0       3420.0                                            
+ 2023      11  72.7  1210.0         201210.0           5           2     -15405.0     -13165.0                                            
+ 2024      11  72.7   411.0         200411.0           6           2     -19709.0     -13478.0                                            
+ 2025       4  75.0  2222.0         202222.0           3           1     -13936.0     -13936.0                                            
+ 2026       6  83.3 19988.0         219988.0           3           1      -2053.0      -3150.0           partial: to 2026-09-18 (data end)
+
+  BN-A-g5-s1
+    IS : 41 trades, win 75.6%, PF 1.28, net +29.1k (2% slip +22.0k), max DD -43.1k, worst month -28.4k, worst trade -18.4k, positive months 77.3% of active
+    OOS: 23 trades, win 82.6%, PF 1.34, net +19.4k (2% slip +14.7k), max DD -44.4k, worst month -36.7k, worst trade -18.6k, positive months 83.3% of active (45.5% of all 33 months)
+ year  trades   win      net  end_value_on_2L  pos_months  neg_months  worst_month  worst_trade                                        note
+ 2021      13  69.2   9431.0         209431.0           6           2     -16203.0     -12650.0 partial: entries from late Jan (RV warm-up)
+ 2022      23  73.9    780.0         200780.0           8           3     -28432.0     -18380.0                                            
+ 2023       5 100.0  18916.0         218916.0           3           0       5226.0       1615.0                                            
+ 2024      11  81.8  16705.0         216705.0           7           2     -11794.0     -11794.0                                            
+ 2025       8  75.0 -10098.0         189902.0           5           1     -36739.0     -18581.0                                            
+ 2026       4 100.0  12764.0         212764.0           3           0       1073.0       1073.0           partial: to 2026-09-18 (data end)
+
+  OWN BAR (pre-registered, OOS 2024-01..2026-09-18):
+                                         NF-C-g3-s1   BN-A-g5-s1   BN-L-g5-s1 (baseline)
+    B1 net > 0 at 2% slippage               ok           ok           ok
+    B2 win rate >= 65%                      ok           ok           ok
+    B3 profit factor >= 1.3                 ok           ok           ok
+    B4 every OOS calendar year >= 0         ok           NO (2025)    ok
+    B5 max drawdown no worse than -Rs40k    ok           NO           ok
+    B6 >= 20 trades                         ok           ok           NO (12)
+    B7 net >= 7% of Rs2L a year             NO (4.2%)    NO (3.6%)    NO (6.0%)
+    RESULT                                  FAIL         FAIL         FAIL
+  Note: the 1% / 2% slippage results are path-dependent (credit -> lots -> margin -> which later entries fit),
+  so 2% can occasionally print slightly higher than 1% (NF-C-g3-s1 OOS: +22.6k at 1%, +23.6k at 2%).
+
+--------------------------------------------------------------------------------------------------------------
+7. SENSITIVITIES (pre-registered; not used for selection)
+--------------------------------------------------------------------------------------------------------------
+                              max_dd               net          trades         win       worst_trade         
+split                             IS      OOS       IS      OOS     IS   OOS    IS   OOS          IS      OOS
+config     variant                                                                                           
+BN-A-g5-s1 base             -43100.0 -44445.0  29127.0  19371.0   41.0  23.0  75.6  82.6    -18380.0 -18581.0
+           exposure_one_leg -66812.0 -54150.0   7022.0  15100.0   46.0  25.0  73.9  80.0    -20744.0 -18581.0
+           paper_sizing     -32683.0 -69556.0  42785.0 -23716.0   43.0  26.0  79.1  76.9    -14465.0 -25111.0
+           slippage_2pct    -43279.0 -45786.0  21985.0  14655.0   41.0  23.0  75.6  82.6    -18541.0 -19323.0
+           t_plus_1         -48297.0 -48385.0  -2857.0   4670.0   42.0  23.0  73.8  82.6    -18878.0 -19493.0
+BN-L-g5-s1 base             -49070.0 -12172.0  -6783.0  32540.0   22.0  12.0  72.7  91.7    -20827.0 -11794.0
+           exposure_one_leg -49070.0 -12172.0 -10684.0  32540.0   22.0  12.0  72.7  91.7    -20827.0 -11794.0
+           paper_sizing     -24851.0  -8233.0  -8609.0  27893.0   22.0  12.0  72.7  91.7    -15697.0  -7925.0
+           slippage_2pct    -50346.0 -13004.0 -10751.0  30423.0   22.0  12.0  72.7  83.3    -20959.0 -12491.0
+           t_plus_1         -61976.0 -19718.0 -38170.0  17116.0   23.0  12.0  69.6  83.3    -23842.0 -19493.0
+NF-C-g3-s1 base             -28570.0 -29211.0  81967.0  22621.0   30.0  21.0  86.7  76.2    -13165.0 -13936.0
+           exposure_one_leg -32545.0 -29211.0  80331.0  27680.0   30.0  22.0  86.7  77.3    -13165.0 -13936.0
+           paper_sizing     -20530.0 -65395.0  65491.0 -12237.0   30.0  24.0  86.7  70.8     -8138.0 -23090.0
+           slippage_2pct    -29423.0 -30103.0  75364.0  23626.0   30.0  21.0  86.7  76.2    -13246.0 -14429.0
+           t_plus_1         -28432.0 -28479.0  66348.0  40579.0   29.0  22.0  89.7  77.3    -18347.0 -13006.0
+  * t+1 entry: the selected NIFTY early-cycle config holds up (OOS +40.6k); the BANKNIFTY configs do not
+    (baseline IS -38.2k; BN-A-g5 roughly flat) -- short-DTE entries live on same-day timing.
+  * one-leg exposure margin (lighter margin, more overlap): no improvement anywhere; BN-A-g5 gets worse
+    (more simultaneous condors in the same expiry = more correlated losses; worst month -49.2k IS).
+  * paper-engine sizing (Rs15k, always at least one lot, no cap): the selected config's OOS profit turns into
+    -12.2k and BN-A-g5's into -23.7k. Under the base rule, gate-passing NIFTY signals were skipped on 7 OOS days
+    because one lot (75 units in 2025) already exceeded the Rs25k cap; the paper rule takes them (and sizes
+    every trade differently) and the OOS result flips to -12.2k. It hangs on which handful of trades get
+    taken -> fragile.
+
+--------------------------------------------------------------------------------------------------------------
+8. ALL 40 CONFIGS (1% slippage; IS = 2021-01..2023-12, OOS = 2024-01..2026-09-18)
+--------------------------------------------------------------------------------------------------------------
+               IS_elig  IS_score  IS_tr  IS_win  IS_pf   IS_net  IS_net2%    IS_dd  OOS_tr  OOS_win  OOS_pf  OOS_net  OOS_net2%   OOS_dd   OOS_wm
+config                                                                                                                                           
+BN-L-g3-s1       False     -0.65     29    69.0   0.72 -35774.0  -41137.0 -54906.0      20     80.0    1.31  15850.0    11337.0 -29138.0 -13734.0
+BN-L-g3-s1.25    False     -0.79     29    72.4   0.52 -48133.0  -51288.0 -61300.0      20     85.0    1.68  18973.0    16105.0 -22205.0 -11229.0
+BN-L-g5-s1       False     -0.14     22    72.7   0.92  -6783.0  -10751.0 -49070.0      12     91.7    3.76  32540.0    30423.0 -12172.0 -11794.0
+BN-L-g5-s1.25    False     -0.41     21    76.2   0.67 -19492.0  -21559.0 -47343.0      12     91.7    2.96  19071.0    17660.0 -10044.0  -9733.0
+BN-A-g3-s1       False     -0.67     69    68.1   0.76 -60618.0  -75486.0 -89925.0      42     85.7    1.78  66841.0    45751.0 -54192.0 -33925.0
+BN-A-g3-s1.25    False     -0.73     68    69.1   0.66 -58634.0  -69488.0 -80299.0      41     82.9    1.25  17589.0    15239.0 -49060.0 -30782.0
+BN-A-g5-s1        True      0.68     41    75.6   1.28  29127.0   21985.0 -43100.0      23     82.6    1.34  19371.0    14655.0 -44445.0 -36739.0
+BN-A-g5-s1.25    False      0.93     42    78.6   1.42  23485.0   16759.0 -25274.0      21     85.7    1.07   3240.0      304.0 -38896.0 -33617.0
+BN-B-g3-s1       False     -0.80     47    68.1   0.68 -59405.0  -67328.0 -73804.0      32     81.2    1.82  48644.0    25392.0 -39608.0 -21554.0
+BN-B-g3-s1.25    False     -0.85     46    69.6   0.56 -56954.0  -62623.0 -66710.0      31     80.6    1.38  18177.0    17250.0 -29268.0 -18008.0
+BN-B-g5-s1       False      0.31     34    73.5   1.11  10305.0    3795.0 -33187.0      19     89.5    2.92  40949.0    37719.0 -12172.0 -11794.0
+BN-B-g5-s1.25    False     -0.12     32    78.1   0.93  -4613.0   -8106.0 -37269.0      18     88.9    2.59  25456.0    23429.0 -10048.0  -9733.0
+BN-C-g3-s1       False     -0.20     33    72.7   0.85 -17541.0  -23088.0 -87797.0      20     80.0    1.15   9109.0     4707.0 -47934.0 -38254.0
+BN-C-g3-s1.25    False     -0.33     31    71.0   0.79 -15511.0  -21627.0 -46910.0      17     82.4    1.13   4692.0     2273.0 -40053.0 -33617.0
+BN-C-g5-s1       False     -0.07     12    75.0   0.93  -3411.0   -5369.0 -51948.0       6     50.0    0.31 -31002.0   -33060.0 -45231.0 -36739.0
+BN-C-g5-s1.25    False      0.44     15    73.3   1.44   9311.0    5418.0 -21301.0       5     60.0    0.22 -26242.0   -27486.0 -40053.0 -33617.0
+BN-D-g3-s1       False     -0.68     35    65.7   0.65 -55760.0  -65912.0 -81705.0      24     83.3    1.62  34515.0    29614.0 -39112.0 -15344.0
+BN-D-g3-s1.25    False     -0.47     33    69.7   0.71 -25104.0  -31611.0 -53120.0      24     83.3    1.58  21368.0    22155.0 -28017.0 -14029.0
+BN-D-g5-s1       False      1.28     25    80.0   1.56  33633.0   29090.0 -26356.0      18     83.3    1.59  22554.0    19033.0 -22328.0 -18158.0
+BN-D-g5-s1.25    False      1.77     24    83.3   1.89  24026.0   19276.0 -13541.0      16     87.5    1.37   9939.0     7817.0 -20668.0 -16864.0
+NF-L-g3-s1       False     -0.51     22    68.2   0.69 -25633.0  -27536.0 -49971.0      16     56.2    0.45 -49458.0   -52273.0 -84249.0 -20633.0
+NF-L-g5-s1       False     -0.40      9    66.7   0.65 -12117.0  -13126.0 -30635.0       9     77.8    0.98   -570.0    -1744.0 -21519.0 -18339.0
+NF-A-g3-s1       False      0.28     59    72.9   1.12  18538.0    7976.0 -66927.0      41     73.2    1.38  36601.0    37941.0 -47388.0 -24938.0
+NF-A-g5-s1       False      0.85     19    78.9   1.66  23124.0   20933.0 -27209.0      14     78.6    1.36  11938.0    10038.0 -19508.0 -18339.0
+NF-B-g3-s1       False     -0.76     38    65.8   0.55 -67870.0  -74207.0 -89704.0      26     73.1    1.17  11785.0     8077.0 -41127.0 -20633.0
+NF-B-g5-s1       False     -0.05     12    75.0   0.96  -1299.0   -2659.0 -23935.0      11     81.8    1.16   5244.0     3814.0 -19508.0 -18339.0
+NF-C-g3-s1        True      2.87     30    86.7   3.65  81967.0   75364.0 -28570.0      21     76.2    1.45  22621.0    23626.0 -29211.0 -19709.0
+NF-C-g5-s1       False      3.46      7    85.7  55.88  24423.0   23592.0  -7050.0       4     75.0   12.26  10752.0    10171.0  -5625.0   -955.0
+NF-D-g3-s1       False      0.19     31    74.2   1.11   9620.0    6969.0 -50285.0      24     87.5    3.91  71329.0    67795.0 -16807.0 -13936.0
+NF-D-g5-s1       False      1.85     15    80.0   2.78  29926.0   28265.0 -16216.0      12     75.0    1.19   6124.0     4480.0 -19508.0 -18339.0
+BOTH-L-g3-s1     False     -0.70     51    68.6   0.66 -64588.0  -72893.0 -92728.0      34     67.6    0.83 -17940.0   -24219.0 -59334.0 -23332.0
+BOTH-L-g5-s1     False     -0.05     30    73.3   0.97  -3002.0   -7602.0 -55619.0      21     85.7    2.74  43467.0    40570.0 -13264.0 -11794.0
+BOTH-A-g3-s1     False     -0.66     86    68.6   0.78 -64534.0  -72315.0 -97278.0      57     80.7    1.59  72606.0    57080.0 -69511.0 -29280.0
+BOTH-A-g5-s1      True      1.21     51    78.4   1.60  58497.0   50840.0 -48280.0      34     82.4    1.77  47969.0    42039.0 -44480.0 -36739.0
+BOTH-B-g3-s1     False     -0.92     68    64.7   0.64 -83995.0  -92042.0 -91250.0      42     83.3    2.00  72642.0    51797.0 -56644.0 -26783.0
+BOTH-B-g5-s1      True      0.96     42    76.2   1.30  28273.0   21186.0 -29603.0      28     89.3    3.49  62849.0    58768.0 -13264.0 -11794.0
+BOTH-C-g3-s1     False      0.05     52    75.0   1.02   3415.0   -2086.0 -62240.0      35     77.1    1.38  33701.0    31970.0 -51870.0 -33609.0
+BOTH-C-g5-s1     False      0.36     19    78.9   1.41  18724.0   15999.0 -51777.0      10     60.0    0.56 -20250.0   -22889.0 -45231.0 -36739.0
+BOTH-D-g3-s1     False     -0.38     66    69.7   0.86 -31555.0  -42115.0 -82225.0      47     85.1    2.16  92812.0    84788.0 -48553.0 -29280.0
+BOTH-D-g5-s1      True      2.37     40    80.0   2.06  69267.0   63354.0 -29241.0      30     80.0    1.76  40175.0    35404.0 -22363.0 -18158.0
+  IS net > 0: 17 / 40 configs.  OOS net > 0: 34 / 40.  Spearman(IS score, OOS net) = -0.09.
+  Mean config net by gate: 3 pts IS -32.9k / OOS +30.1k;  5 pts IS +16.6k / OOS +16.2k (the live 5-point gate
+  is the one setting that behaved the same in both periods).
+  Annualised OOS net over the 40 configs: median 3.5% of Rs2L a year, mean 4.3%, best 17.1% (BOTH-D-g3-s1,
+  which lost -31.6k in-sample).
+
+--------------------------------------------------------------------------------------------------------------
+9. POST-HOC OBSERVATIONS (not pre-registered, not validated -- hypotheses for paper trading only)
+--------------------------------------------------------------------------------------------------------------
+  * Days-to-expiry matters in opposite directions on the two indices, and the same way in both periods:
+    BANKNIFTY late-cycle entries (W3/W4, 2-14 DTE) were the positive part, early-cycle (W1) negative;
+    NIFTY early-cycle entries (W1) were positive, NIFTY W4 negative. A BANKNIFTY-W3/W4 + NIFTY-W1 book was
+    never tested as such and would need fresh data (paper) before any capital.
+  * The 5-point gate (the live value) looked stable across regimes; the 3-point gate did not.
+
+--------------------------------------------------------------------------------------------------------------
+10. CAPITAL / MARGIN NOTE (Rs2L)
+--------------------------------------------------------------------------------------------------------------
+  Margin per condor (assumption): worst-side width x units + 2% exposure on each short leg. A 1-lot monthly
+  condor needs ~Rs80-110k in 2025-26 (BANKNIFTY lot 30-35 at ~55-60k: ~Rs86-106k; NIFTY lot 65-75 at ~24-26k:
+  ~Rs76-103k) and ~Rs30-66k in 2021-24 (smaller lots). So Rs2L holds 1-2 condors at a time today.
+  Selected config: 1-3 lots per entry (median max loss Rs20.1k, never above Rs25.0k), median margin Rs81k,
+  peak margin Rs199k IS / Rs187k OOS, at most 2 open condors. Baseline: 1-5 lots (short-DTE condors are narrow),
+  median margin Rs107k, 1 open condor. If the exposure margin is really charged on one leg only, more overlap
+  fits but did not help (section 7). On expiry day NSE adds 2% ELM on short options -- not modelled.
+
+--------------------------------------------------------------------------------------------------------------
+11. CAVEATS
+--------------------------------------------------------------------------------------------------------------
+  * EOD data only: entries at the settle (last-30-min VWAP), stops at the close; intraday spikes that would
+    have hit a stop and reversed are invisible, as are gap-through-stop fills beyond the next close.
+  * 2021-23 spot/RV come from a put-call-parity reconstructed close (noisier RV, fewer clean gate signals).
+  * Settles of strikes with little volume can be stale even after the no-arb / parity screens; the
+    50-lot volume / OI floor removes most of this (min leg volume in the selected config's trades: 61 lots).
+  * Trade counts are small (selected config: 21 OOS trades); a few trades move the result (section 7).
+  * Positions open at the data end (2026-09-18) were closed at that day's marks (2 trades, -2.1k net).
+
+--------------------------------------------------------------------------------------------------------------
+12. FILES (all in this folder)
+--------------------------------------------------------------------------------------------------------------
+  prereg.json, prereg_addendum.json, selection.json   pre-registration, pre-OOS designation, IS selection
+  trades.csv            selected config NF-C-g3-s1, IS+OOS, 1% slippage (entry_date, exit_date, lots, net Rs, reason, ...)
+  trades_secondary.csv  BN-A-g5-s1;  trades_baseline.csv  BN-L-g5-s1 (live rule on monthly expiries)
+  trades_all_configs.csv  every trade of every config, IS and OOS, 1% and 2% slippage
+  monthly.csv / yearly.csv   monthly and calendar-year P&L of the three key configs
+  is_results.csv, oos_results.csv, sensitivities.csv, run_is.out, oos_pass.out, diagnostics.out, diag_reentry.out
+  code: bmc_lib.py (data, cleaning, costs), bmc_engine.py (engine, stats), configs.py, write_prereg.py,
+        run_is.py, oos_pass.py, make_report.py, diag_reentry.py; checks: check_data.py, explore_structure.py,
+        smoke_test.py (outputs *.out)

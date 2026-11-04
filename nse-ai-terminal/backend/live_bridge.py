@@ -134,17 +134,56 @@ _movers_refresh = {"running": False, "started": 0.0}
 
 # ── tiny cache ──────────────────────────────────────────────────────
 _cache: Dict[str, Any] = {}
+_cache_locks: Dict[str, threading.Lock] = {}
+_cache_locks_guard = threading.Lock()
 
 
 def _cached(key: str, producer, ttl: Optional[int] = None):
+    """TTL cache with per-key coalescing: on a cold/expired entry, concurrent
+    callers block on ONE producer() call instead of each spawning their own
+    subprocess collector. Without this, a burst of requests right after a
+    backend restart (cache empty) fans out N duplicate heavy subprocesses that
+    starve each other's CPU and time out — the whole app looks "blank" even
+    though each individual request would have been fast against a warm cache.
+
+    Once a value exists, refreshes are stale-while-revalidate: the expired value
+    is served immediately and the producer re-runs on a background thread. The
+    full _collect() legitimately takes ~3.5 min against the real data directory
+    (_intradaypaper and _daymtm alone are ~100s each), so blocking a request on
+    a refresh made every tab hang until it timed out."""
     now = time.time()
     ttl = _TTL_SECONDS if ttl is None else ttl
     hit = _cache.get(key)
     if hit and (now - hit[0] < ttl):
         return hit[1]
-    value = producer()
-    _cache[key] = (now, value)
-    return value
+
+    with _cache_locks_guard:
+        lock = _cache_locks.setdefault(key, threading.Lock())
+
+    if hit:
+        if lock.acquire(blocking=False):
+            def _revalidate() -> None:
+                try:
+                    _cache[key] = (time.time(), producer())
+                except Exception as exc:  # noqa: BLE001
+                    logger.info("background refresh failed for %r (%s)", key, exc)
+                finally:
+                    lock.release()
+
+            threading.Thread(
+                target=_revalidate, name=f"revalidate-{key}", daemon=True
+            ).start()
+        return hit[1]
+
+    with lock:
+        # Re-check: another thread may have refreshed it while we waited.
+        hit = _cache.get(key)
+        now = time.time()
+        if hit and (now - hit[0] < ttl):
+            return hit[1]
+        value = producer()
+        _cache[key] = (time.time(), value)
+        return value
 
 
 def clear_cache() -> None:
@@ -527,24 +566,32 @@ def _alerts():
     # Refresh price and % move with live LTP — only during market hours.
     # After close, prices are frozen and the API call hangs (Angel One DNS
     # resolution stalls), consuming the full 45-second subprocess budget.
+    # A signal.alarm() guard is NOT reliable here: the broker SDK swallows
+    # per-ticker network errors in its own try/except loop, so a raised
+    # TimeoutError can get caught internally and processing just continues to
+    # the next ticker instead of aborting — a real thread + join(timeout) is
+    # a hard wall that cannot be defeated by code we don't control.
     if not after_close:
         try:
-            import signal as _sig
-            def _alrm(s, f): raise TimeoutError
-            _sig.signal(_sig.SIGALRM, _alrm)
-            _sig.alarm(8)
-            try:
-                from market_data import get_ltp_by_ticker as _glbt
-                _alert_tickers = [r["ticker"] for r in rows if r.get("ticker")]
-                _live = _glbt(_alert_tickers) if _alert_tickers else {}
-                for r in rows:
-                    ltp = _live.get(r.get("ticker", ""))
-                    pc  = r.get("prev_close")
-                    if ltp and pc and float(pc) > 0:
-                        r["price"]     = ltp
-                        r["price_chg"] = round((ltp - float(pc)) / float(pc) * 100, 1)
-            finally:
-                _sig.alarm(0)
+            import threading as _th
+            _live_box = {}
+            def _fetch():
+                try:
+                    from market_data import get_ltp_by_ticker as _glbt
+                    _alert_tickers = [r["ticker"] for r in rows if r.get("ticker")]
+                    _live_box["v"] = _glbt(_alert_tickers) if _alert_tickers else {}
+                except Exception:
+                    pass
+            _t = _th.Thread(target=_fetch, daemon=True)
+            _t.start()
+            _t.join(timeout=8)
+            _live = _live_box.get("v") or {}
+            for r in rows:
+                ltp = _live.get(r.get("ticker", ""))
+                pc  = r.get("prev_close")
+                if ltp and pc and float(pc) > 0:
+                    r["price"]     = ltp
+                    r["price_chg"] = round((ltp - float(pc)) / float(pc) * 100, 1)
         except Exception:
             pass  # keep stale values on any error
 
@@ -2630,6 +2677,15 @@ def get_journal() -> Dict[str, Any]:
     return _journal_from(raw)
 
 
+def get_tax() -> Dict[str, Any]:
+    """Real STCG estimate + advance-tax ladder from the equity journal.
+    Deliberately raises rather than caching stale tax figures across sessions."""
+    if not LIVE_ENABLED:
+        raise RuntimeError("live disabled")
+    import weekly_review
+    return weekly_review.get_tax_summary()
+
+
 def get_market() -> Dict[str, Any]:
     """Real market session status + freshness (indices/breadth from snapshot)."""
     if not LIVE_ENABLED:
@@ -3212,51 +3268,131 @@ def get_intel_live() -> Dict[str, Any]:
     return data
 
 
-# ── Intraday Entry Assistant (real signals — matches tab_intraday.py) ──
+# ── Intraday: intraday_v2 "selective strength" (the intraday paper book's strategy) ──
+_V2_TOP_K = 2
+_V2_RULES = ("10:30 decision · only if NIFTY is up since its prior close · RS vs NIFTY ≥ 4% · "
+             "RVOL ≥ 3× (09:15–10:25 volume vs 10-session average) · top 2 by RS · "
+             "stop 3× ATR (≤ 5%) · no target · exit 15:15")
+
+
+def _v2_positions(day: str) -> List[Dict[str, Any]]:
+    """Today's V2 rows from the intraday paper book, opened read-only (the runner owns it)."""
+    import sqlite3
+    path = os.path.expanduser("~/intraday_paper_trading.db")
+    if not os.path.exists(path):
+        return []
+    con = sqlite3.connect(f"file:{path}?mode=ro", uri=True)
+    con.row_factory = sqlite3.Row
+    try:
+        rows = con.execute(
+            "SELECT symbol, status, entry_price, shares, stop_loss, entry_time, exit_price, exit_reason, "
+            "net_pnl FROM id_positions WHERE setup_type LIKE 'V2%' AND entry_date = ? ORDER BY id",
+            (day,)).fetchall()
+    finally:
+        con.close()
+    return [dict(r) for r in rows]
+
+
+def _v2_entries_enabled() -> Optional[bool]:
+    """intraday_paper_runner.ENTRIES_ENABLED, read from the source (the backend does not import
+    the runner). None if it cannot be read."""
+    try:
+        txt = (Path(str(SS_DIR)) / "intraday_paper_runner.py").read_text()
+    except OSError:
+        return None
+    m = re.search(r"^ENTRIES_ENABLED\s*=\s*(True|False)", txt, re.M)
+    return None if not m else m.group(1) == "True"
+
+
 def get_intraday_live() -> Dict[str, Any]:
-    """Serve the REAL intraday entry-assistant signals the swing_screener platform
-    renders in its Intraday tab. tab_intraday.py reads
-    intraday_signals_YYYY-MM-DD.json (written by intraday_entry.py --run); we read
-    the exact same file so the terminal's Intraday page matches the screener.
-    Prefers today's scan; falls back to the latest available scan (honestly flagged
-    stale) so the page stays truthful, and raises only when no signal file exists at
-    all so the caller degrades to the baked demo."""
+    """The Intraday page shows intraday_v2 ("selective strength"), the strategy the intraday
+    paper book trades since 2026-11-03 (the ICS / VIVEK intraday_signals_*.json feed it used to
+    show was retired with that strategy). Everything comes from files the platform writes:
+    ~/intraday_v2_decisions.jsonl (one record per 10:30 decision, including the would-have
+    picks on NIFTY-down days), ~/intraday_v2_universe.json (the pre-market universe build) and
+    today's V2 rows in ~/intraday_paper_trading.db. Before the day's decision it reports the
+    status and shows the previous decision's names flagged stale -- nothing is invented."""
     if not LIVE_ENABLED or not SS_DIR:
         raise RuntimeError("live disabled")
-    import glob as _glob
     import datetime as _dt
+    now = _dt.datetime.now()
+    today = now.date().isoformat()
 
-    today = _dt.date.today().isoformat()
-    todays = os.path.join(str(SS_DIR), f"intraday_signals_{today}.json")
-    if os.path.exists(todays):
-        path = todays
+    last: Optional[Dict[str, Any]] = None
+    try:
+        with open(os.path.expanduser("~/intraday_v2_decisions.jsonl")) as f:
+            for line in f:
+                try:
+                    last = json.loads(line) if line.strip() else last
+                except ValueError:
+                    continue
+    except OSError:
+        pass
+    try:
+        with open(os.path.expanduser("~/intraday_v2_universe.json")) as f:
+            u = json.load(f)
+        universe = {"date": u.get("date"), "size": len(u.get("symbols") or []),
+                    "ready": u.get("date") == today and bool(u.get("rvol_base"))}
+    except (OSError, ValueError):
+        universe = {"date": None, "size": 0, "ready": False}
+
+    decided = bool(last) and last.get("date") == today
+    nifty = last.get("nifty_ret") if decided else None
+    if decided and last.get("gate_ok"):
+        status, message = "decided", "NIFTY %+.2f%% at 10:30 — gate open" % (100 * (nifty or 0.0))
+    elif decided:
+        status, message = "gate_closed", ("NIFTY %+.2f%% at 10:30 — gate closed, no trade today "
+                                          "(the names that would have qualified are shown)" % (100 * (nifty or 0.0)))
+    elif _v2_entries_enabled() is False:
+        status, message = "paused", ("Intraday paper trading is paused: no intraday strategy passed the 4-year test "
+                                     "(2022-26). Running instead in paper: monthly momentum + BANKNIFTY condor")
+    elif now.weekday() >= 5:
+        status, message = "market_closed", "Market closed — next decision at 10:30 on the next trading day"
+    elif not universe["ready"] and now.time() >= _dt.time(9, 50):
+        status, message = "no_universe", "Today's pre-market universe build did not complete — no trade today"
+    elif now.time() < _dt.time(10, 35):
+        status, message = "pending", ("Decision at 10:30 · universe of %d names ready" % universe["size"]
+                                      if universe["ready"] else "Decision at 10:30 · pre-market universe build pending")
     else:
-        files = sorted(_glob.glob(os.path.join(str(SS_DIR), "intraday_signals_*.json")))
-        if not files:
-            raise RuntimeError("no intraday signals file")
-        path = files[-1]
+        status, message = "no_decision", "No 10:30 decision was recorded today"
 
-    with open(path) as f:
-        raw = json.load(f)
+    # positions of the decision being shown (today's, or the last one's when the page is stale or
+    # paused), so a past fill shows as BOUGHT with its P&L instead of as a fresh-looking pick
+    positions = {p["symbol"]: p for p in _v2_positions((last or {}).get("date") or today)}
+    cands: List[Dict[str, Any]] = []
+    for i, q in enumerate((last or {}).get("qualifying") or []):
+        sym = q.get("symbol")
+        pos = positions.pop(sym, None)
+        if pos:
+            decision = "BOUGHT"
+        elif not (last or {}).get("gate_ok"):
+            decision = "GATE CLOSED"
+        elif i < _V2_TOP_K:
+            decision = "PICK — NOT FILLED" if decided else "OLD PICK"
+        else:
+            decision = "QUALIFIED"
+        cands.append({"symbol": sym, "decision": decision, "rank": i + 1, "rs": q.get("rs"), "ret": q.get("ret"),
+                      "rvol": q.get("rvol"), "close_1025": q.get("close"),
+                      "setup": "RS %+.1f%% · RVOL %.1f×" % (100 * (q.get("rs") or 0.0), q.get("rvol") or 0.0),
+                      "position": pos})
+    for sym, pos in positions.items():            # bought but missing from the logged list
+        cands.append({"symbol": sym, "decision": "BOUGHT", "rank": None, "setup": "V2", "position": pos})
 
-    out_cands = []
-    for cand in raw.get("candidates") or []:
-        c = dict(cand)
-        # The React Intraday page reads `setup`; the signal file provides `setup_type`.
-        if "setup" not in c:
-            c["setup"] = c.get("setup_type")
-        out_cands.append(c)
-
-    file_date = raw.get("market_date") or (
-        os.path.basename(path).replace("intraday_signals_", "").replace(".json", "")
-    )
     return {
-        "as_of": raw.get("generated_at") or raw.get("as_of"),
-        "market_date": file_date,
-        "changed_count": raw.get("changed_count", 0),
-        "candidates": out_cands,
+        "strategy": "intraday_v2 · selective strength",
+        "as_of": (last or {}).get("at") if decided else now.isoformat(timespec="seconds"),
+        "market_date": (last or {}).get("date") if last else today,
+        "decision_date": (last or {}).get("date"),
+        "status": status,
+        "message": message,
+        "nifty_ret": nifty,
+        "gate_ok": (last or {}).get("gate_ok") if decided else None,
+        "universe": universe,
+        "rules": _V2_RULES,
+        "changed_count": 0,
+        "candidates": cands,
         "source": "live",
-        "stale": file_date != today,
+        "stale": not decided and bool(last),
     }
 
 

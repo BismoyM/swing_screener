@@ -1,0 +1,31 @@
+{
+ "pick": "X0930_up_clv0.0_rv1.5",
+ "status": "eligible",
+ "cfg": {
+  "exit": "X0930",
+  "mkt": "up",
+  "clv_min": 0.0,
+  "rv_min": 1.5,
+  "rel_min": 0.03,
+  "k": 2
+ },
+ "n_eligible": 20,
+ "dev": {
+  "n": 527,
+  "days": 270,
+  "win": 49.9,
+  "net": 183371,
+  "net_2x": 151506,
+  "per_year": 92000,
+  "pf": 1.49,
+  "t_day": 2.78,
+  "months_pos": 70.8,
+  "worst_month": -10316,
+  "gross_bps": 70.4,
+  "cost_bps": 34.7,
+  "H1": 70463.0,
+  "H2": 112908.0,
+  "plateau": "6/6",
+  "eligible": true
+ }
+}

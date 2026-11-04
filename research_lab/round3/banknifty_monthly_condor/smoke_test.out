@@ -1,0 +1,59 @@
+cost model arithmetic: OK
+BS / IV round trip: OK
+BANKNIFTY lot fixes: {'2023-09-28': 15.0, '2023-12-28': 15.0}
+NIFTY lot fixes: {'2021-09-30': 50.0, '2021-12-30': 50.0, '2022-03-31': 50.0, '2022-06-30': 50.0, '2022-12-29': 50.0, '2023-06-28': 50.0, '2023-12-28': 50.0}
+
+[live_W4_single_g5] entries=22  peak_margin=194,632  max_open=1
+  skips: {'no_rv': 4, 'gate': 107}
+  lots: {1: 2, 2: 14, 3: 4, 4: 1, 5: 1}  max_loss median: 20193  margin median: 105098
+  entries by window: {'W4': 22}  by year: {'2021': 8, '2022': 12, '2023': 2}
+  vrp at entry (pts) min/median: 5.21 6.79
+  missing-mark days total: 0  stop checks total: 60
+  first entries:
+   symbol entry_date     expiry window  dte_entry  lots  units                                                       legs  credit  width  max_loss   margin
+BANKNIFTY 2021-03-22 2021-03-25     W4          3     2     50  SC34900@100.70;SP32400@111.25;LC35500@40.45;LP31800@49.95  118.53  600.0   24074.0  97312.0
+BANKNIFTY 2021-04-22 2021-04-29     W4          7     1     25 SC33400@113.45;SP30000@191.40;LC34200@37.55;LP29200@105.35  157.47  800.0   16063.0  51715.0
+BANKNIFTY 2021-06-18 2021-06-24     W4          6     3     75    SC35400@89.40;SP33700@88.20;LC35800@43.30;LP33300@48.10   83.51  400.0   23737.0 133677.0
+BANKNIFTY 2021-07-26 2021-07-29     W4          3     3     75    SC35600@52.75;SP34300@65.25;LC35900@21.75;LP34000@35.70   58.80  300.0   18090.0 127343.0
+
+[W1234_overlap_g3] entries=69  peak_margin=195,452  max_open=3
+  skips: {'no_rv': 18, 'gate': 336, 'build:strike far from target': 22, 'one_lot_over_cap': 4, 'margin_cap': 42}
+  lots: {1: 49, 2: 12, 3: 5, 4: 1, 5: 1, 6: 1}  max_loss median: 18298  margin median: 62678
+  entries by window: {'W1': 18, 'W2': 15, 'W3': 19, 'W4': 17}  by year: {'2021': 20, '2022': 31, '2023': 18}
+  vrp at entry (pts) min/median: 3.01 4.15
+  missing-mark days total: 42  stop checks total: 630
+  first entries:
+   symbol entry_date     expiry window  dte_entry  lots  units                                                       legs  credit  width  max_loss  margin
+BANKNIFTY 2021-03-17 2021-03-25     W4          8     1     25  SC36000@157.65;SP32500@149.15;LC36900@75.05;LP31700@76.45  150.72  900.0   18732.0 56813.0
+BANKNIFTY 2021-04-19 2021-04-29     W3         10     1     25 SC33000@142.00;SP29300@209.55;LC33900@56.90;LP28400@106.30  183.20  900.0   17920.0 53669.0
+BANKNIFTY 2021-04-08 2021-04-29     W2         21     1     25 SC35000@229.80;SP30500@235.70;LC36000@98.05;LP29500@122.15  238.44 1000.0   19039.0 57812.0
+BANKNIFTY 2021-04-22 2021-04-29     W4          7     1     25 SC33400@113.45;SP30000@191.40;LC34200@37.55;LP29200@105.35  157.47  800.0   16063.0 51715.0
+
+[BOTH_W1234_overlap_g3] entries=86  peak_margin=199,836  max_open=3
+  skips: {'no_rv': 36, 'gate': 782, 'build:strike far from target': 23, 'one_lot_over_cap': 4, 'margin_cap': 197}
+  lots: {1: 57, 2: 23, 3: 3, 4: 1, 5: 1, 6: 1}  max_loss median: 18296  margin median: 63965
+  entries by window: {'W1': 32, 'W2': 20, 'W3': 12, 'W4': 22}  by year: {'2021': 28, '2022': 35, '2023': 23}
+  vrp at entry (pts) min/median: 3.01 3.9
+  missing-mark days total: 46  stop checks total: 848
+  first entries:
+   symbol entry_date     expiry window  dte_entry  lots  units                                                       legs  credit  width  max_loss  margin
+    NIFTY 2021-03-08 2021-03-25     W2         17     1     75    SC15800@50.00;SP14100@84.80;LC16200@15.20;LP13700@40.80   76.89  400.0   24233.0 74843.0
+BANKNIFTY 2021-03-17 2021-03-25     W4          8     1     25  SC36000@157.65;SP32500@149.15;LC36900@75.05;LP31700@76.45  150.72  900.0   18732.0 56813.0
+BANKNIFTY 2021-04-19 2021-04-29     W3         10     1     25 SC33000@142.00;SP29300@209.55;LC33900@56.90;LP28400@106.30  183.20  900.0   17920.0 53669.0
+    NIFTY 2021-04-06 2021-04-29     W1         23     1     75    SC15450@51.00;SP13950@80.70;LC15800@16.00;LP13550@35.50   78.37  400.0   24122.0 74063.0
+
+[W1234_single_g3] entries=35  peak_margin=191,378  max_open=1
+  skips: {'no_rv': 18, 'gate': 248, 'build:strike far from target': 17, 'one_lot_over_cap': 4}
+  lots: {1: 22, 2: 7, 3: 3, 4: 1, 5: 1, 6: 1}  max_loss median: 20259  margin median: 66258
+  entries by window: {'W1': 18, 'W2': 3, 'W3': 3, 'W4': 11}  by year: {'2021': 11, '2022': 14, '2023': 10}
+  vrp at entry (pts) min/median: 3.01 4.15
+  missing-mark days total: 37  stop checks total: 342
+  first entries:
+   symbol entry_date     expiry window  dte_entry  lots  units                                                       legs  credit  width  max_loss  margin
+BANKNIFTY 2021-03-17 2021-03-25     W4          8     1     25  SC36000@157.65;SP32500@149.15;LC36900@75.05;LP31700@76.45  150.72  900.0   18732.0 56813.0
+BANKNIFTY 2021-04-08 2021-04-29     W2         21     1     25 SC35000@229.80;SP30500@235.70;LC36000@98.05;LP29500@122.15  238.44 1000.0   19039.0 57812.0
+BANKNIFTY 2021-05-14 2021-05-27     W3         13     1     25  SC33900@142.05;SP30500@169.65;LC34800@48.70;LP29700@80.95  177.64  900.0   18059.0 54692.0
+BANKNIFTY 2021-05-31 2021-06-24     W1         24     1     25 SC38000@199.65;SP33100@221.30;LC39000@90.90;LP32000@110.25  213.58 1100.0   22161.0 62999.0
+
+invariants: OK
+maxrss MB 797.87890625  secs 5

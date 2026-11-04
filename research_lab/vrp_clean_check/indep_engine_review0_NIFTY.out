@@ -1,0 +1,12 @@
+NIFTY: lot 50, dates 1410, fsp 298
+raw/panel lag0  (= original)                       | IS n= 39 PF=1.15  net=   5,846 sig/fill/fail=39/39/0 | OOS n= 30 PF=1.47  net=  19,295 sig/fill/fail=31/31/0
+raw/fsp   lag0                                     | IS n= 39 PF=1.02  net=     729 sig/fill/fail=39/39/0 | OOS n= 30 PF=1.47  net=  19,295 sig/fill/fail=31/31/0
+good v>=1    /fsp lag0                             | IS n= 39 PF=1.02  net=     729 sig/fill/fail=39/39/0 | OOS n= 30 PF=1.47  net=  19,543 sig/fill/fail=31/31/0
+good v>=100  /fsp lag0                             | IS n= 39 PF=1.02  net=     729 sig/fill/fail=39/39/0 | OOS n= 30 PF=1.37  net=  15,154 sig/fill/fail=31/31/0
+good v>=1000 /fsp lag0                             | IS n= 39 PF=1.02  net=     729 sig/fill/fail=39/39/0 | OOS n= 30 PF=1.37  net=  15,154 sig/fill/fail=31/31/0
+good v>=1 /fsp lag1 window@fill  (~variant 3)      | IS n= 31 PF=1.42  net=  15,457 sig/fill/fail=31/31/0 | OOS n= 21 PF=2.09  net=  22,569 sig/fill/fail=22/22/0
+good v>=1 /fsp lag1 window@signal (same signals)   | IS n= 39 PF=1.02  net=   1,339 sig/fill/fail=39/39/0 | OOS n= 29 PF=2.21  net=  35,213 sig/fill/fail=30/30/0
+good v>=1 /fsp lag1 same signals+SAME LEGS         | IS n= 39 PF=1.13  net=   5,088 sig/fill/fail=39/39/0 | OOS n= 29 PF=1.66  net=  20,659 sig/fill/fail=31/30/1
+good v>=1 /fsp lag1 window@fill, legs sd@signal    | IS n= 31 PF=1.91  net=  20,005 sig/fill/fail=31/31/0 | OOS n= 21 PF=2.49  net=  26,364 sig/fill/fail=23/22/1
+IS: same-day trades 39, t+1 same-signal SAME-LEG trades 39, common signal days 39; on common days net same-day 729 vs t+1 5,088
+OOS: same-day trades 30, t+1 same-signal SAME-LEG trades 29, common signal days 28; on common days net same-day 7,229 vs t+1 15,007

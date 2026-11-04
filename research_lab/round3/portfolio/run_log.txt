@@ -1,0 +1,14 @@
+RUN LOG -- round3/portfolio (ai_assisted: true)
+2026-11-04  prereg.json written before any portfolio number.
+2026-11-04  check_condor.py: replica == vrp_backtest.simulate trade by trade (109 trades, 82.6% win, yearly +36,965 / +63,121 / +17,989 / +36,357 / +8,952 / +12,440 by exit year) -> check_condor.out
+2026-11-04  momentum_series.py: real-F&O run at 0.20% without fix == results.pkl yahoo_pit_fo (max abs diff 0.0); PIT top-150 0.25% = verifier rows -> momentum_series.out
+2026-11-04  run_all.py run 1 (all pre-registered configs) -> run_all.out
+2026-11-04  run 1 audit found a definitional bug (not a result-driven change): calendar-year momentum round trips were
+            re-based to each 1 January, contradicting prereg 'from purchase to full sale'. Fixed: calendar years use the
+            actual purchase price; only the 3-year window re-bases positions bought before 2023-11 (the portfolio buys
+            them on 2023-10-31). Also: momentum variants without a trade list (panel) now show trades/win as n/a instead
+            of condor-only counts. Portfolio values, P&L and drawdowns are unaffected. run 1 log kept as run_all_run1.out.
+2026-11-04  run_all.py run 2 -> run_all.out
+2026-11-04  make_report.py -> report.md, portfolio_yearly_base.csv, recommendation_check.csv. Pre-registered rule:
+            P2 and P5 pass R1+R2+R3; tie-break (3-year end value) -> P5. Report-only edits after run 2 (wording,
+            Rs formatting, margin table grouped by lot, P5 one-line description); no result changed.

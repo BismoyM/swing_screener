@@ -1,0 +1,22 @@
+VRP short-vol backtest  vrp_min=0.05  stop=2.0xcredit  slippage=1.0%/fill  risk=Rs5000/trade
+
+| Index | Structure | Split | Trades | Win% | PF | avgR | Net P&L (Rs) | MaxDD (Rs) |
+|---|---|---|---|---|---|---|---|---|
+| NIFTY | iron_condor | is | 39 | 74.4 | 1.15 | 0.012 | 5,846 | -17,952 |
+| NIFTY | iron_condor | oos | 30 | 76.7 | 1.47 | -0.027 | 19,295 | -19,956 |
+| NIFTY | iron_condor | full | 69 | 75.4 | 1.32 | -0.005 | 25,141 | -22,269 |
+| NIFTY | winged_strangle | is | 39 | 89.7 | 1.47 | 0.006 | 5,706 | -7,284 |
+| NIFTY | winged_strangle | oos | 31 | 80.6 | 0.86 | -0.017 | -3,320 | -13,247 |
+| NIFTY | winged_strangle | full | 70 | 85.7 | 1.07 | -0.004 | 2,386 | -13,247 |
+|   |   |   |   |   |   |   |   |   |
+| BANKNIFTY | iron_condor | is | 83 | 83.1 | 2.13 | 0.078 | 74,973 | -13,188 |
+| BANKNIFTY | iron_condor | oos | 26 | 80.8 | 2.79 | 0.115 | 38,374 | -8,335 |
+| BANKNIFTY | iron_condor | full | 109 | 82.6 | 2.29 | 0.087 | 113,347 | -13,188 |
+| BANKNIFTY | winged_strangle | is | 83 | 91.6 | 1.66 | 0.016 | 22,581 | -11,994 |
+| BANKNIFTY | winged_strangle | oos | 26 | 88.5 | 2.31 | 0.037 | 13,554 | -4,292 |
+| BANKNIFTY | winged_strangle | full | 109 | 90.8 | 1.81 | 0.021 | 36,135 | -11,994 |
+|   |   |   |   |   |   |   |   |   |
+
+real	2m40.830s
+user	2m41.056s
+sys	0m4.102s

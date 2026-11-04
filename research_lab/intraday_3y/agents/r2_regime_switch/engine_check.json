@@ -1,0 +1,33 @@
+{
+ "long": {
+  "n": 661,
+  "win": 45.7,
+  "net": 30531,
+  "net_2x": -16841,
+  "per_year": 7633,
+  "months_pos": 55.1,
+  "worst_month": -35728,
+  "pf": 1.04,
+  "t_day": 0.36,
+  "gross_bps": 20.8,
+  "stop_pct": 16.3,
+  "tgt_pct": 0.0,
+  "days": 401
+ },
+ "short": {
+  "n": 263,
+  "win": 74.9,
+  "net": 111022,
+  "net_2x": 80029,
+  "per_year": 27851,
+  "months_pos": 64.6,
+  "worst_month": -16097,
+  "pf": 1.46,
+  "t_day": 2.54,
+  "gross_bps": 33.4,
+  "stop_pct": 20.2,
+  "tgt_pct": 70.0,
+  "days": 263
+ },
+ "ok": true
+}

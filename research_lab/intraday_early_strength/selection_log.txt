@@ -1,0 +1,7 @@
+SELECTION LOCKED BEFORE ANY OOS EVALUATION (IS = 2026-03-18..2026-06-17 only)
+configs tried on IS: 25  (stage A 12, B1 time/K neighbours 4, B2 exits 4, B3 plateau 5)
+chosen: t1015_pc_all_k3_atr3_ratchet  (highest IS net among configs whose IS neighbours are all net-positive)
+IS: n=171 win=50.3 PF=1.366 net=+32,948 gross=+51,502 maxDD=-11,366 ex-top3=+17,685
+IS neighbours (all net>0): t1000 +21,881 | t1030 +22,110 | k2 +11,187 | atr2 +24,794 | atr4 +28,761
+caveat: wider time neighbours for the no-stop base were negative in IS (09:45 +4,331 pc_all only; 10:45 -10,663)
+Tue Nov  3 10:13:29 IST 2026

@@ -1,0 +1,42 @@
+single cagr max|diff| 0.0 rows 176
+tranche cagr max|diff| 0.0 rows 208
+sell orders/yr (mine vs theirs) pit150 L: 52.71835 52.71835
+K4 sells/yr 207.8 theirs 207.814655
+turnover pit150 L mine 7.118025 theirs 7.118025
+
+RANK CORRELATIONS of the 21 days' CAGR
+pit_top100: 2010-19 vs 2021-26 +0.07 | incl 2020 in first half +0.15 | halves split 2018-06 +0.33 | 2010-14 vs 15-19 -0.03 | 15-19 vs 21-26 -0.02
+pit_top150: 2010-19 vs 2021-26 -0.16 | incl 2020 in first half +0.08 | halves split 2018-06 +0.15 | 2010-14 vs 15-19 +0.09 | 15-19 vs 21-26 -0.38
+pit_top200: 2010-19 vs 2021-26 +0.03 | incl 2020 in first half +0.16 | halves split 2018-06 +0.19 | 2010-14 vs 15-19 -0.19 | 15-19 vs 21-26 -0.33
+fo_panel 2022-03..2024-06 vs 2024-07..2026-08 -0.59
+
+EX FEB-APR 2020 (months replaced by the median day's return)
+pit_top100: L-median lead full 4.36 pts | ex Feb-Apr-2020 3.37 pts | SD of 21 days full 2.39 ex 1.74 | range full 8.2 ex 7.1
+pit_top150: L-median lead full 2.73 pts | ex Feb-Apr-2020 1.26 pts | SD of 21 days full 2.48 ex 1.66 | range full 7.0 ex 5.2
+pit_top200: L-median lead full 4.07 pts | ex Feb-Apr-2020 2.53 pts | SD of 21 days full 2.36 ex 1.88 | range full 9.1 ex 7.6
+
+YEARLY Rs2L pit_top150 (K4 re-equalised yearly, L, median/worst/best day)
+2010 (250252, 248121, 244525, 229693, 265677) 
+2011 (172540, 195614, 164708, 151838, 191703) 
+2012 (252478, 264195, 254444, 225078, 276717) 
+2013 (202074, 207990, 202610, 193323, 237987) 
+2014 (446239, 428394, 444670, 425297, 489759) 
+2015 (184950, 196469, 196523, 150901, 212472) 
+2016 (212503, 221659, 217048, 202162, 244953) 
+2017 (276565, 285892, 287496, 250524, 344209) 
+2018 (169396, 163801, 176194, 156725, 187691) 
+2019 (200764, 194084, 199847, 181359, 209288) 
+2020 (225109, 265740, 235368, 173575, 314149) 
+2021 (407725, 426560, 404041, 348662, 434261) 
+2022 (187408, 190946, 175117, 146968, 204308) 
+2023 (321077, 288997, 325736, 277877, 369027) 
+2024 (247202, 248696, 251807, 217082, 283395) 
+2025 (202344, 214535, 201708, 167554, 224834) 
+2026 (192971, 197018, 191758, 177288, 202966) 
+
+sessions per month 2010-03..2026-10: min 17 max 23 distribution {17: 1, 18: 12, 19: 30, 20: 47, 21: 59, 22: 39, 23: 12}
+offset 17 == last session in 0% of months
+offset 18 == last session in 6% of months
+offset 19 == last session in 22% of months
+offset 20 == last session in 45% of months
+offset 21 == last session in 74% of months

@@ -1,0 +1,139 @@
+{
+ "lock_sha_check": "c756a5d7a3f272c9747412b4d26f7057f22097421a01c8843b37b28021bb5386",
+ "window": [
+  "2026-09-19",
+  "2026-11-02"
+ ],
+ "PRIMARY(locked)": {
+  "config": "OR30_ATR3_T2R_c1300_gap_down",
+  "index_signal_NIFTYBEES_exec": {
+   "trades": 9,
+   "win": 33.3,
+   "pf": 0.696,
+   "net": -1329,
+   "gross": 95,
+   "avg_gross_bp": 0.54,
+   "net_slip2": -1685,
+   "pf_slip2": 0.635,
+   "net_ex_top3": -4378,
+   "calendar": {
+    "2026-09": -389,
+    "2026-10": -940
+   },
+   "maxdd": -3258,
+   "t_stat": -0.46,
+   "stops": 4,
+   "targets": 1,
+   "eods": 4
+  },
+  "pure_index_pseudoETF": {
+   "trades": 9,
+   "win": 22.2,
+   "pf": 0.538,
+   "net": -2090,
+   "gross": -666,
+   "avg_gross_bp": -3.74,
+   "net_slip2": -2446,
+   "pf_slip2": 0.49,
+   "net_ex_top3": -4467,
+   "calendar": {
+    "2026-09": -856,
+    "2026-10": -1234
+   },
+   "maxdd": -3312,
+   "t_stat": -0.77,
+   "stops": 4,
+   "targets": 0,
+   "eods": 5
+  },
+  "pure_NIFTYBEES_bars": {
+   "trades": 8,
+   "win": 50.0,
+   "pf": 1.288,
+   "net": 900,
+   "gross": 2166,
+   "avg_gross_bp": 13.69,
+   "net_slip2": 583,
+   "pf_slip2": 1.178,
+   "net_ex_top3": -2679,
+   "calendar": {
+    "2026-09": -459,
+    "2026-10": 1359
+   },
+   "maxdd": -1910,
+   "t_stat": 0.31,
+   "stops": 3,
+   "targets": 2,
+   "eods": 3
+  }
+ },
+ "SECONDARY(info)": {
+  "config": "OR30_ATR3_T2R_c1300_none",
+  "index_signal_NIFTYBEES_exec": {
+   "trades": 18,
+   "win": 55.6,
+   "pf": 1.206,
+   "net": 1255,
+   "gross": 4104,
+   "avg_gross_bp": 11.53,
+   "net_slip2": 542,
+   "pf_slip2": 1.084,
+   "net_ex_top3": -2773,
+   "calendar": {
+    "2026-09": -377,
+    "2026-10": 2469,
+    "2026-11": -837
+   },
+   "maxdd": -2983,
+   "t_stat": 0.34,
+   "stops": 6,
+   "targets": 2,
+   "eods": 10
+  },
+  "pure_index_pseudoETF": {
+   "trades": 18,
+   "win": 38.9,
+   "pf": 0.967,
+   "net": -209,
+   "gross": 2639,
+   "avg_gross_bp": 7.41,
+   "net_slip2": -921,
+   "pf_slip2": 0.864,
+   "net_ex_top3": -4032,
+   "calendar": {
+    "2026-09": -883,
+    "2026-10": 1511,
+    "2026-11": -837
+   },
+   "maxdd": -2970,
+   "t_stat": -0.06,
+   "stops": 6,
+   "targets": 1,
+   "eods": 11
+  },
+  "pure_NIFTYBEES_bars": {
+   "trades": 17,
+   "win": 58.8,
+   "pf": 1.749,
+   "net": 3628,
+   "gross": 6320,
+   "avg_gross_bp": 18.79,
+   "net_slip2": 2955,
+   "pf_slip2": 1.577,
+   "net_ex_top3": -459,
+   "calendar": {
+    "2026-09": -506,
+    "2026-10": 4825,
+    "2026-11": -691
+   },
+   "maxdd": -2239,
+   "t_stat": 0.98,
+   "stops": 5,
+   "targets": 3,
+   "eods": 9
+  }
+ },
+ "fresh_gate_pass": false,
+ "is_gate_pass": false,
+ "verdict": "FAIL"
+}

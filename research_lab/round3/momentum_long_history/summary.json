@@ -1,0 +1,166 @@
+{
+ "configs_tested": 373,
+ "in_sample": {
+  "trades": 520,
+  "win": 57.9,
+  "net": 552400.0,
+  "return_pct": 42.2,
+  "max_dd": -19.9,
+  "months_pos_pct": 50.0,
+  "pf": 4.83,
+  "worst_month": -10.1
+ },
+ "out_of_sample": {
+  "trades": 940,
+  "win": 57.6,
+  "net": 722800.0,
+  "return_pct": 27.3,
+  "max_dd": -25.7,
+  "months_pos_pct": 53.4,
+  "pf": 3.24,
+  "worst_month": -15.5
+ },
+ "yearly": [
+  {
+   "year": "2010",
+   "trades": 110,
+   "win": 63.6,
+   "net": 89400.0,
+   "end_value_on_2L": 289400.0,
+   "note": "partial: Feb-Dec; NIFTY +25.7%; 11/11 months invested; PIT-proxy top150 +24%"
+  },
+  {
+   "year": "2011",
+   "trades": 30,
+   "win": 40.0,
+   "net": -17800.0,
+   "end_value_on_2L": 182200.0,
+   "note": "NIFTY -24.6%; 3/12 months invested; PIT-proxy top150 -3%"
+  },
+  {
+   "year": "2012",
+   "trades": 90,
+   "win": 72.2,
+   "net": 109200.0,
+   "end_value_on_2L": 309200.0,
+   "note": "NIFTY +27.7%; 9/12 months invested; PIT-proxy top150 +32%"
+  },
+  {
+   "year": "2013",
+   "trades": 90,
+   "win": 55.6,
+   "net": 13600.0,
+   "end_value_on_2L": 213600.0,
+   "note": "NIFTY +6.8%; 9/12 months invested; PIT-proxy top150 +3%"
+  },
+  {
+   "year": "2014",
+   "trades": 120,
+   "win": 61.7,
+   "net": 229000.0,
+   "end_value_on_2L": 429000.0,
+   "note": "NIFTY +31.4%; 12/12 months invested; PIT-proxy top150 +116%"
+  },
+  {
+   "year": "2015",
+   "trades": 70,
+   "win": 50.0,
+   "net": 23400.0,
+   "end_value_on_2L": 223400.0,
+   "note": "NIFTY -4.1%; 7/12 months invested; PIT-proxy top150 -2%"
+  },
+  {
+   "year": "2016",
+   "trades": 70,
+   "win": 52.9,
+   "net": 13000.0,
+   "end_value_on_2L": 213000.0,
+   "note": "NIFTY +3.0%; 7/12 months invested; PIT-proxy top150 +12%"
+  },
+  {
+   "year": "2017",
+   "trades": 110,
+   "win": 64.5,
+   "net": 181000.0,
+   "end_value_on_2L": 381000.0,
+   "note": "NIFTY +28.6%; 11/12 months invested; PIT-proxy top150 +42%"
+  },
+  {
+   "year": "2018",
+   "trades": 100,
+   "win": 41.0,
+   "net": -38600.0,
+   "end_value_on_2L": 161400.0,
+   "note": "NIFTY +3.2%; 10/12 months invested; PIT-proxy top150 -19%"
+  },
+  {
+   "year": "2019",
+   "trades": 80,
+   "win": 50.0,
+   "net": 9800.0,
+   "end_value_on_2L": 209800.0,
+   "note": "NIFTY +12.0%; 8/12 months invested; PIT-proxy top150 -1%"
+  },
+  {
+   "year": "2020",
+   "trades": 70,
+   "win": 65.7,
+   "net": 110800.0,
+   "end_value_on_2L": 310800.0,
+   "note": "NIFTY +14.9%; 7/12 months invested; PIT-proxy top150 +32%"
+  },
+  {
+   "year": "2021",
+   "trades": 120,
+   "win": 59.2,
+   "net": 173200.0,
+   "end_value_on_2L": 373200.0,
+   "note": "NIFTY +24.1%; 12/12 months invested; PIT-proxy top150 +113%; real F&O list +63%"
+  },
+  {
+   "year": "2022",
+   "trades": 80,
+   "win": 52.5,
+   "net": 25000.0,
+   "end_value_on_2L": 225000.0,
+   "note": "NIFTY +4.3%; 8/12 months invested; PIT-proxy top150 -1%; real F&O list +1%; survivorship-free panel +2%"
+  },
+  {
+   "year": "2023",
+   "trades": 100,
+   "win": 65.0,
+   "net": 175800.0,
+   "end_value_on_2L": 375800.0,
+   "note": "NIFTY +20.0%; 10/12 months invested; PIT-proxy top150 +47%; real F&O list +70%; survivorship-free panel +54%"
+  },
+  {
+   "year": "2024",
+   "trades": 120,
+   "win": 55.8,
+   "net": 157200.0,
+   "end_value_on_2L": 357200.0,
+   "note": "NIFTY +8.8%; 12/12 months invested; PIT-proxy top150 +24%; real F&O list +39%; survivorship-free panel +30%"
+  },
+  {
+   "year": "2025",
+   "trades": 80,
+   "win": 57.5,
+   "net": 14800.0,
+   "end_value_on_2L": 214800.0,
+   "note": "NIFTY +10.5%; 8/12 months invested; PIT-proxy top150 +8%; real F&O list +14%; survivorship-free panel +24%"
+  },
+  {
+   "year": "2026",
+   "trades": 20,
+   "win": 50.0,
+   "net": 6400.0,
+   "end_value_on_2L": 206400.0,
+   "note": "partial: Jan-Oct, cash since Mar; NIFTY -11.8%; 2/10 months invested; PIT-proxy top150 +2%; real F&O list -0%; survivorship-free panel -2%"
+  }
+ ],
+ "passes_own_bar": true,
+ "pit_ins": {
+  "cagr": 0.29035122134960245,
+  "total": 3.4238083138354902
+ }
+}

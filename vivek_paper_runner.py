@@ -30,6 +30,7 @@ VIVEK_RISK_PCT = 0.01           # 1% risk per trade (matches portfolio mandate)
 VIVEK_CANDLE_DAYS = 220         # calendar days — needs 60+ trading days for SMA40/ATR40 warmup
 VIVEK_MIN_CANDLES = 60          # minimum closed bars required before signals are trusted
 VIVEK_MAX_CONCURRENT = 3        # max simultaneous Vivek paper positions
+VIVEK_ENTRIES_ENABLED = False   # 2026-10-28: swing strategy DISCARDED (PF 0.69 paper). Exits/stops still run.
 VIVEK_T1_PARTIAL_PCT = 0.5      # fraction of the position booked when target_1 (T1) is hit
 DEFAULT_SCAN_LIMIT = 100
 ENTRY_START = time(9, 15)
@@ -329,6 +330,9 @@ def run_vivek_paper_scan(symbols: Optional[Sequence[str]] = None, dry_run: bool 
                 continue
 
             if _is_entry_signal(state, state_name):
+                if not VIVEK_ENTRIES_ENABLED:
+                    summary["skipped"].append({"symbol": symbol, "reason": "entries_disabled", "state": state_name})
+                    continue
                 if not _is_market_open():
                     summary["skipped"].append({"symbol": symbol, "reason": "market_closed", "state": state_name})
                     logger.info("SKIP %s: entry %s but market closed", symbol, state_name)

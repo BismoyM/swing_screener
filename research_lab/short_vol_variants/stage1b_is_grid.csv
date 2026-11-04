@@ -1,0 +1,9 @@
+name,IS_trades,IS_ann_ret_pct,IS_sharpe,IS_maxdd_pct,IS_pf,IS_win_pct,IS_avgR,IS_top2_share,IS_net_ex_top2,IS_months,IS_stops,struct_key,gate_key,idx,tenor
+NIFTY|dc16_05|all|M,39,-0.47,-0.32,-2.8,0.86,69.2,-0.015,,-2.31,36,10,dc16_05,all,NIFTY,M
+NIFTY|dc16_05|all|Mtp50,45,-0.97,-0.65,-5.17,0.68,71.1,-0.031,,-3.62,36,11,dc16_05,all,NIFTY,Mtp50
+BANKNIFTY|dc16_05|all|M,38,-0.6,-0.35,-3.75,0.75,60.5,-0.03,,-3.51,36,12,dc16_05,all,BANKNIFTY,M
+BANKNIFTY|dc16_05|all|Mtp50,51,-2.07,-0.84,-7.75,0.5,62.7,-0.06,,-6.94,36,11,dc16_05,all,BANKNIFTY,Mtp50
+NIFTY|fly100|all|M,37,-5.96,-0.9,-22.64,0.52,37.8,-0.237,,-23.36,36,0,fly100,all,NIFTY,M
+NIFTY|fly100|all|Mtp50,37,-1.91,-0.32,-15.84,0.82,45.9,-0.076,,-10.64,36,0,fly100,all,NIFTY,Mtp50
+BANKNIFTY|fly100|all|M,37,-5.79,-0.92,-21.86,0.53,43.2,-0.257,,-25.23,36,0,fly100,all,BANKNIFTY,M
+BANKNIFTY|fly100|all|Mtp50,37,-4.57,-0.84,-16.75,0.59,48.6,-0.209,,-20.04,36,0,fly100,all,BANKNIFTY,Mtp50

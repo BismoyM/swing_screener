@@ -1,0 +1,15 @@
+    stage                                  name  trades  win%    pf      net   gross  gross_bp  net_2xslip  net_ex_top3  months_pos  per_day_t  is_pass
+        C  open_k0.1_all_w10:55-13:55_s0.5_none      76  34.2 0.836  -5374.0  6737.0      4.43     -8412.0     -14950.0           3      -0.58    False
+C(from A)  open_k0.3_all_w10:55-13:55_s0.5_none      57  35.1 1.051   1146.0 10232.0      8.98     -1134.0      -8706.0           3       0.13    False
+C(from B) open_k0.2_all_w10:55-13:55_s0.35_none      65  30.8 0.840  -4337.0  6021.0      4.63     -6936.0     -13913.0           2      -0.51    False
+C(from B) open_k0.2_all_w10:55-13:55_s0.75_none      65  32.3 0.822  -5292.0  5066.0      3.90     -7890.0     -14868.0           1      -0.58    False
+        C  open_k0.2_all_w10:25-13:55_s0.5_none      66  33.3 0.858  -4146.0  6371.0      4.83     -6785.0     -14046.0           2      -0.45    False
+        C  open_k0.2_all_w11:25-13:55_s0.5_none      63  30.2 0.726  -7969.0  2069.0      1.64    -10487.0     -17905.0           1      -0.91    False
+        C  open_k0.2_all_w10:55-13:25_s0.5_none      62  33.9 0.923  -2052.0  7829.0      6.32     -4531.0     -11628.0           1      -0.23    False
+        C  open_k0.2_all_w10:55-14:25_s0.5_none      67  31.3 0.821  -5339.0  5338.0      3.98     -8017.0     -14915.0           1      -0.59    False
+C(from B)  open_k0.2_all_w10:55-13:55_s0.5_twap      65  56.9 0.382 -11110.0  -755.0     -0.58    -13708.0     -13057.0           1      -2.59    False
+C(from B)  open_k0.2_all_w10:55-13:55_s0.5_R1.0      65  36.9 0.649  -9463.0   893.0      0.69    -12061.0     -13439.0           1      -1.49    False
+
+Plateau (10 one-step neighbours of open_k0.2_all_w10:55-13:55_s0.5_none): NOT all net-positive; positive 1/10
+
+configs tried so far: 25

@@ -1,0 +1,5 @@
+variant,n,win,net,avg,t,rule
+V0,122,74.59,38629,316.6,1.16,"single exit at 0.25 target, stop 0.8"
+V1,122,74.59,60247,493.8,1.52,"scale 50% @0.25, runner to EOD, stop -> BREAKEVEN  [backtested]"
+V2,122,54.92,40121,328.9,0.96,"scale 50% @0.25, runner to EOD, stop stays ORIGINAL"
+V3,122,47.54,50092,410.6,0.84,no target: stop 0.8 then hold to square-off

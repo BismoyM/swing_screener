@@ -1,0 +1,205 @@
+{
+ "kit.sim (claimed)": {
+  "DEV": {
+   "n": 113,
+   "win": 78.8,
+   "net": 85432,
+   "net_2x": 72096,
+   "pf": 2.04,
+   "t_day": 3.07,
+   "gross_bps": 50.4
+  },
+  "HOLDOUT": {
+   "n": 90,
+   "win": 70.0,
+   "net": 7398,
+   "net_2x": -3194,
+   "pf": 1.07,
+   "t_day": 0.27,
+   "gross_bps": 16.2
+  },
+  "SEEN": {
+   "n": 60,
+   "win": 75.0,
+   "net": 18192,
+   "net_2x": 11127,
+   "pf": 1.35,
+   "t_day": 0.97,
+   "gross_bps": 27.4
+  }
+ },
+ "independent sim, touch": {
+  "DEV": {
+   "n": 113,
+   "win": 78.8,
+   "net": 85432,
+   "net_2x": 72096,
+   "pf": 2.04,
+   "t_day": 3.07,
+   "gross_bps": 50.4
+  },
+  "HOLDOUT": {
+   "n": 90,
+   "win": 70.0,
+   "net": 7398,
+   "net_2x": -3194,
+   "pf": 1.07,
+   "t_day": 0.27,
+   "gross_bps": 16.2
+  },
+  "SEEN": {
+   "n": 60,
+   "win": 75.0,
+   "net": 18192,
+   "net_2x": 11127,
+   "pf": 1.35,
+   "t_day": 0.97,
+   "gross_bps": 27.4
+  }
+ },
+ "target needs trade-through 1 tick": {
+  "DEV": {
+   "n": 113,
+   "win": 77.9,
+   "net": 81389,
+   "net_2x": 68052,
+   "pf": 1.96,
+   "t_day": 2.9,
+   "gross_bps": 48.6
+  },
+  "HOLDOUT": {
+   "n": 90,
+   "win": 70.0,
+   "net": 7398,
+   "net_2x": -3194,
+   "pf": 1.07,
+   "t_day": 0.27,
+   "gross_bps": 16.2
+  },
+  "SEEN": {
+   "n": 60,
+   "win": 75.0,
+   "net": 18192,
+   "net_2x": 11127,
+   "pf": 1.35,
+   "t_day": 0.97,
+   "gross_bps": 27.4
+  }
+ },
+ "target needs trade-through 2 ticks": {
+  "DEV": {
+   "n": 113,
+   "win": 77.9,
+   "net": 81389,
+   "net_2x": 68052,
+   "pf": 1.96,
+   "t_day": 2.9,
+   "gross_bps": 48.6
+  },
+  "HOLDOUT": {
+   "n": 90,
+   "win": 68.9,
+   "net": 5778,
+   "net_2x": -4815,
+   "pf": 1.05,
+   "t_day": 0.21,
+   "gross_bps": 15.3
+  },
+  "SEEN": {
+   "n": 60,
+   "win": 75.0,
+   "net": 18192,
+   "net_2x": 11127,
+   "pf": 1.35,
+   "t_day": 0.97,
+   "gross_bps": 27.4
+  }
+ },
+ "no target fill on entry bar": {
+  "DEV": {
+   "n": 113,
+   "win": 78.8,
+   "net": 85432,
+   "net_2x": 72096,
+   "pf": 2.04,
+   "t_day": 3.07,
+   "gross_bps": 50.4
+  },
+  "HOLDOUT": {
+   "n": 90,
+   "win": 68.9,
+   "net": 4886,
+   "net_2x": -5707,
+   "pf": 1.05,
+   "t_day": 0.17,
+   "gross_bps": 14.8
+  },
+  "SEEN": {
+   "n": 60,
+   "win": 75.0,
+   "net": 16582,
+   "net_2x": 9517,
+   "pf": 1.32,
+   "t_day": 0.89,
+   "gross_bps": 26.1
+  }
+ },
+ "entry 5 min late (open slot 13)": {
+  "DEV": {
+   "n": 113,
+   "win": 69.9,
+   "net": 39762,
+   "net_2x": 26398,
+   "pf": 1.36,
+   "t_day": 1.32,
+   "gross_bps": 29.9
+  },
+  "HOLDOUT": {
+   "n": 89,
+   "win": 62.9,
+   "net": -26700,
+   "net_2x": -37183,
+   "pf": 0.79,
+   "t_day": -0.92,
+   "gross_bps": -3.4
+  },
+  "SEEN": {
+   "n": 60,
+   "win": 63.3,
+   "net": -7835,
+   "net_2x": -14907,
+   "pf": 0.89,
+   "t_day": -0.38,
+   "gross_bps": 5.4
+  }
+ },
+ "entry 10 min late (open slot 14)": {
+  "DEV": {
+   "n": 113,
+   "win": 72.6,
+   "net": 49149,
+   "net_2x": 35800,
+   "pf": 1.47,
+   "t_day": 1.65,
+   "gross_bps": 34.2
+  },
+  "HOLDOUT": {
+   "n": 89,
+   "win": 67.4,
+   "net": -3273,
+   "net_2x": -13746,
+   "pf": 0.97,
+   "t_day": -0.12,
+   "gross_bps": 9.9
+  },
+  "SEEN": {
+   "n": 60,
+   "win": 71.7,
+   "net": 3651,
+   "net_2x": -3416,
+   "pf": 1.06,
+   "t_day": 0.19,
+   "gross_bps": 15.4
+  }
+ }
+}

@@ -1,0 +1,385 @@
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:23: FutureWarning: The default fill_method='pad' in DataFrame.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  rets = hist.pct_change().dropna(how="all")
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:36: FutureWarning: The default fill_method='pad' in Series.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  ra, rb = px[a].pct_change(), px[b].pct_change()
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:23: FutureWarning: The default fill_method='pad' in DataFrame.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  rets = hist.pct_change().dropna(how="all")
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:36: FutureWarning: The default fill_method='pad' in Series.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  ra, rb = px[a].pct_change(), px[b].pct_change()
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:23: FutureWarning: The default fill_method='pad' in DataFrame.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  rets = hist.pct_change().dropna(how="all")
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:36: FutureWarning: The default fill_method='pad' in Series.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  ra, rb = px[a].pct_change(), px[b].pct_change()
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:23: FutureWarning: The default fill_method='pad' in DataFrame.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  rets = hist.pct_change().dropna(how="all")
+trading starts 2022 (2021 is the first formation year)
+K=10 entry=1.5 win=20 hold=10 | IS(2022-23) CAGR  -2.8%  DD   -4.4%  Sharpe -0.98 | OOS(2024-26) CAGR  -6.7%  DD  -17.0%  Sharpe -1.20
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:23: FutureWarning: The default fill_method='pad' in DataFrame.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  rets = hist.pct_change().dropna(how="all")
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:36: FutureWarning: The default fill_method='pad' in Series.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  ra, rb = px[a].pct_change(), px[b].pct_change()
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:23: FutureWarning: The default fill_method='pad' in DataFrame.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  rets = hist.pct_change().dropna(how="all")
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:36: FutureWarning: The default fill_method='pad' in Series.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  ra, rb = px[a].pct_change(), px[b].pct_change()
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:23: FutureWarning: The default fill_method='pad' in DataFrame.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  rets = hist.pct_change().dropna(how="all")
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:36: FutureWarning: The default fill_method='pad' in Series.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  ra, rb = px[a].pct_change(), px[b].pct_change()
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:23: FutureWarning: The default fill_method='pad' in DataFrame.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  rets = hist.pct_change().dropna(how="all")
+K=10 entry=1.5 win=20 hold=20 | IS(2022-23) CAGR  -2.4%  DD   -4.0%  Sharpe -0.72 | OOS(2024-26) CAGR  -4.8%  DD  -13.9%  Sharpe -0.83
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:23: FutureWarning: The default fill_method='pad' in DataFrame.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  rets = hist.pct_change().dropna(how="all")
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:36: FutureWarning: The default fill_method='pad' in Series.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  ra, rb = px[a].pct_change(), px[b].pct_change()
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:23: FutureWarning: The default fill_method='pad' in DataFrame.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  rets = hist.pct_change().dropna(how="all")
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:36: FutureWarning: The default fill_method='pad' in Series.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  ra, rb = px[a].pct_change(), px[b].pct_change()
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:23: FutureWarning: The default fill_method='pad' in DataFrame.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  rets = hist.pct_change().dropna(how="all")
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:36: FutureWarning: The default fill_method='pad' in Series.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  ra, rb = px[a].pct_change(), px[b].pct_change()
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:23: FutureWarning: The default fill_method='pad' in DataFrame.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  rets = hist.pct_change().dropna(how="all")
+K=10 entry=1.5 win=60 hold=10 | IS(2022-23) CAGR  -0.2%  DD   -2.3%  Sharpe -0.05 | OOS(2024-26) CAGR  -5.9%  DD  -16.8%  Sharpe -0.74
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:23: FutureWarning: The default fill_method='pad' in DataFrame.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  rets = hist.pct_change().dropna(how="all")
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:36: FutureWarning: The default fill_method='pad' in Series.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  ra, rb = px[a].pct_change(), px[b].pct_change()
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:23: FutureWarning: The default fill_method='pad' in DataFrame.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  rets = hist.pct_change().dropna(how="all")
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:36: FutureWarning: The default fill_method='pad' in Series.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  ra, rb = px[a].pct_change(), px[b].pct_change()
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:23: FutureWarning: The default fill_method='pad' in DataFrame.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  rets = hist.pct_change().dropna(how="all")
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:36: FutureWarning: The default fill_method='pad' in Series.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  ra, rb = px[a].pct_change(), px[b].pct_change()
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:23: FutureWarning: The default fill_method='pad' in DataFrame.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  rets = hist.pct_change().dropna(how="all")
+K=10 entry=1.5 win=60 hold=20 | IS(2022-23) CAGR   1.4%  DD   -2.3%  Sharpe  0.49 | OOS(2024-26) CAGR  -5.5%  DD  -14.7%  Sharpe -0.68
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:23: FutureWarning: The default fill_method='pad' in DataFrame.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  rets = hist.pct_change().dropna(how="all")
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:36: FutureWarning: The default fill_method='pad' in Series.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  ra, rb = px[a].pct_change(), px[b].pct_change()
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:23: FutureWarning: The default fill_method='pad' in DataFrame.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  rets = hist.pct_change().dropna(how="all")
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:36: FutureWarning: The default fill_method='pad' in Series.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  ra, rb = px[a].pct_change(), px[b].pct_change()
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:23: FutureWarning: The default fill_method='pad' in DataFrame.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  rets = hist.pct_change().dropna(how="all")
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:36: FutureWarning: The default fill_method='pad' in Series.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  ra, rb = px[a].pct_change(), px[b].pct_change()
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:23: FutureWarning: The default fill_method='pad' in DataFrame.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  rets = hist.pct_change().dropna(how="all")
+K=10 entry=2.0 win=20 hold=10 | IS(2022-23) CAGR  -1.6%  DD   -2.5%  Sharpe -0.66 | OOS(2024-26) CAGR  -3.1%  DD   -9.7%  Sharpe -0.93
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:23: FutureWarning: The default fill_method='pad' in DataFrame.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  rets = hist.pct_change().dropna(how="all")
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:36: FutureWarning: The default fill_method='pad' in Series.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  ra, rb = px[a].pct_change(), px[b].pct_change()
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:23: FutureWarning: The default fill_method='pad' in DataFrame.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  rets = hist.pct_change().dropna(how="all")
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:36: FutureWarning: The default fill_method='pad' in Series.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  ra, rb = px[a].pct_change(), px[b].pct_change()
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:23: FutureWarning: The default fill_method='pad' in DataFrame.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  rets = hist.pct_change().dropna(how="all")
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:36: FutureWarning: The default fill_method='pad' in Series.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  ra, rb = px[a].pct_change(), px[b].pct_change()
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:23: FutureWarning: The default fill_method='pad' in DataFrame.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  rets = hist.pct_change().dropna(how="all")
+K=10 entry=2.0 win=20 hold=20 | IS(2022-23) CAGR  -2.8%  DD   -3.4%  Sharpe -0.94 | OOS(2024-26) CAGR  -4.2%  DD  -11.8%  Sharpe -0.75
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:23: FutureWarning: The default fill_method='pad' in DataFrame.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  rets = hist.pct_change().dropna(how="all")
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:36: FutureWarning: The default fill_method='pad' in Series.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  ra, rb = px[a].pct_change(), px[b].pct_change()
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:23: FutureWarning: The default fill_method='pad' in DataFrame.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  rets = hist.pct_change().dropna(how="all")
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:36: FutureWarning: The default fill_method='pad' in Series.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  ra, rb = px[a].pct_change(), px[b].pct_change()
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:23: FutureWarning: The default fill_method='pad' in DataFrame.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  rets = hist.pct_change().dropna(how="all")
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:36: FutureWarning: The default fill_method='pad' in Series.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  ra, rb = px[a].pct_change(), px[b].pct_change()
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:23: FutureWarning: The default fill_method='pad' in DataFrame.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  rets = hist.pct_change().dropna(how="all")
+K=10 entry=2.0 win=60 hold=10 | IS(2022-23) CAGR  -1.0%  DD   -1.6%  Sharpe -0.48 | OOS(2024-26) CAGR  -2.5%  DD   -7.9%  Sharpe -0.80
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:23: FutureWarning: The default fill_method='pad' in DataFrame.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  rets = hist.pct_change().dropna(how="all")
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:36: FutureWarning: The default fill_method='pad' in Series.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  ra, rb = px[a].pct_change(), px[b].pct_change()
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:23: FutureWarning: The default fill_method='pad' in DataFrame.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  rets = hist.pct_change().dropna(how="all")
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:36: FutureWarning: The default fill_method='pad' in Series.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  ra, rb = px[a].pct_change(), px[b].pct_change()
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:23: FutureWarning: The default fill_method='pad' in DataFrame.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  rets = hist.pct_change().dropna(how="all")
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:36: FutureWarning: The default fill_method='pad' in Series.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  ra, rb = px[a].pct_change(), px[b].pct_change()
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:23: FutureWarning: The default fill_method='pad' in DataFrame.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  rets = hist.pct_change().dropna(how="all")
+K=10 entry=2.0 win=60 hold=20 | IS(2022-23) CAGR  -0.7%  DD   -2.6%  Sharpe -0.27 | OOS(2024-26) CAGR  -3.0%  DD   -8.5%  Sharpe -0.86
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:23: FutureWarning: The default fill_method='pad' in DataFrame.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  rets = hist.pct_change().dropna(how="all")
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:36: FutureWarning: The default fill_method='pad' in Series.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  ra, rb = px[a].pct_change(), px[b].pct_change()
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:23: FutureWarning: The default fill_method='pad' in DataFrame.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  rets = hist.pct_change().dropna(how="all")
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:36: FutureWarning: The default fill_method='pad' in Series.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  ra, rb = px[a].pct_change(), px[b].pct_change()
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:23: FutureWarning: The default fill_method='pad' in DataFrame.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  rets = hist.pct_change().dropna(how="all")
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:36: FutureWarning: The default fill_method='pad' in Series.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  ra, rb = px[a].pct_change(), px[b].pct_change()
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:23: FutureWarning: The default fill_method='pad' in DataFrame.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  rets = hist.pct_change().dropna(how="all")
+K=10 entry=2.5 win=20 hold=10 | IS(2022-23) CAGR   0.0%  DD   -1.2%  Sharpe  0.03 | OOS(2024-26) CAGR  -2.8%  DD   -9.3%  Sharpe -0.51
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:23: FutureWarning: The default fill_method='pad' in DataFrame.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  rets = hist.pct_change().dropna(how="all")
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:36: FutureWarning: The default fill_method='pad' in Series.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  ra, rb = px[a].pct_change(), px[b].pct_change()
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:23: FutureWarning: The default fill_method='pad' in DataFrame.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  rets = hist.pct_change().dropna(how="all")
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:36: FutureWarning: The default fill_method='pad' in Series.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  ra, rb = px[a].pct_change(), px[b].pct_change()
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:23: FutureWarning: The default fill_method='pad' in DataFrame.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  rets = hist.pct_change().dropna(how="all")
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:36: FutureWarning: The default fill_method='pad' in Series.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  ra, rb = px[a].pct_change(), px[b].pct_change()
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:23: FutureWarning: The default fill_method='pad' in DataFrame.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  rets = hist.pct_change().dropna(how="all")
+K=10 entry=2.5 win=20 hold=20 | IS(2022-23) CAGR  -1.7%  DD   -2.1%  Sharpe -0.71 | OOS(2024-26) CAGR  -2.4%  DD   -8.6%  Sharpe -0.43
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:23: FutureWarning: The default fill_method='pad' in DataFrame.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  rets = hist.pct_change().dropna(how="all")
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:36: FutureWarning: The default fill_method='pad' in Series.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  ra, rb = px[a].pct_change(), px[b].pct_change()
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:23: FutureWarning: The default fill_method='pad' in DataFrame.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  rets = hist.pct_change().dropna(how="all")
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:36: FutureWarning: The default fill_method='pad' in Series.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  ra, rb = px[a].pct_change(), px[b].pct_change()
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:23: FutureWarning: The default fill_method='pad' in DataFrame.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  rets = hist.pct_change().dropna(how="all")
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:36: FutureWarning: The default fill_method='pad' in Series.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  ra, rb = px[a].pct_change(), px[b].pct_change()
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:23: FutureWarning: The default fill_method='pad' in DataFrame.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  rets = hist.pct_change().dropna(how="all")
+K=10 entry=2.5 win=60 hold=10 | IS(2022-23) CAGR  -1.1%  DD   -2.0%  Sharpe -0.72 | OOS(2024-26) CAGR  -1.4%  DD   -6.1%  Sharpe -0.48
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:23: FutureWarning: The default fill_method='pad' in DataFrame.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  rets = hist.pct_change().dropna(how="all")
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:36: FutureWarning: The default fill_method='pad' in Series.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  ra, rb = px[a].pct_change(), px[b].pct_change()
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:23: FutureWarning: The default fill_method='pad' in DataFrame.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  rets = hist.pct_change().dropna(how="all")
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:36: FutureWarning: The default fill_method='pad' in Series.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  ra, rb = px[a].pct_change(), px[b].pct_change()
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:23: FutureWarning: The default fill_method='pad' in DataFrame.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  rets = hist.pct_change().dropna(how="all")
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:36: FutureWarning: The default fill_method='pad' in Series.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  ra, rb = px[a].pct_change(), px[b].pct_change()
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:23: FutureWarning: The default fill_method='pad' in DataFrame.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  rets = hist.pct_change().dropna(how="all")
+K=10 entry=2.5 win=60 hold=20 | IS(2022-23) CAGR  -0.4%  DD   -2.6%  Sharpe -0.21 | OOS(2024-26) CAGR  -2.2%  DD   -7.5%  Sharpe -0.71
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:23: FutureWarning: The default fill_method='pad' in DataFrame.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  rets = hist.pct_change().dropna(how="all")
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:36: FutureWarning: The default fill_method='pad' in Series.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  ra, rb = px[a].pct_change(), px[b].pct_change()
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:23: FutureWarning: The default fill_method='pad' in DataFrame.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  rets = hist.pct_change().dropna(how="all")
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:36: FutureWarning: The default fill_method='pad' in Series.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  ra, rb = px[a].pct_change(), px[b].pct_change()
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:23: FutureWarning: The default fill_method='pad' in DataFrame.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  rets = hist.pct_change().dropna(how="all")
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:36: FutureWarning: The default fill_method='pad' in Series.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  ra, rb = px[a].pct_change(), px[b].pct_change()
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:23: FutureWarning: The default fill_method='pad' in DataFrame.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  rets = hist.pct_change().dropna(how="all")
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:36: FutureWarning: The default fill_method='pad' in Series.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  ra, rb = px[a].pct_change(), px[b].pct_change()
+K=20 entry=1.5 win=20 hold=10 | IS(2022-23) CAGR  -3.4%  DD   -4.3%  Sharpe -1.80 | OOS(2024-26) CAGR  -2.7%  DD   -7.9%  Sharpe -0.72
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:23: FutureWarning: The default fill_method='pad' in DataFrame.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  rets = hist.pct_change().dropna(how="all")
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:36: FutureWarning: The default fill_method='pad' in Series.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  ra, rb = px[a].pct_change(), px[b].pct_change()
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:23: FutureWarning: The default fill_method='pad' in DataFrame.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  rets = hist.pct_change().dropna(how="all")
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:36: FutureWarning: The default fill_method='pad' in Series.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  ra, rb = px[a].pct_change(), px[b].pct_change()
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:23: FutureWarning: The default fill_method='pad' in DataFrame.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  rets = hist.pct_change().dropna(how="all")
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:36: FutureWarning: The default fill_method='pad' in Series.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  ra, rb = px[a].pct_change(), px[b].pct_change()
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:23: FutureWarning: The default fill_method='pad' in DataFrame.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  rets = hist.pct_change().dropna(how="all")
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:36: FutureWarning: The default fill_method='pad' in Series.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  ra, rb = px[a].pct_change(), px[b].pct_change()
+K=20 entry=1.5 win=20 hold=20 | IS(2022-23) CAGR  -3.0%  DD   -4.0%  Sharpe -1.38 | OOS(2024-26) CAGR  -2.6%  DD  -10.3%  Sharpe -0.65
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:23: FutureWarning: The default fill_method='pad' in DataFrame.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  rets = hist.pct_change().dropna(how="all")
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:36: FutureWarning: The default fill_method='pad' in Series.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  ra, rb = px[a].pct_change(), px[b].pct_change()
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:23: FutureWarning: The default fill_method='pad' in DataFrame.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  rets = hist.pct_change().dropna(how="all")
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:36: FutureWarning: The default fill_method='pad' in Series.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  ra, rb = px[a].pct_change(), px[b].pct_change()
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:23: FutureWarning: The default fill_method='pad' in DataFrame.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  rets = hist.pct_change().dropna(how="all")
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:36: FutureWarning: The default fill_method='pad' in Series.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  ra, rb = px[a].pct_change(), px[b].pct_change()
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:23: FutureWarning: The default fill_method='pad' in DataFrame.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  rets = hist.pct_change().dropna(how="all")
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:36: FutureWarning: The default fill_method='pad' in Series.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  ra, rb = px[a].pct_change(), px[b].pct_change()
+K=20 entry=1.5 win=60 hold=10 | IS(2022-23) CAGR  -0.9%  DD   -1.7%  Sharpe -0.53 | OOS(2024-26) CAGR  -2.2%  DD   -8.2%  Sharpe -0.47
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:23: FutureWarning: The default fill_method='pad' in DataFrame.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  rets = hist.pct_change().dropna(how="all")
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:36: FutureWarning: The default fill_method='pad' in Series.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  ra, rb = px[a].pct_change(), px[b].pct_change()
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:23: FutureWarning: The default fill_method='pad' in DataFrame.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  rets = hist.pct_change().dropna(how="all")
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:36: FutureWarning: The default fill_method='pad' in Series.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  ra, rb = px[a].pct_change(), px[b].pct_change()
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:23: FutureWarning: The default fill_method='pad' in DataFrame.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  rets = hist.pct_change().dropna(how="all")
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:36: FutureWarning: The default fill_method='pad' in Series.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  ra, rb = px[a].pct_change(), px[b].pct_change()
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:23: FutureWarning: The default fill_method='pad' in DataFrame.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  rets = hist.pct_change().dropna(how="all")
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:36: FutureWarning: The default fill_method='pad' in Series.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  ra, rb = px[a].pct_change(), px[b].pct_change()
+K=20 entry=1.5 win=60 hold=20 | IS(2022-23) CAGR  -0.1%  DD   -1.4%  Sharpe -0.06 | OOS(2024-26) CAGR  -0.6%  DD   -6.5%  Sharpe -0.11
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:23: FutureWarning: The default fill_method='pad' in DataFrame.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  rets = hist.pct_change().dropna(how="all")
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:36: FutureWarning: The default fill_method='pad' in Series.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  ra, rb = px[a].pct_change(), px[b].pct_change()
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:23: FutureWarning: The default fill_method='pad' in DataFrame.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  rets = hist.pct_change().dropna(how="all")
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:36: FutureWarning: The default fill_method='pad' in Series.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  ra, rb = px[a].pct_change(), px[b].pct_change()
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:23: FutureWarning: The default fill_method='pad' in DataFrame.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  rets = hist.pct_change().dropna(how="all")
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:36: FutureWarning: The default fill_method='pad' in Series.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  ra, rb = px[a].pct_change(), px[b].pct_change()
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:23: FutureWarning: The default fill_method='pad' in DataFrame.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  rets = hist.pct_change().dropna(how="all")
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:36: FutureWarning: The default fill_method='pad' in Series.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  ra, rb = px[a].pct_change(), px[b].pct_change()
+K=20 entry=2.0 win=20 hold=10 | IS(2022-23) CAGR  -2.4%  DD   -2.8%  Sharpe -1.47 | OOS(2024-26) CAGR  -0.4%  DD   -4.4%  Sharpe -0.14
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:23: FutureWarning: The default fill_method='pad' in DataFrame.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  rets = hist.pct_change().dropna(how="all")
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:36: FutureWarning: The default fill_method='pad' in Series.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  ra, rb = px[a].pct_change(), px[b].pct_change()
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:23: FutureWarning: The default fill_method='pad' in DataFrame.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  rets = hist.pct_change().dropna(how="all")
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:36: FutureWarning: The default fill_method='pad' in Series.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  ra, rb = px[a].pct_change(), px[b].pct_change()
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:23: FutureWarning: The default fill_method='pad' in DataFrame.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  rets = hist.pct_change().dropna(how="all")
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:36: FutureWarning: The default fill_method='pad' in Series.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  ra, rb = px[a].pct_change(), px[b].pct_change()
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:23: FutureWarning: The default fill_method='pad' in DataFrame.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  rets = hist.pct_change().dropna(how="all")
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:36: FutureWarning: The default fill_method='pad' in Series.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  ra, rb = px[a].pct_change(), px[b].pct_change()
+K=20 entry=2.0 win=20 hold=20 | IS(2022-23) CAGR  -2.5%  DD   -3.0%  Sharpe -1.27 | OOS(2024-26) CAGR  -1.0%  DD   -7.3%  Sharpe -0.26
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:23: FutureWarning: The default fill_method='pad' in DataFrame.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  rets = hist.pct_change().dropna(how="all")
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:36: FutureWarning: The default fill_method='pad' in Series.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  ra, rb = px[a].pct_change(), px[b].pct_change()
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:23: FutureWarning: The default fill_method='pad' in DataFrame.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  rets = hist.pct_change().dropna(how="all")
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:36: FutureWarning: The default fill_method='pad' in Series.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  ra, rb = px[a].pct_change(), px[b].pct_change()
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:23: FutureWarning: The default fill_method='pad' in DataFrame.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  rets = hist.pct_change().dropna(how="all")
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:36: FutureWarning: The default fill_method='pad' in Series.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  ra, rb = px[a].pct_change(), px[b].pct_change()
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:23: FutureWarning: The default fill_method='pad' in DataFrame.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  rets = hist.pct_change().dropna(how="all")
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:36: FutureWarning: The default fill_method='pad' in Series.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  ra, rb = px[a].pct_change(), px[b].pct_change()
+K=20 entry=2.0 win=60 hold=10 | IS(2022-23) CAGR  -0.6%  DD   -1.1%  Sharpe -0.44 | OOS(2024-26) CAGR  -0.6%  DD   -3.5%  Sharpe -0.22
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:23: FutureWarning: The default fill_method='pad' in DataFrame.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  rets = hist.pct_change().dropna(how="all")
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:36: FutureWarning: The default fill_method='pad' in Series.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  ra, rb = px[a].pct_change(), px[b].pct_change()
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:23: FutureWarning: The default fill_method='pad' in DataFrame.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  rets = hist.pct_change().dropna(how="all")
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:36: FutureWarning: The default fill_method='pad' in Series.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  ra, rb = px[a].pct_change(), px[b].pct_change()
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:23: FutureWarning: The default fill_method='pad' in DataFrame.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  rets = hist.pct_change().dropna(how="all")
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:36: FutureWarning: The default fill_method='pad' in Series.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  ra, rb = px[a].pct_change(), px[b].pct_change()
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:23: FutureWarning: The default fill_method='pad' in DataFrame.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  rets = hist.pct_change().dropna(how="all")
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:36: FutureWarning: The default fill_method='pad' in Series.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  ra, rb = px[a].pct_change(), px[b].pct_change()
+K=20 entry=2.0 win=60 hold=20 | IS(2022-23) CAGR  -0.9%  DD   -1.1%  Sharpe -0.56 | OOS(2024-26) CAGR  -0.1%  DD   -3.9%  Sharpe -0.04
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:23: FutureWarning: The default fill_method='pad' in DataFrame.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  rets = hist.pct_change().dropna(how="all")
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:36: FutureWarning: The default fill_method='pad' in Series.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  ra, rb = px[a].pct_change(), px[b].pct_change()
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:23: FutureWarning: The default fill_method='pad' in DataFrame.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  rets = hist.pct_change().dropna(how="all")
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:36: FutureWarning: The default fill_method='pad' in Series.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  ra, rb = px[a].pct_change(), px[b].pct_change()
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:23: FutureWarning: The default fill_method='pad' in DataFrame.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  rets = hist.pct_change().dropna(how="all")
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:36: FutureWarning: The default fill_method='pad' in Series.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  ra, rb = px[a].pct_change(), px[b].pct_change()
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:23: FutureWarning: The default fill_method='pad' in DataFrame.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  rets = hist.pct_change().dropna(how="all")
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:36: FutureWarning: The default fill_method='pad' in Series.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  ra, rb = px[a].pct_change(), px[b].pct_change()
+K=20 entry=2.5 win=20 hold=10 | IS(2022-23) CAGR  -1.1%  DD   -1.4%  Sharpe -0.89 | OOS(2024-26) CAGR  -0.2%  DD   -4.5%  Sharpe -0.06
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:23: FutureWarning: The default fill_method='pad' in DataFrame.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  rets = hist.pct_change().dropna(how="all")
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:36: FutureWarning: The default fill_method='pad' in Series.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  ra, rb = px[a].pct_change(), px[b].pct_change()
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:23: FutureWarning: The default fill_method='pad' in DataFrame.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  rets = hist.pct_change().dropna(how="all")
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:36: FutureWarning: The default fill_method='pad' in Series.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  ra, rb = px[a].pct_change(), px[b].pct_change()
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:23: FutureWarning: The default fill_method='pad' in DataFrame.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  rets = hist.pct_change().dropna(how="all")
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:36: FutureWarning: The default fill_method='pad' in Series.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  ra, rb = px[a].pct_change(), px[b].pct_change()
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:23: FutureWarning: The default fill_method='pad' in DataFrame.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  rets = hist.pct_change().dropna(how="all")
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:36: FutureWarning: The default fill_method='pad' in Series.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  ra, rb = px[a].pct_change(), px[b].pct_change()
+K=20 entry=2.5 win=20 hold=20 | IS(2022-23) CAGR  -1.8%  DD   -2.2%  Sharpe -1.26 | OOS(2024-26) CAGR  -0.0%  DD   -5.5%  Sharpe  0.01
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:23: FutureWarning: The default fill_method='pad' in DataFrame.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  rets = hist.pct_change().dropna(how="all")
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:36: FutureWarning: The default fill_method='pad' in Series.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  ra, rb = px[a].pct_change(), px[b].pct_change()
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:23: FutureWarning: The default fill_method='pad' in DataFrame.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  rets = hist.pct_change().dropna(how="all")
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:36: FutureWarning: The default fill_method='pad' in Series.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  ra, rb = px[a].pct_change(), px[b].pct_change()
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:23: FutureWarning: The default fill_method='pad' in DataFrame.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  rets = hist.pct_change().dropna(how="all")
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:36: FutureWarning: The default fill_method='pad' in Series.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  ra, rb = px[a].pct_change(), px[b].pct_change()
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:23: FutureWarning: The default fill_method='pad' in DataFrame.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  rets = hist.pct_change().dropna(how="all")
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:36: FutureWarning: The default fill_method='pad' in Series.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  ra, rb = px[a].pct_change(), px[b].pct_change()
+K=20 entry=2.5 win=60 hold=10 | IS(2022-23) CAGR  -0.4%  DD   -1.2%  Sharpe -0.41 | OOS(2024-26) CAGR  -0.8%  DD   -3.9%  Sharpe -0.49
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:23: FutureWarning: The default fill_method='pad' in DataFrame.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  rets = hist.pct_change().dropna(how="all")
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:36: FutureWarning: The default fill_method='pad' in Series.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  ra, rb = px[a].pct_change(), px[b].pct_change()
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:23: FutureWarning: The default fill_method='pad' in DataFrame.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  rets = hist.pct_change().dropna(how="all")
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:36: FutureWarning: The default fill_method='pad' in Series.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  ra, rb = px[a].pct_change(), px[b].pct_change()
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:23: FutureWarning: The default fill_method='pad' in DataFrame.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  rets = hist.pct_change().dropna(how="all")
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:36: FutureWarning: The default fill_method='pad' in Series.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  ra, rb = px[a].pct_change(), px[b].pct_change()
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:23: FutureWarning: The default fill_method='pad' in DataFrame.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  rets = hist.pct_change().dropna(how="all")
+/root/Bismoy_new/bismoy/swing_screener/momentum_lab/pairs_lab.py:36: FutureWarning: The default fill_method='pad' in Series.pct_change is deprecated and will be removed in a future version. Either fill in any non-leading NA values prior to calling pct_change or specify 'fill_method=None' to not fill NA values.
+  ra, rb = px[a].pct_change(), px[b].pct_change()
+K=20 entry=2.5 win=60 hold=20 | IS(2022-23) CAGR   0.1%  DD   -1.1%  Sharpe  0.08 | OOS(2024-26) CAGR  -0.6%  DD   -3.4%  Sharpe -0.32

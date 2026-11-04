@@ -1,0 +1,236 @@
+{
+  "config": {
+    "start": "2021-01-01",
+    "end": "2026-09-18",
+    "universe": "all",
+    "symbols": null,
+    "pivot_k": 3,
+    "level_lookback": 120,
+    "level_cluster_pct": 0.75,
+    "level_min_touches": 2,
+    "level_band_pct": 15.0,
+    "near_level_pct": 1.5,
+    "wall_ratio": 1.5,
+    "wall_search_pct": 2.5,
+    "chain_width": 12,
+    "max_walls_scanned": 5,
+    "oi_decline_pct": 15.0,
+    "volume_mult": 2.0,
+    "vol_lookback": 20,
+    "price_move_pct": 0.3,
+    "min_dte": 1,
+    "max_dte": 15,
+    "use_nearest_expiry": true,
+    "min_option_price": 2.0,
+    "max_option_price": 100000.0,
+    "min_volume_lots": 50,
+    "min_oi_lots": 100,
+    "max_volume_participation": 2.0,
+    "entry_delay": 1,
+    "entry_price_field": "open",
+    "stop_mode": "swing_low",
+    "stop_swing_k": 2,
+    "stop_swing_lookback": 10,
+    "stop_max_pct": 60.0,
+    "stop_min_pct": 5.0,
+    "skip_if_stop_above_entry": true,
+    "stop_trigger": "low",
+    "exit_variant": "stop_2d",
+    "max_hold_days": 2,
+    "expiry_settle_mode": "intrinsic",
+    "target_pct": null,
+    "slippage_pct": 2.0,
+    "apply_costs": true,
+    "sizing": "fixed_risk",
+    "starting_capital": 100000.0,
+    "risk_pct": 2.0,
+    "fixed_notional": 20000.0,
+    "max_concurrent": 5,
+    "max_trades_per_day": 3,
+    "max_position_pct": 25.0,
+    "allow_single_lot": true,
+    "max_trade_risk_pct": 5.0,
+    "entry_rank": "volume",
+    "regime_filter": false,
+    "regime_symbol": "NIFTY",
+    "supertrend_period": 10,
+    "supertrend_mult": 3.0,
+    "is_end": "2024-12-31",
+    "oos_start": "2025-01-01",
+    "placebo_random_strike": false,
+    "placebo_shuffle_days": false,
+    "disable_oi_condition": false,
+    "lookahead_probe": false,
+    "seed": 20260918
+  },
+  "stats": {
+    "trades": 1295,
+    "starting_capital": 100000.0,
+    "drawdown_basis": "daily_nav_marked_to_market",
+    "start_date": "2021-04-08",
+    "end_date": "2026-09-18",
+    "ending_capital": 306640.7426673464,
+    "net_pnl": 206640.7426673464,
+    "gross_pnl": 297204.20716734626,
+    "charges": 90563.4645,
+    "roi_pct": 206.6407426673464,
+    "cagr_pct": 21.676548491728596,
+    "wins": 366,
+    "losses": 929,
+    "win_rate": 28.26254826254826,
+    "profit_factor": 1.0494703497383355,
+    "profit_factor_is_inf": false,
+    "expectancy": 159.56814105586596,
+    "avg_win": 11977.331259338796,
+    "avg_loss": -4496.299782831705,
+    "largest_win": 295852.23346809746,
+    "largest_loss": -23108.4708,
+    "max_dd_abs": -450106.70674774353,
+    "max_dd_pct": -87.71240843996654,
+    "avg_hold_days": 0.8223938223938224,
+    "median_hold_days": 1.0,
+    "active_entry_days": 608,
+    "sessions": 608,
+    "trades_per_active_day": 2.129934210526316,
+    "trades_per_session": 2.129934210526316,
+    "cagr_basis": "configured_period",
+    "call_trades": 843,
+    "put_trades": 452,
+    "max_consecutive_wins": 7,
+    "max_consecutive_losses": 14,
+    "win_rate_ci": [
+      25.78957528957529,
+      30.812741312741302
+    ],
+    "profit_factor_ci": [
+      0.8014446641194471,
+      1.3553819042110933
+    ],
+    "exit_reasons": {
+      "stop": 713,
+      "time_2d": 467,
+      "expiry": 113,
+      "eod_last": 2
+    },
+    "rejections": {
+      "lot_unaffordable": 909,
+      "max_trades_per_day": 477,
+      "max_concurrent": 786,
+      "insufficient_cash": 3
+    },
+    "candidates": 3470,
+    "sessions_in_period": 1410
+  },
+  "provenance": [
+    [
+      "pivot_k",
+      "OPERATIONAL",
+      "Source says 'important level', not how to find one."
+    ],
+    [
+      "level_lookback",
+      "OPERATIONAL",
+      "No lookback stated."
+    ],
+    [
+      "level_min_touches",
+      "OPERATIONAL",
+      "'Important' operationalised as retested >=2x."
+    ],
+    [
+      "near_level_pct",
+      "OPERATIONAL",
+      "Source says 'near', gives no distance."
+    ],
+    [
+      "wall_ratio",
+      "OPERATIONAL",
+      "Source says 'high OI', gives no multiple."
+    ],
+    [
+      "wall_search_pct",
+      "INFERRED",
+      "Source: OI 'around the level', not one exact strike."
+    ],
+    [
+      "oi_decline_pct",
+      "OPERATIONAL",
+      "Source says 'OI declining', gives no rate."
+    ],
+    [
+      "volume_mult",
+      "OPERATIONAL",
+      "Source says 'abnormal volume', gives no multiple."
+    ],
+    [
+      "price_move_pct",
+      "OPERATIONAL",
+      "Source says 'corresponding price movement'."
+    ],
+    [
+      "min_dte/max_dte",
+      "INFERRED",
+      "From 'after ~15 days of the contract have passed'."
+    ],
+    [
+      "stop_mode",
+      "PODCAST",
+      "Source explicitly: previous swing low of the option."
+    ],
+    [
+      "stop_swing_k",
+      "OPERATIONAL",
+      "Source does not define how to find the swing low."
+    ],
+    [
+      "max_hold_days",
+      "PODCAST",
+      "Source: move expected within 1, at most ~2 days."
+    ],
+    [
+      "target_pct",
+      "PODCAST",
+      "Source states NO target; kept None deliberately."
+    ],
+    [
+      "entry_delay",
+      "OPERATIONAL",
+      "Required for honesty: EOD OI cannot trade same day."
+    ],
+    [
+      "slippage_pct",
+      "RESEARCH",
+      "No bid/ask in bhavcopy; conservative proxy."
+    ],
+    [
+      "sizing",
+      "OPERATIONAL",
+      "Source does not state sizing or compounding."
+    ],
+    [
+      "regime_filter",
+      "PODCAST",
+      "Source names market-cycle alignment as missing piece."
+    ],
+    [
+      "supertrend_period/mult",
+      "OPERATIONAL",
+      "Source names Supertrend, gives no settings."
+    ],
+    [
+      "chain_width",
+      "OPERATIONAL",
+      "Reference population for the OI-wall ratio; not stated."
+    ],
+    [
+      "expiry_settle_mode",
+      "RESEARCH",
+      "NSE settles at intrinsic; bhavcopy expiry close can be stale."
+    ],
+    [
+      "entry_rank",
+      "OPERATIONAL",
+      "Source gives no rule for choosing between simultaneous setups."
+    ]
+  ]
+}

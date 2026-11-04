@@ -1,0 +1,56 @@
+/root/Bismoy_new/bismoy/swing_screener/research_lab/intraday_3y/explore.py:57: RuntimeWarning: All-NaN axis encountered
+  self._dayhl[k] = (np.nanmax(self.data.H[:, :k + 1, :], axis=1),
+/root/Bismoy_new/bismoy/swing_screener/research_lab/intraday_3y/explore.py:58: RuntimeWarning: All-NaN axis encountered
+  np.nanmin(self.data.L[:, :k + 1, :], axis=1))
+{'DEV': ('2022-11-01', '2024-10-31', 497), 'HOLDOUT': ('2024-11-04', '2026-02-27', 329), 'SEEN': ('2026-03-02', '2026-11-03', 166)}
+stage 1: 108 configs, 27 pass n>=120 & PF>=1.10; carried: 5
+stage 2: 300 configs; total 408 (all in win70_grid.csv)
+
+WIN-RATE PICK: rs 0.05 rvol 2 near_high None mkt_min 0.003 dma None | tgt 1.0 stop 4 exit 1515 be None
+   DEV      n= 130 win= 75.4% net=   25,275 per_year=  12,875 pf=1.2599999904632568 months+=72.7% worst_month=-12,798 t=0.96
+   HOLDOUT  n=  98 win= 60.2% net=  -49,071 per_year= -38,053 pf=0.5400000214576721 months+=50.0% worst_month=-18,531 t=-2.16
+   SEEN     n=  62 win= 71.0% net=   -6,806 per_year= -10,229 pf=0.8799999952316284 months+=44.4% worst_month=-11,438 t=-0.36
+   holdout pass (net>0, PF>1.05, win>=60%): False
+
+MAX-NET PICK: rs 0.03 rvol 2 near_high 0.6 mkt_min 0.0 dma None | tgt None stop 4 exit 1400 be None
+   DEV      n= 445 win= 50.6% net=  144,050 per_year=  72,372 pf=1.4299999475479126 months+=75.0% worst_month=-21,692 t=2.62
+   HOLDOUT  n= 305 win= 37.4% net=  -96,617 per_year= -73,827 pf=0.6800000071525574 months+=37.5% worst_month=-27,127 t=-2.2
+   SEEN     n= 156 win= 53.2% net=   44,501 per_year=  66,888 pf=1.440000057220459 months+=77.8% worst_month=-4,718 t=1.68
+   holdout pass (net>0, PF>1.05, win>=60%): False
+
+best in win 50-55%: rs 0.03 rvol 2 near_high 0.6 mkt_min 0.0 dma None | tgt None stop 4 exit 1400 be None
+   DEV      n= 445 win= 50.6% net=  144,050 per_year=  72,372 pf=1.4299999475479126 months+=75.0% worst_month=-21,692 t=2.62
+   HOLDOUT  n= 305 win= 37.4% net=  -96,617 per_year= -73,827 pf=0.6800000071525574 months+=37.5% worst_month=-27,127 t=-2.2
+   SEEN     n= 156 win= 53.2% net=   44,501 per_year=  66,888 pf=1.440000057220459 months+=77.8% worst_month=-4,718 t=1.68
+   holdout pass (net>0, PF>1.05, win>=60%): False
+
+best in win 55-60%: rs 0.03 rvol 2 near_high 0.6 mkt_min 0.0 dma None | tgt 2.0 stop 4 exit 1400 be None
+   DEV      n= 445 win= 55.5% net=   93,730 per_year=  47,091 pf=1.2999999523162842 months+=70.8% worst_month=-16,034 t=2.25
+   HOLDOUT  n= 305 win= 41.6% net= -106,793 per_year= -81,603 pf=0.6200000047683716 months+=25.0% worst_month=-26,612 t=-2.97
+   SEEN     n= 156 win= 55.8% net=   18,605 per_year=  27,964 pf=1.190000057220459 months+=55.6% worst_month=-3,175 t=0.86
+   holdout pass (net>0, PF>1.05, win>=60%): False
+
+best in win 60-65%: rs 0.03 rvol 2 near_high 0.6 mkt_min 0.0 dma None | tgt 1.5 stop 4 exit 1400 be None
+   DEV      n= 445 win= 60.0% net=   60,303 per_year=  30,296 pf=1.2100000381469727 months+=62.5% worst_month=-11,890 t=1.63
+   HOLDOUT  n= 305 win= 48.9% net=  -91,659 per_year= -70,039 pf=0.6499999761581421 months+=18.8% worst_month=-28,272 t=-2.62
+   SEEN     n= 156 win= 60.3% net=   15,168 per_year=  22,799 pf=1.1699999570846558 months+=55.6% worst_month=-3,690 t=0.79
+   holdout pass (net>0, PF>1.05, win>=60%): False
+
+best in win 65-70%: rs 0.05 rvol 2 near_high None mkt_min 0.003 dma None | tgt 1.0 stop 2 exit 1400 be None
+   DEV      n= 130 win= 69.2% net=   26,357 per_year=  13,426 pf=1.2999999523162842 months+=63.6% worst_month=-5,445 t=1.25
+   HOLDOUT  n=  98 win= 57.1% net=  -50,276 per_year= -38,988 pf=0.5199999809265137 months+=37.5% worst_month=-18,491 t=-2.52
+   SEEN     n=  62 win= 66.1% net=   -8,428 per_year= -12,667 pf=0.8399999737739563 months+=22.2% worst_month=-7,931 t=-0.53
+   holdout pass (net>0, PF>1.05, win>=60%): False
+
+best in win 70-100%: rs 0.05 rvol 2 near_high None mkt_min 0.003 dma None | tgt 1.0 stop 3 exit 1400 be None
+   DEV      n= 130 win= 71.5% net=   35,563 per_year=  18,116 pf=1.4299999475479126 months+=72.7% worst_month=-10,105 t=1.56
+   HOLDOUT  n=  98 win= 59.2% net=  -52,992 per_year= -41,094 pf=0.5099999904632568 months+=37.5% worst_month=-15,055 t=-2.36
+   SEEN     n=  62 win= 71.0% net=   -3,978 per_year=  -5,979 pf=0.9200000166893005 months+=33.3% worst_month=-8,856 t=-0.22
+   holdout pass (net>0, PF>1.05, win>=60%): False
+
+LOCKED (live): rs 0.04 rvol 3 near_high None mkt_min 0 dma None | tgt None stop 3 exit 1515 be None
+   DEV      n= 327 win= 47.1% net=   63,369 per_year=  31,925 pf=1.1699999570846558 months+=62.5% worst_month=-35,729 t=0.97
+   HOLDOUT  n= 214 win= 39.7% net=  -76,946 per_year= -59,544 pf=0.7300000190734863 months+=37.5% worst_month=-22,456 t=-1.69
+   SEEN     n= 120 win= 52.5% net=   44,109 per_year=  66,300 pf=1.4600000381469727 months+=66.7% worst_month=-14,363 t=1.52
+   holdout pass (net>0, PF>1.05, win>=60%): False
+exit 0

@@ -1,0 +1,97 @@
+X5_TC_Snone_Rrsi         n= 322 win= 60.9 net=   25598 net2x=   18101 pf= 1.15 mpos= 52.9 t= 0.78 (0s)
+X5_TC_Snone_Rdepth       n= 312 win= 60.3 net=   35914 net2x=   28642 pf= 1.22 mpos= 58.8 t= 1.03 (0s)
+X5_TC_Satr3_Rrsi         n= 352 win= 61.4 net=   27629 net2x=   19433 pf= 1.14 mpos= 64.7 t= 0.74 (0s)
+X5_TC_Satr3_Rdepth       n= 337 win= 60.2 net=   37170 net2x=   29320 pf= 1.19 mpos= 64.7 t= 0.89 (0s)
+X5_TO_Snone_Rrsi         n= 319 win= 59.9 net=   17536 net2x=   10119 pf= 1.11 mpos= 58.8 t= 0.55 (0s)
+X5_TO_Snone_Rdepth       n= 314 win= 61.5 net=   30811 net2x=   23502 pf= 1.18 mpos= 52.9 t= 0.97 (0s)
+X5_TO_Satr3_Rrsi         n= 345 win= 60.9 net=   41002 net2x=   32958 pf= 1.22 mpos= 64.7 t= 1.19 (0s)
+X5_TO_Satr3_Rdepth       n= 345 win= 61.7 net=   42539 net2x=   34514 pf= 1.21 mpos= 64.7 t= 1.02 (0s)
+X5_TL_Snone_Rrsi         n= 186 win= 64.0 net=   37175 net2x=   32862 pf= 1.37 mpos= 64.7 t= 1.40 (0s)
+X5_TL_Snone_Rdepth       n= 191 win= 64.4 net=   43027 net2x=   38594 pf= 1.43 mpos= 70.6 t= 1.65 (1s)
+X5_TL_Satr3_Rrsi         n= 202 win= 65.3 net=   41264 net2x=   36574 pf= 1.35 mpos= 64.7 t= 1.54 (1s)
+X5_TL_Satr3_Rdepth       n= 205 win= 63.9 net=   33752 net2x=   28996 pf= 1.28 mpos= 70.6 t= 1.28 (1s)
+X10_TC_Snone_Rrsi        n= 373 win= 62.2 net=   39709 net2x=   31008 pf= 1.22 mpos= 58.8 t= 1.11 (1s)
+X10_TC_Snone_Rdepth      n= 351 win= 59.5 net=   35855 net2x=   27682 pf= 1.19 mpos= 41.2 t= 1.04 (1s)
+X10_TC_Satr3_Rrsi        n= 403 win= 63.3 net=   49291 net2x=   39890 pf= 1.24 mpos= 76.5 t= 1.18 (1s)
+X10_TC_Satr3_Rdepth      n= 376 win= 59.3 net=   15443 net2x=    6687 pf= 1.07 mpos= 41.2 t= 0.39 (1s)
+X10_TO_Snone_Rrsi        n= 374 win= 59.4 net=   35954 net2x=   27236 pf= 1.20 mpos= 64.7 t= 1.04 (1s)
+X10_TO_Snone_Rdepth      n= 351 win= 60.4 net=   26272 net2x=   18101 pf= 1.13 mpos= 41.2 t= 0.69 (1s)
+X10_TO_Satr3_Rrsi        n= 404 win= 60.6 net=   41605 net2x=   32182 pf= 1.20 mpos= 58.8 t= 1.08 (1s)
+X10_TO_Satr3_Rdepth      n= 378 win= 60.3 net=   25397 net2x=   16605 pf= 1.12 mpos= 58.8 t= 0.65 (1s)
+X10_TL_Snone_Rrsi        n= 214 win= 66.4 net=   60063 net2x=   55086 pf= 1.53 mpos= 64.7 t= 2.12 (1s)
+X10_TL_Snone_Rdepth      n= 213 win= 61.5 net=   39835 net2x=   34893 pf= 1.34 mpos= 58.8 t= 1.30 (1s)
+X10_TL_Satr3_Rrsi        n= 229 win= 67.2 net=   65244 net2x=   59913 pf= 1.51 mpos= 76.5 t= 2.36 (1s)
+X10_TL_Satr3_Rdepth      n= 229 win= 63.8 net=   63694 net2x=   58378 pf= 1.51 mpos= 64.7 t= 2.03 (1s)
+X15_TC_Snone_Rrsi        n= 393 win= 63.6 net=   52634 net2x=   43469 pf= 1.29 mpos= 64.7 t= 1.40 (1s)
+X15_TC_Snone_Rdepth      n= 364 win= 58.5 net=   43685 net2x=   35220 pf= 1.23 mpos= 47.1 t= 1.26 (1s)
+X15_TC_Satr3_Rrsi        n= 422 win= 64.2 net=   60979 net2x=   51137 pf= 1.29 mpos= 76.5 t= 1.43 (1s)
+X15_TC_Satr3_Rdepth      n= 389 win= 58.6 net=   22292 net2x=   13249 pf= 1.10 mpos= 47.1 t= 0.54 (1s)
+X15_TO_Snone_Rrsi        n= 399 win= 61.4 net=   50041 net2x=   40721 pf= 1.27 mpos= 64.7 t= 1.46 (1s)
+X15_TO_Snone_Rdepth      n= 369 win= 60.4 net=   40070 net2x=   31499 pf= 1.22 mpos= 58.8 t= 1.22 (1s)
+X15_TO_Satr3_Rrsi        n= 424 win= 62.0 net=   63114 net2x=   53202 pf= 1.30 mpos= 70.6 t= 1.62 (1s)
+X15_TO_Satr3_Rdepth      n= 396 win= 59.8 net=   39844 net2x=   30640 pf= 1.19 mpos= 64.7 t= 1.10 (1s)
+X15_TL_Snone_Rrsi        n= 222 win= 66.2 net=   52910 net2x=   47733 pf= 1.45 mpos= 64.7 t= 1.84 (1s)
+X15_TL_Snone_Rdepth      n= 224 win= 62.5 net=   39203 net2x=   33999 pf= 1.33 mpos= 64.7 t= 1.40 (1s)
+X15_TL_Satr3_Rrsi        n= 235 win= 66.8 net=   62587 net2x=   57102 pf= 1.47 mpos= 76.5 t= 2.14 (1s)
+X15_TL_Satr3_Rdepth      n= 240 win= 63.7 net=   60482 net2x=   54900 pf= 1.48 mpos= 64.7 t= 1.95 (1s)
+/root/Bismoy_new/bismoy/swing_screener/research_lab/intraday_3y/agents/r2_swing_pullback/run_grid_A.py:58: FutureWarning: The behavior of DataFrame concatenation with empty or all-NA entries is deprecated. In a future version, this will no longer exclude empty or all-NA columns when determining the result dtypes. To retain the old behavior, exclude the relevant entries before the concat operation.
+  pd.concat(all_tr).to_csv(os.path.join(HERE, "grid_A_trades.csv.gz"), index=False, compression="gzip")
+                cid  X T    S     R   n  win   net  net_2x  per_year  months_pos  worst_month   pf  t_day  avg_hold  avg_ret_bps  plateau  nb_pos  eligible  n_end first_entry
+  X15_TL_Satr3_Rrsi 15 L atr3   rsi 235 66.8 62587   57102     48432        76.5       -11518 1.47   2.14      4.34        113.8  63916.0    True      True      0  2023-07-27
+X15_TL_Satr3_Rdepth 15 L atr3 depth 240 63.7 60482   54900     46803        64.7       -12928 1.48   1.95      4.42        109.6  62088.0    True      True      0  2023-07-26
+  X15_TL_Snone_Rrsi 15 L none   rsi 222 66.2 52910   47733     40943        64.7       -14633 1.45   1.84      4.80        106.7  56486.0    True      True      0  2023-07-27
+  X10_TL_Satr3_Rrsi 10 L atr3   rsi 229 67.2 65244   59913     50488        76.5       -11518 1.51   2.36      4.30        119.2  56365.0    True      True      0  2023-07-27
+  X15_TC_Satr3_Rrsi 15 C atr3   rsi 422 64.2 60979   51137     46401        76.5       -18696 1.29   1.43      3.69         81.5  55135.0    True      True      0  2023-07-25
+   X5_TL_Satr3_Rrsi  5 L atr3   rsi 202 65.3 41264   36574     31931        64.7       -11518 1.35   1.54      4.31         98.3  53254.0    True      True      0  2023-07-27
+X10_TL_Satr3_Rdepth 10 L atr3 depth 229 63.8 63694   58378     48875        64.7       -14296 1.51   2.03      4.46        117.6  52643.0    True      True      0  2023-07-26
+  X15_TO_Satr3_Rrsi 15 O atr3   rsi 424 62.0 63114   53202     48126        70.6       -17208 1.30   1.62      3.58         82.5  52360.0    True      True      0  2023-07-26
+  X10_TL_Snone_Rrsi 10 L none   rsi 214 66.4 60063   55086     46479        64.7       -14633 1.53   2.12      4.76        118.2  50049.0    True      True      0  2023-07-27
+ X5_TL_Satr3_Rdepth  5 L atr3 depth 205 63.9 33752   28996     25899        70.6       -11216 1.28   1.28      4.40         88.0  48723.0    True      True      0  2023-07-27
+   X5_TL_Snone_Rrsi  5 L none   rsi 186 64.0 37175   32862     28768        64.7       -14633 1.37   1.40      4.85         97.2  48619.0    True      True      0  2023-07-27
+  X10_TO_Satr3_Rrsi 10 O atr3   rsi 404 60.6 41605   32182     31725        58.8       -17208 1.20   1.08      3.59         70.6  48574.0    True      True      0  2023-07-26
+  X15_TC_Snone_Rrsi 15 C none   rsi 393 63.6 52634   43469     40387        64.7       -21753 1.29   1.40      3.96         78.5  46172.0    True      True      0  2023-07-25
+  X10_TC_Satr3_Rrsi 10 C atr3   rsi 403 63.3 49291   39890     37507        76.5       -18696 1.24   1.18      3.70         75.4  45966.0    True      True      0  2023-07-25
+  X15_TO_Snone_Rrsi 15 O none   rsi 399 61.4 50041   40721     38157        64.7       -20592 1.27   1.46      3.88         76.3  42998.0    True      True      0  2023-07-26
+ X5_TL_Snone_Rdepth  5 L none depth 191 64.4 43027   38594     33016        70.6       -10253 1.43   1.65      4.86        103.4  41431.0    True      True      0  2023-07-27
+   X5_TO_Satr3_Rrsi  5 O atr3   rsi 345 60.9 41002   32958     31265        64.7       -17918 1.22   1.19      3.71         74.8  41304.0    True      True      0  2023-07-26
+X10_TL_Snone_Rdepth 10 L none depth 213 61.5 39835   34893     30566        58.8       -12657 1.34   1.30      5.01         94.6  40688.0    True      True      0  2023-07-26
+X15_TC_Snone_Rdepth 15 C none depth 364 58.5 43685   35220     34021        47.1       -23113 1.23   1.26      4.27         75.9  39770.0    True     False      0  2023-07-25
+X15_TL_Snone_Rdepth 15 L none depth 224 62.5 39203   33999     30336        64.7       -16232 1.33   1.40      4.93         90.0  39519.0    True      True      0  2023-07-26
+  X10_TC_Snone_Rrsi 10 C none   rsi 373 62.2 39709   31008     30470        58.8       -21753 1.22   1.11      3.99         71.1  39314.0    True      True      0  2023-07-25
+X10_TC_Snone_Rdepth 10 C none depth 351 59.5 35855   27682     27924        41.2       -23534 1.19   1.04      4.26         71.0  38485.0    True     False      0  2023-07-25
+   X5_TC_Satr3_Rrsi  5 C atr3   rsi 352 61.4 27629   19433     21245        64.7       -12595 1.14   0.74      3.75         64.4  38460.0    True      True      0  2023-07-25
+X10_TO_Satr3_Rdepth 10 O atr3 depth 378 60.3 25397   16605     19779        58.8       -27589 1.12   0.65      3.83         61.5  35927.0    True      True      0  2023-07-26
+ X5_TC_Snone_Rdepth  5 C none depth 312 60.3 35914   28642     27558        58.8       -18999 1.22   1.03      4.31         73.5  35884.0    True      True      0  2023-07-25
+  X10_TO_Snone_Rrsi 10 O none   rsi 374 59.4 35954   27236     27416        64.7       -20592 1.20   1.04      3.95         68.2  34510.0    True     False      0  2023-07-26
+ X5_TO_Satr3_Rdepth  5 O atr3 depth 345 61.7 42539   34514     33129        64.7       -13236 1.21   1.02      3.69         75.7  33968.0    True      True      0  2023-07-26
+X15_TO_Snone_Rdepth 15 O none depth 369 60.4 40070   31499     31206        58.8       -23062 1.22   1.22      4.19         72.2  33171.0    True      True      0  2023-07-26
+   X5_TC_Snone_Rrsi  5 C none   rsi 322 60.9 25598   18101     19642        52.9       -14912 1.15   0.78      4.11         64.4  32654.0    True      True      0  2023-07-25
+X15_TO_Satr3_Rdepth 15 O atr3 depth 396 59.8 39844   30640     31030        64.7       -20688 1.19   1.10      3.80         69.6  32620.0    True     False      0  2023-07-26
+X10_TO_Snone_Rdepth 10 O none depth 351 60.4 26272   18101     20460        41.2       -26400 1.13   0.69      4.21         63.4  32384.0    True      True      0  2023-07-26
+ X5_TO_Snone_Rdepth  5 O none depth 314 61.5 30811   23502     23792        52.9       -15604 1.18   0.97      4.19         69.2  28542.0    True      True      0  2023-07-26
+   X5_TO_Snone_Rrsi  5 O none   rsi 319 59.9 17536   10119     13372        58.8       -21302 1.11   0.55      4.10         58.4  26745.0    True     False      0  2023-07-26
+ X5_TC_Satr3_Rdepth  5 C atr3 depth 337 60.2 37170   29320     28947        64.7       -17756 1.19   0.89      3.95         72.4  26306.0    True      True      0  2023-07-25
+X10_TC_Satr3_Rdepth 10 C atr3 depth 376 59.3 15443    6687     12027        41.2       -24426 1.07   0.39      3.96         55.4  24968.0    True     False      0  2023-07-25
+X15_TC_Satr3_Rdepth 15 C atr3 depth 389 58.6 22292   13249     17361        47.1       -23847 1.10   0.54      3.99         59.7  18868.0    True     False      0  2023-07-25
+{
+  "selected": "X15_TL_Satr3_Rrsi",
+  "rule": "eligible, highest plateau",
+  "X": 15,
+  "T": "L",
+  "S": "atr3",
+  "R": "rsi",
+  "A_metrics": {
+    "n": 235.0,
+    "win": 66.8,
+    "net": 62587.0,
+    "net_2x": 57102.0,
+    "per_year": 48432.0,
+    "months_pos": 76.5,
+    "worst_month": -11518.0,
+    "pf": 1.47,
+    "t_day": 2.14,
+    "plateau": 63916.0
+  },
+  "n_eligible": 29,
+  "written": "2026-11-04 06:30:09"
+}

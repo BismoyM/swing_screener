@@ -1,0 +1,9 @@
+sample,pair,n,gap_pts_yr,nw_t
+PIT150 2010-26,none-ma200,201,4.6861,1.2921
+PIT150 2010-26,stop15-none,201,-0.3206,-0.5356
+PIT150 IS,none-ma200,107,4.6753,1.1679
+PIT150 IS,stop15-none,107,0.0584,0.0950
+PIT150 OOS,none-ma200,94,4.6985,0.7490
+PIT150 OOS,stop15-none,94,-0.7520,-0.7068
+real F&O 2021-26,none-ma200,69,2.8670,0.5311
+real F&O 2021-26,stop15-none,69,-0.4246,-0.7749

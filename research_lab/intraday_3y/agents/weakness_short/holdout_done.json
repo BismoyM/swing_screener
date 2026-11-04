@@ -1,0 +1,1 @@
+{"config": "t1015_X3_Y3_k2_tgt1_top1", "finished": "2026-11-04 05:46:07", "attempts": 1, "holdout": {"n": 90, "win": 70.0, "net": 7398, "net_2x": -3194, "per_year": 5629, "months_pos": 50.0, "worst_month": -10514, "pf": 1.07, "t_day": 0.27, "gross_bps": 16.2, "stop_pct": 25.6, "tgt_pct": 64.4, "days": 90}}

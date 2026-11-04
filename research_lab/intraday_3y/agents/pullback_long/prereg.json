@@ -1,0 +1,52 @@
+{
+  "family": "Pullback inside strength (limit-order dip buying, high-win-rate structure)",
+  "slug": "pullback_long",
+  "written_at": "2026-11-04 ~05:45 IST, BEFORE any DEV backtest (only decision-time descriptive stats were looked at: probe_decision.py -- candidate counts, ATR% at 10:30, distance of the 10:30 close to VWAP and to the day's high; no future bars, no P&L)",
+  "code": "pb_core.py (engine), grid.py (DEV grid + selection), final.py (HOLDOUT once + SEEN + report)",
+  "periods": {"DEV": "2022-11-01..2024-10-31 (explore + select)", "HOLDOUT": "2024-11-01..2026-02-28 (ONCE, final config only)", "SEEN": "2026-03-01..2026-11-03 (info only)"},
+  "rules_fixed": {
+    "decision": "CLOSE of the 10:25-10:30 bar (slot 14). Uses slots <= 14 of the day and prior days only.",
+    "universe": "med_to (10-session median 5-min turnover) >= Rs50 lakh, prior close > Rs100, finite prices, |09:15 open / prior close - 1| < 20%, (close_10:30 / prior close - 1) < 18%, decision bar H > L",
+    "strength": "rel = close_10:30 / prior close - 1 - (NIFTY close_10:30 / NIFTY prior close - 1) >= RS",
+    "volume": "RVOL = cumulative volume 09:15-10:30 / mean of the same window over the previous 10 sessions in which the name had >= 8 of 15 bars (need >= 5 such sessions) >= RV",
+    "market_gate": "'up' = NIFTY close_10:30 > NIFTY prior close; 'all' = no gate",
+    "resting_rule": "the order must rest below the market at placement: decision close > the limit level for the first fill bar; names failing this are skipped (before ranking)",
+    "ranking": "highest rel first; at most 2 names receive an order (k = 2); no substitution later",
+    "limit_levels": "re-computed for every bar j from bars <= j-1 only. 'vwap' = session VWAP (typical price (H+L+C)/3 x volume from 09:15) through bar j-1; 'hodZ' = day's high through bar j-1 x (1 - Z x ATR%), ATR% = kit atr at the decision bar",
+    "fill_window": "bars starting 10:30 .. 13:25 (slots 15..50); the order is cancelled at 13:30 if unfilled",
+    "fill_rule": "bar j's LOW <= limit_j - 0.05 (trade through by one tick, conservative vs a mere touch); fill price = min(limit_j, open of bar j)",
+    "simulation": "kit.sim(data, d, s, 'long', entry_slot=j, entry_price=fill, target_from_next=True, stop, target, exit_slot=71 (15:15 square-off), notional = Rs1.98L / number of names that received an order at the decision)",
+    "stop": "fill x (1 - STOP x ATR%), never more than 5% below the fill",
+    "target": "fill + F x (day's high through bar j-1 - fill)  (a partial or full move back toward the day's high)",
+    "costs": "kit cost model: engine charges + slippage 0.03%/side (net) and 0.06%/side (net_2x)"
+  },
+  "grid": {
+    "tier (RS, RV)": [["A", 0.02, 2], ["B", 0.04, 3]],
+    "gate": ["all", "up"],
+    "limit (ordered shallow -> deep)": ["hod1.5", "vwap", "hod3"],
+    "F (target fraction of the way back to the high)": [0.5, 1.0],
+    "STOP (ATR multiples)": [1.5, 3.0],
+    "n_configs": 48
+  },
+  "diagnostics_on_final_config_DEV_only": {
+    "D1_touch_fill": "fill on a mere touch (low <= limit) instead of a one-tick trade-through",
+    "D2_market_control": "same picks bought at the 10:30-10:35 open (no limit), same stop rule, target = fill + F x (high through 10:30 - fill); shows whether the limit adds value",
+    "D3_no_target": "same entries, stop only, exit 15:15",
+    "D4_window_1200": "limit live only until 12:00 (bars 15..32)",
+    "D5_top1": "only the top-ranked name, full Rs1.98L",
+    "n_configs": 5,
+    "note": "diagnostics never change the selection; total DEV configs = 53 <= 60"
+  },
+  "selection_rule": {
+    "neighbours": "configs differing in exactly ONE grid dimension by ONE step of that dimension's order (tier A<->B, gate all<->up, limit hod1.5<->vwap<->hod3, F 0.5<->1.0, STOP 1.5<->3)",
+    "score": "mean DEV net (0.03%/side) over the config and its neighbours (rewards plateaus, punishes spikes)",
+    "eligible": "DEV n >= 100, DEV net > 0, DEV net_2x > 0, DEV PF >= 1.10, and at least half of its neighbours have DEV net > 0",
+    "pick": "1) among eligible configs with DEV win >= 60%: highest score; 2) if none has win >= 60%: highest score among eligible; 3) if nothing is eligible: highest score among configs with n >= 100, labelled DEV-FAIL (holdout still run once, for the record)",
+    "ties": "higher DEV net, then fewer trades"
+  },
+  "pass_criteria": {
+    "holdout_pass": "HOLDOUT net (0.03%/side) > 0 AND HOLDOUT PF > 1.05",
+    "also_reported": "HOLDOUT win >= 60%; net_2x; months positive; per-day t; what Rs2L becomes per 12 months",
+    "no_rescue": "HOLDOUT is evaluated ONCE for the selected config; nothing is changed afterwards; SEEN is information only"
+  }
+}

@@ -1,0 +1,332 @@
+
+==============================================================================================================
+BANKNIFTY: data  lot(mode)=25  trading days=1410  FSP expiries=224  (load 9s)
+==============================================================================================================
+
+Replica check vs vrp_backtest.simulate (trade by trade):
+  IS: original 83 trades, replica 83 trades, identical on ['entry_date', 'exit_date', 'expiry', 'reason', 'lots', 'net_credit', 'net', 'iv', 'vrp']: True
+  OOS: original 26 trades, replica 26 trades, identical on ['entry_date', 'exit_date', 'expiry', 'reason', 'lots', 'net_credit', 'net', 'iv', 'vrp']: True
+  [    20s] BANKNIFTY 1r  IS  83tr PF 2.13  Sh 1.35  net   74,973 | OOS  26tr PF 2.79  Sh 1.3   net   38,374
+  [    21s] BANKNIFTY 2g  IS  83tr PF 2.13  Sh 1.35  net   74,973 | OOS  26tr PF 2.79  Sh 1.3   net   38,374
+  [    21s] BANKNIFTY 2c  IS  83tr PF 2.13  Sh 1.35  net   74,973 | OOS  26tr PF 2.63  Sh 1.17  net   34,913
+  [    21s] BANKNIFTY 2p  IS  83tr PF 2.13  Sh 1.35  net   74,973 | OOS  26tr PF 2.63  Sh 1.17  net   34,913
+  [    21s] BANKNIFTY 2   IS  83tr PF 1.9   Sh 1.19  net   67,582 | OOS  26tr PF 2.63  Sh 1.17  net   34,913
+  [    23s] BANKNIFTY 2s  IS  83tr PF 1.89  Sh 1.18  net   67,145 | OOS  26tr PF 2.63  Sh 1.1   net   34,913
+  [    23s] BANKNIFTY 3   IS  71tr PF 1.06  Sh 0.12  net    5,994 | OOS  17tr PF 1.95  Sh 0.63  net   21,311
+  [    24s] BANKNIFTY 3s  IS  70tr PF 1.25  Sh 0.42  net   21,944 | OOS  17tr PF 1.96  Sh 0.64  net   21,463
+  [    24s] BANKNIFTY 3r  IS  70tr PF 1.36  Sh 0.51  net   26,011 | OOS  17tr PF 3.6   Sh 0.82  net   27,025
+
+==============================================================================================================
+BANKNIFTY: VARIANTS (IS 2021-01-01..2023-12-31, OOS 2024-01-01..2026-09-18; net in Rs at risk_rs=5000, lot=25)
+==============================================================================================================
+variant                                                                           desc  IS_trades  IS_PF  IS_Sharpe  IS_net  OOS_trades  OOS_PF  OOS_Sharpe  OOS_net
+      1              original engine as-is (Sharpe from identical replica's daily MTM)         83   2.13       1.35   74973          26    2.79        1.30    38374
+     1r                              replica of original (raw, same-day, panel settle)         83   2.13       1.35   74973          26    2.79        1.30    38374
+     2g                                 clean ATM-IV gate only; raw legs; panel settle         83   2.13       1.35   74973          26    2.79        1.30    38374
+     2c                                  clean legs/marks only; raw gate; panel settle         83   2.13       1.35   74973          26    2.63        1.17    34913
+     2p                                                  clean gate+legs; panel settle         83   2.13       1.35   74973          26    2.63        1.17    34913
+      2                                       clean gate+legs; FSP settle  [VARIANT 2]         83   1.90       1.19   67582          26    2.63        1.17    34913
+     2s                                            = 2 with strict no-arb tol (1pt+2%)         83   1.89       1.18   67145          26    2.63        1.10    34913
+      3 clean; signal t -> fill t+1 (legs fixed at t); same-day stop; FSP  [VARIANT 3]         71   1.06       0.12    5994          17    1.95        0.63    21311
+     3s                                                   = 3 + stop executed next day         70   1.25       0.42   21944          17    1.96        0.64    21463
+     3r                           = 3 but legs re-selected from t+1 data (gate from t)         70   1.36       0.51   26011          17    3.60        0.82    27025
+
+  detail:
+variant  IS_win  IS_stops  IS_maxdd   IS_PF_CI90  IS_t IS_sig_fill_fail  OOS_win  OOS_stops  OOS_maxdd   OOS_PF_CI90  OOS_t OOS_sig_fill_fail
+      1    83.1         3  -13188.0          NaN   NaN              NaN     80.8          3    -8335.0           NaN    NaN               NaN
+     1r    83.1         3  -13188.0  (1.29, 4.3)  2.77          83/83/0     80.8          3    -8335.0 (1.16, 11.68)   2.08           26/26/0
+     2g    83.1         3  -13188.0  (1.29, 4.3)  2.77          83/83/0     80.8          3    -8335.0 (1.16, 11.68)   2.08           26/26/0
+     2c    83.1         3  -13188.0  (1.29, 4.3)  2.77          83/83/0     80.8          3    -8335.0 (1.12, 10.56)   2.03           26/26/0
+     2p    83.1         3  -13188.0  (1.29, 4.3)  2.77          83/83/0     80.8          3    -8335.0 (1.12, 10.56)   2.03           26/26/0
+      2    81.9         3  -16043.0 (1.16, 3.59)  2.36          83/83/0     80.8          3    -8335.0 (1.12, 10.56)   2.03           26/26/0
+     2s    81.9         3  -16043.0 (1.16, 3.59)  2.35          83/83/0     80.8          3    -8335.0 (1.12, 10.56)   2.03           26/26/0
+      3    66.2         5  -20062.0 (0.67, 1.77)  0.20          71/71/0     82.4          1   -11140.0 (0.76, 11.53)   1.14           19/17/2
+     3s    68.6         5  -19337.0 (0.78, 2.15)  0.77          70/70/0     82.4          1   -10988.0 (0.77, 11.53)   1.16           19/17/2
+     3r    80.0         4  -16743.0  (0.83, 2.6)  1.01          70/70/0     76.5          1    -7928.0 (1.23, 59.34)   2.17           17/17/0
+  (PF_CI90 = trade-bootstrap 5-95%; t = mean trade net / s.e.; sig_fill_fail = signals/filled/fill failed)
+
+==============================================================================================================
+BANKNIFTY: VARIANT 4 -- VRP gate plateau (3..7 pts)
+==============================================================================================================
+          engine  gate_pts  IS_trades  IS_PF  IS_Sharpe  IS_net  OOS_trades  OOS_PF  OOS_Sharpe  OOS_net
+ 1r raw same-day         3        120   1.42       0.82   56008          42    1.20        0.33    13074
+ 1r raw same-day         4        107   1.66       1.09   68148          33    1.40        0.53    18919
+ 1r raw same-day         5         83   2.13       1.35   74973          26    2.79        1.30    38374
+ 1r raw same-day         6         58   2.70       1.36   65689          16    5.07        1.20    33879
+ 1r raw same-day         7         45   3.30       1.50   61591          14    4.69        1.09    30760
+2 clean same-day         3        120   1.35       0.70   48862          42    1.15        0.24     9613
+2 clean same-day         4        107   1.53       0.92   59314          33    1.32        0.43    15458
+2 clean same-day         5         83   1.90       1.19   67582          26    2.63        1.17    34913
+2 clean same-day         6         58   2.36       1.25   60474          16    4.83        1.12    31926
+2 clean same-day         7         45   2.73       1.36   56429          14    4.46        1.02    28807
+     3 clean t+1         3        102   0.99      -0.02   -1019          30    0.90       -0.14    -7036
+     3 clean t+1         4         90   1.19       0.39   22852          26    1.08        0.12     4412
+     3 clean t+1         5         71   1.06       0.12    5994          17    1.95        0.63    21311
+     3 clean t+1         6         50   1.50       0.65   28674          11    4.18        0.97    26838
+     3 clean t+1         7         38   1.23       0.34   12898           9    3.30        0.71    19386
+
+==============================================================================================================
+BANKNIFTY: BAD-PRINT AUDIT of every original entry (109 entries)
+==============================================================================================================
+split  category                        
+IS     CLEAN                               83
+OOS    CLEAN                               25
+       CREDIT_BAD_PRINT|CREDIT_ILLIQUID     1
+
+Entries whose gate or credit depended on a non-clean print: 1
+split entry_date     expiry                         category  vrp_orig  vrp_clean  gate_clean_pass  credit_used  credit_fair  credit_infl_pct    net  in_variant2  variant2_net                                                                                                                                                                                  legs
+  OOS 2024-05-29 2024-06-05 CREDIT_BAD_PRINT|CREDIT_ILLIQUID     0.258      0.258             True       376.47       271.97             38.4 9205.0         True        5744.0 SC51100:289.65(v23610,pcp+0.13%,ok,fair290.65) SP45900:223.20(v7637,pcp-0.89%,ok,fair222.62) LC52500:129.85(v51846,pcp-0.10%,ok,fair129.08) LP44500:0.10(v0,pcp+0.17%,ARB,fair103.57)
+
+ATM prints used by the original gate: min volume (lots) of CE/PE = 3,222; max |PCP dev| = 0.058% ; entries where clean IV != original IV: 0
+Settlement check (IS expiries settled at the panel close, which is a PCP reconstruction for 2021-23):
+  IS: 80 expiry exits, sum(P&L at FSP - P&L at panel) = Rs -7,389  (|panel-FSP| max 152.3 pts)
+  OOS: 23 expiry exits, sum(P&L at FSP - P&L at panel) = Rs 0  (|panel-FSP| max 0.0 pts)
+
+Original trades with every non-clean entry leg repriced at its smile-fair value (entry credit only):
+split  trades  PF_orig  PF_fair_credit  net_orig  net_fair_credit
+   IS      83     2.13            2.13     74973            74973
+  OOS      26     2.79            2.67     38374            35761
+
+==============================================================================================================
+BANKNIFTY: DIAGNOSTICS -- where does the same-day edge go at t+1?
+==============================================================================================================
+(a) clean ATM IV change from t to t+1 (vol pts, same expiry), by VRP gate state on t:
+             count  mean  median
+split gated                     
+IS    False    512  1.02    0.22
+      True     187 -0.43   -0.51
+OOS   False    256  0.65   -0.11
+      True      51 -0.06   -0.32
+    by calendar gap to next session (1 = next calendar day, 3 = over a weekend):
+                      count  mean  median
+split gap_days gated                     
+IS    1        False    362 -0.20   -0.47
+               True     172 -0.94   -0.97
+      2        False     12  3.01    2.64
+               True       2  7.63    7.63
+      3        False    123  3.84    3.26
+               True      13  5.11    4.02
+      4        False     13  5.51    3.74
+      5        False      2  8.55    8.55
+OOS   1        False    186 -0.46   -0.57
+               True      46 -0.71   -0.38
+      2        False      9  0.85    0.42
+               True       1  1.73    1.73
+      3        False     52  3.90    3.80
+               True       4  6.97    9.23
+      4        False      9  4.74    5.35
+    1-day gaps only, gated minus ungated mean IV change (vol pts): IS -0.74, OOS -0.25
+
+(b) variant-2 entries: P&L split into entry-day slippage, FIRST NIGHT (t settle -> next settle) and the rest of the trade (Rs):
+         day0  first_night     rest      net  uniform_first_night
+split                                                            
+IS    -5387.0      36945.0  36025.0  67582.0              22436.0
+OOS   -2163.0       8251.0  28824.0  34913.0              12139.0
+    (uniform_first_night = what the first night would earn if the post-entry P&L accrued evenly per calendar day to expiry)
+    by entry weekday:
+            n  first_night     rest      net
+split dow                                   
+IS    Fri   5       2960.0  10067.0  12616.0
+      Mon  43      16870.0  14604.0  29033.0
+      Thu  20       5514.0  12292.0  16151.0
+      Tue  10       5815.0  -3685.0   1661.0
+      Wed   5       5786.0   2746.0   8121.0
+OOS   Mon  14       6921.0  16079.0  21931.0
+      Thu   2      -4714.0    503.0  -4343.0
+      Tue   4       1203.0   9640.0  10515.0
+      Wed   6       4841.0   2601.0   6810.0
+
+(c) variant 2 by weekday of the signal:
+                n      net    win
+split sig_dow                    
+IS    Fri       5  12616.0  100.0
+      Mon      43  29033.0   81.0
+      Thu      20  16151.0   75.0
+      Tue      10   1661.0   90.0
+      Wed       5   8121.0   80.0
+OOS   Mon      14  21931.0   86.0
+      Thu       2  -4343.0   50.0
+      Tue       4  10515.0  100.0
+      Wed       6   6810.0   67.0
+
+(c) variant 3 by weekday of the signal:
+                n      net    win
+split sig_dow                    
+IS    Fri       4   9937.0  100.0
+      Mon      41   2448.0   61.0
+      Thu      17  -5699.0   65.0
+      Tue       3  -3326.0   67.0
+      Wed       6   2634.0   83.0
+OOS   Mon       8  12046.0   88.0
+      Thu       2  -5308.0   50.0
+      Tue       3   1462.0   67.0
+      Wed       4  13111.0  100.0
+
+==============================================================================================================
+NIFTY: data  lot(mode)=50  trading days=1410  FSP expiries=298  (load 41s)
+==============================================================================================================
+
+Replica check vs vrp_backtest.simulate (trade by trade):
+  IS: original 39 trades, replica 39 trades, identical on ['entry_date', 'exit_date', 'expiry', 'reason', 'lots', 'net_credit', 'net', 'iv', 'vrp']: True
+  OOS: original 30 trades, replica 30 trades, identical on ['entry_date', 'exit_date', 'expiry', 'reason', 'lots', 'net_credit', 'net', 'iv', 'vrp']: True
+  [    57s] NIFTY 1r  IS  39tr PF 1.15  Sh 0.19  net    5,846 | OOS  30tr PF 1.47  Sh 0.6   net   19,295
+  [    58s] NIFTY 2g  IS  39tr PF 1.15  Sh 0.19  net    5,846 | OOS  30tr PF 1.47  Sh 0.6   net   19,295
+  [    58s] NIFTY 2c  IS  39tr PF 1.15  Sh 0.19  net    5,846 | OOS  30tr PF 1.36  Sh 0.46  net   14,906
+  [    58s] NIFTY 2p  IS  39tr PF 1.15  Sh 0.19  net    5,846 | OOS  30tr PF 1.36  Sh 0.46  net   14,906
+  [    59s] NIFTY 2   IS  39tr PF 1.02  Sh 0.02  net      729 | OOS  30tr PF 1.36  Sh 0.46  net   14,906
+  [    60s] NIFTY 2s  IS  39tr PF 1.02  Sh 0.02  net      729 | OOS  30tr PF 1.36  Sh 0.46  net   14,906
+  [    60s] NIFTY 3   IS  31tr PF 1.41  Sh 0.32  net   15,273 | OOS  21tr PF 2.15  Sh 0.71  net   23,951
+  [    61s] NIFTY 3s  IS  31tr PF 1.41  Sh 0.32  net   15,273 | OOS  21tr PF 2.15  Sh 0.71  net   23,951
+  [    61s] NIFTY 3r  IS  31tr PF 1.24  Sh 0.24  net    6,219 | OOS  21tr PF 1.83  Sh 0.61  net   17,044
+
+==============================================================================================================
+NIFTY: VARIANTS (IS 2021-01-01..2023-12-31, OOS 2024-01-01..2026-09-18; net in Rs at risk_rs=5000, lot=50)
+==============================================================================================================
+variant                                                                           desc  IS_trades  IS_PF  IS_Sharpe  IS_net  OOS_trades  OOS_PF  OOS_Sharpe  OOS_net
+      1              original engine as-is (Sharpe from identical replica's daily MTM)         39   1.15       0.19    5846          30    1.47        0.60    19295
+     1r                              replica of original (raw, same-day, panel settle)         39   1.15       0.19    5846          30    1.47        0.60    19295
+     2g                                 clean ATM-IV gate only; raw legs; panel settle         39   1.15       0.19    5846          30    1.47        0.60    19295
+     2c                                  clean legs/marks only; raw gate; panel settle         39   1.15       0.19    5846          30    1.36        0.46    14906
+     2p                                                  clean gate+legs; panel settle         39   1.15       0.19    5846          30    1.36        0.46    14906
+      2                                       clean gate+legs; FSP settle  [VARIANT 2]         39   1.02       0.02     729          30    1.36        0.46    14906
+     2s                                            = 2 with strict no-arb tol (1pt+2%)         39   1.02       0.02     729          30    1.36        0.46    14906
+      3 clean; signal t -> fill t+1 (legs fixed at t); same-day stop; FSP  [VARIANT 3]         31   1.41       0.32   15273          21    2.15        0.71    23951
+     3s                                                   = 3 + stop executed next day         31   1.41       0.32   15273          21    2.15        0.71    23951
+     3r                           = 3 but legs re-selected from t+1 data (gate from t)         31   1.24       0.24    6219          21    1.83        0.61    17044
+
+  detail:
+variant  IS_win  IS_stops  IS_maxdd   IS_PF_CI90  IS_t IS_sig_fill_fail  OOS_win  OOS_stops  OOS_maxdd  OOS_PF_CI90  OOS_t OOS_sig_fill_fail
+      1    74.4         1  -17952.0          NaN   NaN              NaN     76.7          2   -19956.0          NaN    NaN               NaN
+     1r    74.4         1  -17952.0 (0.62, 2.79)  0.35          39/39/0     76.7          2   -19956.0 (0.74, 3.69)   0.87           31/31/0
+     2g    74.4         1  -17952.0 (0.62, 2.79)  0.35          39/39/0     76.7          2   -19956.0 (0.74, 3.69)   0.87           31/31/0
+     2c    74.4         1  -17952.0 (0.62, 2.79)  0.35          39/39/0     76.7          2   -19956.0  (0.7, 3.43)   0.72           31/31/0
+     2p    74.4         1  -17952.0 (0.62, 2.79)  0.35          39/39/0     76.7          2   -19956.0  (0.7, 3.43)   0.72           31/31/0
+      2    69.2         1  -20176.0 (0.55, 2.31)  0.04          39/39/0     76.7          2   -19956.0  (0.7, 3.43)   0.72           31/31/0
+     2s    69.2         1  -20176.0 (0.55, 2.31)  0.04          39/39/0     76.7          2   -19956.0  (0.7, 3.43)   0.72           31/31/0
+      3    71.0         0  -19188.0 (0.51, 4.16)  0.57          31/31/0     81.0          0   -12049.0 (0.89, 9.15)   1.47           23/22/1
+     3s    71.0         0  -19188.0 (0.51, 4.16)  0.57          31/31/0     81.0          0   -12049.0 (0.89, 9.15)   1.47           23/22/1
+     3r    77.4         0  -10768.0  (0.6, 3.35)  0.47          31/31/0     81.0          0    -7480.0 (0.79, 7.12)   1.17           22/22/0
+  (PF_CI90 = trade-bootstrap 5-95%; t = mean trade net / s.e.; sig_fill_fail = signals/filled/fill failed)
+
+==============================================================================================================
+NIFTY: VARIANT 4 -- VRP gate plateau (3..7 pts)
+==============================================================================================================
+          engine  gate_pts  IS_trades  IS_PF  IS_Sharpe  IS_net  OOS_trades  OOS_PF  OOS_Sharpe  OOS_net
+ 1r raw same-day         3         95   0.75      -0.60  -29121          74    0.68       -0.85   -46355
+ 1r raw same-day         4         66   0.95      -0.08   -3545          54    0.83       -0.38   -16698
+ 1r raw same-day         5         39   1.15       0.19    5846          30    1.47        0.60    19295
+ 1r raw same-day         6         30   0.93      -0.08   -2520          19    4.82        1.42    36606
+ 1r raw same-day         7         16   0.86      -0.13   -3096          15    6.40        1.41    34450
+2 clean same-day         3         95   0.68      -0.82  -40468          74    0.68       -0.84   -46402
+2 clean same-day         4         66   0.91      -0.16   -6705          54    0.83       -0.37   -16745
+2 clean same-day         5         39   1.02       0.02     729          30    1.36        0.46    14906
+2 clean same-day         6         30   0.81      -0.24   -7143          19    4.82        1.45    36606
+2 clean same-day         7         16   0.71      -0.28   -7139          15    6.40        1.44    34450
+     3 clean t+1         3         79   0.54      -1.24  -62690          62    0.78       -0.47   -25988
+     3 clean t+1         4         50   0.75      -0.41  -17854          47    0.78       -0.41   -19495
+     3 clean t+1         5         31   1.41       0.32   15273          21    2.15        0.71    23951
+     3 clean t+1         6         20   1.82       0.46   22210          14   13.71        1.05    30774
+     3 clean t+1         7         14   0.96      -0.03    -865          12   12.60        0.94    28094
+
+==============================================================================================================
+NIFTY: BAD-PRINT AUDIT of every original entry (69 entries)
+==============================================================================================================
+split  category        
+IS     CLEAN               39
+OOS    CLEAN               29
+       CREDIT_BAD_PRINT     1
+
+Entries whose gate or credit depended on a non-clean print: 1
+split entry_date     expiry         category  vrp_orig  vrp_clean  gate_clean_pass  credit_used  credit_fair  credit_infl_pct    net  in_variant2  variant2_net                                                                                                                                                                            legs
+  OOS 2024-05-30 2024-06-06 CREDIT_BAD_PRINT    0.2364     0.2364             True       195.54       103.85             88.3 9576.0         True        5187.0 SC23550:112.95(v16105,pcp+0.10%,ok,fair112.94) SP21400:91.20(v49083,pcp+0.03%,ok,fair90.58) LC24100:3.45(v22,pcp-0.17%,ARB,fair59.76) LP20900:3.05(v47,pcp+0.11%,ARB,fair37.53)
+
+ATM prints used by the original gate: min volume (lots) of CE/PE = 6,061; max |PCP dev| = 0.035% ; entries where clean IV != original IV: 0
+Settlement check (IS expiries settled at the panel close, which is a PCP reconstruction for 2021-23):
+  IS: 38 expiry exits, sum(P&L at FSP - P&L at panel) = Rs -5,111  (|panel-FSP| max 61.7 pts)
+  OOS: 28 expiry exits, sum(P&L at FSP - P&L at panel) = Rs 0  (|panel-FSP| max 0.0 pts)
+
+Original trades with every non-clean entry leg repriced at its smile-fair value (entry credit only):
+split  trades  PF_orig  PF_fair_credit  net_orig  net_fair_credit
+   IS      39     1.15            1.15      5846             5846
+  OOS      30     1.47            1.36     19295            14710
+
+==============================================================================================================
+NIFTY: DIAGNOSTICS -- where does the same-day edge go at t+1?
+==============================================================================================================
+(a) clean ATM IV change from t to t+1 (vol pts, same expiry), by VRP gate state on t:
+             count  mean  median
+split gated                     
+IS    False    623  0.59    0.17
+      True      82 -1.14   -1.07
+OOS   False    586  0.55   -0.11
+      True      65 -0.57   -0.62
+    by calendar gap to next session (1 = next calendar day, 3 = over a weekend):
+                      count  mean  median
+split gap_days gated                     
+IS    1        False    461 -0.19   -0.32
+               True      76 -1.52   -1.25
+      2        False     15  2.34    2.08
+               True       1  4.03    4.03
+      3        False    132  2.72    2.19
+               True       5  3.55    2.05
+      4        False     13  3.93    3.10
+      5        False      2  6.30    6.30
+OOS   1        False    444 -0.33   -0.45
+               True      58 -1.12   -0.94
+      2        False     14 -0.17   -0.65
+      3        False    112  3.68    3.00
+               True       7  3.99    5.79
+      4        False     16  3.87    3.97
+    1-day gaps only, gated minus ungated mean IV change (vol pts): IS -1.32, OOS -0.78
+
+(b) variant-2 entries: P&L split into entry-day slippage, FIRST NIGHT (t settle -> next settle) and the rest of the trade (Rs):
+         day0  first_night    rest      net  uniform_first_night
+split                                                           
+IS    -1924.0       7267.0 -4613.0    729.0              -3296.0
+OOS   -1997.0      14332.0  2572.0  14906.0               1730.0
+    (uniform_first_night = what the first night would earn if the post-entry P&L accrued evenly per calendar day to expiry)
+    by entry weekday:
+            n  first_night     rest      net
+split dow                                   
+IS    Fri   2       1782.0   2703.0   4367.0
+      Mon  19       -890.0  -6656.0  -8384.0
+      Thu  10       3685.0  12154.0  15200.0
+      Tue   7       2392.0 -13911.0 -11799.0
+      Wed   1        297.0   1096.0   1345.0
+OOS   Fri   1       1620.0   1206.0   2738.0
+      Mon  15      12658.0  -1642.0  10052.0
+      Thu   4       -462.0  14807.0  13968.0
+      Tue   9      -1062.0 -13890.0 -15398.0
+      Wed   1       1580.0   2090.0   3546.0
+
+(c) variant 2 by weekday of the signal:
+                n      net    win
+split sig_dow                    
+IS    Fri       2   4367.0  100.0
+      Mon      19  -8384.0   63.0
+      Thu      10  15200.0   90.0
+      Tue       7 -11799.0   43.0
+      Wed       1   1345.0  100.0
+OOS   Fri       1   2738.0  100.0
+      Mon      15  10052.0   80.0
+      Thu       4  13968.0  100.0
+      Tue       9 -15398.0   56.0
+      Wed       1   3546.0  100.0
+
+(c) variant 3 by weekday of the signal:
+                n      net    win
+split sig_dow                    
+IS    Fri       2   3652.0  100.0
+      Mon      17  -3150.0   59.0
+      Thu       9  12283.0   89.0
+      Tue       1   1970.0  100.0
+      Wed       2    518.0   50.0
+OOS   Fri       2   4503.0   50.0
+      Mon      13   -733.0   77.0
+      Thu       2   6311.0  100.0
+      Tue       2   7368.0  100.0
+      Wed       2   6502.0  100.0
+
+==============================================================================================================
+done in 65s
+==============================================================================================================

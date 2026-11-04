@@ -145,6 +145,18 @@ def _build_symbol_map(instruments: List[Dict]) -> Dict[str, Dict]:
 
 # ── Public API ─────────────────────────────────────────────────────────────────
 
+def _latest_stale_cache() -> Optional[str]:
+    """Newest instrument cache from a PREVIOUS day, if any."""
+    today_file = _cache_path()
+    old = [
+        os.path.join(CACHE_DIR, f)
+        for f in os.listdir(CACHE_DIR)
+        if f.startswith("angel_instruments_") and f.endswith(".json")
+        and os.path.join(CACHE_DIR, f) != today_file
+    ]
+    return max(old, key=os.path.getmtime) if old else None
+
+
 def _ensure_loaded() -> None:
     """Load instrument map from disk cache or download fresh if missing."""
     global _symbol_map, _loaded
@@ -166,8 +178,27 @@ def _ensure_loaded() -> None:
         except Exception as e:
             logger.warning("Failed to load instrument cache: %s", e)
 
-    # Download fresh
-    refresh_instrument_cache()
+    # Download fresh. If that fails, fall back to the most recent older cache
+    # rather than re-downloading on every single call: instrument tokens change
+    # rarely, so a day-old map is far better than none. Without this, one
+    # unreachable scrip-master endpoint made every caller retry a 30s download
+    # (526 attempts in a single session), stalling the whole intraday scan loop.
+    try:
+        refresh_instrument_cache()
+    except Exception as exc:  # noqa: BLE001
+        stale = _latest_stale_cache()
+        if not stale:
+            raise
+        try:
+            with open(stale) as f:
+                _symbol_map = json.load(f)
+        except Exception:
+            raise exc
+        _loaded = True
+        logger.warning(
+            "Scrip-master download failed (%s) — using stale cache %s (%d symbols)",
+            exc, os.path.basename(stale), len(_symbol_map),
+        )
 
 
 def refresh_instrument_cache() -> int:

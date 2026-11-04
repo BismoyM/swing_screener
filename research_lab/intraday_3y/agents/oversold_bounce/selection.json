@@ -1,0 +1,15 @@
+{
+ "status": "FAILED_ON_DEV (fallback: highest score, run once on HOLDOUT for information)",
+ "n_eligible": 0,
+ "n_eligible_plateau": 0,
+ "best_score": "R25_X4_green_vwap-atr3",
+ "best_score_value": -110735,
+ "within_75pct": [],
+ "final": "R25_X4_green_vwap-atr3",
+ "final_tuple": [
+  "R25",
+  0.04,
+  "green",
+  "vwap/atr3"
+ ]
+}

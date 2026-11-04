@@ -874,6 +874,23 @@ def get_entry():
     return _seed_get("entry", {"entry_ready": [], "wait": [], "watch": []})
 
 
+def get_tax():
+    """Demo/offline placeholder — shape matches live_bridge.get_tax()."""
+    return {
+        "stcg": {
+            "fy_start": "2026-04-01", "fy_trades": 0, "gross_profit": 0.0,
+            "gross_loss": 0.0, "net_stcg": 0.0, "estimated_tax": 0.0,
+            "net_after_tax": 0.0, "tax_rate_pct": 20.0,
+        },
+        "advance_tax_ladder": [],
+        "fno_note": (
+            "Options (F&O) P&L is taxed as non-speculative business income at your "
+            "slab rate, not shown here in demo mode."
+        ),
+        "disclaimer": "Demo data — connect live mode for real figures. Not a filing figure.",
+    }
+
+
 def get_todays_movers():
     # Baked fallback when live NSE discovery is unavailable. Honest empty panel:
     # missing discovery data must NEVER read as a negative signal.

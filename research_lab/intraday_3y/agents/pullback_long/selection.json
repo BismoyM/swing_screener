@@ -1,0 +1,16 @@
+{
+ "rule": "DEV-FAIL: nothing eligible; highest score among n >= 100",
+ "config": "rs4_rv3_up_hod3_f0.5_s1.5",
+ "score": -47544.0,
+ "dev": {
+  "n": 120,
+  "win": 43.3,
+  "net": -32080.0,
+  "net_2x": -41126.0,
+  "pf": 0.72,
+  "t_day": -1.57,
+  "months_pos": 39.1
+ },
+ "n_eligible": 0,
+ "n_eligible_win60": 0
+}

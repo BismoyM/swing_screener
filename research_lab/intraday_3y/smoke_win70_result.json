@@ -1,0 +1,389 @@
+{
+ "WIN-RATE PICK": {
+  "cfg": {
+   "mode": "fixed",
+   "t": "1030",
+   "k": 2,
+   "atr": 3,
+   "mkt": "up",
+   "size": "split",
+   "tgt": 1.0,
+   "rs": 0.03,
+   "rvol": 3,
+   "near_high": 0.8,
+   "mkt_min": 0.003,
+   "nifty_dma": null,
+   "exit": "1400",
+   "be": null
+  },
+  "DEV": {
+   "n": 26,
+   "win": 80.8,
+   "net": 10384,
+   "per_year": 46255,
+   "months_pos": 100.0,
+   "worst_month": 686,
+   "pf": 2.7,
+   "t_day": 1.72
+  },
+  "HOLDOUT": {
+   "n": 23,
+   "win": 69.6,
+   "net": -336,
+   "per_year": -2920,
+   "months_pos": 66.7,
+   "worst_month": -2542,
+   "pf": 0.97,
+   "t_day": -0.06
+  },
+  "SEEN": {
+   "n": 5,
+   "win": 40.0,
+   "net": -2725,
+   "per_year": -32700,
+   "months_pos": 50.0,
+   "worst_month": -3664,
+   "pf": 0.34,
+   "t_day": -0.94
+  },
+  "holdout_pass": false
+ },
+ "MAX-NET PICK": {
+  "cfg": {
+   "mode": "fixed",
+   "t": "1030",
+   "k": 2,
+   "atr": 3,
+   "mkt": "up",
+   "size": "split",
+   "tgt": 3.0,
+   "rs": 0.03,
+   "rvol": 2,
+   "near_high": 0.6,
+   "mkt_min": 0.003,
+   "nifty_dma": null,
+   "exit": "1515",
+   "be": null
+  },
+  "DEV": {
+   "n": 39,
+   "win": 56.4,
+   "net": 31940,
+   "per_year": 140554,
+   "months_pos": 75.0,
+   "worst_month": -978,
+   "pf": 2.46,
+   "t_day": 2.36
+  },
+  "HOLDOUT": {
+   "n": 25,
+   "win": 56.0,
+   "net": 14775,
+   "per_year": 128491,
+   "months_pos": 100.0,
+   "worst_month": 487,
+   "pf": 2.11,
+   "t_day": 1.27
+  },
+  "SEEN": {
+   "n": 8,
+   "win": 37.5,
+   "net": -3545,
+   "per_year": -42538,
+   "months_pos": 0.0,
+   "worst_month": -2051,
+   "pf": 0.51,
+   "t_day": -3.46
+  },
+  "holdout_pass": false
+ },
+ "best in win 50-55%": {
+  "cfg": {
+   "mode": "fixed",
+   "t": "1030",
+   "k": 2,
+   "atr": 3,
+   "mkt": "up",
+   "size": "split",
+   "tgt": null,
+   "rs": 0.03,
+   "rvol": 2,
+   "near_high": 0.6,
+   "mkt_min": 0.003,
+   "nifty_dma": null,
+   "exit": "1515",
+   "be": null
+  },
+  "DEV": {
+   "n": 39,
+   "win": 53.8,
+   "net": 30463,
+   "per_year": 134057,
+   "months_pos": 75.0,
+   "worst_month": -2898,
+   "pf": 2.37,
+   "t_day": 1.93
+  },
+  "HOLDOUT": {
+   "n": 25,
+   "win": 56.0,
+   "net": 19240,
+   "per_year": 167318,
+   "months_pos": 100.0,
+   "worst_month": 1873,
+   "pf": 2.45,
+   "t_day": 1.46
+  },
+  "SEEN": {
+   "n": 8,
+   "win": 37.5,
+   "net": -3065,
+   "per_year": -36781,
+   "months_pos": 0.0,
+   "worst_month": -1571,
+   "pf": 0.58,
+   "t_day": -3.87
+  },
+  "holdout_pass": false
+ },
+ "best in win 55-60%": {
+  "cfg": {
+   "mode": "fixed",
+   "t": "1030",
+   "k": 2,
+   "atr": 3,
+   "mkt": "up",
+   "size": "split",
+   "tgt": 3.0,
+   "rs": 0.03,
+   "rvol": 2,
+   "near_high": 0.6,
+   "mkt_min": 0.003,
+   "nifty_dma": null,
+   "exit": "1515",
+   "be": null
+  },
+  "DEV": {
+   "n": 39,
+   "win": 56.4,
+   "net": 31940,
+   "per_year": 140554,
+   "months_pos": 75.0,
+   "worst_month": -978,
+   "pf": 2.46,
+   "t_day": 2.36
+  },
+  "HOLDOUT": {
+   "n": 25,
+   "win": 56.0,
+   "net": 14775,
+   "per_year": 128491,
+   "months_pos": 100.0,
+   "worst_month": 487,
+   "pf": 2.11,
+   "t_day": 1.27
+  },
+  "SEEN": {
+   "n": 8,
+   "win": 37.5,
+   "net": -3545,
+   "per_year": -42538,
+   "months_pos": 0.0,
+   "worst_month": -2051,
+   "pf": 0.51,
+   "t_day": -3.46
+  },
+  "holdout_pass": false
+ },
+ "best in win 60-65%": {
+  "cfg": {
+   "mode": "fixed",
+   "t": "1030",
+   "k": 2,
+   "atr": 2,
+   "mkt": "up",
+   "size": "split",
+   "tgt": 3.0,
+   "rs": 0.04,
+   "rvol": 3,
+   "near_high": 0.8,
+   "mkt_min": 0.003,
+   "nifty_dma": null,
+   "exit": "1400",
+   "be": null
+  },
+  "DEV": {
+   "n": 22,
+   "win": 63.6,
+   "net": 29765,
+   "per_year": 132580,
+   "months_pos": 100.0,
+   "worst_month": 89,
+   "pf": 4.17,
+   "t_day": 2.2
+  },
+  "HOLDOUT": {
+   "n": 17,
+   "win": 47.1,
+   "net": 13038,
+   "per_year": 119052,
+   "months_pos": 100.0,
+   "worst_month": 944,
+   "pf": 2.01,
+   "t_day": 1.4
+  },
+  "SEEN": {
+   "n": 3,
+   "win": 33.3,
+   "net": -1665,
+   "per_year": -19985,
+   "months_pos": 0.0,
+   "worst_month": -1665,
+   "pf": 0.51,
+   "t_day": -3.85
+  },
+  "holdout_pass": false
+ },
+ "best in win 65-70%": {
+  "cfg": {
+   "mode": "fixed",
+   "t": "1030",
+   "k": 2,
+   "atr": 2,
+   "mkt": "up",
+   "size": "split",
+   "tgt": 3.0,
+   "rs": 0.03,
+   "rvol": 3,
+   "near_high": 0.8,
+   "mkt_min": 0.003,
+   "nifty_dma": null,
+   "exit": "1515",
+   "be": null
+  },
+  "DEV": {
+   "n": 26,
+   "win": 69.2,
+   "net": 30592,
+   "per_year": 136264,
+   "months_pos": 75.0,
+   "worst_month": -75,
+   "pf": 3.77,
+   "t_day": 2.35
+  },
+  "HOLDOUT": {
+   "n": 23,
+   "win": 47.8,
+   "net": 8085,
+   "per_year": 70307,
+   "months_pos": 100.0,
+   "worst_month": 944,
+   "pf": 1.48,
+   "t_day": 0.94
+  },
+  "SEEN": {
+   "n": 5,
+   "win": 40.0,
+   "net": 19,
+   "per_year": 226,
+   "months_pos": 50.0,
+   "worst_month": -3271,
+   "pf": 1.0,
+   "t_day": 0.0
+  },
+  "holdout_pass": false
+ },
+ "best in win 70-100%": {
+  "cfg": {
+   "mode": "fixed",
+   "t": "1030",
+   "k": 2,
+   "atr": 3,
+   "mkt": "up",
+   "size": "split",
+   "tgt": 1.5,
+   "rs": 0.04,
+   "rvol": 3,
+   "near_high": 0.8,
+   "mkt_min": 0.003,
+   "nifty_dma": null,
+   "exit": "1400",
+   "be": null
+  },
+  "DEV": {
+   "n": 22,
+   "win": 72.7,
+   "net": 16234,
+   "per_year": 72311,
+   "months_pos": 100.0,
+   "worst_month": 569,
+   "pf": 3.46,
+   "t_day": 2.04
+  },
+  "HOLDOUT": {
+   "n": 17,
+   "win": 52.9,
+   "net": 1125,
+   "per_year": 10271,
+   "months_pos": 33.3,
+   "worst_month": -1134,
+   "pf": 1.09,
+   "t_day": 0.18
+  },
+  "SEEN": {
+   "n": 3,
+   "win": 33.3,
+   "net": -3086,
+   "per_year": -37027,
+   "months_pos": 0.0,
+   "worst_month": -3086,
+   "pf": 0.21,
+   "t_day": -3.12
+  },
+  "holdout_pass": false
+ },
+ "LOCKED (live)": {
+  "cfg": {
+   "mode": "fixed",
+   "t": "1030",
+   "k": 2,
+   "atr": 3,
+   "mkt": "up",
+   "size": "split",
+   "tgt": null,
+   "rs": 0.04,
+   "rvol": 3
+  },
+  "DEV": {
+   "n": 50,
+   "win": 52.0,
+   "net": 11811,
+   "per_year": 51356,
+   "months_pos": 25.0,
+   "worst_month": -5484,
+   "pf": 1.27,
+   "t_day": 0.57
+  },
+  "HOLDOUT": {
+   "n": 31,
+   "win": 58.1,
+   "net": 34204,
+   "per_year": 235715,
+   "months_pos": 100.0,
+   "worst_month": 3108,
+   "pf": 2.97,
+   "t_day": 2.21
+  },
+  "SEEN": {
+   "n": 11,
+   "win": 45.5,
+   "net": -2666,
+   "per_year": -31990,
+   "months_pos": 0.0,
+   "worst_month": -1931,
+   "pf": 0.69,
+   "t_day": -0.6
+  },
+  "holdout_pass": false
+ }
+}

@@ -1,0 +1,5 @@
+names with a yield estimate 124 | g quantiles: {0.1: 0.17, 0.25: 0.44, 0.5: 0.98, 0.75: 1.91, 0.9: 3.84, 0.99: 5.57}
+top yields: {'COALINDIA': 5.9, 'ITC': 5.9, 'RECLTD': 4.6, 'ONGC': 4.6, 'BPCL': 4.4, 'IOC': 4.4, 'NMDC': 4.2, 'HCLTECH': 4.2, 'NATIONALUM': 4.1, 'OFSS': 4.1, 'GAIL': 4.0, 'PFC': 4.0}
+top100: avg names swapped in/out of the universe per day 2010-15: 2.2 | L 17.38 (exTR +6.25) median 12.86 (exTR +1.73) K4 14.17 | luck 72% | c1 +1.31 c2 +7.25 | SD1 2.30
+top150: avg names swapped in/out of the universe per day 2010-15: 1.2 | L 19.96 (exTR +8.83) median 17.56 (exTR +6.43) K4 17.25 | luck 27% | c1 -0.31 c2 +5.92 | SD1 2.41
+top200: avg names swapped in/out of the universe per day 2010-15: 0.6 | L 24.13 (exTR +13.00) median 20.47 (exTR +9.34) K4 20.95 | luck 28% | c1 +0.48 c2 +9.21 | SD1 2.28

@@ -1,0 +1,25 @@
+                     name  IS_net_ann  IS_net_sharpe  IS_gross_ann  IS_gross_sharpe  IS_gross_pf
+      NIFTY|dc25_10|crush        1.44           0.33          2.13             0.48         1.58
+      NIFTY|dc16_05|crush        1.04           0.34          1.44             0.47         1.66
+BANKNIFTY|dc16_05|noevent       -0.35          -0.06          1.73             0.31         1.13
+  BANKNIFTY|dc16_05|crush        0.15           0.05          0.66             0.21         1.23
+       NIFTY|cal050|crush       -1.01          -0.30          0.56             0.16         1.17
+        NIFTY|dc25_10|all       -2.72          -0.34          1.12             0.14         1.05
+    NIFTY|dc16_05|noevent       -1.18          -0.23          0.72             0.14         1.05
+    NIFTY|dc25_10|noevent       -2.97          -0.36          0.84             0.10         1.04
+ BANKNIFTY|fly100|noevent       -8.65          -0.62          1.16             0.08         1.01
+BANKNIFTY|dc25_10|noevent       -3.18          -0.38          0.54             0.07         1.01
+    BANKNIFTY|dc16_05|all       -1.86          -0.33          0.22             0.04         1.02
+     NIFTY|cal050|noevent       -9.35          -1.30          0.18             0.02         1.00
+       NIFTY|fly100|crush       -1.65          -0.24          0.12             0.02         1.02
+         NIFTY|cal050|all       -9.73          -1.33          0.09             0.01         1.00
+        NIFTY|dc16_05|all       -1.87          -0.36         -0.01            -0.00         1.01
+ BANKNIFTY|cal050|noevent       -9.51          -1.34         -0.21            -0.03         0.98
+         NIFTY|fly100|all      -11.09          -0.74         -0.80            -0.05         0.99
+     BANKNIFTY|cal050|all      -10.50          -1.47         -0.95            -0.13         0.95
+     NIFTY|fly100|noevent      -12.66          -0.86         -2.53            -0.16         0.96
+    BANKNIFTY|dc25_10|all       -5.41          -0.67         -1.80            -0.22         0.93
+     BANKNIFTY|fly100|all      -13.41          -0.99         -4.53            -0.32         0.89
+   BANKNIFTY|cal050|crush       -3.41          -0.97         -1.41            -0.40         0.71
+   BANKNIFTY|fly100|crush       -4.71          -0.74         -2.89            -0.44         0.76
+  BANKNIFTY|dc25_10|crush       -3.07          -0.70         -2.27            -0.51         0.69

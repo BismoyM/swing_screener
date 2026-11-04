@@ -1,0 +1,125 @@
+{
+ "locked_at_utc": "2026-11-03T10:28:50Z",
+ "fresh_data_downloaded_before_lock": false,
+ "configs_tried": 30,
+ "is_gates_and_plateau_pass": false,
+ "config": {
+  "or_min": 30,
+  "stop": "ATR",
+  "atr_k": 3.0,
+  "target_r": 2.0,
+  "cutoff": "13:00",
+  "filt": "gap_down"
+ },
+ "config_name": "OR30_ATR3_T2R_c1300_gap_down",
+ "is_stats": {
+  "trades": 26,
+  "win": 38.5,
+  "pf": 0.806,
+  "net": -2125,
+  "gross": 1990,
+  "avg_gross_bp": 3.87,
+  "net_slip2": -3154,
+  "pf_slip2": 0.728,
+  "net_ex_top3": -6355,
+  "periods": [
+   3160,
+   -2701,
+   719,
+   -168,
+   -1658,
+   -1477
+  ],
+  "periods_pos": 2,
+  "calendar": {
+   "2026-04": 1270,
+   "2026-05": 103,
+   "2026-06": -1619,
+   "2026-07": 241,
+   "2026-08": -642,
+   "2026-09": -1477
+  },
+  "maxdd": -5285,
+  "t_stat": -0.49,
+  "stops": 12,
+  "targets": 4,
+  "eods": 10,
+  "name": "OR30_ATR3_T2R_c1300_gap_down",
+  "stage": "B",
+  "passes_is": false
+ },
+ "neighbours": [
+  {
+   "name": "OR15_ATR3_T2R_c1300_gap_down",
+   "net": -3323,
+   "pf": 0.732,
+   "trades": 28
+  },
+  {
+   "name": "OR45_ATR3_T2R_c1300_gap_down",
+   "net": -3291,
+   "pf": 0.702,
+   "trades": 24
+  },
+  {
+   "name": "OR30_ATR2_T2R_c1300_gap_down",
+   "net": -2010,
+   "pf": 0.787,
+   "trades": 26
+  },
+  {
+   "name": "OR30_ATR4_T2R_c1300_gap_down",
+   "net": -4037,
+   "pf": 0.671,
+   "trades": 26
+  },
+  {
+   "name": "OR30_ATR3_T1R_c1300_gap_down",
+   "net": -3642,
+   "pf": 0.649,
+   "trades": 26
+  },
+  {
+   "name": "OR30_ATR3_T3R_c1300_gap_down",
+   "net": -2598,
+   "pf": 0.763,
+   "trades": 26
+  },
+  {
+   "name": "OR30_ATR3_T2R_c1200_gap_down",
+   "net": -1056,
+   "pf": 0.893,
+   "trades": 24
+  },
+  {
+   "name": "OR30_ATR3_T2R_c1400_gap_down",
+   "net": -1838,
+   "pf": 0.853,
+   "trades": 30
+  },
+  {
+   "name": "OR30_ATR3_T2R_c1300_none",
+   "net": -10120,
+   "pf": 0.575,
+   "trades": 62
+  }
+ ],
+ "plateau_log": [
+  "(info) IS-best OR30_ATR3_T2R_c1300_gap_down: neighbours OR15_ATR3_T2R_c1300_gap_down=-3323, OR45_ATR3_T2R_c1300_gap_down=-3291, OR30_ATR2_T2R_c1300_gap_down=-2010, OR30_ATR4_T2R_c1300_gap_down=-4037, OR30_ATR3_T1R_c1300_gap_down=-3642, OR30_ATR3_T3R_c1300_gap_down=-2598, OR30_ATR3_T2R_c1200_gap_down=-1056, OR30_ATR3_T2R_c1400_gap_down=-1838, OR30_ATR3_T2R_c1300_none=-10120"
+ ],
+ "config_sha256": "c756a5d7a3f272c9747412b4d26f7057f22097421a01c8843b37b28021bb5386",
+ "fresh_info_secondary": {
+  "added_at_utc": "2026-11-03T10:29:42Z",
+  "note": "IS FAILED (no config passes gates; all 18 unfiltered configs have negative 0-cost gross). Fresh run is information-only. Secondary diagnostic = best UNFILTERED stage-A config.",
+  "config": {
+   "or_min": 30,
+   "stop": "ATR",
+   "atr_k": 3.0,
+   "target_r": 2.0,
+   "cutoff": "13:00",
+   "filt": "none"
+  },
+  "config_name": "OR30_ATR3_T2R_c1300_none"
+ },
+ "fresh_data_present_at_finalize": false
+}

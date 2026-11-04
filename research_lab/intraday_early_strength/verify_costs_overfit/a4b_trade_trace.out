@@ -1,0 +1,30 @@
+
+IS 2026-04-16 GMDCLTD entry 693.80 stop0 665.80 R 28.00 backtest exit 746.75 (eod) net 4,917
+   10:35 close 725.55 >= +1R -> stop 693.80 (running low so far 708.75)
+   13:15 close 739.20 >= +1.6R -> stop 716.20
+   13:20 LIVE would exit at 716.20: running low since 10:30 = 708.75 <= ratcheted stop 716.20 (this bar low 738.00)
+
+IS 2026-05-13 SAIL entry 186.26 stop0 181.37 R 4.89 backtest exit 201.10 (eod) net 5,140
+   10:40 close 191.50 >= +1R -> stop 186.26 (running low so far 187.88)
+   11:15 close 194.55 >= +1.6R -> stop 190.17
+   11:20 LIVE would exit at 190.17: running low since 10:30 = 187.88 <= ratcheted stop 190.17 (this bar low 193.00)
+
+IS 2026-05-29 NETWEB entry 4295.10 stop0 4130.02 R 165.08 backtest exit 4649.60 (eod) net 5,206
+   11:30 close 4461.90 >= +1R -> stop 4295.10 (running low so far 4290.00)
+   11:35 LIVE would exit at 4295.10: running low since 10:30 = 4290.00 <= ratcheted stop 4295.10 (this bar low 4455.00)
+   12:55 close 4583.30 >= +1.6R -> stop 4427.16
+
+OOS 2026-08-06 NAVINFLUOR entry 8012.50 stop0 7755.27 R 257.23 backtest exit 8590.00 (eod) net 4,509
+   10:55 close 8300.00 >= +1R -> stop 8012.50 (running low so far 8027.00)
+   11:15 close 8444.00 >= +1.6R -> stop 8218.29
+   11:20 LIVE would exit at 8218.29: running low since 10:30 = 8027.00 <= ratcheted stop 8218.29 (this bar low 8401.00)
+
+OOS 2026-07-22 DATAPATTNS entry 4455.00 stop0 4301.87 R 153.13 backtest exit 4786.00 (eod) net 4,526
+   11:30 close 4637.90 >= +1R -> stop 4455.00 (running low so far 4471.80)
+   12:55 close 4737.00 >= +1.6R -> stop 4577.50
+   13:00 LIVE would exit at 4577.50: running low since 10:30 = 4471.80 <= ratcheted stop 4577.50 (this bar low 4722.80)
+
+OOS 2026-07-07 NAUKRI entry 1076.00 stop0 1050.61 R 25.39 backtest exit 1161.15 (eod) net 5,081
+   10:45 close 1105.30 >= +1R -> stop 1076.00 (running low so far 1080.00)
+   11:00 close 1117.10 >= +1.6R -> stop 1096.31
+   11:05 LIVE would exit at 1096.31: running low since 10:30 = 1080.00 <= ratcheted stop 1096.31 (this bar low 1115.20)

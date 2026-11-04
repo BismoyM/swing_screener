@@ -1,0 +1,30 @@
+panel stock count per day: min 126 q05 150.0 median 190.0
+lowest panel days: {Timestamp('2021-01-28 00:00:00'): 126, Timestamp('2021-02-25 00:00:00'): 127, Timestamp('2021-04-29 00:00:00'): 130, Timestamp('2021-03-25 00:00:00'): 131, Timestamp('2021-01-29 00:00:00'): 131, Timestamp('2021-01-01 00:00:00'): 132, Timestamp('2021-02-26 00:00:00'): 133, Timestamp('2021-01-04 00:00:00'): 134, Timestamp('2021-02-01 00:00:00'): 134, Timestamp('2021-01-05 00:00:00'): 135, Timestamp('2021-05-27 00:00:00'): 135, Timestamp('2021-02-02 00:00:00'): 136}
+F&O members at month-end signal rows: {'count': 70.0, 'mean': 189.8, 'std': 22.1, 'min': 131.0, '25%': 182.0, '50%': 188.0, '75%': 208.8, 'max': 227.0}
+Date
+2021-01-29    131
+2021-02-26    133
+2021-03-31    142
+2021-04-30    138
+2021-05-31    143
+2021-06-30    150
+2021-07-30    154
+2021-08-31    165
+2021-09-30    164
+dtype: int64
+2021-01-29 -> membership taken from panel date 2021-01-29 with 131 stocks
+2021-02-26 -> membership taken from panel date 2021-02-26 with 133 stocks
+2021-03-31 -> membership taken from panel date 2021-03-31 with 142 stocks
+2021-04-30 -> membership taken from panel date 2021-04-30 with 138 stocks
+2021-05-31 -> membership taken from panel date 2021-05-31 with 143 stocks
+2021-06-30 -> membership taken from panel date 2021-06-30 with 150 stocks
+2021-07-30 -> membership taken from panel date 2021-07-30 with 154 stocks
+2021-08-31 -> membership taken from panel date 2021-08-31 with 165 stocks
+2021-09-30 -> membership taken from panel date 2021-09-30 with 164 stocks
+membership (5-day union) at month-ends: {'count': 70.0, 'mean': 193.3, 'std': 20.6, 'min': 139.0, '25%': 182.2, '50%': 192.5, '75%': 209.8, 'max': 232.0}
+  fo   stop15  cagr 0.2939 dd -0.2773 pos 0.667
+  fo   ma200   cagr 0.2809 dd -0.2038 pos 0.551
+  fo   none    cagr 0.2989 dd -0.2906 pos 0.681
+  fo5  stop15  cagr 0.2950 dd -0.2773 pos 0.667
+  fo5  ma200   cagr 0.2809 dd -0.2038 pos 0.551
+  fo5  none    cagr 0.3000 dd -0.2906 pos 0.681

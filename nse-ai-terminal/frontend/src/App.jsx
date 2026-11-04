@@ -12,6 +12,7 @@ import Alerts from "./pages/Alerts";
 import SystemHealth from "./pages/SystemHealth";
 import Entry from "./pages/Entry";
 import Journal from "./pages/Journal";
+import Tax from "./pages/Tax";
 import MutualFunds from "./pages/MutualFunds";
 import IPO from "./pages/IPO";
 import Intel from "./pages/Intel";
@@ -36,6 +37,7 @@ function App() {
             <Route path="/portfolio" element={<Portfolio />} />
             <Route path="/mf" element={<MutualFunds />} />
             <Route path="/journal" element={<Journal />} />
+            <Route path="/tax" element={<Tax />} />
             <Route path="/ipo" element={<IPO />} />
             <Route path="/paper" element={<PaperTrading />} />
             <Route path="/intel" element={<Intel />} />

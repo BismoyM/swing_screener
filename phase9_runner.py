@@ -188,7 +188,7 @@ def _compute_one(symbol: str) -> Optional[dict]:
         result = score_single(df)
         # score_single returns (score, indicators) or just score depending on version
         if isinstance(result, tuple):
-            score, _ = result
+            score = result[0]
         else:
             score = float(result)
         return {"symbol": symbol, "score": round(float(score), 1)}

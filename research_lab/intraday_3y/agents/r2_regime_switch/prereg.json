@@ -1,0 +1,77 @@
+{
+ "family": "Regime-switching intraday: long strength in slow UP regimes, short weakness in slow DOWN regimes, optional neutral stand-aside band",
+ "folder": "agents/r2_regime_switch",
+ "written_at": "2026-11-04 06:20 IST, BEFORE any backtest of this family. Computed so far: only the regime indicators' day counts per half (regime_counts.py: how many days are UP/DOWN/NEUTRAL for each indicator and band). No P&L of any regime-gated rule has been computed.",
+ "knowledge_disclosure": "The researcher has READ round-1 outputs: the monthly P&L over 2022-11..2026-11 of the live long rule (t1030 rel>=4% RVOL>=3 top2 3ATR, NIFTY-up gate) and of the round-1 short rule (t1015 rel<=-3% RVOL>=3 top1 2ATR stop 1ATR target, NIFTY-down gate), plus their combination. So the confirmation half (B) is NOT clean out-of-sample for the sleeves; the only clean test is the sealed vault. The regime menu is the one in the task brief; the sleeve entry rules are the two round-1 rules unchanged (not re-tuned); the exit packages are the two round-1 exit styles applied symmetrically. Round 1 (win70) also tried a NIFTY>20-DMA filter as an unselected long-only stage-1 option on DEV.",
+ "data": "kit.load() = panel4y (5-min, today's NIFTY 500 + NIFTY 50, 2022-10-03..2026-11-03, split/bonus-adjusted); kit.daily(data) for daily closes. Nothing before 2022-10-03 exists in this panel and nothing in cache_5m/*__V.pkl or panel_vault* is read. Every trade goes through kit.sim (engine charges; net at 0.03%/side, net_2x at 0.06%/side).",
+ "periods": {
+  "design": "2022-11-01..2026-11-03 (2022-10-03..2022-10-31 is warm-up only, never traded)",
+  "A_choose": "2022-11-01..2024-10-31: the grid is evaluated here and the final config is chosen here only",
+  "B_confirm": "2024-11-01..2026-11-03: the frozen config is evaluated once against the bar below; grid-wide B numbers are computed only AFTER selection.json is written, as a diagnostic"
+ },
+ "regime": {
+  "timing": "Known before the 09:15 open of day d: uses kit.daily closes of days < d only (and, for breadth, med_to[d] and pc[d], which are built from prior sessions). Undefined (warm-up / missing data) -> no trade that day.",
+  "indicators": {
+   "SMA20": "x = NC[d-1] / mean(NC[d-20..d-1]) - 1 (all 20 finite); neutral band b = 0.010",
+   "SMA50": "x = NC[d-1] / mean(NC[d-50..d-1]) - 1 (all 50 finite); b = 0.015",
+   "SMA100": "x = NC[d-1] / mean(NC[d-100..d-1]) - 1 (all 100 finite); b = 0.020",
+   "TR10": "x = NC[d-1] / NC[d-11] - 1 (10-day NIFTY trend); b = 0.010",
+   "BR50": "x = share of the liquid universe with C[d-1] > its own mean(C[d-50..d-1]) minus 0.5; liquid at d = med_to[d] >= 50e5 and pc[d] > 100 and 50 finite daily closes d-50..d-1; needs >= 50 such names; b = 0.10"
+  },
+  "state": "UP if x > band, DOWN if x < -band, NEUTRAL otherwise; band in {0 (no neutral zone), b (the indicator's band above)}. NC = kit.daily NIFTY close, C = kit.daily stock close.",
+  "warmup_note": "SMA50/BR50 are first defined 2022-12-16 and SMA100 2023-02-27 in this panel (no pre-2022-10 data may be read), so those configs trade fewer A days; selection therefore uses the annualised per_year from kit.summary."
+ },
+ "sleeves": {
+  "common_guards": "finite C[d,k], pc[d], O[d,0], RVOL; pc > 100; med_to[d] >= 50e5; |O[d,0]/pc - 1| < 0.20; decision bar traded H[d,k] > L[d,k]. RVOL = cumv[d,k] / mean of cumv[d',k] over the previous 10 sessions in which the name had >= (k+1)/2 bars by slot k (>= 5 such sessions, mean > 0). rel = (C[d,k]/pc - 1) - (NC[d,k]/npc[d] - 1). Entry at the OPEN of slot k+1; a pick whose entry bar is frozen (H == L) or lacks an entry price / ATR is skipped (no substitute). Notional Rs1,98,000 / number of picks at that decision, not compounded.",
+  "LONG (UP days)": "the live selective-strength entry unchanged: decision at the close of the 10:25 bar (k = 14), r = C/pc - 1 < 0.18, rel >= 0.04, RVOL >= 3, top 2 by rel (stable sort), entry at the 10:30 bar open.",
+  "SHORT (DOWN days)": "the round-1 weakness-short entry unchanged: decision at the close of the 10:10 bar (k = 11), r > -0.18, rel <= -0.03, RVOL >= 3, top 1 by most negative rel, short at the 10:15 bar open.",
+  "intraday_gate": "ON: the long trades only if NIFTY is up since its prior close at the decision bar (NC[d,14]/npc[d] - 1 > 0), the short only if NIFTY is down (NC[d,11]/npc[d] - 1 < 0) -- as in round 1. OFF: the slow regime alone picks the side.",
+  "NEUTRAL days": "no trade"
+ },
+ "exit_packages": {
+  "T (trend)": "both sides: stop at 3 x atr[d,k,s] from entry capped at 5% (long: round(max(e*(1-3a), e*0.95),2); short: round(min(e*(1+3a), e*1.05),2)); no target; exit at the 15:10 bar close (15:15 square-off). Long side = the live rule's exits.",
+  "H (high-win)": "both sides: stop at 2 x atr capped at 5%, target at 1 x atr (long e*(1+a), short e*(1-a)); else exit 15:15. Short side = the round-1 short rule's exits.",
+  "fills": "kit.sim: stop and target checked on every bar from the entry bar; the stop wins a bar touching both; a gap through the stop fills at the worse of stop and bar open."
+ },
+ "grid": {
+  "selectable": "5 indicators x 2 bands {0, b} x 2 exit packages {T, H} x 2 gates {ON, OFF} = 40 configs",
+  "reference_not_selectable": [
+   "NOREG_T: no regime; both sleeves every day on their intraday gates, package T; one book: the 10:10 short decision comes first and, if it opens a position, the 10:30 long is skipped",
+   "NOREG_H: same with package H"
+  ],
+  "engine_check_not_a_config": "before the grid: reproduce round 1 -- live long rule (gate ON, package T, no frozen-bar guard) 661 trades / +Rs30,531 and round-1 short rule (gate ON, package H, frozen guard) 263 trades / +Rs111,022 over 2022-11-01..2026-11-03. If either does not reproduce, stop and fix the engine.",
+  "total_configs": 42,
+  "implementation_note": "each config is the day-by-day composition of six sleeve runs (long gate ON/OFF x T/H, short gate ON/OFF x T/H): on an UP day the config books that day's long-sleeve trades, on a DOWN day the short-sleeve trades. Exact because positions are intraday, size is fixed per day and nothing compounds."
+ },
+ "selection_rule": {
+  "data": "A only (2022-11-01..2024-10-31), net at 0.03%/side unless stated",
+  "neighbours": "a config's two neighbours: the same config with the other band value, and the same config with the other gate setting",
+  "eligible": "n >= 120 trades; net > 0; net_2x (0.06%/side) > 0; PF >= 1.10; months_pos >= 55%; both neighbours have A net > 0",
+  "pick": "If any eligible config has A win >= 65%: the highest A per_year among those (the owner wants ~70% wins, but only with real money). Otherwise the highest A per_year among eligible configs. Tie: higher A t_day.",
+  "if_none_eligible": "The family FAILS on A. The config with the highest A per_year among configs with n >= 120 is still frozen and run on B once, to document the result.",
+  "freeze": "the pick is written to selection.json before any B number of any config is computed"
+ },
+ "confirmation_bar_on_B": {
+  "pass_requires_all": [
+   "net (0.03%/side) > 0 and net_2x (0.06%/side) > 0",
+   "PF >= 1.10",
+   "per-day t (kit.summary t_day) >= 1.5",
+   "months_pos >= 55%",
+   "each 12-month period of B (2024-11-01..2025-10-31 and 2025-11-01..2026-11-03) ends with Rs2L >= Rs1.90L"
+  ],
+  "also_reported_not_part_of_pass": [
+   "B win rate vs the owner's ~70% goal (win >= 65% counts as meeting it)",
+   "regime value-add: frozen config B net minus the no-regime reference with the same exit package (NOREG_T or NOREG_H)",
+   "how many of the 40 configs pass the same bar on B (selection-luck check)"
+  ]
+ },
+ "diagnostics_after_freeze_never_used_to_choose": [
+  "per regime state and side for the frozen config (A, B, all): UP-day longs, DOWN-day shorts, and the counterfactual long sleeve on DOWN/NEUTRAL days and short sleeve on UP/NEUTRAL days (does the regime sort P&L?)",
+  "per 12-month period: trades, win %, net, what Rs2L becomes, positive months",
+  "entry 5 minutes late (open of slot k+2)",
+  "net excluding the 5 best trades",
+  "random-pick benchmark on the frozen config's traded days: same side, exits and size, random liquid name (guards only), 200 draws",
+  "reverse 2-fold: the same selection rule applied on B, and that pick's A result"
+ ],
+ "vault_test": "vault_test.py --panel <kit panel dir> --start YYYY-MM-DD [--end YYYY-MM-DD]: kit.load(panel) + kit.daily, frozen rule hard-coded and unchanged (regime warm-up from the panel's own earlier days; undefined regime = no trade), prints kit.summary, per-12-month table anchored at --start (a trailing stub < 31 days is merged into the previous period), monthly table, saves trades CSV next to itself. On panel4y with --start 2022-11-01 it must reproduce the design numbers exactly."
+}

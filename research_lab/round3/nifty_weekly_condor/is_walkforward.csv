@@ -1,0 +1,5 @@
+set,train,test,n_eligible,pick,test_trades,test_win,test_net
+stage A,2021,2022,2,EF|T2|k1.0|w0.5|X1,26,65.4,-11848.0
+stage A,2021+2022,2023,0,(flat),0,0.0,0.0
+A+B,2021,2022,3,EF|T2|k1.0|w0.5|X1,26,65.4,-11848.0
+A+B,2021+2022,2023,0,(flat),0,0.0,0.0

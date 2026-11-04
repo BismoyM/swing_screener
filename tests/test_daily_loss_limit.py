@@ -14,6 +14,17 @@ import pytest
 import intraday_paper_runner as runner
 
 
+@pytest.fixture(autouse=True)
+def _entries_enabled(monkeypatch):
+    """These tests exercise the loss-limit gate, which sits after the ENTRIES_ENABLED
+    switch. Production has entries off (2026-10-29), so turn them on here;
+    test_entries_disabled_blocks_new_entries_but_still_manages_exits covers the switch."""
+    monkeypatch.setattr(runner, "ENTRIES_ENABLED", True)
+    # the loss-limit gate sits before the signal-source branch; these tests use the
+    # legacy signal fetch as their "got past the gate" probe, so pin that source
+    monkeypatch.setattr(runner, "SIGNAL_SOURCE", "ics")
+
+
 # ── helpers ─────────────────────────────────────────────────────────────────
 
 def _portfolio(realized_pnl: float, initial_capital: float = 100_000.0) -> dict:
@@ -131,3 +142,34 @@ def test_loss_limit_exactly_at_boundary():
 def test_loss_limit_constant_is_2pct():
     """DAILY_LOSS_LIMIT_PCT must be 0.02."""
     assert runner.DAILY_LOSS_LIMIT_PCT == 0.02
+
+
+def test_entries_disabled_blocks_new_entries_but_still_manages_exits(monkeypatch):
+    """ENTRIES_ENABLED=False -> no signal fetch, reason recorded, open positions still managed."""
+    import sys
+    monkeypatch.setattr(runner, "ENTRIES_ENABLED", False)
+    signal_mock = MagicMock(return_value=[])
+    fake_module = MagicMock()
+    fake_module.get_intraday_signals = signal_mock
+
+    patches = _patch_run_scan(realized_pnl=0.0)
+    with patches[0], patches[1], patches[2] as manage_mock, patches[3], patches[4], patches[5], patches[6]:
+        with patch.dict(sys.modules, {"intraday_entry": fake_module}):
+            summary = runner.run_scan(dry_run=True)
+
+    assert {"symbol": "*", "reason": "entries_disabled"} in summary["skipped"]
+    signal_mock.assert_not_called()
+    manage_mock.assert_called_once()          # stops/targets on open positions still run
+
+
+def test_entries_switch_is_not_overridable(tmp_path):
+    """The loop-5 override layer must never be able to switch entries back on."""
+    import json
+    import types
+    import intraday_overrides as ovr
+    p = tmp_path / "ovr.json"
+    p.write_text(json.dumps({"values": {"ENTRIES_ENABLED": True, "MAX_TRADES_PER_DAY": 3}}))
+    mod = types.SimpleNamespace(ENTRIES_ENABLED=False, MAX_TRADES_PER_DAY=4)
+    applied = ovr.apply_to(mod, str(p))
+    assert "ENTRIES_ENABLED" not in applied and mod.ENTRIES_ENABLED is False
+    assert "ENTRIES_ENABLED" not in ovr.ALLOWED_PARAMS

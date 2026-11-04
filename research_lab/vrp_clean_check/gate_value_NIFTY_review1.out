@@ -1,0 +1,40 @@
+====================================================================================================
+NIFTY  (1 lot, same-day entry at settle, clean data, every day with a clean condor)
+
+-- IS: days 712, gated 82, expiry clusters 153; mean P&L gated 87 vs ungated -258
+   gate premium (raw             ):    345  [90%   -246,    904]
+   gate premium (within dow x DTE):    397  [90%   -218,    947]
+   mean P&L on gated days:     87  [90%   -517,    635]
+   P&L by VRP bucket (cal-IV minus RV, vol pts):
+              size   mean
+   vrp                   
+   (-100, 0]   165 -273.0
+   (0, 2]      196  -63.0
+   (2, 3]      113 -228.0
+   (3, 4]       95 -681.0
+   (4, 5]       61 -235.0
+   (5, 6]       31  447.0
+   (6, 7]       23 -301.0
+   (7, 10]      20 -223.0
+   (10, 100]     8  587.0
+   trading-day-consistent gate (IV_td-RV>=5): gated days 49; mean gated P&L 610; within-cell premium 847 [90% 147, 1468]
+   mean IV_cal/IV_td on gated days 1.110; on all days 1.051
+
+-- OOS: days 662, gated 63, expiry clusters 142; mean P&L gated 703 vs ungated -214
+   gate premium (raw             ):    918  [90%     62,   1775]
+   gate premium (within dow x DTE):    842  [90%   -218,   1598]
+   mean P&L on gated days:    703  [90%   -196,   1494]
+   P&L by VRP bucket (cal-IV minus RV, vol pts):
+              size    mean
+   vrp                    
+   (-100, 0]   215   -80.0
+   (0, 2]      197    -8.0
+   (2, 3]       76  -484.0
+   (3, 4]       54  -142.0
+   (4, 5]       57 -1145.0
+   (5, 6]       19 -1491.0
+   (6, 7]       11  1291.0
+   (7, 10]      16  1766.0
+   (10, 100]    17  1774.0
+   trading-day-consistent gate (IV_td-RV>=5): gated days 62; mean gated P&L 778; within-cell premium 939 [90% -162, 1884]
+   mean IV_cal/IV_td on gated days 1.082; on all days 1.001

@@ -1,0 +1,234 @@
+NIFTY WEEKLY VRP-GATED IRON CONDOR -- round3/nifty_weekly_condor        (ai_assisted: true)
+====================================================================================================
+QUESTION  Can a NIFTY weekly defined-risk premium-selling rule give >=70% winning trades AND profit in
+          (almost) every calendar year with >=~25 trades a year, judged by what Rs2,00,000 becomes?
+
+ANSWER    NO. Clean negative. A 70-84% win rate is easy to get from the STRUCTURE (shorts at 1.0-1.25 SD,
+          50% profit-take) and it even persists out of sample, but it does not come with profit:
+          * in-sample 2021-23, 0 of 77 pre-registered configs met the bar; 39 had >=70% wins, none of
+            them was profitable in all three years. The only two configs profitable in every IS year won 59-60%.
+          * the registered 'closest' config (60% wins, +Rs56,230 IS) lost Rs87,130 out of sample
+            (51 trades, 49.0% wins, PF 0.62); Rs2L -> Rs114,382 in 2024 alone.
+          * post-pick diagnostic: 75 of 77 configs lost money 2024-01..2026-09; the 24 configs with
+            >=75% IS wins kept a median 72.5% OOS win rate and still lost a median Rs58,374.
+          * the VRP level (IV_td-RV20 or VIX-RV20) has ~zero correlation with condor P&L (IS ~0.00, OOS -0.06..-0.14).
+          High win rate WITH real profit is not available on NIFTY weeklies with these tools; the high-win
+          variants are break-even-to-losing after costs. Do not deploy.
+
+DATA / ENGINE (all local, EOD)
+  options  ~/gamma_lab_data/parquet/by_symbol/NIFTY.parquet, settle (== close for traded strikes), 2021-01-01..2026-09-18
+  spot     official NIFTY close (yahoo_daily.pkl 'nifty'; equals the published close 2024+, the panel close 2021-23 is a
+           PCP reconstruction ~15 pts sd off); FSP for expiry = settle of expiring rows on expiry day
+  VIX      yahoo_daily.pkl 'vix'; expiries: Thursday to 2025-08-28, Tuesday from 2025-09-02 (from the data)
+  IV       ATM, PCP spot, two clocks: IV_cal (days/365, legacy) and IV_td (sessions/252, same unit as RV).
+           On Mon-Wed the calendar clock inflates IV by x1.204 vs the trading clock -> the legacy 'VRP>=5' gate
+           partly measures that artefact. Strike distances (SD) are clock-free.
+  fills    entry at day-d settle, 1% adverse slippage per leg (2% sensitivity); early exits at that day's settle +-1%;
+           expiry = FSP cash settlement (no slippage)
+  charges  gamma_lab/costs.py dated schedule, Rs20/order with correct order counts (no exit order at expiry),
+           exercise STT 0.125% on long legs finishing ITM, plus conservative STT 0.15% from 2026-04-01
+  realism  liquidity filter: every leg >=100 lots traded on entry day (the pick's minimum was 45,007 lots);
+           bad-print screen (wing must be cheaper than its short); lot size = the contract's own lot (75/50/25/75/65).
+           STOPS ARE EOD-ONLY: intraday breaches are invisible, and no stop is checked on expiry day.
+  check    engine reproduces the earlier clean-data replica (vrp_clean_check variant 2) on the 58 common entries:
+           R sign agreement 100%, corr 0.994 (differences come from using the official close for RV).
+
+PRE-REGISTRATION (prereg.json, written before any P&L)
+  IS = weekly cycles with expiry 2021-01-14..2023-12-28; OOS = 2024-01-04..2026-09-15, run ONCE for the pick.
+  Stage A 29 configs: entry {E5 first session of cycle, E3 3 sessions before expiry, EF first passing day 2-5
+  sessions out} x gate {G0 none, GL legacy IVcal-RV20>=5, T0/T1/T2 IVtd-RV20>=0/1/2, R2 IVtd-RV10>=2,
+  X2/X3/X4 VIX-RV20>=2/3/4, P50 VIX percentile>=50%}; base: short 1.0 SD, wing +0.5 SD, 2x-credit EOD stop.
+  Stage B 48 configs on the top-2 stage-A cells [['E3', 'X3'], ['E5', 'X3']]: short {0.8,1.0,1.25} SD x wing {0.3,0.5} SD x exit
+  {X1 2x stop, X0 hold, XP 50% profit-take+2x stop, XS spot closes through a short strike} + event-week skip.
+  Selection (IS only): eligible = >=75 trades & >=20 each year, win>=70%, net>0 in 2021, 2022 and 2023, PF>=1.2;
+  score = worst IS year net. If none eligible: nominate the 'closest' (same score among trade-count-OK configs).
+  Total configs tested: 77 (+ 4 registered sensitivity runs of the pick + the registered walk-forward re-runs).
+
+IN-SAMPLE, STAGE A (net Rs over 2021-23 at the Rs2L sizing; trades; win%)
+  gate  |    E5 net    n   win |    E3 net    n   win |    EF net    n   win
+  G0    |   -73,811  153  68.6 |   -89,723  154  68.8 |    (=E5 G0)         
+  GL    |     5,625   10  70.0 |      -420   28  67.9 |   -18,632   44  61.4
+  T0    |   -20,569  110  70.9 |   -42,606  100  69.0 |   -51,813  129  68.2
+  T1    |   -48,328   80  68.8 |    16,150   70  72.9 |  -104,090  103  65.0
+  T2    |   -35,454   50  66.0 |   -19,965   41  68.3 |   -34,479   67  65.7
+  R2    |   -70,062   76  65.8 |   -18,092   58  72.4 |  -109,195   99  63.6
+  X2    |   -54,474   99  67.7 |   -42,771  111  71.2 |  -101,584  120  65.8
+  X3    |   -12,735   76  71.1 |     9,979   85  75.3 |   -82,752  100  69.0
+  X4    |   -25,281   52  67.3 |   -27,957   57  71.9 |   -29,411   72  69.4
+  P50   |   -39,706   42  64.3 |   -11,424   50  68.0 |  -118,575   58  60.3
+
+IN-SAMPLE, ALL CONFIGS (sorted by the selection score = worst IS year)
+  config                          n  win%    PF       net     2021     2022     2023    maxDD elig
+  E3|X3|k0.8|w0.5|XS             85  60.0  1.23    56,230   15,731   11,711   28,788  -60,709 -
+  E3|X3|k0.8|w0.3|XS             85  58.8  1.11    39,594    5,292    7,311   26,991 -105,017 -
+  E3|X3|k1.0|w0.5|XS             85  71.8  1.41    70,975   -4,536   32,549   42,962  -56,616 -
+  E3|X3|k1.25|w0.5|X0            85  81.2  1.17    23,349   -7,245   20,714    9,880  -49,789 -
+  E3|GL|k1.0|w0.5|X1             28  67.9  0.99      -420   -7,918   -4,448   11,946  -35,406 -
+  E5|X3|k1.25|w0.5|X1            76  76.3  0.88   -18,780   -7,114   -7,934   -3,732  -46,720 -
+  E5|X3|k1.0|w0.5|XS             76  64.5  1.04     6,876   -8,220   11,678    3,418  -33,644 -
+  E5|GL|k1.0|w0.5|X1             10  70.0  1.25     5,625   -9,171   14,796        0  -21,006 -
+  E3|X3|k1.0|w0.5|X0             85  76.5  1.04     9,706   -9,909   -3,249   22,864  -80,416 -
+  E3|X3|k1.0|w0.5|X1             85  75.3  1.04     9,979  -12,804   -3,249   26,032  -73,040 -
+  E3|X3|k1.0|w0.5|X1|ev          81  74.1  0.98    -4,952  -12,804  -11,066   18,918  -74,801 -
+  EF|GL|k1.0|w0.5|X1             44  61.4  0.85   -18,632   -5,846  -13,438      652  -53,499 -
+  E5|X3|k1.0|w0.5|X1             76  71.1  0.95   -12,735  -13,519     -921    1,705  -53,628 -
+  E5|X3|k1.0|w0.5|X1|ev          65  70.8  0.93   -13,318   12,271  -10,968  -14,621  -45,060 -
+  E5|X3|k1.25|w0.5|XS            76  76.3  0.86   -22,836  -14,798   -8,073       35  -52,037 -
+  E3|T1|k1.0|w0.5|X1             70  72.9  1.09    16,150  -15,303   35,770   -4,317  -55,292 -
+  E5|X4|k1.0|w0.5|X1             52  67.3  0.85   -25,281  -12,461    3,730  -16,550  -48,731 -
+  E3|X3|k1.25|w0.5|XS            85  78.8  1.35    41,374  -17,027   34,271   24,130  -50,153 -
+  E3|X3|k1.25|w0.5|X1            85  78.8  1.30    36,530  -17,027   29,427   24,130  -50,153 -
+  E3|X3|k0.8|w0.5|X0             85  69.4  1.04    12,134  -18,964   -8,042   39,140 -112,745 -
+  E3|X3|k1.0|w0.3|XS             85  71.8  1.26    65,607  -19,232   28,034   56,805  -87,354 -
+  E3|X3|k0.8|w0.5|X1             85  69.4  1.04    13,398  -19,433   -8,042   40,873 -113,214 -
+  E3|T2|k1.0|w0.5|X1             41  68.3  0.84   -19,965     -452      211  -19,724  -38,770 -
+  E3|X3|k1.25|w0.5|XP            85  82.4  1.09     9,220  -19,802   19,726    9,296  -38,916 -
+  E3|X3|k1.0|w0.3|X0             85  76.5  0.99    -1,913  -20,365  -16,460   34,912 -116,330 -
+  E5|X3|k1.25|w0.3|XS            76  76.3  0.81   -39,115  -13,350   -5,085  -20,680  -57,606 -
+  E3|X3|k1.0|w0.5|XP             85  81.2  0.99    -1,924  -21,116    2,597   16,595  -68,021 -
+  E3|T0|k1.0|w0.5|X1            100  69.0  0.87   -42,606  -21,709   -8,639  -12,258  -73,352 -
+  E5|X3|k1.25|w0.5|XP            76  77.6  0.61   -59,696  -22,799  -21,278  -15,619  -65,190 -
+  E5|X3|k1.0|w0.3|XS             76  63.2  0.96    -9,454  -23,021    6,707    6,860  -53,026 -
+  E3|X3|k0.8|w0.3|X0             85  68.2  1.05    20,725  -23,111   -9,365   53,201 -141,303 -
+  E5|X3|k1.0|w0.3|X1             76  69.7  0.88   -36,708  -19,914  -23,737    6,943  -84,509 -
+  E3|X3|k0.8|w0.3|X1             85  68.2  1.04    17,659  -26,177   -9,365   53,201 -144,369 -
+  E5|X3|k1.25|w0.3|X1            76  76.3  0.83   -34,824   -4,285   -4,196  -26,343  -50,757 -
+  E3|X3|k0.8|w0.5|XP             85  72.9  0.97    -8,556  -26,905   -5,046   23,395  -97,334 -
+  E5|X3|k0.8|w0.5|X1             76  65.8  0.90   -31,101  -11,186  -27,448    7,533  -71,951 -
+  E3|X4|k1.0|w0.5|X1             57  71.9  0.85   -27,957  -28,615   -3,806    4,464  -81,537 -
+  E5|X3|k0.8|w0.5|X0             76  65.8  0.89   -36,747  -11,974  -28,649    3,876  -72,411 -
+  E3|X3|k1.25|w0.3|X0            85  81.2  0.91   -20,762  -28,815   -5,145   13,198  -74,584 -
+  E5|P50|k1.0|w0.5|X1            42  64.3  0.72   -39,706     -860  -29,684   -9,162  -47,066 -
+  E5|X3|k0.8|w0.5|XP             76  69.7  0.79   -60,171  -27,796  -30,116   -2,259  -78,207 -
+  E5|X2|k1.0|w0.5|X1             99  67.7  0.83   -54,474  -10,539  -13,794  -30,141  -72,143 -
+  EF|X4|k1.0|w0.5|X1             72  69.4  0.87   -29,411   -1,821  -30,487    2,897  -77,429 -
+  E5|X3|k1.0|w0.3|X0             76  69.7  0.79   -71,009  -31,059  -30,062   -9,888 -101,979 -
+  E5|T1|k1.0|w0.5|X1             80  68.8  0.82   -48,328   -6,474  -10,648  -31,206  -56,837 -
+  E5|X3|k1.0|w0.5|XP             76  76.3  0.81   -39,747  -31,516   -3,268   -4,963  -70,702 -
+  E3|X3|k0.8|w0.3|XP             85  70.6  0.94   -25,040  -27,955  -31,539   34,454 -137,020 -
+  E5|X3|k1.25|w0.3|XP            76  77.6  0.61   -75,153  -21,737  -21,435  -31,981  -79,558 -
+  E5|X3|k1.0|w0.5|X0             76  71.1  0.77   -65,912  -32,742  -14,096  -19,074  -83,702 -
+  E3|X3|k1.0|w0.3|X1             85  75.3  0.96   -12,540  -32,973  -16,460   36,893 -110,228 -
+  E3|X2|k1.0|w0.5|X1            111  71.2  0.88   -42,771  -33,030     -672   -9,069  -96,776 -
+  E5|T0|k1.0|w0.5|X1            110  70.9  0.94   -20,569   11,544    2,366  -34,479  -54,279 -
+  E5|X3|k0.8|w0.5|XS             76  51.3  0.94   -13,122   -4,038  -35,789   26,705  -49,096 -
+  E5|X3|k1.25|w0.5|X0            76  77.6  0.66   -71,558  -36,583  -10,819  -24,156  -82,164 -
+  EF|T0|k1.0|w0.5|X1            129  68.2  0.87   -51,813   14,462  -29,304  -36,971  -76,618 -
+  E5|X3|k0.8|w0.3|XP             77  70.1  0.84   -57,836  -30,849  -39,137   12,150  -91,463 -
+  E5|X3|k1.0|w0.3|XP             76  75.0  0.76   -68,014  -39,433  -26,026   -2,555 -104,365 -
+  E5|X3|k0.8|w0.3|X0             77  66.2  0.93   -28,073  -12,536  -42,890   27,353  -87,333 -
+  E5|X3|k0.8|w0.3|X1             77  66.2  0.93   -28,600  -12,610  -42,890   26,900  -87,407 -
+  E5|X3|k1.25|w0.3|X0            76  77.6  0.68   -80,446  -29,862   -6,234  -44,350  -85,698 -
+  E3|X3|k1.25|w0.3|XP            85  82.4  0.82   -32,137  -44,574      412   12,025  -62,551 -
+  E3|P50|k1.0|w0.5|X1            50  68.0  0.92   -11,424  -46,241   25,123    9,694  -90,808 -
+  EF|T2|k1.0|w0.5|X1             67  65.7  0.83   -34,479   24,944  -11,848  -47,575  -67,294 -
+  E3|X3|k1.25|w0.3|XS            85  78.8  0.99    -1,636  -48,799   18,703   28,460  -74,906 -
+  E3|X3|k1.25|w0.3|X1            85  78.8  0.93   -15,083  -48,799    5,256   28,460  -74,906 -
+  EF|X3|k1.0|w0.5|X1            100  69.0  0.77   -82,752    6,032  -38,299  -50,485  -89,416 -
+  E3|R2|k1.0|w0.5|X1             58  72.4  0.90   -18,092   -3,231   35,704  -50,565  -61,489 -
+  E5|X3|k0.8|w0.3|XS             77  51.9  0.90   -32,969  -23,225  -50,887   41,143  -85,094 -
+  EF|T1|k1.0|w0.5|X1            103  65.0  0.72  -104,090   -5,747  -45,949  -52,394 -128,120 -
+  E5|T2|k1.0|w0.5|X1             50  66.0  0.78   -35,454   14,280    4,879  -54,613  -65,836 -
+  E5|G0|k1.0|w0.5|X1            153  68.6  0.85   -73,811    9,123  -28,145  -54,789 -106,353 -
+  E3|X3|k1.0|w0.3|XP             85  80.0  0.94   -17,385  -55,248    9,695   28,168 -112,077 -
+  EF|X2|k1.0|w0.5|X1            120  65.8  0.76  -101,584  -22,030  -24,212  -55,342 -119,831 -
+  EF|P50|k1.0|w0.5|X1            58  60.3  0.53  -118,575  -56,578  -54,438   -7,559 -129,728 -
+  E5|R2|k1.0|w0.5|X1             76  65.8  0.74   -70,062     -944  -11,598  -57,520  -88,278 -
+  E3|G0|k1.0|w0.5|X1            154  68.8  0.82   -89,723  -72,752    3,362  -20,333 -131,930 -
+  EF|R2|k1.0|w0.5|X1             99  63.6  0.70  -109,195  -19,317   -7,689  -82,189 -114,931 -
+
+  Lever read-out (IS): profit-take XP raised win% (76%) but had the worst mean net; short 1.25 SD raised win% (79%)
+  but lowered net; the spot stop XS was the only lever that raised net, by cutting tails, and it LOWERED win% to ~67%.
+  Event-week skipping hurt slightly in both cells. Calendar-clock (legacy) and trading-clock VRP gates, RV10, VIX-RV and
+  VIX percentile all left the unconditional condor's loss mostly intact (unconditional E5: Rs-73,811 on 153 trades).
+
+PICK  [NONE ELIGIBLE -> closest (E1 only), does NOT meet the IS bar]
+  E3|X3|k0.8|w0.5|XS  =  every weekly cycle, at the close 3 trading sessions before the NIFTY weekly expiry (Monday close
+  for Thursday expiries; Thursday close for Tuesday expiries), if India VIX - 20-day realized vol >= 3 vol points:
+  sell the call and the put nearest spot +/- 0.8 SD (SD = spot x ATM IV x sqrt(days/365)), buy wings a further
+  0.5 SD out; lots = floor(Rs20,000 / max loss per lot); exit at the close if NIFTY closes at/through either short
+  strike, otherwise hold to the cash-settled expiry. One position at a time.
+
+             trades   win%    PF    net Rs  ret%2L    maxDD worst mth mths+%
+  IS 21-23       85   60.0  1.23    56,230    28.1  -60,709   -20,465   56.7
+  OOS 24-26      51   49.0  0.62   -87,130   -43.6  -98,886   -59,728   44.0
+  (months+% = share of months with a closed trade that ended positive; over ALL calendar months: IS 47.2%, OOS 33.3%)
+
+  sensitivities (registered)        IS net   PF   |  OOS net    PF
+    2% slippage per fill             34,583  1.13 | -100,890  0.58
+    one-day delay (fill at t+1)     -17,424  0.95 |  -48,051  0.79
+
+  YEAR BY YEAR (exit-date years, Rs2L each year on its own, not compounded)
+  year   trades   win%    net Rs   Rs2L ->  months+/traded note
+  2021       32   56.2    15,731   215,731            4/10 IS  first cycle 2021-01-14
+  2022       30   60.0    11,711   211,711            7/11 IS  
+  2023       23   65.2    28,788   228,788             6/9 IS  
+  2024       19   36.8   -85,618   114,382             3/9 OOS 
+  2025       21   66.7    28,477   228,477            6/10 OOS 
+  2026       11   36.4   -29,989   170,011             2/6 OOS partial: Jan-Sep 2026 (data ends 2026-09-18)
+  last 3 years (2024-01..2026-09): Rs-87,130 on 51 trades -> the rule would have cost ~44% of Rs2L.
+  OOS failure anatomy: gross Rs-79,608 BEFORE Rs7,525 charges (not a cost problem). Worst month May-2024 Rs-59,728:
+  three narrow condors (7 lots x 25) finished beyond a wing during the election run-up; 2024-06-04 result day hit
+  the spot stop. OOS trade count fell to ~19/yr (gate passed 51 of 142 cycles).
+
+WALK-FORWARD (registered)
+  IS  [stage A] train 2021      -> 2022: eligible 2, pick EF|T2|k1.0|w0.5|X1, test net Rs-11,848 (26 trades)
+  IS  [stage A] train 2021+2022 -> 2023: eligible 0, pick (flat), test net Rs0 (0 trades)
+  IS  [A+B    ] train 2021      -> 2022: eligible 3, pick EF|T2|k1.0|w0.5|X1, test net Rs-11,848 (26 trades)
+  IS  [A+B    ] train 2021+2022 -> 2023: eligible 0, pick (flat), test net Rs0 (0 trades)
+  OOS train 2021-2023 -> 2024: eligible 0 -> flat (closest: E3|X3|k0.8|w0.5|XS (train win 60.0, worst train year 11,711))
+  OOS train 2021-2024 -> 2025: eligible 0 -> flat (closest: E5|X3|k1.25|w0.5|XP (train win 75.3, worst train year -43,573))
+  OOS train 2021-2025 -> 2026: eligible 0 -> flat (closest: E3|X2|k1.0|w0.5|X1 (train win 73.0, worst train year -44,877))
+  The registered selection rule never finds an eligible NIFTY weekly config, so a walk-forward trader stays flat.
+
+POST-PICK DIAGNOSTICS (grid re-run on OOS after the pick's result was recorded; NOT used for any choice)
+  configs with OOS net>0: 2/77;  corr(IS net, OOS net) = 0.38;  median OOS net Rs-89,183
+  hindsight best: E3|P50|k1.0|w0.5|X1      IS 50tr 68.0% Rs-11,424 (worst IS yr Rs-46,241) | OOS 88tr 83.0% Rs69,141
+  hindsight best: E5|GL|k1.0|w0.5|X1       IS 10tr 70.0% Rs5,625 (worst IS yr Rs-9,171) | OOS 7tr 85.7% Rs12,221
+  -> the only config with a solid OOS (E3|P50, VIX percentile >= 50%) LOST in IS with a Rs-46k 2021; it can only be
+     found with hindsight. At most it is a fresh hypothesis for forward paper-trading, not a validated rule.
+  high-win variants (IS win >= 75%, n=24): IS win median 77.6% -> OOS 72.5%; OOS net median Rs-58,374; positive OOS: 0
+  e.g. E3|X3|k1.25|w0.5|XP: IS 82.4% wins Rs+9,220 | OOS 84.3% wins Rs-3,339  -> an ~83% win rate that makes nothing.
+  VRP buckets of the UNGATED condor (diag_vrp_buckets.out): no monotonic link between VRP at entry and P&L in either
+  period; in OOS the negative-VRP bucket was the best one. The VRP gate has no reliable value on NIFTY weeklies.
+
+CAPITAL / SIZING (Rs2,00,000)
+  risk budget Rs20,000 per trade (10% of capital), lots = floor(20000 / max loss per lot), never compounded.
+  pick: lots 1-7 (median 3 in 2021-22 at lot 50/75, 5 in 2023, 7 in 2024 at lot 25, 2 in 2025-26 at lot 75/65);
+  median max loss Rs16,867, largest Rs19,957. One position at a time, no overlaps.
+  margin estimate (max loss + 2% of short notional): median Rs84,170, peak Rs184,926
+  (2021-07-05: 7 lots x 75 on a 50-pt wing). With the extra 2% expiry-day ELM on short options (from 2024-11-20) the
+  peak estimate is ~Rs2.43L -> a live version would need a margin cap on lots. Narrow wings buy cheap max-loss but
+  large notional; with Rs2L this structure is margin-bound, not risk-bound.
+
+WHAT THIS MEANS FOR THE OWNER
+  * 70% wins is a property of where you put the strikes and when you take profit, not of an edge. The break-even
+    win rate moves up with it (IS): E3|X3 1.25SD+profit-take wins 82.4% but needs 81.1% (avg win Rs1,636 vs avg
+    loss Rs7,018; its worst loss Rs15,235 = 9 average wins); 1.0SD wins 75.3% vs 74.5% needed; the unconditional
+    weekly condor wins 68.6% vs 72.1% needed. High win rate here = thin wins paying for rare full-width losses.
+  * Nothing here beats or complements the two robust pieces already found (monthly momentum rotation; BANKNIFTY
+    monthly VRP condor). Do not add a NIFTY weekly condor book on these rules.
+
+FILES
+  /root/Bismoy_new/bismoy/swing_screener/research_lab/round3/nifty_weekly_condor/prereg.json
+  /root/Bismoy_new/bismoy/swing_screener/research_lab/round3/nifty_weekly_condor/trades.csv
+  /root/Bismoy_new/bismoy/swing_screener/research_lab/round3/nifty_weekly_condor/monthly.csv
+  /root/Bismoy_new/bismoy/swing_screener/research_lab/round3/nifty_weekly_condor/report.txt
+  /root/Bismoy_new/bismoy/swing_screener/research_lab/round3/nifty_weekly_condor/is_grid.csv
+  /root/Bismoy_new/bismoy/swing_screener/research_lab/round3/nifty_weekly_condor/is_all_trades.csv.gz
+  /root/Bismoy_new/bismoy/swing_screener/research_lab/round3/nifty_weekly_condor/is_walkforward.csv
+  /root/Bismoy_new/bismoy/swing_screener/research_lab/round3/nifty_weekly_condor/pick.json
+  /root/Bismoy_new/bismoy/swing_screener/research_lab/round3/nifty_weekly_condor/oos_result.json
+  /root/Bismoy_new/bismoy/swing_screener/research_lab/round3/nifty_weekly_condor/wf_oos.csv
+  /root/Bismoy_new/bismoy/swing_screener/research_lab/round3/nifty_weekly_condor/grid_full_oos_postpick.csv
+  /root/Bismoy_new/bismoy/swing_screener/research_lab/round3/nifty_weekly_condor/diag_vrp_buckets.out
+  /root/Bismoy_new/bismoy/swing_screener/research_lab/round3/nifty_weekly_condor/run_is.out
+  /root/Bismoy_new/bismoy/swing_screener/research_lab/round3/nifty_weekly_condor/run_oos.out
+  /root/Bismoy_new/bismoy/swing_screener/research_lab/round3/nifty_weekly_condor/run_wf_oos.out
+  /root/Bismoy_new/bismoy/swing_screener/research_lab/round3/nifty_weekly_condor/ncore.py
+  /root/Bismoy_new/bismoy/swing_screener/research_lab/round3/nifty_weekly_condor/nengine.py
+  /root/Bismoy_new/bismoy/swing_screener/research_lab/round3/nifty_weekly_condor/run_is.py
+  /root/Bismoy_new/bismoy/swing_screener/research_lab/round3/nifty_weekly_condor/run_oos.py
+  /root/Bismoy_new/bismoy/swing_screener/research_lab/round3/nifty_weekly_condor/run_wf_oos.py
+  /root/Bismoy_new/bismoy/swing_screener/research_lab/round3/nifty_weekly_condor/make_report.py
+  (_book_NIFTY.pkl is a regenerable data cache built by ncore.py)

@@ -1,0 +1,22 @@
+lock OK: 497ff0f358cca465... locked_at 2026-11-03T10:30:36+00:00
+reusing saved download: (4496, 12) {'downloaded_at_utc': '2026-11-03T10:31:26+00:00', 'tickers': ['NIFTYBEES.NS', '^NSEI'], 'interval': '5m', 'period': '60d', 'shape': [4496, 12]}
+NIFTYBEES bars 4496 2026-08-07 09:15:00..2026-11-03 15:25:00 | ^NSEI bars 4496 2026-08-07 09:15:00..2026-11-03 15:25:00
+alignment notes: none
+NIFTYBEES median 5-min traded value: Rs 1.53 cr; Rs2L = 1.31% of a median bar
+
+IS-overlap days in the download: 29 (2026-08-07..2026-09-17)
+  Yahoo ^NSEI vs Angel-cache NIFTY 5-min closes: median |diff| 0.00 bp/day
+  locked rule on overlap: proxy 22 trades, mean -1.2 bp | real ETF 22 trades, mean 1.6 bp | same exit reason 22/22; per-trade |diff| median 3.1 bp
+
+FRESH sessions: 29 (2026-09-21..2026-11-02)
+[primary] open_k0.2_all_w10:55-13:55_s0.5_none
+   fresh: {'trades': 15, 'win%': np.float64(33.3), 'pf': np.float64(0.273), 'net': -7239.0, 'gross': -4851.0, 'gross_bp': -16.18, 'net_ex_top3': -9584.0, 'per_day_t': -2.35, 'maxdd': -8420.0, 'months_pos': 0, 'months': 2, 'monthly': {'2026-09': -1708, '2026-10': -5532}, 'reasons': {'stop': 8, 'eod': 7}}
+   2x slippage net -7839.0 (PF 0.243); 66k notional net -2850.0
+[context_best_IS_net] open_k0.4_all_w10:55-13:55_s0.5_none
+   fresh: {'trades': 13, 'win%': np.float64(38.5), 'pf': np.float64(0.256), 'net': -5407.0, 'gross': -3336.0, 'gross_bp': -12.84, 'net_ex_top3': -7229.0, 'per_day_t': -2.06, 'maxdd': -5816.0, 'months_pos': 0, 'months': 2, 'monthly': {'2026-09': -1063, '2026-10': -4344}, 'reasons': {'eod': 8, 'stop': 5}}
+   2x slippage net -5926.0 (PF 0.223); 66k notional net -2186.0
+[context_control] always_k0.0_all_w10:55-13:55_s0.5_none
+   fresh: {'trades': 29, 'win%': np.float64(44.8), 'pf': np.float64(0.484), 'net': -7820.0, 'gross': -3201.0, 'gross_bp': -5.52, 'net_ex_top3': -11405.0, 'per_day_t': -1.67, 'maxdd': -10476.0, 'months_pos': 0, 'months': 3, 'monthly': {'2026-09': -1890, '2026-10': -5824, '2026-11': -107}, 'reasons': {'eod': 17, 'stop': 12}}
+   2x slippage net -8979.0 (PF 0.431); 66k notional net -3476.0
+
+FRESH criterion (net > 0 and PF > 1.05) for the locked primary: False

@@ -1,0 +1,125 @@
+{
+ "run_at": "2026-11-03T16:01:52",
+ "locked_config": "t1030_rs4_rv3_k2_atr3_up",
+ "lock_sha256": "ff8956d68cffca2b5bb7049279209a974d0d446c0cb3d2d4449cf78314f1f51f",
+ "yahoo_source": "/root/Bismoy_new/bismoy/swing_screener/research_lab/intraday_early_strength/fresh_oos/yahoo_5m.pkl",
+ "fresh_days": 29,
+ "metrics_0.03": {
+  "n": 18,
+  "win": 77.8,
+  "pf": 2.264,
+  "net": 14152.0,
+  "net_2x": 12846.0,
+  "gross": 17094.0,
+  "gross_bps": 103.7,
+  "net_ex_top3": 2329.0,
+  "months_pos": 0,
+  "days": 11,
+  "t_day": 1.32,
+  "maxdd": -7001.0,
+  "monthly": {}
+ },
+ "calendar_months": {
+  "2026-09": 2374.0,
+  "2026-10": 9184.0,
+  "2026-11": 2593.0
+ },
+ "fresh_gate_pass": true,
+ "pipeline_check_base_rule": {
+  "mine_n": 87,
+  "mine_net": -4520.0,
+  "ref_n": 87,
+  "ref_net": -4519.73399631637,
+  "same_picks": 87
+ },
+ "info_neighbours_post_verdict": {
+  "t1015_rs4_rv3_k2_atr3_up": {
+   "n": 20,
+   "win": 80.0,
+   "pf": 2.311,
+   "net": 15506.0,
+   "net_2x": 14084.0,
+   "gross": 18729.0
+  },
+  "t1030_rs3_rv3_k2_atr3_up": {
+   "n": 23,
+   "win": 73.9,
+   "pf": 3.141,
+   "net": 19518.0,
+   "net_2x": 18094.0,
+   "gross": 22888.0
+  },
+  "t1045_rs4_rv3_k2_atr3_up": {
+   "n": 22,
+   "win": 59.1,
+   "pf": 2.114,
+   "net": 14742.0,
+   "net_2x": 13204.0,
+   "gross": 18246.0
+  },
+  "t1030_rs4_rv2_k2_atr3_up": {
+   "n": 20,
+   "win": 70.0,
+   "pf": 1.687,
+   "net": 9729.0,
+   "net_2x": 8306.0,
+   "gross": 12954.0
+  },
+  "t1030_rs4_rv3_k1_atr3_up": {
+   "n": 11,
+   "win": 63.6,
+   "pf": 1.505,
+   "net": 7451.0,
+   "net_2x": 6145.0,
+   "gross": 10063.0
+  },
+  "t1030_rs4_rv3_k2_atr2_up": {
+   "n": 18,
+   "win": 72.2,
+   "pf": 2.071,
+   "net": 12729.0,
+   "net_2x": 11423.0,
+   "gross": 15671.0
+  },
+  "t1030_rs4_rv3_k2_atr4_up": {
+   "n": 18,
+   "win": 77.8,
+   "pf": 3.09,
+   "net": 17145.0,
+   "net_2x": 15839.0,
+   "gross": 20090.0
+  },
+  "t1030_rs5_rv3_k2_atr3_up": {
+   "n": 12,
+   "win": 83.3,
+   "pf": 2.422,
+   "net": 13460.0,
+   "net_2x": 12390.0,
+   "gross": 15741.0
+  },
+  "t1030_rs4_rv4_k2_atr3_up": {
+   "n": 16,
+   "win": 75.0,
+   "pf": 1.424,
+   "net": 6249.0,
+   "net_2x": 4945.0,
+   "gross": 9093.0
+  },
+  "t1030_rs4_rv3_k2_atr3_all": {
+   "n": 39,
+   "win": 51.3,
+   "pf": 1.08,
+   "net": 2814.0,
+   "net_2x": 93.0,
+   "gross": 9015.0
+  },
+  "scan1015-1045_rs4_rv3_k2_atr3_up": {
+   "n": 25,
+   "win": 72.0,
+   "pf": 2.504,
+   "net": 17203.0,
+   "net_2x": 15725.0,
+   "gross": 20753.0
+  }
+ }
+}

@@ -27,8 +27,8 @@ from __future__ import annotations
 import argparse
 import logging
 import sys
-from datetime import datetime
-from typing import Dict, List, Optional, Sequence
+from datetime import datetime, date
+from typing import Dict, List, Optional, Sequence, Tuple
 
 logger = logging.getLogger(__name__)
 
@@ -74,6 +74,62 @@ def _price_map_for(positions: Sequence[Dict]) -> Dict[str, float]:
         if ltp is not None:
             out[str(token)] = float(ltp)
     return out
+
+
+def _expiry_settlement_exits(pos: Dict) -> Tuple[Optional[Dict[str, float]], Optional[float]]:
+    """Settle an EXPIRED position at intrinsic value.
+
+    Expired options drop off the live quote feed, so ``get_quotes`` returns no
+    LTP and a normal close can never complete — the position would occupy a slot
+    forever. On/after expiry an option is worth only its intrinsic value against
+    the underlying's settlement level, so we can close it deterministically.
+
+    Returns (exits_by_token, settle_spot) when the position is expired and a
+    settlement spot is available, else (None, None).
+    """
+    exp = pos.get("expiry")
+    if not exp:
+        return None, None
+    try:
+        exp_date = date.fromisoformat(str(exp)[:10])
+    except (TypeError, ValueError):
+        return None, None
+    if exp_date > date.today():
+        return None, None  # not expired yet — a live quote should exist
+
+    import options_chain as oc
+
+    settle_spot: Optional[float] = None
+    candles = oc.get_underlying_candles(pos.get("underlying"), days=60, interval="1d")
+    if candles is not None and not candles.empty:
+        key = exp_date.isoformat()
+        try:
+            idx = candles.index.strftime("%Y-%m-%d")
+            hits = candles[idx == key]
+            if not hits.empty:
+                settle_spot = float(hits["Close"].iloc[-1])
+            else:  # expiry not a candle row (holiday/data gap) -> last close on/before it
+                prior = candles[idx <= key]
+                if not prior.empty:
+                    settle_spot = float(prior["Close"].iloc[-1])
+        except Exception:
+            settle_spot = None
+    if settle_spot is None:
+        settle_spot = oc.get_spot(pos.get("underlying"))
+    if settle_spot is None:
+        return None, None
+
+    exits: Dict[str, float] = {}
+    for leg in pos.get("legs", []):
+        token = str(leg.get("token") or "")
+        strike = float(leg.get("strike") or 0.0)
+        otype = (leg.get("option_type") or "").upper()
+        if not token or strike <= 0 or otype not in ("CE", "PE"):
+            return None, None
+        intrinsic = max(settle_spot - strike, 0.0) if otype == "CE" \
+            else max(strike - settle_spot, 0.0)
+        exits[token] = round(intrinsic, 2)
+    return exits, round(settle_spot, 2)
 
 
 # ── commands ───────────────────────────────────────────────────────────────
@@ -220,19 +276,28 @@ def cmd_manage(args) -> int:
                     ok = False
                     break
                 exits[str(leg["token"])] = px
+            settle_spot = None
             if not ok:
-                print(f"  {tag} EXIT ({decision['reason']}) but legs unpriced")
-                continue
+                # No live quote: if the position has EXPIRED, settle at intrinsic
+                # instead of leaving it stuck in the book forever.
+                exits, settle_spot = _expiry_settlement_exits(pos)
+                if exits is None:
+                    print(f"  {tag} EXIT ({decision['reason']}) but legs unpriced")
+                    continue
+                if decision["reason"] != "TIME_STOP":
+                    decision["reason"] = "EXPIRY_SETTLE"
             if args.dry_run:
                 print(f"  {tag} would EXIT ({decision['reason']}) "
                       f"pnl={_fmt_inr(decision['unrealized_pnl'])}")
                 continue
             res = ope.close_position(pos["id"], exits,
-                                     reason=decision["reason"])
+                                     reason=decision["reason"],
+                                     exit_spot=settle_spot)
             if res:
                 closed += 1
+                note = "  (settled @intrinsic)" if settle_spot is not None else ""
                 print(f"  {tag} EXITED ({decision['reason']}) "
-                      f"net={_fmt_inr(res['net_pnl'])} ({res['pnl_pct']}%)")
+                      f"net={_fmt_inr(res['net_pnl'])} ({res['pnl_pct']}%){note}")
         else:
             print(f"  {tag} HOLD  value={_fmt_inr(value)} "
                   f"pnl={_fmt_inr(decision['unrealized_pnl'])} "
@@ -262,13 +327,19 @@ def cmd_squareoff(args) -> int:
                 ok = False
                 break
             exits[str(leg["token"])] = px
+        settle_spot = None
+        reason = args.reason
         if not ok:
-            print(f"  #{pos['id']} {pos['underlying']:10} unpriced -- kept open")
-            continue
+            exits, settle_spot = _expiry_settlement_exits(pos)
+            if exits is None:
+                print(f"  #{pos['id']} {pos['underlying']:10} unpriced -- kept open")
+                continue
+            reason = "EXPIRY_SETTLE"
         if args.dry_run:
             print(f"  #{pos['id']} {pos['underlying']:10} would square off")
             continue
-        res = ope.close_position(pos["id"], exits, reason=args.reason)
+        res = ope.close_position(pos["id"], exits, reason=reason,
+                                 exit_spot=settle_spot)
         if res:
             closed += 1
             print(f"  #{pos['id']} {pos['underlying']:10} closed "

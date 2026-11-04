@@ -1,0 +1,12 @@
+BANKNIFTY: lot 25, dates 1410, fsp 224
+raw/panel lag0  (= original)                       | IS n= 83 PF=2.13  net=  74,973 sig/fill/fail=83/83/0 | OOS n= 26 PF=2.79  net=  38,374 sig/fill/fail=26/26/0
+raw/fsp   lag0                                     | IS n= 83 PF=1.9   net=  67,582 sig/fill/fail=83/83/0 | OOS n= 26 PF=2.79  net=  38,374 sig/fill/fail=26/26/0
+good v>=1    /fsp lag0                             | IS n= 83 PF=1.89  net=  67,106 sig/fill/fail=83/83/0 | OOS n= 26 PF=2.66  net=  35,684 sig/fill/fail=26/26/0
+good v>=100  /fsp lag0                             | IS n= 83 PF=1.9   net=  67,697 sig/fill/fail=83/83/0 | OOS n= 26 PF=2.66  net=  35,684 sig/fill/fail=26/26/0
+good v>=1000 /fsp lag0                             | IS n= 83 PF=1.9   net=  67,903 sig/fill/fail=83/83/0 | OOS n= 26 PF=2.66  net=  35,684 sig/fill/fail=26/26/0
+good v>=1 /fsp lag1 window@fill  (~variant 3)      | IS n= 71 PF=1.07  net=   7,092 sig/fill/fail=71/71/0 | OOS n= 17 PF=2.07  net=  24,008 sig/fill/fail=17/17/0
+good v>=1 /fsp lag1 window@signal (same signals)   | IS n= 83 PF=1.21  net=  21,892 sig/fill/fail=83/83/0 | OOS n= 26 PF=1.28  net=  11,263 sig/fill/fail=26/26/0
+good v>=1 /fsp lag1 same signals+SAME LEGS         | IS n= 83 PF=1.28  net=  24,097 sig/fill/fail=83/83/0 | OOS n= 26 PF=1.58  net=  16,474 sig/fill/fail=26/26/0
+good v>=1 /fsp lag1 window@fill, legs sd@signal    | IS n= 71 PF=1.21  net=  17,448 sig/fill/fail=71/71/0 | OOS n= 17 PF=2.04  net=  23,229 sig/fill/fail=17/17/0
+IS: same-day trades 83, t+1 same-signal SAME-LEG trades 83, common signal days 81; on common days net same-day 63,923 vs t+1 23,090
+OOS: same-day trades 26, t+1 same-signal SAME-LEG trades 26, common signal days 26; on common days net same-day 35,684 vs t+1 16,474

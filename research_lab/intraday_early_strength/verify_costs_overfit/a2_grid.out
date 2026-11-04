@@ -1,0 +1,88 @@
+
+===== slippage 0.03%/side
+-- one-at-a-time perturbations of the chosen config
+                              IS_n    IS_net  IS_pf  IS_t_day  OOS_n   OOS_net  OOS_pf  OOS_t_day   OOS_ex3
+name                                                                                                       
+t1015_pc_all_k3_atr3_ratchet   171  32948.24   1.37      1.34    192   9626.55    1.10       0.47  -4489.63
+t1000_pc_all_k3_atr3_ratchet   171  21881.10   1.21      0.79    192  15129.30    1.15       0.68   -239.32
+t1030_pc_all_k3_atr3_ratchet   171  22110.38   1.24      0.95    192  12869.84    1.15       0.67   -654.67
+t0945_pc_all_k3_atr3_ratchet   171    334.33   1.00      0.01    192  31969.10    1.35       1.43  12633.72
+t1045_pc_all_k3_atr3_ratchet   171  -5110.56   0.94     -0.24    192   3057.11    1.04       0.15  -9820.46
+t1015_pc_all_k2_atr3_ratchet   114  11186.85   1.17      0.56    128  22683.37    1.39       1.30   8567.19
+t1015_pc_all_k4_atr3_ratchet   228  28137.95   1.23      1.04    256  27979.08    1.23       1.25  13862.90
+t1015_pc_all_k1_atr3_ratchet    57   3279.14   1.09      0.24     64  18092.19    1.56       1.33   4550.08
+t1015_pc_all_k5_atr3_ratchet   285  34414.95   1.23      1.14    320  14974.56    1.10       0.63    858.38
+t1015_pc_all_k3_atr2_ratchet   171  24794.14   1.29      1.06    192  14975.75    1.18       0.82    859.57
+t1015_pc_all_k3_atr4_ratchet   171  28760.51   1.30      1.12    192  10013.27    1.11       0.49  -4102.91
+-- 3x3x3 cube (t 10:00/10:15/10:30 x K 2/3/4 x ATR 2/3/4): 27 configs
+   IS  net>0: 27/27  median IS net 14,049
+   OOS net>0: 27/27  median OOS net 18,336  min 5,823  max 35,040
+   OOS t_day: median 0.88  max 1.66  count t>2: 0
+   OOS ex-top3 > 0: 17/27
+-- full 75-config grid: OOS net>0 66/75; OOS t>2: 4; IS t>2: 0
+-- IS-vs-OOS rank correlation across all 75 configs: Spearman 0.18 (naive perm p=0.115; configs overlap so p is optimistic)
+   t0945: IS net median   -2,174 | OOS net median   16,293
+   t1000: IS net median    5,431 | OOS net median   17,851
+   t1015: IS net median   11,290 | OOS net median   18,092
+   t1030: IS net median   14,049 | OOS net median   14,579
+   t1045: IS net median   -5,111 | OOS net median    3,057
+-- chosen config rank: IS 2/75, OOS 55/75
+-- best IS config in this grid: t1015_pc_all_k5_atr3_ratchet IS 34,415 -> OOS 14,975
+-- by K (median over t x ATR):
+    IS_net  OOS_net
+k                  
+1  -1637.0  18092.0
+2   8705.0  21266.0
+3  19890.0  14579.0
+4   8021.0  14528.0
+5   2500.0  12393.0
+-- by ATR mult (median over t x K):
+     IS_net  OOS_net
+atr                 
+2    4895.0  14976.0
+3    3906.0  14675.0
+4    8674.0  18336.0
+
+===== slippage 0.06%/side
+-- one-at-a-time perturbations of the chosen config
+                              IS_n    IS_net  IS_pf  IS_t_day  OOS_n   OOS_net  OOS_pf  OOS_t_day   OOS_ex3
+name                                                                                                       
+t1015_pc_all_k3_atr3_ratchet   171  26273.67   1.28      1.07    192   2165.77    1.02       0.11 -11830.81
+t1000_pc_all_k3_atr3_ratchet   171  15179.30   1.14      0.55    192   7653.85    1.08       0.35  -7593.12
+t1030_pc_all_k3_atr3_ratchet   171  15447.29   1.16      0.67    192   5415.78    1.06       0.28  -7988.24
+t0945_pc_all_k3_atr3_ratchet   171  -6329.84   0.95     -0.26    192  24473.24    1.26       1.09   5261.57
+t1045_pc_all_k3_atr3_ratchet   171 -11745.41   0.88     -0.56    192  -4416.19    0.95      -0.22 -17173.64
+t1015_pc_all_k2_atr3_ratchet   114   6738.26   1.10      0.34    128  17686.40    1.29       1.01   3689.83
+t1015_pc_all_k4_atr3_ratchet   228  19239.65   1.15      0.71    256  18038.87    1.14       0.80   4042.30
+t1015_pc_all_k1_atr3_ratchet    57   1070.90   1.03      0.08     64  15600.77    1.47       1.14   2178.22
+t1015_pc_all_k5_atr3_ratchet   285  23297.46   1.15      0.77    320   2568.05    1.02       0.11 -11428.53
+t1015_pc_all_k3_atr2_ratchet   171  18122.03   1.21      0.78    192   7513.36    1.08       0.41  -6483.22
+t1015_pc_all_k3_atr4_ratchet   171  22087.20   1.22      0.86    192   2552.37    1.03       0.13 -11444.20
+-- 3x3x3 cube (t 10:00/10:15/10:30 x K 2/3/4 x ATR 2/3/4): 27 configs
+   IS  net>0: 24/27  median IS net 6,738
+   OOS net>0: 24/27  median OOS net 10,880  min -4,127  max 25,098
+   OOS t_day: median 0.55  max 1.21  count t>2: 0
+   OOS ex-top3 > 0: 9/27
+-- full 75-config grid: OOS net>0 57/75; OOS t>2: 2; IS t>2: 0
+-- IS-vs-OOS rank correlation across all 75 configs: Spearman 0.20 (naive perm p=0.086; configs overlap so p is optimistic)
+   t0945: IS net median   -6,330 | OOS net median   12,600
+   t1000: IS net median    2,242 | OOS net median   10,654
+   t1015: IS net median    6,738 | OOS net median   14,064
+   t1030: IS net median    4,541 | OOS net median    7,124
+   t1045: IS net median  -12,519 | OOS net median   -4,416
+-- chosen config rank: IS 1/75, OOS 55/75
+-- best IS config in this grid: t1015_pc_all_k3_atr3_ratchet IS 26,274 -> OOS 2,166
+-- by K (median over t x ATR):
+    IS_net  OOS_net
+k                  
+1  -3836.0  15601.0
+2   4269.0  16264.0
+3  13227.0   7124.0
+4   -843.0   4568.0
+5  -8640.0    -13.0
+-- by ATR mult (median over t x K):
+     IS_net  OOS_net
+atr                 
+2    -843.0   7124.0
+3    1071.0   6095.0
+4    4238.0  12600.0

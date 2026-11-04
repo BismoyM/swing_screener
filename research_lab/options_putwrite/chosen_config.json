@@ -1,0 +1,15 @@
+{
+  "name": "NIFTY-W|G3_put_vrp0|k1.0",
+  "cfg": {
+    "sym": "NIFTY",
+    "cycle": "W",
+    "mode": "PUT",
+    "k": 1.0,
+    "w": 0.5,
+    "sma": null,
+    "vrp": 0.0,
+    "stop": null
+  },
+  "IS_sharpe": 1.41,
+  "selected_on": "IS only (mean-of-cell rule)"
+}

@@ -1,0 +1,11 @@
+IS nets of the 25 searched configs reproduce selection_log: {'t1015_pc_all_k3_atr3_ratchet': 32948.0, 't1000_pc_all_k3_atr3_ratchet': 21881.0, 't0945_open_all_k3_none': -25142.0}
+DSR with N=25 trials: SR_hat/day=0.177 (ann 2.80), E[max SR | null]=0.194/day (ann 3.07) -> DSR=0.45
+DSR with N= 9 trials: SR_hat/day=0.177 (ann 2.80), E[max SR | null]=0.148/day (ann 2.34) -> DSR=0.59
+PSR(SR>0) for the chosen config alone, no multiple-testing haircut: 0.92  (avg pairwise corr of the 25 trials 0.67)
+PBO[researcher's 25-config search space] configs=25 days=121 splits=252: P(IS-best is below OOS median) = 0.82; median OOS relative rank of IS-best = 0.34
+PBO[75-config t x K x ATR neighbourhood] configs=75 days=121 splits=252: P(IS-best is below OOS median) = 0.44; median OOS relative rank of IS-best = 0.54
+
+IS: picks minus eligible-universe average (same exits): 38.3 bps/trade/day, day-clustered t=1.83, days with positive excess 32/57
+OOS: picks minus eligible-universe average (same exits): 29.2 bps/trade/day, day-clustered t=1.89, days with positive excess 37/64
+IS: equal-weight ensemble of the 27-config cube: total 15,722/config-equivalent, per-day t=0.73
+OOS: equal-weight ensemble of the 27-config cube: total 18,064/config-equivalent, per-day t=1.01

@@ -61,6 +61,12 @@ DB_TARGETS: List[Tuple[str, str]] = [
     (os.path.join(HOME, "swing_paper_trading.db"), "swing_paper_trading"),
     (os.path.join(HOME, "swing_screener_journal.db"), "swing_screener_journal"),
     (os.path.join(REPO, "data", "outcomes", "outcome_store.db"), "outcome_store"),
+    (os.path.join(HOME, "options_paper_trading.db"), "options_paper_trading"),
+    (os.path.join(HOME, "options_learning.db"), "options_learning"),
+    (os.path.join(HOME, "options_oi_history.db"), "options_oi_history"),
+    (os.path.join(HOME, "regime_history.db"), "regime_history"),
+    (os.path.join(HOME, "learning_shadow.db"), "learning_shadow"),
+    (os.path.join(HOME, "forward_test.db"), "forward_test"),
 ]
 
 # Small JSON / text state files worth snapshotting alongside the DBs.

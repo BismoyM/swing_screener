@@ -1,0 +1,65 @@
+=== (4a) daily betas of the invested book vs NIFTY, 2010-02..2020-12
+  fo      invested days 1943  beta 0.97  downside beta 1.31  NIFTY<-3% days 3: avg NIFTY -4.26% book -6.65% (ratio 1.56)  worst book day -11.33% on 2015-08-24
+          invested months with NIFTY < -3%: 17  avg NIFTY -5.2% book -4.5%  -> implied book loss in a NIFTY -16% month (Jan-2008 analogue, rule fully invested): -26.1% (OLS on down months), -15.5% (daily beta)
+  pit100  invested days 1943  beta 1.08  downside beta 1.35  NIFTY<-3% days 3: avg NIFTY -4.26% book -6.62% (ratio 1.56)  worst book day -11.73% on 2015-08-24
+          invested months with NIFTY < -3%: 17  avg NIFTY -5.2% book -3.9%  -> implied book loss in a NIFTY -16% month (Jan-2008 analogue, rule fully invested): -13.8% (OLS on down months), -17.3% (daily beta)
+  pit150  invested days 1943  beta 1.04  downside beta 1.37  NIFTY<-3% days 3: avg NIFTY -4.26% book -6.98% (ratio 1.64)  worst book day -12.36% on 2015-08-24
+          invested months with NIFTY < -3%: 17  avg NIFTY -5.2% book -4.0%  -> implied book loss in a NIFTY -16% month (Jan-2008 analogue, rule fully invested): -16.3% (OLS on down months), -16.7% (daily beta)
+  pit200  invested days 1943  beta 1.01  downside beta 1.37  NIFTY<-3% days 3: avg NIFTY -4.26% book -7.12% (ratio 1.67)  worst book day -12.74% on 2015-08-24
+          invested months with NIFTY < -3%: 17  avg NIFTY -5.2% book -4.8%  -> implied book loss in a NIFTY -16% month (Jan-2008 analogue, rule fully invested): -27.4% (OLS on down months), -16.1% (daily beta)
+
+=== (4b) election day 2024-06-04 and other single-day shocks (book, fo list, IS period)
+  fo      2024-06-04: book -13.13%  NIFTY -5.93%
+  fo      2020-03-23: book +0.00%  NIFTY -12.98%
+  fo      2016-11-09: book -4.53%  NIFTY -1.31%
+  fo      2015-08-24: book -11.33%  NIFTY -5.92%
+  fo      2018-10-04: book -3.41%  NIFTY -2.39%
+  fo      2022-03-07: book +0.00%  NIFTY -2.35%
+  pit150  2024-06-04: book -15.51%  NIFTY -5.93%
+  pit150  2020-03-23: book +0.00%  NIFTY -12.98%
+  pit150  2016-11-09: book -4.15%  NIFTY -1.31%
+  pit150  2015-08-24: book -12.36%  NIFTY -5.92%
+  pit150  2018-10-04: book -3.52%  NIFTY -2.39%
+  pit150  2022-03-07: book +0.00%  NIFTY -2.35%
+
+=== (4c) worst momentum-minus-universe months (ranking 'crash' risk), OOS
+  fo:
+         gross     ew  spread  nifty
+month                               
+2014-03 -0.012  0.114  -0.126  0.068
+2014-05  0.066  0.164  -0.098  0.080
+2016-11 -0.149 -0.059  -0.089 -0.048
+2018-03 -0.100 -0.049  -0.051 -0.036
+2016-12 -0.066 -0.019  -0.047 -0.005
+  pit150:
+         gross     ew  spread  nifty
+month                               
+2014-03  0.011  0.107  -0.096  0.068
+2015-04 -0.099 -0.031  -0.068 -0.036
+2014-07 -0.092 -0.028  -0.064  0.014
+2018-03 -0.113 -0.052  -0.060 -0.036
+2010-05 -0.097 -0.038  -0.059 -0.036
+
+=== (4d) sample-size arithmetic for the edge vs NIFTY TRI (OOS 2010-02..2020-12)
+  fo        excess +15.7%/yr  tracking error 21.4%/yr  s.e. of mean excess ~6.5%/yr  -> years of data for t=2 at this excess: 7
+  pit100    excess +2.8%/yr  tracking error 19.4%/yr  s.e. of mean excess ~5.9%/yr  -> years of data for t=2 at this excess: 186
+  pit150    excess +5.9%/yr  tracking error 21.0%/yr  s.e. of mean excess ~6.4%/yr  -> years of data for t=2 at this excess: 51
+  pit200    excess +10.7%/yr  tracking error 22.7%/yr  s.e. of mean excess ~6.9%/yr  -> years of data for t=2 at this excess: 18
+  fo&pit150 excess +6.5%/yr  tracking error 19.5%/yr  s.e. of mean excess ~5.9%/yr  -> years of data for t=2 at this excess: 37
+
+=== (4e) break-even dead-name count: number of 'one slot (10%) loses 40% in a month' events in 2010-20 that would bring the strategy down to NIFTY TRI
+  pit100    CAGR 14.4% vs TRI 11.5%: wealth ratio 1.32 -> 7 events
+  pit150    CAGR 17.4% vs TRI 11.5%: wealth ratio 1.75 -> 14 events
+  pit200    CAGR 22.3% vs TRI 11.5%: wealth ratio 2.72 -> 25 events
+  fo&pit150 CAGR 18.0% vs TRI 11.5%: wealth ratio 1.85 -> 15 events
+  fo        CAGR 27.3% vs TRI 11.5%: wealth ratio 4.22 -> 35 events
+
+=== (5b) naive entries with the same monthly exits, same 200-dma filter and same costs (OOS)
+  fo      rule   CAGR  27.6%  stock-month win 0.576  months positive 0.534
+  fo      liq10  CAGR   4.5%  stock-month win 0.521  months positive 0.351
+  fo      low10  CAGR   5.3%  stock-month win 0.488  months positive 0.405
+  fo      NIFTY itself in the same invested months: positive 0.543
+  pit150  rule   CAGR  17.7%  stock-month win 0.553  months positive 0.496
+  pit150  liq10  CAGR   4.4%  stock-month win 0.520  months positive 0.359
+  pit150  low10  CAGR  -2.3%  stock-month win 0.486  months positive 0.359
+  pit150  NIFTY itself in the same invested months: positive 0.543

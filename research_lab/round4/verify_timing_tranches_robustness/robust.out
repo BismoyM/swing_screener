@@ -1,0 +1,247 @@
+==============================================================================================================
+A. HEADLINE NUMBERS AND THE PRE-REGISTERED DECISION AT 0.20 / 0.25 / 0.40 %/side (full windows)
+==============================================================================================================
+pit_top100    cost 0.0020: L 17.73% (rank 2/21) | median day 13.38% [10.5..18.7, SD 2.39] | K4 canon 14.51% | K4 phases med 14.06% (SD 0.47) | K21 13.91% | TR 11.13%
+                maxDD: L -37.3% median-day -42.2% K4 -34.9% | cond1 pass (K4-median +1.13 pt) cond2 pass | luck share of L's edge 66%
+pit_top100    cost 0.0025: L 17.33% (rank 2/21) | median day 13.00% [10.2..18.3, SD 2.38] | K4 canon 14.12% | K4 phases med 13.67% (SD 0.47) | K21 13.52% | TR 11.13%
+                maxDD: L -37.6% median-day -42.5% K4 -35.2% | cond1 pass (K4-median +1.12 pt) cond2 pass | luck share of L's edge 70%
+pit_top100    cost 0.0040: L 16.16% (rank 2/21) | median day 11.87% [9.0..17.2, SD 2.37] | K4 canon 12.98% | K4 phases med 12.54% (SD 0.47) | K21 12.38% | TR 11.13%
+                maxDD: L -38.5% median-day -43.3% K4 -36.1% | cond1 pass (K4-median +1.11 pt) cond2 pass | luck share of L's edge 85%
+pit_top150    cost 0.0020: L 20.59% (rank 5/21) | median day 17.86% [14.5..21.6, SD 2.48] | K4 canon 17.71% | K4 phases med 18.55% (SD 0.37) | K21 18.42% | TR 11.13%
+                maxDD: L -36.1% median-day -43.1% K4 -36.9% | cond1 FAIL (K4-median -0.15 pt) cond2 pass | luck share of L's edge 29%
+pit_top150    cost 0.0025: L 20.17% (rank 5/21) | median day 17.45% [14.1..21.1, SD 2.48] | K4 canon 17.30% | K4 phases med 18.14% (SD 0.37) | K21 18.02% | TR 11.13%
+                maxDD: L -36.4% median-day -43.4% K4 -37.4% | cond1 FAIL (K4-median -0.15 pt) cond2 pass | luck share of L's edge 30%
+pit_top150    cost 0.0040: L 18.89% (rank 6/21) | median day 16.25% [13.0..19.9, SD 2.46] | K4 canon 16.07% | K4 phases med 16.92% (SD 0.37) | K21 16.79% | TR 11.13%
+                maxDD: L -37.2% median-day -44.3% K4 -39.0% | cond1 FAIL (K4-median -0.18 pt) cond2 pass | luck share of L's edge 34%
+pit_top200    cost 0.0020: L 24.46% (rank 2/21) | median day 20.40% [16.6..25.6, SD 2.36] | K4 canon 21.00% | K4 phases med 20.99% (SD 0.77) | K21 21.14% | TR 11.13%
+                maxDD: L -33.1% median-day -46.3% K4 -36.6% | cond1 pass (K4-median +0.61 pt) cond2 pass | luck share of L's edge 30%
+pit_top200    cost 0.0025: L 24.05% (rank 2/21) | median day 19.98% [16.2..25.2, SD 2.36] | K4 canon 20.59% | K4 phases med 20.57% (SD 0.77) | K21 20.73% | TR 11.13%
+                maxDD: L -33.3% median-day -46.7% K4 -37.2% | cond1 pass (K4-median +0.61 pt) cond2 pass | luck share of L's edge 31%
+pit_top200    cost 0.0040: L 22.78% (rank 2/21) | median day 18.74% [14.9..23.9, SD 2.34] | K4 canon 19.35% | K4 phases med 19.30% (SD 0.76) | K21 19.47% | TR 11.13%
+                maxDD: L -34.8% median-day -47.7% K4 -38.8% | cond1 pass (K4-median +0.61 pt) cond2 pass | luck share of L's edge 35%
+fo_panel      cost 0.0020: L 20.29% (rank 7/21) | median day 18.25% [14.3..23.1, SD 2.73] | K4 canon 20.79% | K4 phases med 18.41% (SD 1.27) | K21 18.56% | TR 9.74%
+                maxDD: L -16.8% median-day -21.5% K4 -16.3% | cond1 pass (K4-median +2.54 pt) cond2 pass | luck share of L's edge 19%
+fo_panel      cost 0.0025: L 19.89% (rank 7/21) | median day 17.89% [13.9..22.7, SD 2.72] | K4 canon 20.42% | K4 phases med 18.04% (SD 1.26) | K21 18.19% | TR 9.74%
+                maxDD: L -16.8% median-day -21.7% K4 -16.3% | cond1 pass (K4-median +2.53 pt) cond2 pass | luck share of L's edge 20%
+fo_panel      cost 0.0040: L 18.79% (rank 7/21) | median day 16.96% [12.9..21.7, SD 2.72] | K4 canon 19.34% | K4 phases med 16.94% (SD 1.27) | K21 17.10% | TR 9.74%
+                maxDD: L -16.7% median-day -22.3% K4 -16.2% | cond1 pass (K4-median +2.37 pt) cond2 pass | luck share of L's edge 20%
+fo_panel_fix  cost 0.0020: L 21.28% (rank 6/21) | median day 18.91% [15.1..25.0, SD 2.88] | K4 canon 21.74% | K4 phases med 19.74% (SD 1.32) | K21 19.57% | TR 9.74%
+                maxDD: L -16.8% median-day -21.2% K4 -16.3% | cond1 pass (K4-median +2.83 pt) cond2 pass | luck share of L's edge 21%
+fo_panel_fix  cost 0.0025: L 20.89% (rank 6/21) | median day 18.56% [14.7..24.7, SD 2.88] | K4 canon 21.36% | K4 phases med 19.38% (SD 1.32) | K21 19.20% | TR 9.74%
+                maxDD: L -16.8% median-day -21.4% K4 -16.3% | cond1 pass (K4-median +2.80 pt) cond2 pass | luck share of L's edge 21%
+fo_panel_fix  cost 0.0040: L 19.78% (rank 6/21) | median day 17.56% [13.7..23.5, SD 2.87] | K4 canon 20.28% | K4 phases med 18.28% (SD 1.32) | K21 18.12% | TR 9.74%
+                maxDD: L -16.7% median-day -22.0% K4 -16.3% | cond1 pass (K4-median +2.72 pt) cond2 pass | luck share of L's edge 22%
+
+==============================================================================================================
+B. SUB-PERIODS (each window on its own; K4 / K21 = fresh equal split at the window start)
+==============================================================================================================
+-- cost 0.200%/side.  columns: CAGR of L (rank of 21) | median day | K4 {5,11,16,L} | K21 | NIFTY TR || median-day ex TR | L-median | K4-median | maxDD L / median / K4 | decision cond1, cond2
+  pit_top100   2010-03..2014-12             L   23.2% ( 2) med   16.2% K4   17.4% K21   16.8% TR  12.8% || exTR  +3.37 L-med  +7.04 K4-med  +1.22 || DD -20.8/-30.6/-27.1 | pass pass
+  pit_top100   2015-01..2019-12             L    4.9% (12) med    5.7% K4    4.1% K21    5.3% TR   9.4% || exTR  -3.72 L-med  -0.79 K4-med  -1.62 || DD -26.6/-25.4/-21.2 | FAIL pass
+  pit_top100   2020-01..2026-10             L   24.1% ( 1) med   17.4% K4   20.1% K21   18.1% TR  11.2% || exTR  +6.12 L-med  +6.70 K4-med  +2.79 || DD -37.3/-40.2/-34.4 | pass pass
+  pit_top100   2020-01..2026-10 ex Feb-Apr20 L   25.1% ( 2) med   22.2% K4   24.3% K21   21.7% TR  15.0% || exTR  +7.21 L-med  +2.97 K4-med  +2.09 || DD       n/a         | pass 
+  pit_top100   2021-01..2026-10             L   24.4% ( 2) med   20.8% K4   23.6% K21   20.6% TR  10.4% || exTR +10.38 L-med  +3.65 K4-med  +2.80 || DD -37.3/-40.2/-33.7 | pass pass
+  pit_top150   2010-03..2014-12             L   30.1% ( 3) med   25.8% K4   26.0% K21   26.1% TR  12.8% || exTR +13.01 L-med  +4.25 K4-med  +0.23 || DD -17.8/-27.6/-23.5 | pass pass
+  pit_top150   2015-01..2019-12             L    4.3% (16) med    5.0% K4    2.9% K21    5.7% TR   9.4% || exTR  -4.44 L-med  -0.61 K4-med  -2.02 || DD -36.1/-31.2/-32.1 | FAIL FAIL
+  pit_top150   2020-01..2026-10             L   27.1% ( 7) med   21.9% K4   23.8% K21   23.2% TR  11.2% || exTR +10.65 L-med  +5.19 K4-med  +1.92 || DD -31.4/-40.9/-32.9 | pass pass
+  pit_top150   2020-01..2026-10 ex Feb-Apr20 L   28.4% (11) med   28.3% K4   28.3% K21   27.1% TR  15.0% || exTR +13.31 L-med  +0.11 K4-med  +0.05 || DD       n/a         | pass 
+  pit_top150   2021-01..2026-10             L   26.1% ( 6) med   24.6% K4   25.4% K21   23.6% TR  10.4% || exTR +14.19 L-med  +1.55 K4-med  +0.81 || DD -31.4/-39.4/-32.7 | pass pass
+  pit_top200   2010-03..2014-12             L   35.1% ( 4) med   29.6% K4   30.0% K21   30.5% TR  12.8% || exTR +16.77 L-med  +5.52 K4-med  +0.44 || DD -25.6/-28.8/-28.2 | pass pass
+  pit_top200   2015-01..2019-12             L    7.9% (12) med    8.5% K4    7.5% K21    8.7% TR   9.4% || exTR  -0.95 L-med  -0.54 K4-med  -0.96 || DD -33.1/-34.9/-32.5 | FAIL pass
+  pit_top200   2020-01..2026-10             L   30.4% ( 3) med   23.3% K4   25.0% K21   24.3% TR  11.2% || exTR +12.10 L-med  +7.04 K4-med  +1.62 || DD -30.1/-43.4/-35.4 | pass pass
+  pit_top200   2020-01..2026-10 ex Feb-Apr20 L   32.9% ( 3) med   30.0% K4   30.6% K21   29.1% TR  15.0% || exTR +15.03 L-med  +2.90 K4-med  +0.59 || DD       n/a         | pass 
+  pit_top200   2021-01..2026-10             L   26.5% ( 2) med   22.6% K4   23.9% K21   22.2% TR  10.4% || exTR +12.18 L-med  +3.97 K4-med  +1.38 || DD -30.1/-43.4/-35.6 | pass pass
+  fo_panel     2022-03..2024-06             L   31.9% (13) med   32.5% K4   36.7% K21   34.6% TR  18.1% || exTR +14.38 L-med  -0.59 K4-med  +4.21 || DD -16.8/-18.9/-16.3 | pass pass
+  fo_panel     2024-07..2026-08             L    9.0% ( 4) med    4.3% K4    6.2% K21    3.8% TR   1.4% || exTR  +2.83 L-med  +4.73 K4-med  +1.98 || DD -11.8/-15.5/-11.8 | pass pass
+  fo_panel_fix 2022-03..2024-06             L   34.6% (12) med   34.6% K4   39.0% K21   36.9% TR  18.1% || exTR +16.52 L-med  -0.03 K4-med  +4.37 || DD -16.8/-18.5/-16.3 | pass pass
+  fo_panel_fix 2024-07..2026-08             L    8.5% ( 4) med    4.1% K4    6.0% K21    3.7% TR   1.4% || exTR  +2.69 L-med  +4.34 K4-med  +1.89 || DD -13.2/-15.5/-12.3 | pass pass
+-- cost 0.400%/side.  columns: CAGR of L (rank of 21) | median day | K4 {5,11,16,L} | K21 | NIFTY TR || median-day ex TR | L-median | K4-median | maxDD L / median / K4 | decision cond1, cond2
+  pit_top100   2010-03..2014-12             L   21.6% ( 2) med   14.6% K4   15.8% K21   15.3% TR  12.8% || exTR  +1.76 L-med  +7.04 K4-med  +1.24 || DD -20.9/-31.3/-27.6 | pass pass
+  pit_top100   2015-01..2019-12             L    3.4% (13) med    4.2% K4    2.6% K21    3.9% TR   9.4% || exTR  -5.24 L-med  -0.79 K4-med  -1.56 || DD -28.9/-26.3/-22.6 | FAIL pass
+  pit_top100   2020-01..2026-10             L   22.5% ( 1) med   15.7% K4   18.6% K21   16.6% TR  11.2% || exTR  +4.51 L-med  +6.72 K4-med  +2.85 || DD -38.5/-41.3/-35.6 | pass pass
+  pit_top100   2020-01..2026-10 ex Feb-Apr20 L   23.5% ( 3) med   20.6% K4   22.7% K21   20.1% TR  15.0% || exTR  +5.60 L-med  +2.97 K4-med  +2.10 || DD       n/a         | pass 
+  pit_top100   2021-01..2026-10             L   22.8% ( 2) med   19.1% K4   21.9% K21   19.0% TR  10.4% || exTR  +8.75 L-med  +3.66 K4-med  +2.82 || DD -38.5/-41.3/-34.8 | pass pass
+  pit_top150   2010-03..2014-12             L   28.1% ( 3) med   24.1% K4   24.2% K21   24.4% TR  12.8% || exTR +11.31 L-med  +4.04 K4-med  +0.14 || DD -18.0/-28.8/-24.0 | pass pass
+  pit_top150   2015-01..2019-12             L    2.9% (16) med    3.5% K4    1.5% K21    4.2% TR   9.4% || exTR  -5.92 L-med  -0.62 K4-med  -2.03 || DD -37.2/-33.0/-33.4 | FAIL FAIL
+  pit_top150   2020-01..2026-10             L   25.3% ( 7) med   20.3% K4   22.2% K21   21.5% TR  11.2% || exTR  +9.03 L-med  +5.08 K4-med  +1.89 || DD -32.6/-41.1/-33.9 | pass pass
+  pit_top150   2020-01..2026-10 ex Feb-Apr20 L   26.6% (12) med   26.7% K4   26.6% K21   25.4% TR  15.0% || exTR +11.70 L-med  -0.03 K4-med  -0.03 || DD       n/a         | FAIL 
+  pit_top150   2021-01..2026-10             L   24.4% ( 6) med   22.8% K4   23.7% K21   21.9% TR  10.4% || exTR +12.44 L-med  +1.59 K4-med  +0.88 || DD -32.6/-40.2/-33.7 | pass pass
+  pit_top200   2010-03..2014-12             L   33.3% ( 4) med   27.8% K4   28.2% K21   28.8% TR  12.8% || exTR +14.99 L-med  +5.52 K4-med  +0.46 || DD -26.2/-29.6/-28.8 | pass pass
+  pit_top200   2015-01..2019-12             L    6.4% (12) med    7.0% K4    6.0% K21    7.2% TR   9.4% || exTR  -2.36 L-med  -0.61 K4-med  -1.06 || DD -34.8/-35.8/-33.8 | FAIL pass
+  pit_top200   2020-01..2026-10             L   28.6% ( 3) med   21.6% K4   23.2% K21   22.6% TR  11.2% || exTR +10.34 L-med  +7.04 K4-med  +1.68 || DD -31.5/-44.5/-36.6 | pass pass
+  pit_top200   2020-01..2026-10 ex Feb-Apr20 L   31.1% ( 3) med   28.2% K4   28.8% K21   27.3% TR  15.0% || exTR +13.24 L-med  +2.91 K4-med  +0.62 || DD       n/a         | pass 
+  pit_top200   2021-01..2026-10             L   24.7% ( 2) med   20.8% K4   22.2% K21   20.5% TR  10.4% || exTR +10.46 L-med  +3.91 K4-med  +1.37 || DD -31.5/-44.5/-36.7 | pass pass
+  fo_panel     2022-03..2024-06             L   30.0% (14) med   30.5% K4   34.9% K21   32.7% TR  18.1% || exTR +12.40 L-med  -0.52 K4-med  +4.36 || DD -16.7/-19.5/-16.2 | pass pass
+  fo_panel     2024-07..2026-08             L    7.9% ( 4) med    3.1% K4    5.1% K21    2.7% TR   1.4% || exTR  +1.70 L-med  +4.74 K4-med  +2.01 || DD -12.1/-15.7/-12.2 | pass pass
+  fo_panel_fix 2022-03..2024-06             L   32.7% (12) med   32.7% K4   37.1% K21   35.1% TR  18.1% || exTR +14.63 L-med  -0.08 K4-med  +4.40 || DD -16.7/-19.1/-16.3 | pass pass
+  fo_panel_fix 2024-07..2026-08             L    7.4% ( 4) med    2.9% K4    4.9% K21    2.6% TR   1.4% || exTR  +1.51 L-med  +4.43 K4-med  +1.98 || DD -13.5/-15.7/-12.9 | pass pass
+
+==============================================================================================================
+C. REMOVE-THE-BEST-3-MONTHS VARIANTS (full window, monthly returns; CAGR of the remaining months)
+==============================================================================================================
+-- cost 0.200%/side.  L (rank) | median day | K4 canon | K21 | NIFTY TR || median-day ex TR | L ex TR | K4>=median?
+  pit_top100   none                               L  17.74% ( 2) med  13.39% K4  14.52% K21  13.91% TR  11.13% ||  +2.25  +6.61 yes  []
+  pit_top100   3 best NIFTY months                L  17.58% ( 2) med  13.27% K4  14.31% K21  13.71% TR   8.85% ||  +4.42  +8.73 yes  [2020-04;2012-01;2010-09]
+  pit_top100   3 months L beat median most        L  16.16% ( 3) med  13.60% K4  14.66% K21  14.06% TR  12.84% ||  +0.76  +3.31 yes  [2020-03;2011-04;2014-06]
+  pit_top100   3 months K4 beat median most       L  16.82% ( 3) med  13.54% K4  14.13% K21  13.75% TR  11.74% ||  +1.81  +5.08 yes  [2026-03;2022-08;2015-07]
+  pit_top100   3 months K4 lagged median most     L  18.25% ( 2) med  14.06% K4  15.42% K21  14.61% TR  12.72% ||  +1.34  +5.53 yes  [2020-03;2018-04;2016-12]
+  pit_top100   3 widest cross-day spread          L  17.95% ( 2) med  13.46% K4  15.34% K21  14.44% TR  12.52% ||  +0.94  +5.43 yes  [2020-03;2017-01;2022-03]
+  pit_top100   3 best median-day months           L  13.94% ( 2) med   9.76% K4  10.75% K21  10.16% TR  10.79% ||  -1.04  +3.15 yes  [2024-01;2023-11;2023-09]
+  pit_top100   own 3 best months (each series)    L  13.87% ( 2) med   9.68% K4  10.75% K21  10.16% TR   8.85% ||  +0.83  +5.02 yes  [own]
+  pit_top150   none                               L  20.60% ( 5) med  17.87% K4  17.72% K21  18.43% TR  11.13% ||  +6.73  +9.47 NO  []
+  pit_top150   3 best NIFTY months                L  20.47% ( 6) med  17.85% K4  17.72% K21  18.43% TR   8.85% ||  +9.00 +11.62 NO  [2020-04;2012-01;2010-09]
+  pit_top150   3 months L beat median most        L  19.57% (11) med  19.09% K4  18.74% K21  19.51% TR  13.30% ||  +5.79  +6.27 NO  [2020-03;2022-08;2012-05]
+  pit_top150   3 months K4 beat median most       L  20.39% ( 9) med  19.46% K4  18.05% K21  19.30% TR  12.08% ||  +7.38  +8.31 NO  [2022-08;2026-03;2022-05]
+  pit_top150   3 months K4 lagged median most     L  21.50% ( 7) med  19.97% K4  19.91% K21  20.21% TR  13.02% ||  +6.95  +8.47 NO  [2020-03;2018-04;2016-11]
+  pit_top150   3 widest cross-day spread          L  19.88% ( 6) med  18.71% K4  18.45% K21  18.83% TR  12.67% ||  +6.04  +7.21 NO  [2020-03;2017-01;2025-05]
+  pit_top150   3 best median-day months           L  16.78% ( 5) med  14.11% K4  13.93% K21  14.56% TR  10.52% ||  +3.60  +6.27 NO  [2014-06;2024-01;2021-02]
+  pit_top150   own 3 best months (each series)    L  16.78% ( 5) med  13.95% K4  13.93% K21  14.56% TR   8.85% ||  +5.10  +7.93 NO  [own]
+  pit_top200   none                               L  24.47% ( 2) med  20.40% K4  21.01% K21  21.15% TR  11.13% ||  +9.27 +13.34 yes  []
+  pit_top200   3 best NIFTY months                L  24.21% ( 2) med  20.20% K4  20.72% K21  20.84% TR   8.85% || +11.35 +15.36 yes  [2020-04;2012-01;2010-09]
+  pit_top200   3 months L beat median most        L  23.27% ( 5) med  21.71% K4  21.52% K21  21.65% TR  12.73% ||  +8.99 +10.55 NO  [2020-03;2015-07;2022-08]
+  pit_top200   3 months K4 beat median most       L  23.91% ( 4) med  21.22% K4  20.95% K21  21.59% TR  11.70% ||  +9.52 +12.21 NO  [2022-05;2015-07;2011-05]
+  pit_top200   3 months K4 lagged median most     L  25.38% ( 2) med  21.64% K4  22.13% K21  21.92% TR  12.49% ||  +9.16 +12.89 yes  [2013-10;2020-03;2016-12]
+  pit_top200   3 widest cross-day spread          L  24.86% ( 2) med  21.78% K4  22.09% K21  21.80% TR  12.52% ||  +9.26 +12.34 yes  [2020-03;2022-03;2017-01]
+  pit_top200   3 best median-day months           L  20.34% ( 2) med  16.60% K4  16.99% K21  17.09% TR  11.03% ||  +5.58  +9.32 yes  [2014-06;2020-09;2024-01]
+  pit_top200   own 3 best months (each series)    L  20.34% ( 2) med  16.43% K4  16.99% K21  17.09% TR   8.85% ||  +7.58 +11.50 yes  [own]
+  fo_panel     none                               L  20.31% ( 7) med  18.26% K4  20.81% K21  18.57% TR   9.75% ||  +8.52 +10.57 yes  []
+  fo_panel     3 best NIFTY months                L  18.84% ( 7) med  16.65% K4  19.13% K21  16.87% TR   4.41% || +12.24 +14.43 yes  [2022-07;2023-12;2026-04]
+  fo_panel     3 months L beat median most        L  20.49% (15) med  21.84% K4  23.41% K21  22.07% TR  12.66% ||  +9.18  +7.83 yes  [2022-08;2025-01;2026-03]
+  fo_panel     3 months K4 beat median most       L  23.95% ( 6) med  22.52% K4  23.67% K21  22.36% TR   9.94% || +12.57 +14.01 yes  [2022-04;2025-01;2022-03]
+  fo_panel     3 months K4 lagged median most     L  22.53% ( 9) med  20.34% K4  23.98% K21  21.09% TR  11.41% ||  +8.92 +11.11 yes  [2024-12;2023-02;2024-11]
+  fo_panel     3 widest cross-day spread          L  22.87% (18) med  24.19% K4  25.07% K21  24.35% TR  14.40% ||  +9.79  +8.46 yes  [2025-01;2022-05;2026-03]
+  fo_panel     3 best median-day months           L  11.56% ( 8) med  10.46% K4  12.21% K21  10.36% TR   6.18% ||  +4.28  +5.38 yes  [2023-11;2023-12;2025-06]
+  fo_panel     own 3 best months (each series)    L  11.42% ( 8) med  10.12% K4  12.20% K21  10.36% TR   4.41% ||  +5.71  +7.01 yes  [own]
+  fo_panel_fix none                               L  21.29% ( 6) med  18.92% K4  21.76% K21  19.59% TR   9.75% ||  +9.18 +11.55 yes  []
+  fo_panel_fix 3 best NIFTY months                L  19.87% ( 6) med  17.26% K4  20.13% K21  17.92% TR   4.41% || +12.85 +15.47 yes  [2022-07;2023-12;2026-04]
+  fo_panel_fix 3 months L beat median most        L  21.53% (13) med  22.66% K4  24.44% K21  23.19% TR  12.66% || +10.01  +8.87 yes  [2022-08;2025-01;2026-03]
+  fo_panel_fix 3 months K4 beat median most       L  24.76% ( 7) med  23.34% K4  24.67% K21  23.38% TR   9.94% || +13.39 +14.81 yes  [2025-01;2022-04;2022-03]
+  fo_panel_fix 3 months K4 lagged median most     L  23.59% ( 9) med  20.98% K4  25.02% K21  22.19% TR  11.41% ||  +9.57 +12.17 yes  [2024-12;2023-02;2024-11]
+  fo_panel_fix 3 widest cross-day spread          L  23.87% (16) med  25.37% K4  26.08% K21  25.47% TR  14.40% || +10.96  +9.47 yes  [2025-01;2022-05;2026-03]
+  fo_panel_fix 3 best median-day months           L  13.10% ( 7) med  11.10% K4  13.15% K21  11.19% TR   6.45% ||  +4.65  +6.66 yes  [2023-11;2023-12;2023-09]
+  fo_panel_fix own 3 best months (each series)    L  12.43% ( 7) med  10.67% K4  13.15% K21  11.19% TR   4.41% ||  +6.26  +8.03 yes  [own]
+-- cost 0.400%/side.  L (rank) | median day | K4 canon | K21 | NIFTY TR || median-day ex TR | L ex TR | K4>=median?
+  pit_top100   none                               L  16.16% ( 2) med  11.88% K4  12.99% K21  12.39% TR  11.13% ||  +0.75  +5.03 yes  []
+  pit_top100   3 best NIFTY months                L  15.99% ( 2) med  11.75% K4  12.76% K21  12.17% TR   8.85% ||  +2.90  +7.14 yes  [2020-04;2012-01;2010-09]
+  pit_top100   3 months L beat median most        L  14.62% ( 3) med  12.11% K4  13.14% K21  12.54% TR  12.84% ||  -0.74  +1.77 yes  [2020-03;2011-04;2014-06]
+  pit_top100   3 months K4 beat median most       L  15.27% ( 3) med  12.04% K4  12.62% K21  12.24% TR  11.74% ||  +0.30  +3.53 yes  [2026-03;2022-08;2015-07]
+  pit_top100   3 months K4 lagged median most     L  16.68% ( 2) med  12.52% K4  13.88% K21  13.09% TR  12.72% ||  -0.19  +3.96 yes  [2018-04;2020-03;2016-12]
+  pit_top100   3 widest cross-day spread          L  16.39% ( 2) med  11.96% K4  13.81% K21  12.92% TR  12.52% ||  -0.56  +3.87 yes  [2020-03;2017-01;2022-03]
+  pit_top100   3 best median-day months           L  12.42% ( 2) med   8.30% K4   9.27% K21   8.68% TR  10.79% ||  -2.50  +1.63 yes  [2024-01;2023-11;2023-09]
+  pit_top100   own 3 best months (each series)    L  12.35% ( 2) med   8.22% K4   9.27% K21   8.68% TR   8.85% ||  -0.63  +3.50 yes  [own]
+  pit_top150   none                               L  18.90% ( 6) med  16.26% K4  16.08% K21  16.80% TR  11.13% ||  +5.13  +7.76 NO  []
+  pit_top150   3 best NIFTY months                L  18.76% ( 6) med  16.24% K4  16.07% K21  16.79% TR   8.85% ||  +7.39  +9.91 NO  [2020-04;2012-01;2010-09]
+  pit_top150   3 months L beat median most        L  17.89% (11) med  17.48% K4  17.11% K21  17.88% TR  13.30% ||  +4.18  +4.59 NO  [2020-03;2022-08;2012-05]
+  pit_top150   3 months K4 beat median most       L  18.71% ( 9) med  17.83% K4  16.42% K21  17.67% TR  12.08% ||  +5.75  +6.63 NO  [2022-08;2022-05;2026-03]
+  pit_top150   3 months K4 lagged median most     L  19.80% ( 7) med  18.37% K4  18.25% K21  18.57% TR  13.02% ||  +5.35  +6.78 NO  [2020-03;2018-04;2016-11]
+  pit_top150   3 widest cross-day spread          L  18.21% ( 6) med  17.08% K4  16.81% K21  17.20% TR  12.67% ||  +4.41  +5.54 NO  [2020-03;2017-01;2025-05]
+  pit_top150   3 best median-day months           L  15.12% ( 5) med  12.56% K4  12.34% K21  12.98% TR  10.52% ||  +2.04  +4.61 NO  [2014-06;2024-01;2021-02]
+  pit_top150   own 3 best months (each series)    L  15.12% ( 5) med  12.41% K4  12.34% K21  12.98% TR   8.85% ||  +3.56  +6.28 NO  [own]
+  pit_top200   none                               L  22.79% ( 2) med  18.75% K4  19.36% K21  19.48% TR  11.13% ||  +7.61 +11.66 yes  []
+  pit_top200   3 best NIFTY months                L  22.52% ( 2) med  18.53% K4  19.05% K21  19.16% TR   8.85% ||  +9.68 +13.67 yes  [2020-04;2012-01;2010-09]
+  pit_top200   3 months L beat median most        L  21.63% ( 5) med  20.05% K4  19.88% K21  19.98% TR  12.73% ||  +7.32  +8.90 NO  [2020-03;2015-07;2022-08]
+  pit_top200   3 months K4 beat median most       L  22.25% ( 4) med  19.57% K4  19.31% K21  19.92% TR  11.70% ||  +7.87 +10.55 NO  [2022-05;2015-07;2011-05]
+  pit_top200   3 months K4 lagged median most     L  23.69% ( 2) med  19.90% K4  20.46% K21  20.23% TR  12.49% ||  +7.41 +11.21 yes  [2013-10;2020-03;2016-12]
+  pit_top200   3 widest cross-day spread          L  23.20% ( 2) med  20.05% K4  20.44% K21  20.13% TR  12.52% ||  +7.53 +10.68 yes  [2020-03;2022-03;2017-01]
+  pit_top200   3 best median-day months           L  18.72% ( 2) med  14.97% K4  15.39% K21  15.47% TR  11.03% ||  +3.95  +7.69 yes  [2014-06;2020-09;2024-01]
+  pit_top200   own 3 best months (each series)    L  18.72% ( 2) med  14.82% K4  15.39% K21  15.47% TR   8.85% ||  +5.98  +9.87 yes  [own]
+  fo_panel     none                               L  18.81% ( 7) med  16.98% K4  19.36% K21  17.11% TR   9.75% ||  +7.23  +9.06 yes  []
+  fo_panel     3 best NIFTY months                L  17.29% ( 7) med  15.33% K4  17.65% K21  15.38% TR   4.41% || +10.92 +12.88 yes  [2022-07;2023-12;2026-04]
+  fo_panel     3 months L beat median most        L  19.07% (15) med  20.33% K4  21.99% K21  20.63% TR  12.66% ||  +7.67  +6.41 yes  [2022-08;2025-01;2026-03]
+  fo_panel     3 months K4 beat median most       L  22.48% ( 6) med  20.97% K4  22.23% K21  20.89% TR   9.94% || +11.03 +12.54 yes  [2025-01;2022-04;2022-03]
+  fo_panel     3 months K4 lagged median most     L  21.02% ( 9) med  18.97% K4  22.52% K21  19.61% TR  11.41% ||  +7.56  +9.61 yes  [2024-12;2023-02;2024-11]
+  fo_panel     3 widest cross-day spread          L  21.41% (17) med  22.82% K4  23.60% K21  22.86% TR  14.40% ||  +8.41  +7.01 yes  [2025-01;2022-05;2026-03]
+  fo_panel     3 best median-day months           L  10.18% ( 8) med   9.31% K4  10.88% K21   9.02% TR   6.18% ||  +3.13  +4.00 yes  [2023-11;2023-12;2025-06]
+  fo_panel     own 3 best months (each series)    L  10.04% ( 8) med   8.90% K4  10.86% K21   9.01% TR   4.41% ||  +4.50  +5.64 yes  [own]
+  fo_panel_fix none                               L  19.80% ( 6) med  17.57% K4  20.30% K21  18.13% TR   9.75% ||  +7.83 +10.05 yes  []
+  fo_panel_fix 3 best NIFTY months                L  18.33% ( 6) med  15.96% K4  18.64% K21  16.44% TR   4.41% || +11.55 +13.93 yes  [2022-07;2023-12;2026-04]
+  fo_panel_fix 3 months L beat median most        L  20.11% (14) med  21.14% K4  23.02% K21  21.75% TR  12.66% ||  +8.48  +7.46 yes  [2022-08;2025-01;2026-03]
+  fo_panel_fix 3 months K4 beat median most       L  23.30% ( 7) med  21.83% K4  23.22% K21  21.92% TR   9.94% || +11.88 +13.35 yes  [2025-01;2022-04;2022-03]
+  fo_panel_fix 3 months K4 lagged median most     L  22.09% ( 9) med  19.61% K4  23.56% K21  20.71% TR  11.41% ||  +8.20 +10.68 yes  [2024-12;2023-02;2024-11]
+  fo_panel_fix 3 widest cross-day spread          L  22.42% (16) med  23.87% K4  24.61% K21  23.98% TR  14.40% ||  +9.47  +8.02 yes  [2025-01;2022-05;2026-03]
+  fo_panel_fix 3 best median-day months           L  11.70% ( 7) med   9.73% K4  11.80% K21   9.84% TR   6.45% ||  +3.28  +5.25 yes  [2023-11;2023-12;2023-09]
+  fo_panel_fix own 3 best months (each series)    L  11.06% ( 7) med   9.48% K4  11.80% K21   9.84% TR   4.41% ||  +5.07  +6.66 yes  [own]
+
+==============================================================================================================
+D. JOINT CIRCULAR BLOCK BOOTSTRAP OF CALENDAR MONTHS (all schedules resampled together; 5000 draws)
+==============================================================================================================
+pit_top100    block  6: L-median +0.99..+8.03 (P>0 0.98) | K4-median -0.28..+2.66 (P>=0 0.91) | K4-L -6.05..-0.47 (P>=0 0.03)
+                        median-day ex TR 90% CI -5.39..+11.32 P(<=0) 0.34 | L ex TR -1.60..+16.09 P(<=0) 0.10 | K4 ex TR -4.19..+12.49 P(<=0) 0.25
+pit_top100    block 12: L-median +1.40..+7.59 (P>0 0.99) | K4-median -0.25..+2.61 (P>=0 0.92) | K4-L -5.88..-0.70 (P>=0 0.02)
+                        median-day ex TR 90% CI -5.28..+12.21 P(<=0) 0.37 | L ex TR -1.33..+16.41 P(<=0) 0.09 | K4 ex TR -4.12..+13.15 P(<=0) 0.27
+pit_top150    block  6: L-median -1.22..+6.40 (P>0 0.84) | K4-median -2.27..+1.12 (P>=0 0.32) | K4-L -6.28..+0.37 (P>=0 0.07)
+                        median-day ex TR 90% CI -2.10..+17.60 P(<=0) 0.11 | L ex TR +0.35..+19.59 P(<=0) 0.04 | K4 ex TR -2.27..+16.68 P(<=0) 0.12
+pit_top150    block 12: L-median -0.90..+5.71 (P>0 0.88) | K4-median -2.45..+1.21 (P>=0 0.33) | K4-L -5.64..-0.02 (P>=0 0.05)
+                        median-day ex TR 90% CI -2.30..+18.68 P(<=0) 0.12 | L ex TR +0.78..+19.88 P(<=0) 0.03 | K4 ex TR -2.19..+17.67 P(<=0) 0.12
+pit_top200    block  6: L-median +0.01..+7.90 (P>0 0.95) | K4-median -1.31..+1.94 (P>=0 0.61) | K4-L -6.71..-0.33 (P>=0 0.04)
+                        median-day ex TR 90% CI -0.69..+21.65 P(<=0) 0.06 | L ex TR +2.95..+25.36 P(<=0) 0.01 | K4 ex TR -0.32..+21.98 P(<=0) 0.06
+pit_top200    block 12: L-median +0.20..+7.30 (P>0 0.96) | K4-median -1.31..+1.86 (P>=0 0.61) | K4-L -6.26..-0.55 (P>=0 0.03)
+                        median-day ex TR 90% CI -1.12..+22.44 P(<=0) 0.07 | L ex TR +2.83..+25.72 P(<=0) 0.01 | K4 ex TR -0.56..+22.64 P(<=0) 0.06
+fo_panel      block  6: L-median -3.25..+6.68 (P>0 0.75) | K4-median -0.02..+5.40 (P>=0 0.95) | K4-L -3.14..+4.36 (P>=0 0.58)
+                        median-day ex TR 90% CI -4.26..+24.44 P(<=0) 0.15 | L ex TR -1.21..+25.17 P(<=0) 0.08 | K4 ex TR -0.96..+25.95 P(<=0) 0.07
+fo_panel      block 12: L-median -2.81..+5.92 (P>0 0.76) | K4-median +0.09..+5.23 (P>=0 0.96) | K4-L -2.44..+3.68 (P>=0 0.61)
+                        median-day ex TR 90% CI -5.22..+27.53 P(<=0) 0.17 | L ex TR -1.18..+26.34 P(<=0) 0.07 | K4 ex TR -1.18..+28.63 P(<=0) 0.07
+fo_panel_fix  block  6: L-median -3.26..+6.90 (P>0 0.73) | K4-median +0.01..+5.49 (P>=0 0.95) | K4-L -3.38..+4.36 (P>=0 0.60)
+                        median-day ex TR 90% CI -4.16..+26.99 P(<=0) 0.13 | L ex TR -0.94..+27.41 P(<=0) 0.07 | K4 ex TR -0.41..+28.48 P(<=0) 0.06
+fo_panel_fix  block 12: L-median -2.59..+5.99 (P>0 0.76) | K4-median +0.18..+5.19 (P>=0 0.96) | K4-L -2.39..+3.55 (P>=0 0.61)
+                        median-day ex TR 90% CI -4.81..+29.36 P(<=0) 0.16 | L ex TR -0.31..+28.52 P(<=0) 0.06 | K4 ex TR -0.77..+30.38 P(<=0) 0.07
+
+==============================================================================================================
+E. PERSISTENCE OF THE DAY RANKING, TURN-OF-MONTH vs MID-MONTH
+==============================================================================================================
+pit_top100   Spearman of the 21 days' CAGRs: 2010-14 vs 2015-19 -0.03 | 2015-19 vs 2020-26 -0.11 | 2010-14 vs 2020-26 +0.55
+               2010-14: turn-of-month mean  19.3% vs mid-month mean  14.7% -> +4.66 pt
+               2015-19: turn-of-month mean   5.2% vs mid-month mean   5.2% -> +0.01 pt
+               2020-26: turn-of-month mean  20.8% vs mid-month mean  14.8% -> +6.03 pt
+               whole window: TOM-mid +3.71 pt, 12m-block bootstrap 90% CI +0.23..+7.53, P(<=0) 0.04
+               whole window ex Feb-Apr 2020: TOM-mid +1.92 pt, 12m-block bootstrap 90% CI -0.60..+4.57, P(<=0) 0.11
+pit_top150   Spearman of the 21 days' CAGRs: 2010-14 vs 2015-19 +0.09 | 2015-19 vs 2020-26 -0.36 | 2010-14 vs 2020-26 +0.24
+               2010-14: turn-of-month mean  27.7% vs mid-month mean  25.2% -> +2.46 pt
+               2015-19: turn-of-month mean   5.6% vs mid-month mean   6.1% -> -0.52 pt
+               2020-26: turn-of-month mean  26.8% vs mid-month mean  17.9% -> +8.85 pt
+               whole window: TOM-mid +4.01 pt, 12m-block bootstrap 90% CI +0.64..+7.91, P(<=0) 0.02
+               whole window ex Feb-Apr 2020: TOM-mid +1.82 pt, 12m-block bootstrap 90% CI -0.57..+4.13, P(<=0) 0.10
+pit_top200   Spearman of the 21 days' CAGRs: 2010-14 vs 2015-19 -0.19 | 2015-19 vs 2020-26 -0.09 | 2010-14 vs 2020-26 +0.43
+               2010-14: turn-of-month mean  32.3% vs mid-month mean  29.4% -> +2.92 pt
+               2015-19: turn-of-month mean   8.5% vs mid-month mean   8.8% -> -0.33 pt
+               2020-26: turn-of-month mean  27.9% vs mid-month mean  20.1% -> +7.82 pt
+               whole window: TOM-mid +3.82 pt, 12m-block bootstrap 90% CI -0.27..+8.07, P(<=0) 0.06
+               whole window ex Feb-Apr 2020: TOM-mid +1.76 pt, 12m-block bootstrap 90% CI -1.64..+4.80, P(<=0) 0.20
+
+==============================================================================================================
+F. REGIME OFF (always invested, same everything else) -- does the 200-DMA check create most of the luck?
+==============================================================================================================
+pit_top100    regime ON : SD of 21 day-CAGRs 2.39 pt, range 8.2 pt | median 13.4% L 17.7% (rank 2) L-med +4.35 | K4 14.5% K4-med +1.13 | K4-phase SD 0.47 | maxDD med -42.2% K4 -34.9%
+pit_top100    regime OFF: SD of 21 day-CAGRs 1.33 pt, range 5.1 pt | median 21.4% L 24.2% (rank 1) L-med +2.78 | K4 22.5% K4-med +1.08 | K4-phase SD 0.31 | maxDD med -43.4% K4 -40.6%
+pit_top150    regime ON : SD of 21 day-CAGRs 2.48 pt, range 7.0 pt | median 17.9% L 20.6% (rank 5) L-med +2.73 | K4 17.7% K4-med -0.15 | K4-phase SD 0.37 | maxDD med -43.1% K4 -36.9%
+pit_top150    regime OFF: SD of 21 day-CAGRs 1.14 pt, range 4.9 pt | median 25.3% L 24.4% (rank 19) L-med -0.87 | K4 24.8% K4-med -0.43 | K4-phase SD 0.53 | maxDD med -48.5% K4 -47.7%
+pit_top200    regime ON : SD of 21 day-CAGRs 2.36 pt, range 9.1 pt | median 20.4% L 24.5% (rank 2) L-med +4.07 | K4 21.0% K4-med +0.61 | K4-phase SD 0.77 | maxDD med -46.3% K4 -36.6%
+pit_top200    regime OFF: SD of 21 day-CAGRs 1.15 pt, range 4.6 pt | median 30.0% L 29.9% (rank 12) L-med -0.12 | K4 29.4% K4-med -0.66 | K4-phase SD 0.71 | maxDD med -48.8% K4 -46.4%
+fo_panel      regime ON : SD of 21 day-CAGRs 2.73 pt, range 8.9 pt | median 18.2% L 20.3% (rank 7) L-med +2.05 | K4 20.8% K4-med +2.54 | K4-phase SD 1.27 | maxDD med -21.5% K4 -16.3%
+fo_panel      regime OFF: SD of 21 day-CAGRs 2.33 pt, range 7.5 pt | median 25.0% L 22.1% (rank 18) L-med -2.93 | K4 24.4% K4-med -0.65 | K4-phase SD 0.83 | maxDD med -28.6% K4 -27.5%
+fo_panel_fix  regime ON : SD of 21 day-CAGRs 2.88 pt, range 10.0 pt | median 18.9% L 21.3% (rank 6) L-med +2.37 | K4 21.7% K4-med +2.83 | K4-phase SD 1.32 | maxDD med -21.2% K4 -16.3%
+fo_panel_fix  regime OFF: SD of 21 day-CAGRs 2.52 pt, range 8.5 pt | median 25.8% L 23.3% (rank 16) L-med -2.52 | K4 25.4% K4-med -0.45 | K4-phase SD 0.80 | maxDD med -28.3% K4 -27.8%
+
+==============================================================================================================
+G. EVERY 4-DAY TRANCHE: all C(22,4)=7315 subsets of {1..21, L}; 21 cyclic rotations of the {p,p+5,p+11,p+16} stagger
+==============================================================================================================
+pit_top100    cost 0.0020: single-day SD 2.39 | 21 cyclic K4 rotations SD 0.55 (12.8..14.9, med 13.9) | all 7315 4-subsets SD 1.20 (5-95% 12.0..16.0)
+                median single day 13.38% / DD -42.2% | canonical {5,11,16,L} 14.51% = 64th pct of all subsets | cond1 passes in 70% of all subsets, 81% of rotations; both conds 67% / 81%; cond2 alone 96% of all subsets | rotation DD med -38.4% worst -41.0%
+pit_top100    cost 0.0040: single-day SD 2.37 | 21 cyclic K4 rotations SD 0.55 (11.3..13.4, med 12.4) | all 7315 4-subsets SD 1.19 (5-95% 10.5..14.4)
+                median single day 11.87% / DD -43.3% | canonical {5,11,16,L} 12.98% = 64th pct of all subsets | cond1 passes in 69% of all subsets, 81% of rotations; both conds 67% / 81%; cond2 alone 96% of all subsets | rotation DD med -39.6% worst -42.1%
+pit_top150    cost 0.0020: single-day SD 2.48 | 21 cyclic K4 rotations SD 0.61 (17.2..19.7, med 18.4) | all 7315 4-subsets SD 1.10 (5-95% 16.5..20.1)
+                median single day 17.86% / DD -43.1% | canonical {5,11,16,L} 17.71% = 24th pct of all subsets | cond1 passes in 72% of all subsets, 86% of rotations; both conds 71% / 81%; cond2 alone 96% of all subsets | rotation DD med -37.5% worst -43.2%
+pit_top150    cost 0.0040: single-day SD 2.46 | 21 cyclic K4 rotations SD 0.60 (15.6..18.1, med 16.8) | all 7315 4-subsets SD 1.09 (5-95% 14.9..18.5)
+                median single day 16.25% / DD -44.3% | canonical {5,11,16,L} 16.07% = 24th pct of all subsets | cond1 passes in 71% of all subsets, 81% of rotations; both conds 70% / 81%; cond2 alone 95% of all subsets | rotation DD med -39.2% worst -44.2%
+pit_top200    cost 0.0020: single-day SD 2.36 | 21 cyclic K4 rotations SD 0.68 (20.1..22.5, med 20.9) | all 7315 4-subsets SD 1.12 (5-95% 19.4..23.1)
+                median single day 20.40% / DD -46.3% | canonical {5,11,16,L} 21.00% = 41th pct of all subsets | cond1 passes in 77% of all subsets, 86% of rotations; both conds 76% / 86%; cond2 alone 96% of all subsets | rotation DD med -39.6% worst -44.3%
+pit_top200    cost 0.0040: single-day SD 2.34 | 21 cyclic K4 rotations SD 0.67 (18.4..20.8, med 19.3) | all 7315 4-subsets SD 1.11 (5-95% 17.7..21.4)
+                median single day 18.74% / DD -47.7% | canonical {5,11,16,L} 19.35% = 41th pct of all subsets | cond1 passes in 77% of all subsets, 86% of rotations; both conds 76% / 86%; cond2 alone 96% of all subsets | rotation DD med -41.4% worst -45.4%
+fo_panel      cost 0.0020: single-day SD 2.73 | 21 cyclic K4 rotations SD 1.33 (16.0..20.8, med 19.0) | all 7315 4-subsets SD 1.22 (5-95% 16.6..20.6)
+                median single day 18.25% / DD -21.5% | canonical {5,11,16,L} 20.79% = 96th pct of all subsets | cond1 passes in 62% of all subsets, 67% of rotations; both conds 61% / 67%; cond2 alone 97% of all subsets | rotation DD med -16.4% worst -20.3%
+fo_panel      cost 0.0040: single-day SD 2.72 | 21 cyclic K4 rotations SD 1.33 (14.5..19.3, med 17.6) | all 7315 4-subsets SD 1.22 (5-95% 15.1..19.2)
+                median single day 16.96% / DD -22.3% | canonical {5,11,16,L} 19.34% = 97th pct of all subsets | cond1 passes in 56% of all subsets, 57% of rotations; both conds 56% / 57%; cond2 alone 97% of all subsets | rotation DD med -16.6% worst -20.8%
+fo_panel_fix  cost 0.0020: single-day SD 2.88 | 21 cyclic K4 rotations SD 1.32 (16.9..21.7, med 20.1) | all 7315 4-subsets SD 1.29 (5-95% 17.5..21.7)
+                median single day 18.91% / DD -21.2% | canonical {5,11,16,L} 21.74% = 95th pct of all subsets | cond1 passes in 71% of all subsets, 71% of rotations; both conds 69% / 71%; cond2 alone 96% of all subsets | rotation DD med -16.4% worst -19.8%
+fo_panel_fix  cost 0.0040: single-day SD 2.87 | 21 cyclic K4 rotations SD 1.32 (15.4..20.2, med 18.7) | all 7315 4-subsets SD 1.29 (5-95% 16.1..20.3)
+                median single day 17.56% / DD -22.0% | canonical {5,11,16,L} 20.28% = 95th pct of all subsets | cond1 passes in 68% of all subsets, 71% of rotations; both conds 67% / 71%; cond2 alone 96% of all subsets | rotation DD med -16.7% worst -20.1%

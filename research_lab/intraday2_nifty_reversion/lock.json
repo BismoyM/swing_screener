@@ -1,0 +1,167 @@
+{
+ "family": "nifty_reversion",
+ "instrument": "NIFTYBEES (signals on NIFTY 50 index)",
+ "notional": 200000.0,
+ "slip_per_side": 0.0001,
+ "primary": {
+  "name": "open_k0.2_all_w10:55-13:55_s0.5_none",
+  "cfg": {
+   "k": 0.2,
+   "max_trades": 1,
+   "sig": "open",
+   "stop_k": 0.5,
+   "tgt": "none",
+   "trend": false,
+   "w0": "10:55",
+   "w1": "13:55"
+  },
+  "IS": {
+   "trades": 65,
+   "win%": 32.3,
+   "pf": 0.87,
+   "net": -3647.0,
+   "gross": 6712.0,
+   "gross_bp": 5.16,
+   "net_ex_top3": -13223.0,
+   "per_day_t": -0.41,
+   "maxdd": -9653.0,
+   "months_pos": 1,
+   "months": 7,
+   "monthly": {
+    "2026-03": -1395,
+    "2026-04": 4879,
+    "2026-05": -718,
+    "2026-06": -101,
+    "2026-07": -495,
+    "2026-08": -2329,
+    "2026-09": -3489
+   },
+   "reasons": {
+    "eod": 52,
+    "stop": 13
+   }
+  },
+  "IS_2xslip_net": -6245.0,
+  "IS_2xslip_pf": 0.791,
+  "IS_66k_net": -3222.0,
+  "IS_66k_pf": 0.697,
+  "IS_half1_net": 4137.0,
+  "IS_half1_trades": 28,
+  "IS_half2_net": -7784.0,
+  "IS_half2_trades": 37
+ },
+ "context_only": {
+  "best_IS_net": {
+   "name": "open_k0.4_all_w10:55-13:55_s0.5_none",
+   "cfg": {
+    "k": 0.4,
+    "max_trades": 1,
+    "sig": "open",
+    "stop_k": 0.5,
+    "tgt": "none",
+    "trend": false,
+    "w0": "10:55",
+    "w1": "13:55"
+   },
+   "IS": {
+    "trades": 43,
+    "win%": 27.9,
+    "pf": 1.143,
+    "net": 2405.0,
+    "gross": 9260.0,
+    "gross_bp": 10.77,
+    "net_ex_top3": -7605.0,
+    "per_day_t": 0.3,
+    "maxdd": -9232.0,
+    "months_pos": 3,
+    "months": 7,
+    "monthly": {
+     "2026-03": 229,
+     "2026-04": 7660,
+     "2026-05": 1649,
+     "2026-06": -1042,
+     "2026-07": -1547,
+     "2026-08": -2128,
+     "2026-09": -2417
+    },
+    "reasons": {
+     "eod": 35,
+     "stop": 8
+    }
+   },
+   "IS_2xslip_net": 685.0,
+   "IS_2xslip_pf": 1.038,
+   "IS_66k_net": -540.0,
+   "IS_66k_pf": 0.917,
+   "IS_half1_net": 10054.0,
+   "IS_half1_trades": 20,
+   "IS_half2_net": -7649.0,
+   "IS_half2_trades": 23
+  },
+  "control": {
+   "name": "always_k0.0_all_w10:55-13:55_s0.5_none",
+   "cfg": {
+    "k": 0.0,
+    "max_trades": 1,
+    "sig": "always",
+    "stop_k": 0.5,
+    "tgt": "none",
+    "trend": false,
+    "w0": "10:55",
+    "w1": "13:55"
+   },
+   "IS": {
+    "trades": 124,
+    "win%": 34.7,
+    "pf": 0.619,
+    "net": -21828.0,
+    "gross": -2072.0,
+    "gross_bp": -0.84,
+    "net_ex_top3": -31429.0,
+    "per_day_t": -2.01,
+    "maxdd": -25973.0,
+    "months_pos": 1,
+    "months": 7,
+    "monthly": {
+     "2026-03": -5039,
+     "2026-04": 4509,
+     "2026-05": -4116,
+     "2026-06": -3362,
+     "2026-07": -5074,
+     "2026-08": -5046,
+     "2026-09": -3700
+    },
+    "reasons": {
+     "eod": 95,
+     "stop": 29
+    }
+   },
+   "IS_2xslip_net": -26784.0,
+   "IS_2xslip_pf": 0.558,
+   "IS_66k_net": -11041.0,
+   "IS_66k_pf": 0.487,
+   "IS_half1_net": -4974.0,
+   "IS_half1_trades": 60,
+   "IS_half2_net": -16854.0,
+   "IS_half2_trades": 64
+  }
+ },
+ "IS_checks": {
+  "net>0": false,
+  "PF>1.10": false,
+  ">=60 trades": true,
+  ">=4/6 months positive": false,
+  "net>0 at 2x slippage": false,
+  "net ex-top3 > 0": false,
+  "plateau: all one-step neighbours net>0": false
+ },
+ "IS_pass": false,
+ "configs_tried_IS": 26,
+ "fresh_window": [
+  "2026-09-19",
+  "2026-11-02"
+ ],
+ "sha256_of_locked_configs": "497ff0f358cca465e7112049d6f8fcaabbffa72ea23a03af4f4e0169266ace15",
+ "locked_at_utc": "2026-11-03T10:30:36+00:00",
+ "yahoo_file_present_at_lock": false
+}

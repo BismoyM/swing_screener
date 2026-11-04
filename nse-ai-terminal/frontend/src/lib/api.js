@@ -36,6 +36,7 @@ export const endpoints = {
   systemHealth: () => api.get("/system-health").then((r) => r.data),
 
   journal: () => api.get("/journal").then((r) => r.data),
+  tax: () => api.get("/tax").then((r) => r.data),
   entry: () => api.get("/entry").then((r) => r.data),
   mf: () => api.get("/mf").then((r) => r.data),
   intel: () => api.get("/intel").then((r) => r.data),

@@ -1,0 +1,25 @@
+{
+ "written_at": "2026-11-04 ~02:00 IST, before any 4-year data was loaded (fetch_hist.py still running)",
+ "owner_goal": "about 70% winning trades; yardstick = what Rs2L becomes by the end of each year (Rs1.98L deployed per day, split over the picks, not compounded); ideally every month positive",
+ "base": "live selective-strength engine (explore.py, verified identical to sel_core / live intraday_v2)",
+ "data_split": {
+  "DEV": "2022-11-01 .. 2024-10-31 (24 months) -- all exploration happens here",
+  "HOLDOUT": "2024-11-01 .. 2026-02-28 (16 months) -- evaluated ONCE for the finalists",
+  "SEEN": "2026-03-01 .. 2026-11-03 -- already used to design the live config; reported for info, never used to choose",
+  "disclosure": "the live (locked) config's own 4-year result is computed first, because the owner asked for it; that reveals how the locked config did on HOLDOUT, nothing else"
+ },
+ "stage1_entries": {
+  "fixed": "decision 10:30, top 2, stop 3x ATR, no target, exit 15:15",
+  "grid": {"rs": [0.03, 0.04, 0.05], "rvol": [2, 3, 5], "near_high": [null, 0.6, 0.8], "mkt_min": [0.0, 0.003], "nifty_dma": [null, 20]},
+  "n_configs": 108,
+  "carry_forward": "top 5 by DEV net (0.03%/side) among configs with >= 120 DEV trades and PF >= 1.10"
+ },
+ "stage2_exits": {
+  "grid": {"tgt_atr": [null, 1.0, 1.5, 2.0, 3.0], "stop_atr": [2, 3, 4], "exit": ["1515", "1400"], "breakeven_atr": [null, 1.0]},
+  "n_configs": "60 per carried entry config, 300 total"
+ },
+ "config_budget": "<= 410 configs in total; every one is written to win70_grid.csv",
+ "selection_rule": "WIN-RATE PICK = highest DEV win rate among stage-2 configs with DEV net > 0, PF >= 1.15, >= 120 DEV trades, whose one-step neighbours in tgt_atr and stop_atr are also DEV net > 0 (tie: higher DEV net). Also report MAX-NET PICK = highest DEV net under the same constraints.",
+ "holdout_pass": "a pick PASSES if on HOLDOUT: net > 0, PF > 1.05, and win rate >= 60%",
+ "also_reported": "the win-rate / Rs-per-year frontier on DEV (best config per win-rate band) with each band's HOLDOUT result"
+}

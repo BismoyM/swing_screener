@@ -1,0 +1,56 @@
+yahoo rows 4399 dropped ['2010-02-06', '2012-01-07', '2012-03-03', '2012-09-08'] stale 5609 spikes [('INDIAMART', '2019-10-27', 1), ('INDIAMART', '2020-11-14', 1), ('KIRLOSENG', '2009-05-25', 1), ('KIRLOSENG', '2009-06-26', 1), ('KIRLOSENG', '2009-07-03', 1), ('ZENSARTECH', '2009-02-19', 2)]
+shifts [('CGCL', '2024-01-01', 0.2517), ('GPIL', '2024-01-01', 0.205), ('MOTILALOFS', '2024-01-01', 0.2539), ('CONCOR', '2025-01-01', 0.7912), ('TRENT', '2026-01-01', 0.6695), ('MOTHERSON', '2022-01-14', 1.2855), ('ADANIENT', '2015-06-03', 0.6125), ('JSL', '2015-11-19', 0.3913), ('MFSL', '2016-01-27', 0.7392), ('ABREL', '2019-10-11', 0.4464), ('STAR', '2024-12-06', 0.4596), ('ABFRL', '2025-05-22', 0.3341), ('TMPV', '2025-10-14', 0.5985), ('VEDL', '2026-04-30', 0.351)]
+panel (1410, 298) split events 40
+pit_top100 0.002 done 5s
+pit_top100 0.0025 done 5s
+pit_top150 0.002 done 6s
+pit_top150 0.0025 done 6s
+pit_top200 0.002 done 7s
+pit_top200 0.0025 done 7s
+fo_panel 0.002 done 7s
+fo_panel 0.0025 done 8s
+
+SINGLE SCHEDULES: rows matched 176 of 176
+  cagr   vs cagr          : max |diff| 0.00e+00  (mean 0.00e+00)
+  ex_tr  vs ex_nifty_tr   : max |diff| 5.00e-07  (mean 2.50e-07)
+  mdd    vs maxdd_daily   : max |diff| 4.99e-07  (mean 2.56e-07)
+  mdd_m  vs maxdd_month   : max |diff| 4.99e-07  (mean 2.57e-07)
+  pos    vs pos_months_pct: max |diff| 4.81e-07  (mean 5.91e-08)
+  t      vs t_nw_ex_tr    : max |diff| 5.00e-07  (mean 2.31e-07)
+TRANCHES: rows matched 208 of 208
+  cagr   vs cagr          : max |diff| 0.00e+00
+  ex_tr  vs ex_nifty_tr   : max |diff| 4.99e-07
+  mdd    vs maxdd_daily   : max |diff| 4.99e-07
+  mdd_m  vs maxdd_month   : max |diff| 4.96e-07
+  pos    vs pos_months_pct: max |diff| 4.81e-07
+  t      vs t_nw_ex_tr    : max |diff| 4.99e-07
+
+HEADLINE (cost 0.20%)
+pit_top100  L cagr 0.1773 exTR +0.0660 mdd -0.373 pos 0.515 t 1.30 rank 2/21
+            median cagr 0.1338 exTR +0.0225 mdd -0.422 pos 0.470 t 0.56 | worst cagr 0.1054 mdd -0.493 | best cagr 0.1875 mdd -0.352
+            luck share (L-med)/L = 0.659 | (L-K21)/L = 0.580 | (L-meanday)/L = 0.639
+            K4 cagr 0.1451 exTR +0.0339 mdd -0.349 pos 0.505 t 0.76 | cond1 +0.0113 cond2 +0.0733
+            K21 cagr 0.1391 mdd -0.378 | K4 phases cagr min/med/max 0.1326/0.1406/0.1455 mdd med -0.385
+            SD cagr single (ddof1) 0.0239 (ddof0 0.0233) | K4 phases SD 0.0047 (ddof0 0.0042)
+            NIFTY cagr 0.0970
+pit_top150  L cagr 0.2059 exTR +0.0946 mdd -0.361 pos 0.530 t 1.78 rank 5/21
+            median cagr 0.1786 exTR +0.0673 mdd -0.431 pos 0.505 t 1.34 | worst cagr 0.1455 mdd -0.530 | best cagr 0.2155 mdd -0.328
+            luck share (L-med)/L = 0.289 | (L-K21)/L = 0.229 | (L-meanday)/L = 0.269
+            K4 cagr 0.1771 exTR +0.0658 mdd -0.369 pos 0.530 t 1.34 | cond1 -0.0015 cond2 +0.0624
+            K21 cagr 0.1842 mdd -0.373 | K4 phases cagr min/med/max 0.1810/0.1855/0.1911 mdd med -0.375
+            SD cagr single (ddof1) 0.0248 (ddof0 0.0242) | K4 phases SD 0.0037 (ddof0 0.0033)
+            NIFTY cagr 0.0970
+pit_top200  L cagr 0.2446 exTR +0.1333 mdd -0.331 pos 0.540 t 2.29 rank 2/21
+            median cagr 0.2040 exTR +0.0927 mdd -0.463 pos 0.525 t 1.68 | worst cagr 0.1655 mdd -0.556 | best cagr 0.2562 mdd -0.343
+            luck share (L-med)/L = 0.305 | (L-K21)/L = 0.249 | (L-meanday)/L = 0.275
+            K4 cagr 0.2100 exTR +0.0987 mdd -0.366 pos 0.535 t 1.79 | cond1 +0.0061 cond2 +0.0968
+            K21 cagr 0.2114 mdd -0.386 | K4 phases cagr min/med/max 0.2022/0.2099/0.2231 mdd med -0.403
+            SD cagr single (ddof1) 0.0236 (ddof0 0.0231) | K4 phases SD 0.0077 (ddof0 0.0069)
+            NIFTY cagr 0.0970
+fo_panel    L cagr 0.2029 exTR +0.1056 mdd -0.168 pos 0.481 t 1.53 rank 7/21
+            median cagr 0.1825 exTR +0.0851 mdd -0.215 pos 0.500 t 1.07 | worst cagr 0.1426 mdd -0.296 | best cagr 0.2312 mdd -0.168
+            luck share (L-med)/L = 0.194 | (L-K21)/L = 0.165 | (L-meanday)/L = 0.175
+            K4 cagr 0.2079 exTR +0.1105 mdd -0.163 pos 0.519 t 1.62 | cond1 +0.0254 cond2 +0.0522
+            K21 cagr 0.1856 mdd -0.163 | K4 phases cagr min/med/max 0.1658/0.1841/0.1982 mdd med -0.164
+            SD cagr single (ddof1) 0.0273 (ddof0 0.0266) | K4 phases SD 0.0127 (ddof0 0.0113)
+            NIFTY cagr 0.0833

@@ -1,0 +1,7 @@
+variant,split,n,bt_net,bt_pf,live_net,live_pf,same_exit,live_better,live_worse,bt_top3,live_top3
+noratchet_live15_forming,IS,171,30408,1.326,30657,1.329,170,1,1,15263,15263
+noratchet_live15_forming,OOS,192,9065,1.095,8959,1.093,191,1,5,14116,14116
+noratchet_live15_forming,ALL,363,39473,1.209,39617,1.21,361,2,6,15427,15427
+noratchet_live15_done,IS,171,30408,1.326,30183,1.323,166,2,4,15263,15263
+noratchet_live15_done,OOS,192,9065,1.095,8592,1.089,183,3,9,14116,14116
+noratchet_live15_done,ALL,363,39473,1.209,38775,1.204,349,5,13,15427,15427

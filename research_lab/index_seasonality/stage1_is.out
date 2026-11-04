@@ -1,0 +1,49 @@
+configs in grid: 42  (cost {'NIFTY': 0.0003, 'BANKNIFTY': 0.0003} per side, roll = 2 sides)
+
+== STAGE 1 (IS only), sorted by plateau score
+                  config  IS_cagr  IS_sharpe  IS_maxdd  IS_trades  IS_expo  plateau  eligible
+     TOM(a=-2,b=3)@NIFTY    16.22       1.96     -3.90         36    29.27     1.66      True
+     TOM(a=-1,b=3)@NIFTY    12.82       1.71     -5.72         36    24.39     1.62      True
+      TOM(a=1,b=3)@NIFTY    11.16       1.77     -5.26         36    19.51     1.61      True
+      POSTEXP(b=4)@NIFTY    13.32       1.69     -4.72         35    23.98     1.57      True
+      POSTEXP(b=3)@NIFTY    12.66       1.74     -3.93         35    19.24     1.53      True
+      TOM(a=1,b=2)@NIFTY     8.08       1.46     -3.84         36    14.63     1.50      True
+     TOM(a=-2,b=4)@NIFTY    15.01       1.71     -7.11         36    34.15     1.49      True
+     TOM(a=-2,b=2)@NIFTY    13.00       1.70     -4.10         36    24.39     1.48      True
+     TOM(a=-1,b=2)@NIFTY     9.69       1.42     -4.34         36    19.51     1.48      True
+  TOM(a=1,b=3)@BANKNIFTY    15.68       1.67     -5.99         36    19.51     1.48      True
+     TOM(a=-1,b=4)@NIFTY    11.65       1.46    -10.32         36    29.27     1.47      True
+      TOM(a=1,b=4)@NIFTY    10.00       1.45     -9.75         36    24.39     1.46      True
+      POSTEXP(b=2)@NIFTY     8.81       1.43     -3.93         35    14.50     1.43      True
+  POSTEXP(b=4)@BANKNIFTY    13.96       1.28     -7.91         35    23.98     1.40      True
+ TOM(a=-1,b=3)@BANKNIFTY    14.92       1.43     -8.26         36    24.39     1.40      True
+  TOM(a=1,b=2)@BANKNIFTY    11.09       1.35     -5.90         36    14.63     1.40      True
+     TOM(a=-3,b=3)@NIFTY    13.10       1.42     -6.37         36    34.15     1.37      True
+ TOM(a=-2,b=3)@BANKNIFTY    16.53       1.46     -8.22         36    29.27     1.36      True
+  POSTEXP(b=3)@BANKNIFTY    12.21       1.24     -5.25         35    19.24     1.35      True
+  TOM(a=1,b=4)@BANKNIFTY    11.55       1.17    -11.87         36    24.39     1.32      True
+ TOM(a=-1,b=2)@BANKNIFTY    10.35       1.11    -10.32         36    19.51     1.29      True
+     TOM(a=-3,b=4)@NIFTY    11.92       1.24    -11.68         36    39.02     1.29      True
+     TOM(a=-3,b=2)@NIFTY     9.97       1.16     -6.48         36    29.27     1.27      True
+  POSTEXP(b=2)@BANKNIFTY     9.64       1.12     -6.80         35    14.50     1.26      True
+ TOM(a=-2,b=2)@BANKNIFTY    11.90       1.16    -10.79         36    24.39     1.25      True
+ TOM(a=-1,b=4)@BANKNIFTY    10.81       1.00    -13.90         36    29.27     1.22      True
+ TOM(a=-2,b=4)@BANKNIFTY    12.37       1.07    -11.38         36    34.15     1.20      True
+ TOM(a=-3,b=3)@BANKNIFTY    13.60       1.10    -11.01         36    34.15     1.11      True
+ TOM(a=-3,b=2)@BANKNIFTY     9.08       0.81    -12.87         36    29.27     1.06      True
+ TOM(a=-3,b=4)@BANKNIFTY     9.54       0.77    -16.77         36    39.02     1.05      True
+    DOW(dow=1)@BANKNIFTY    11.11       1.58     -3.87        144    39.02     0.76      True
+        DOW(dow=1)@NIFTY     9.92       1.69     -2.97        144    39.02     0.70      True
+PREHOL(days=1)@BANKNIFTY     3.72       0.78     -5.10         39    10.70     0.62      True
+    PREHOL(days=1)@NIFTY     2.92       0.89     -3.10         39    10.70     0.62      True
+        DOW(dow=0)@NIFTY    -1.49      -0.15    -16.28        149    40.51     0.56     False
+    DOW(dow=0)@BANKNIFTY     1.11       0.16    -15.74        149    40.51     0.53     False
+    PREHOL(days=2)@NIFTY     0.89       0.19    -11.22         36    15.58     0.43     False
+PREHOL(days=2)@BANKNIFTY     1.28       0.21    -13.94         36    15.58     0.39     False
+        DOW(dow=2)@NIFTY    -1.86      -0.31    -12.17        149    40.38     0.34     False
+    DOW(dow=2)@BANKNIFTY    -2.94      -0.36    -16.21        149    40.38     0.30     False
+       OVERNIGHT()@NIFTY    -5.87      -0.71    -26.67        737   100.00    -0.73     False
+   OVERNIGHT()@BANKNIFTY    -8.31      -0.76    -30.49        737   100.00    -0.73     False
+
+CHOSEN on IS: TOM(a=-2,b=3)@NIFTY  plateau=1.66  IS Sharpe=1.96
+

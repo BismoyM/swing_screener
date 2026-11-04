@@ -1,0 +1,82 @@
+{
+ "run_at_utc": "2026-11-03T10:30:07+00:00",
+ "locked": "A_e1030_X0.50_N0.25_twap",
+ "lock_status": "IS_FAIL",
+ "fresh_pass": true,
+ "results": {
+  "DECISIVE signal ^NSEI -> NIFTYBEES fills": {
+   "trades": 6,
+   "win%": 50.0,
+   "pf": 1.612,
+   "net": 455,
+   "gross": 1405,
+   "avg_gross_bp": 11.8,
+   "net_ex_top3": -743,
+   "per_day_t": 0.42,
+   "maxdd": -365,
+   "stops": 2,
+   "net_2xslip": 217,
+   "gross_0cost": 1405
+  },
+  "diag: ^NSEI signal, index-proxy fills (IS method)": {
+   "trades": 6,
+   "win%": 50.0,
+   "pf": 0.902,
+   "net": -86,
+   "gross": 864,
+   "avg_gross_bp": 7.3,
+   "net_ex_top3": -876,
+   "per_day_t": -0.1,
+   "maxdd": -410,
+   "stops": 2,
+   "net_2xslip": -324,
+   "gross_0cost": 864
+  },
+  "diag: NIFTYBEES-only signal and fills": {
+   "trades": 6,
+   "win%": 33.3,
+   "pf": 0.182,
+   "net": -1528,
+   "gross": -579,
+   "avg_gross_bp": -4.9,
+   "net_ex_top3": -1694,
+   "per_day_t": -1.37,
+   "maxdd": -1639,
+   "stops": 3,
+   "net_2xslip": -1765,
+   "gross_0cost": -579
+  },
+  "diag: no-stop entry->15:15 returns on ^NSEI (descriptive)": {
+   "10:30": {
+    "all(n,mean_bp)": [
+     29,
+     -8.8
+    ],
+    "trend(n,mean_bp)": [
+     10,
+     13.6
+    ]
+   },
+   "11:00": {
+    "all(n,mean_bp)": [
+     29,
+     -7.3
+    ],
+    "trend(n,mean_bp)": [
+     11,
+     7.1
+    ]
+   },
+   "12:00": {
+    "all(n,mean_bp)": [
+     29,
+     -3.9
+    ],
+    "trend(n,mean_bp)": [
+     9,
+     -6.8
+    ]
+   }
+  }
+ }
+}

@@ -19,6 +19,7 @@ import {
   ShieldAlert,
   Gauge,
   Flame,
+  Receipt,
 } from "lucide-react";
 
 const items = [
@@ -30,6 +31,7 @@ const items = [
   { to: "/portfolio", label: "Portfolio", icon: Briefcase, testId: "nav-portfolio" },
   { to: "/mf", label: "Mutual Funds", icon: PiggyBank, testId: "nav-mf" },
   { to: "/journal", label: "Journal", icon: BookOpen, testId: "nav-journal" },
+  { to: "/tax", label: "Tax", icon: Receipt, testId: "nav-tax" },
   { to: "/ipo", label: "IPO", icon: Rocket, testId: "nav-ipo" },
   { to: "/paper", label: "Paper Trading", icon: FlaskConical, testId: "nav-paper" },
   { to: "/intel", label: "Intel", icon: Radio, testId: "nav-intel" },

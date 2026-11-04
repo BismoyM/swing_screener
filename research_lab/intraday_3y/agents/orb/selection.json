@@ -1,0 +1,25 @@
+{
+ "pick": {
+  "or": 15,
+  "side": "both",
+  "rv": 2,
+  "exit": "opp2"
+ },
+ "pick_name": "OR15_both_rv2_opp2",
+ "qualified": false,
+ "n_eligible": 0,
+ "n_eligible_plateau": 0,
+ "eligible_plateau": [],
+ "dev_summary": {
+  "n": 815,
+  "win": 46.6,
+  "net": 64129,
+  "net_2x": 6332,
+  "per_year": 32086,
+  "months_pos": 50.0,
+  "worst_month": -30671,
+  "pf": 1.09,
+  "t_day": 0.75
+ },
+ "configs_run": 60
+}

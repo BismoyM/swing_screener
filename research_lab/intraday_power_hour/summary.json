@@ -1,0 +1,219 @@
+{
+  "chosen": {
+    "ret": 0.02,
+    "dist": 0.005,
+    "rv": 1.5,
+    "nifty": "n30",
+    "exit": "stop60",
+    "rank": "ret",
+    "dlo": 835,
+    "dhi": 880,
+    "name": "core_r2.0_d0.5_v1.5|stop_60minlow"
+  },
+  "IS": {
+    "trades": 145,
+    "win": 42.1,
+    "pf": 0.811,
+    "net": -6439.0,
+    "avg": -44.4,
+    "gross": 9266.0,
+    "gpf": 1.358,
+    "maxdd": -12522.0,
+    "avg_gross_bps": 9.9,
+    "avg_cost_rs": 108.3,
+    "net_ex_top3": -11353.0
+  },
+  "OOS": {
+    "trades": 191,
+    "win": 38.7,
+    "pf": 0.576,
+    "net": -22246.0,
+    "avg": -116.5,
+    "gross": -1546.0,
+    "gpf": 0.962,
+    "maxdd": -22910.0,
+    "avg_gross_bps": -1.0,
+    "avg_cost_rs": 108.4,
+    "net_ex_top3": -28853.0
+  },
+  "monthly": {
+    "2026-04": -8673.0,
+    "2026-05": -2016.0,
+    "2026-06": 961.0,
+    "2026-07": -1557.0,
+    "2026-08": -9342.0,
+    "2026-09": -8058.0
+  },
+  "monthly_gross": {
+    "2026-04": -2387.0,
+    "2026-05": 3592.0,
+    "2026-06": 7133.0,
+    "2026-07": 6273.0,
+    "2026-08": -2400.0,
+    "2026-09": -4489.0
+  },
+  "ex_top3_IS": -11353.0,
+  "ex_top3_OOS": -28853.0,
+  "neighbours": [
+    [
+      "core_r1.5_d0.5_v1.5",
+      {
+        "trades": 148,
+        "win": 40.5,
+        "pf": 0.773,
+        "net": -8084.0,
+        "avg": -54.6,
+        "gross": 7953.0,
+        "gpf": 1.295,
+        "maxdd": -12669.0,
+        "avg_gross_bps": 8.4,
+        "avg_cost_rs": 108.4,
+        "net_ex_top3": -12998.0
+      },
+      {
+        "trades": 191,
+        "win": 38.7,
+        "pf": 0.576,
+        "net": -22246.0,
+        "avg": -116.5,
+        "gross": -1546.0,
+        "gpf": 0.962,
+        "maxdd": -22910.0,
+        "avg_gross_bps": -1.0,
+        "avg_cost_rs": 108.4,
+        "net_ex_top3": -28853.0
+      }
+    ],
+    [
+      "core_r2.0_d0.3_v1.5",
+      {
+        "trades": 140,
+        "win": 36.4,
+        "pf": 0.539,
+        "net": -17541.0,
+        "avg": -125.3,
+        "gross": -2375.0,
+        "gpf": 0.919,
+        "maxdd": -19948.0,
+        "avg_gross_bps": -2.4,
+        "avg_cost_rs": 108.3,
+        "net_ex_top3": -21060.0
+      },
+      {
+        "trades": 181,
+        "win": 41.4,
+        "pf": 0.916,
+        "net": -3628.0,
+        "avg": -20.0,
+        "gross": 15961.0,
+        "gpf": 1.493,
+        "maxdd": -11024.0,
+        "avg_gross_bps": 13.7,
+        "avg_cost_rs": 108.2,
+        "net_ex_top3": -15620.0
+      }
+    ],
+    [
+      "core_r2.0_d0.5_v1.0",
+      {
+        "trades": 150,
+        "win": 38.0,
+        "pf": 0.615,
+        "net": -15845.0,
+        "avg": -105.6,
+        "gross": 389.0,
+        "gpf": 1.012,
+        "maxdd": -18607.0,
+        "avg_gross_bps": 0.5,
+        "avg_cost_rs": 108.2,
+        "net_ex_top3": -20760.0
+      },
+      {
+        "trades": 192,
+        "win": 38.0,
+        "pf": 0.554,
+        "net": -24047.0,
+        "avg": -125.2,
+        "gross": -3275.0,
+        "gpf": 0.921,
+        "maxdd": -24711.0,
+        "avg_gross_bps": -2.3,
+        "avg_cost_rs": 108.2,
+        "net_ex_top3": -30654.0
+      }
+    ],
+    [
+      "core_r2.0_d0.5_v2.0",
+      {
+        "trades": 142,
+        "win": 40.1,
+        "pf": 0.749,
+        "net": -9041.0,
+        "avg": -63.7,
+        "gross": 6340.0,
+        "gpf": 1.227,
+        "maxdd": -14620.0,
+        "avg_gross_bps": 6.9,
+        "avg_cost_rs": 108.3,
+        "net_ex_top3": -13932.0
+      },
+      {
+        "trades": 194,
+        "win": 37.1,
+        "pf": 0.542,
+        "net": -24587.0,
+        "avg": -126.7,
+        "gross": -3540.0,
+        "gpf": 0.914,
+        "maxdd": -25395.0,
+        "avg_gross_bps": -2.5,
+        "avg_cost_rs": 108.5,
+        "net_ex_top3": -31097.0
+      }
+    ],
+    [
+      "core_r3.0_d0.5_v1.5",
+      {
+        "trades": 143,
+        "win": 39.9,
+        "pf": 0.739,
+        "net": -9371.0,
+        "avg": -65.5,
+        "gross": 6120.0,
+        "gpf": 1.222,
+        "maxdd": -16118.0,
+        "avg_gross_bps": 6.6,
+        "avg_cost_rs": 108.3,
+        "net_ex_top3": -14286.0
+      },
+      {
+        "trades": 184,
+        "win": 39.1,
+        "pf": 0.6,
+        "net": -19956.0,
+        "avg": -108.5,
+        "gross": 3.0,
+        "gpf": 1.0,
+        "maxdd": -20620.0,
+        "avg_gross_bps": 0.3,
+        "avg_cost_rs": 108.5,
+        "net_ex_top3": -26562.0
+      }
+    ]
+  ],
+  "checks": {
+    "net_IS>0": false,
+    "net_OOS>0": false,
+    "trades_IS>=40": true,
+    "trades_OOS>=40": true,
+    "PF_IS>1.05": false,
+    "PF_OOS>1.05": false,
+    "plateau_IS_neighbours_net>0": false,
+    "months_profitable>=4of6": false,
+    "ex_top3_IS>0": false,
+    "ex_top3_OOS>0": false
+  },
+  "verdict": "FAIL",
+  "configs_tried": 27,
+  "runtime_s": 37.2
+}

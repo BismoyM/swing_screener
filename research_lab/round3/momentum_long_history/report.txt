@@ -1,0 +1,263 @@
+MOMENTUM LONG-HISTORY TEST -- the exact live monthly momentum rule on 2010-2026 (research round 3)
+====================================================================================================
+Data: round3/yahoo_daily.pkl (Yahoo daily, auto-adjusted for splits AND dividends), 2009-01-02..2026-11-03
+      (incomplete 2026-11-04 row dropped). Survivorship-free reference for 2021-26: gamma_lab underlying panel
+      (split_adjust exactly as momentum_monthly.py) and momentum_enhance/adj_close.parquet.
+Pre-registration: prereg.json, written before any 2010-20 backtest. One logged deviation (D1, data cleaning,
+      decided from the data scan before any strategy result). Nothing was selected; the live rule is frozen.
+Configs run (all reported): 373  (robustness grid 360 = 72 x 5 universes, plus raw-data run, 2 'F&O list
+      restricted to liquid names' runs, 4 survivorship runs, 6 extra runs).
+
+PLAIN ANSWER
+----------------------------------------------------------------------------------------------------
+1. Passes its own bar, literally: on the F&O-name list (fo_symbols) the live rule made 27.3%/yr over
+   Feb-2010..Dec-2020 after 0.20%/side costs vs NIFTY 10.1%/yr (price index; ~11.5% with
+   dividends). Rs2L compounded -> Rs27.83L (NIFTY -> Rs5.73L). 9 of 11 calendar years
+   positive. Every one of the 72 parameter variants also beats NIFTY on that list.
+2. But that list is badly biased in the old years. It is 'names that were F&O in 2021-26', so in 2010-20 it
+   contains future winners that were small then (21% of the picks were outside the 200 most-traded names at the
+   time: PGEL, KEI, DEEPAKNTR, ASTRAL, UNOMINDA, JSL ...) and none of the names that crashed and died. Measured where
+   it can be measured (2022-26), the static list inflates the rule by ~10 points a year:
+   35.2%/yr on the static list vs 25.2%/yr with the real month-by-month F&O list and
+   22.0%/yr on the survivorship-free panel. Only 28% of the picks were the same.
+3. Bias-reduced 2010-20 estimates (point-in-time liquidity universes): 14.4% (top-100 names),
+   17.4% (top-150), 22.3% (top-200); F&O list restricted to names liquid at the time:
+   18.0% / 20.3%. These still miss the dead names (2018: DHFL, PC Jeweller, Vakrangee,
+   Infibeam, Jet Airways; 2010-13 realty/infra), which were exactly the kind of stocks momentum buys before they
+   crash, so the truth is probably a little lower again.
+4. Verdict: a REAL but much SMALLER long-run edge, not a 2023-25 accident and not the 27%/yr the static list shows.
+   Best guess for 2010-20: roughly 12-19%/yr (central ~15%) vs NIFTY ~11.5% with dividends, i.e. about
+   +3 to +4 points a year central (plausible range ~0 to +8). The edge comes in bursts: strong bull years (2010,
+   2012, 2014, 2017, 2020, 2021, 2023, 2024) make all the money; 2011, 2013, 2015-16, 2018-19, 2022 and 2026 were
+   flat or losing (2025: +7% to +24% depending on the universe). The 2023-25 figures already quoted (3.09L, 2.60L,
+   2.48L) come from the survivorship-free panel, so they are not inflated -- they were simply unusually good years
+   (avg ~+36%/yr vs ~15%/yr long-run). Do not extrapolate them.
+5. It does NOT meet the 70%-win goal and never did: 58% of stock-months win (random picks from the same
+   list in the same months: 55%); round-trip trades win 56%. Profit comes from size: winning
+   trades average +22%, losers -9%. Positive months: 53% of all months
+   (74% of invested months; ~28% of months are spent in cash at zero).
+6. Risk: worst drawdown -36% on daily marks (Jan-Oct 2018), -26% month-end; worst 12 months
+   -22% (to 2019-01). Rs2L started in Jan-2018 was Rs1.44L at the Oct-2018 low (Rs1.61L at year-end).
+   The 200-day filter is a brake, not an engine: in 2010-20 it cost 3-7 points/yr but held the worst
+   month-end drawdown at ~-26% instead of -35% to -39%.
+
+1. THE RULE (exactly momentum_lab/momentum_paper.py)
+----------------------------------------------------------------------------------------------------
+At the last trading day of each month: rank the universe by trailing 252-session return (product of daily returns
+over the last 253 rows, closes forward-filled up to 3 sessions, split-like one-day drops >25% neutralised);
+eligible = >=95% non-missing closes in the window and a close today. If NIFTY closes above its 200-session
+average, hold the top 10 at equal weight (each sized to equity/10; a kept name is re-weighted only if >5% off);
+otherwise 100% cash earning nothing. Fills at that close. 0.20% of traded value per side on every buy, sell,
+trim and top-up. A held name with no price later is valued at its last close (no look-ahead exclusion).
+Engine check: in reference mode it reproduces research_lab/intraday_3y/momentum_monthly_fo.csv to 1e-16; live
+accounting on the same panel differs by 0.14 pts/month on average (eligibility, split handling, re-weight band).
+
+2. RESULTS -- live rule, fo_symbols universe (281 Yahoo tickers incl. renames; HDFC, IDFC, MINDTREE, PEL, GUJGASLTD
+   have no Yahoo history and are absent)
+----------------------------------------------------------------------------------------------------
+period                 months invested    CAGR    Rs2L->   NIFTY  maxDD m  maxDD d  worst12  pos m  win pk    PF
+2010-02..2020-12 (OOS)    131       94   27.3%  Rs27.83L   10.1%     -26%     -36%     -22%    53%     58%  3.24
+2021-01..2026-10 (IS)      70       52   42.2%  Rs15.61L    9.0%     -20%     -21%      -5%    50%     58%  4.83
+2010-02..2026-10 (all)    201      146   32.3% Rs217.27L    9.7%     -26%     -36%     -22%    52%     58%  3.74
+NIFTY = NIFTY 50 price index over the same months (Yahoo closes for stocks include dividends; NIFTY TRI ~ +1.3%/yr).
+The IS row uses the same static list; with the real month-by-month F&O list 2021-01..2026-10 the rule made 29.0%/yr.
+
+Calendar years, Rs2L afresh each year (not compounded). 'pos m' = positive months / months. 2010 = Feb-Dec, 2026 =
+Jan-Oct. Right-hand columns: the same rule on bias-reduced universes, for comparison.
+year   mths inv picks  win%  pos m  return    Rs2L->   NIFTY |   full  PIT100  PIT150  PIT200 PIT F&O  panel
+2010     11  11   110    64   9/11  +44.7%   Rs2.89L  +25.7% |   +44%    +35%    +24%    +30%       -      -
+2011     12   3    30    40   2/12   -8.9%   Rs1.82L  -24.6% |    -9%     -3%     -3%    -10%       -      -
+2012     12   9    90    72   7/12  +54.6%   Rs3.09L  +27.7% |   +37%    +29%    +32%    +49%       -      -
+2013     12   9    90    56   6/12   +6.8%   Rs2.14L   +6.8% |    +6%     +4%     +3%     -1%       -      -
+2014     12  12   120    62  10/12 +114.5%   Rs4.29L  +31.4% |  +125%    +58%   +116%   +133%       -      -
+2015     12   7    70    50   4/12  +11.7%   Rs2.23L   -4.1% |   +16%     +8%     -2%     +2%       -      -
+2016     12   7    70    53   5/12   +6.5%   Rs2.13L   +3.0% |    -2%     +3%    +12%     +0%       -      -
+2017     12  11   110    64  11/12  +90.5%   Rs3.81L  +28.6% |  +168%    +32%    +42%    +70%       -      -
+2018     12  10   100    41   5/12  -19.3%   Rs1.61L   +3.2% |   -18%     -6%    -19%    -16%       -      -
+2019     12   8    80    50   6/12   +4.9%   Rs2.10L  +12.0% |    -2%     -6%     -1%     +0%       -      -
+2020     12   7    70    66   5/12  +55.4%   Rs3.11L  +14.9% |   +52%    +20%    +32%    +54%       -      -
+2021     12  12   120    59   9/12  +86.6%   Rs3.73L  +24.1% |  +148%    +47%   +113%    +96%    +63%      -
+2022     12   8    80    52   5/12  +12.5%   Rs2.25L   +4.3% |   -12%     -5%     -1%     -1%     +1%    +2%
+2023     12  10   100    65   7/12  +87.9%   Rs3.76L  +20.0% |   +62%    +60%    +47%    +68%    +70%   +54%
+2024     12  12   120    56   7/12  +78.6%   Rs3.57L   +8.8% |   +53%    +58%    +24%    +34%    +39%   +30%
+2025     12   8    80    58   5/12   +7.4%   Rs2.15L  +10.5% |    +0%     +4%     +8%     +4%    +14%   +24%
+2026     10   2    20    50   2/10   +3.2%   Rs2.06L  -11.8% |    -5%     +5%     +2%     -4%     -0%    -2%
+full = static full list (F&O names + today's NIFTY 500); PITk = point-in-time top-k by 6-month traded value;
+PIT F&O = Yahoo prices with the real month-by-month F&O list (2021+); panel = survivorship-free panel (2022+, the
+numbers quoted earlier: 3.09L / 2.60L / 2.48L).
+
+2b. Same rule, static FULL list (F&O names + today's NIFTY 500, 507 tickers) -- even more look-ahead
+    2010-20: CAGR 29.0%, Rs2L -> Rs32.25L, maxDD -34% (daily -41%), worst 12m -28%, win picks 57%, positive months 48%
+    2021-26: CAGR 32.5%, Rs2L -> Rs10.34L, maxDD -30%, win picks 52%
+year   mths inv picks  win%  pos m  return    Rs2L->   NIFTY
+2010     11  11   110    64   7/11  +44.3%   Rs2.89L  +25.7%
+2011     12   3    30    43   2/12   -8.8%   Rs1.82L  -24.6%
+2012     12   9    90    63   6/12  +37.1%   Rs2.74L  +27.7%
+2013     12   9    90    54   6/12   +6.2%   Rs2.12L   +6.8%
+2014     12  12   120    64  11/12 +125.2%   Rs4.50L  +31.4%
+2015     12   7    70    50   3/12  +15.7%   Rs2.31L   -4.1%
+2016     12   7    70    54   5/12   -1.7%   Rs1.97L   +3.0%
+2017     12  11   110    70  10/12 +168.5%   Rs5.37L  +28.6%
+2018     12  10   100    41   4/12  -18.4%   Rs1.63L   +3.2%
+2019     12   8    80    45   4/12   -1.5%   Rs1.97L  +12.0%
+2020     12   7    70    66   5/12  +52.1%   Rs3.04L  +14.9%
+2021     12  12   120    58  10/12 +147.8%   Rs4.96L  +24.1%
+2022     12   8    80    41   5/12  -12.2%   Rs1.76L   +4.3%
+2023     12  10   100    57   8/12  +62.0%   Rs3.24L  +20.0%
+2024     12  12   120    53   7/12  +53.3%   Rs3.07L   +8.8%
+2025     12   8    80    52   6/12   +0.5%   Rs2.01L  +10.5%
+2026     10   2    20    35   0/10   -4.8%   Rs1.90L  -11.8%
+
+3. SURVIVORSHIP AND LOOK-AHEAD
+----------------------------------------------------------------------------------------------------
+3a. Measured, common months 2022-02..2026-08 (55 months, 39 invested):
+variant                                         CAGR    total   maxDD  win pk   EW universe
+Yahoo, static fo_symbols list (as in sec. 2)   35.2%     298%    -20%     57%   21.6%
+Yahoo, real month-by-month F&O list            25.2%     180%    -11%     60%   15.5%
+panel adj_close (survivorship-free)            22.0%     148%    -12%     59%   14.9%
+panel split_adjust, live accounting            21.0%     139%    -12%     59%   
+panel split_adjust, reference (quoted)         22.0%     149%    -12%     59%   
+NIFTY same months: 7.4%/yr. Pick overlap static vs real F&O list: 28%. 72% of the
+static-list picks in these months were NOT F&O stocks when picked (GVT&D, RVNL, TITAGARH, MAZDOCK, SUZLON, INOXWIND, IRFC, PGEL, BSE ...).
+-> the static list adds ~10 points/yr to the rule and ~6 points/yr to the average stock even inside
+   the period the list was drawn from (names that joined F&O in 2024-25 after big runs -- defence, rail, PSU -- are
+   in it from 2021). Yahoo vs panel on the same real list: another ~3 pts (dividends, the panel's 12-month F&O
+   tenure requirement, PCP noise in 2021-23).
+
+3b. 2010-20 -- the list is drawn from 1-16 years later, so the bias should be larger than in 3a. Estimates:
+universe                                                CAGR    Rs2L->  maxDD m  EW univ
+static fo_symbols (the bar)                            27.3%  Rs27.83L     -26%    20.3%
+static full list (F&O + today NIFTY 500)               29.0%  Rs32.25L     -34%    19.0%
+fo_symbols AND top-200 by traded value at the time     20.3%  Rs15.09L     -23%         
+fo_symbols AND top-150 by traded value at the time     18.0%  Rs12.18L     -20%         
+point-in-time top-200 by traded value (any name)       22.3%  Rs17.96L     -24%    14.6%
+point-in-time top-150 by traded value (any name)       17.4%  Rs11.54L     -26%    12.7%
+point-in-time top-100 by traded value (any name)       14.4%   Rs8.68L     -18%    11.9%
+NIFTY 50 price index (TRI ~ +1.3%/yr)                  10.1%   Rs5.73L     -29%
+Static-list picks 2010-20 outside the top-100 / 150 / 200 most-traded names at the time: 68% / 46% / 21% (median rank 142).
+Proxy check 2021-26: of the top-150 by traded value 82% were really F&O, and 65% of F&O names were
+in the top-150 (top-200: 76% / 81%). On 2022-02..2026-08 the proxies gave 23.8% / 15.4% / 16.9%
+(top-100/150/200) vs 25.2% with the real list -- so the proxies are noisy, not systematically high:
+a top-10 portfolio depends on which 10 extreme names are in the pool.
+
+3c. What cannot be measured with local data: F&O names that died, merged or were dropped before 2021 are in none
+of the lists. In 2010-20 these include classic momentum-then-crash names (2017-18: DHFL, PC Jeweller, Vakrangee,
+Infibeam, Jet Airways, Reliance Capital; 2009-13: Unitech, HDIL, Lanco, IVRCL, Educomp, Pantaloon ...). A true
+point-in-time book would have held some of them in their run-up and taken their crash, mostly in years that are
+already weak here (2011, 2018). Expect the bias-reduced numbers above to be a few points/yr too high, concentrated
+in those years. No local data (bhavcopies, constituent histories) exists before 2021 to measure it.
+
+4. WHERE THE RETURN COMES FROM (2010-20 / 2021-26, CAGR, no-skill benchmarks on the same universe)
+----------------------------------------------------------------------------------------------------
+static fo_symbols:
+  2010-20: rule 27.3% | equal-weight universe 20.3%, with the 200-dma cash filter 13.0% | random 10 names + filter + same costs: median 11.1% (5-95%: 6.6%..15.8%), rule beats 100% of 1000 | NIFTY 10.1%, NIFTY with filter 5.2%
+  2021-26: rule 42.2% | equal-weight universe 23.9%, with the 200-dma cash filter 23.1% | random 10 names + filter + same costs: median 21.2% (5-95%: 14.4%..28.4%), rule beats 100% of 1000 | NIFTY 9.0%, NIFTY with filter 8.5%
+static full:
+  2010-20: rule 29.0% | equal-weight universe 19.0%, with the 200-dma cash filter 12.5% | random 10 names + filter + same costs: median 10.6% (5-95%: 5.6%..15.7%), rule beats 100% of 1000 | NIFTY 10.1%, NIFTY with filter 5.2%
+  2021-26: rule 32.5% | equal-weight universe 27.9%, with the 200-dma cash filter 26.9% | random 10 names + filter + same costs: median 24.7% (5-95%: 17.5%..32.8%), rule beats 94% of 1000 | NIFTY 9.0%, NIFTY with filter 8.5%
+PIT top-100: 2010-20 rule 14.4% | EW universe 11.9%, with filter 6.4% | random-10 median 4.6%
+PIT top-150: 2010-20 rule 17.4% | EW universe 12.7%, with filter 7.1% | random-10 median 5.2%
+PIT top-200: 2010-20 rule 22.3% | EW universe 14.6%, with filter 8.7% | random-10 median 6.6%
+Without the 200-dma filter: fo list 33.8% (2010-20, maxDD -35%), 45.4% (2021-26); PIT top-150 20.6% (maxDD -39%).
+Reading: (i) the universe itself ran far ahead of NIFTY in 2010-20 (EW 20% vs 10%) -- that is the look-ahead;
+(ii) the 200-dma filter LOST money for the index and the average stock in 2010-20 (whipsaws) -- it is a drawdown
+brake, not a return source; (iii) the ranking adds a lot over random picks from the same pool with the same timing
+on every universe -- that part is the genuine momentum effect, but it is also where the missing crash names hurt.
+
+5. ROBUSTNESS -- report only, nothing selected (robustness_grid.csv has every config)
+----------------------------------------------------------------------------------------------------
+universe     configs beat NIFTY beat +1.3%    2010-20 CAGR median [min..max] 2021-26 med  maxDD med/worst
+fo                72         72         72         25.0% [15.9%..33.4%]       38.3%     -24%/-47%
+full              72         72         72         25.4% [17.7%..34.6%]       34.8%     -30%/-49%
+pit_top100        72         58         46         11.8% [6.9%..17.5%]       18.8%     -22%/-43%
+pit_top150        72         72         72         16.8% [12.4%..21.0%]       23.4%     -23%/-37%
+pit_top200        72         72         72         20.3% [15.8%..29.8%]       22.1%     -24%/-42%
+
+One change at a time from the live rule (2010-20 CAGR / maxDD / worst 12m ; 2021-26 CAGR):
+  fo:
+    lookback   6m: 25.2%/-38%/-33% ; 43.6%   9m: 25.9%/-28%/-24% ; 45.7%   12m: 27.3%/-26%/-22% ; 42.2%
+    top        5: 33.4%/-30%/-22% ; 29.5%   10: 27.3%/-26%/-22% ; 42.2%   20: 25.7%/-24%/-20% ; 47.6%
+    cost       0.002: 27.3%/-26%/-22% ; 42.2%   0.004: 25.5%/-28%/-24% ; 40.4%
+    rebalance  last: 27.3%/-26%/-22% ; 42.2%   first: 26.3%/-23%/-23% ; 38.1%
+    ma         200: 27.3%/-26%/-22% ; 42.2%   100: 25.6%/-26%/-25% ; 35.5%
+  pit_top150:
+    lookback   6m: 16.8%/-30%/-27% ; 26.5%   9m: 17.8%/-27%/-25% ; 29.0%   12m: 17.4%/-26%/-25% ; 28.1%
+    top        5: 20.3%/-25%/-20% ; 21.4%   10: 17.4%/-26%/-25% ; 28.1%   20: 17.1%/-22%/-21% ; 27.9%
+    cost       0.002: 17.4%/-26%/-25% ; 28.1%   0.004: 15.8%/-28%/-26% ; 26.3%
+    rebalance  last: 17.4%/-26%/-25% ; 28.1%   first: 18.9%/-18%/-18% ; 23.5%
+    ma         200: 17.4%/-26%/-25% ; 28.1%   100: 18.8%/-25%/-25% ; 28.1%
+Extra runs (fo list):
+  reference accounting (p2p momentum, next-price look-ahead, cost on names changed)    2010-20 27.5%  2021-26 44.2%
+  signal at month-end close, execute at next session's open                            2010-20 27.8%  2021-26 39.4%
+  re-weight every name to exactly 1/10 monthly (no 5% band)                            2010-20 27.2%  2021-26 42.1%
+  idle cash earns 6%/yr (information only)                                             2010-20 29.4%  2021-26 44.4%
+  no 200-dma filter (always invested)                                                  2010-20 33.8%  2021-26 45.4%
+  no filter, PIT top-150 universe                                                      2010-20 20.6%  2021-26 31.3%
+  uncleaned Yahoo data (only rows dropped)                                             2010-20 27.0%  2021-26 40.5%
+Within any one universe the result is not fragile (lookback, size, cost, timing, filter all move it by a few
+points). The big lever is the universe -- i.e. the bias -- not the parameters.
+
+6. DRAWDOWNS AND WORST 12 MONTHS (2010-20)
+----------------------------------------------------------------------------------------------------
+                             maxDD month-end  maxDD daily  worst 12m   ending  worst month
+rule, static fo list                  -25.7%       -35.7%     -22.5%  2019-01       -15.5%
+rule, PIT top-150                     -25.8%       -35.5%     -25.0%  2019-01       -18.4%
+rule, PIT top-100                     -18.2%       -26.4%     -15.0%  2019-01       -12.4%
+NIFTY 50                              -29.3%                  -25.7%
+The deepest fall was Jan-Oct 2018 (midcap crash; the filter stayed risk-on most of the year). The 200-dma filter
+kept the book in cash for most of 2011, Sep-2015..May-2016, Mar-Jul 2020, Jan-Apr 2025 and Mar-Oct 2026.
+
+7. THE OWNER'S 70%-WIN GOAL
+----------------------------------------------------------------------------------------------------
+  static fo    2010-20: 361 round-trip trades, win 56%, avg +8.7%, median +2.3%, avg win +22.2%, avg loss -8.7%
+  static fo    2021-26: 172 round-trip trades, win 63%, avg +19.7%, median +5.2%, avg win +36.9%, avg loss -10.0%
+  static full  2010-20: 353 round-trip trades, win 53%, avg +10.1%, median +0.8%, avg win +28.4%, avg loss -10.3%
+  static full  2021-26: 199 round-trip trades, win 51%, avg +14.4%, median +1.0%, avg win +38.7%, avg loss -10.8%
+  PIT top-150  2010-20: 384 round-trip trades, win 51%, avg +5.5%, avg win +18.7%, avg loss -8.2%
+  PIT top-100  2010-20: 363 round-trip trades, win 53%, avg +4.7%, avg win +16.3%, avg loss -8.2%
+Stock-month win rate 58% vs 55% for random names in the same months: the hit rate is mostly the market,
+the edge is in the size of the winners. This is the opposite profile to the 70%-win intraday ideas that failed:
+a ~55% win rate with winners 2-3x the losers. It will not reach 70% wins; it can make real money.
+
+8. LAST 3 YEARS + 2026 -- trades and profit on Rs2L (each year afresh)
+----------------------------------------------------------------------------------------------------
+year           static fo (Yahoo)     real F&O list (Yahoo)    survivorship-free panel   NIFTY
+2023      100pk 65% +88% Rs3.76L    100pk 72% +70% Rs3.41L     100pk 71% +54% Rs3.09L  +20.0%
+2024      120pk 56% +79% Rs3.57L    120pk 58% +39% Rs2.78L     120pk 58% +30% Rs2.60L   +8.8%
+2025        80pk 58% +7% Rs2.15L     80pk 61% +14% Rs2.29L      80pk 60% +24% Rs2.48L  +10.5%
+2026        20pk 50% +3% Rs2.06L      20pk 50% -0% Rs2.00L       20pk 45% -2% Rs1.95L  -11.8%
+pk = stock-month picks, % = winning picks. 2026 = Jan-Oct (panel Jan-Sep); the book has been in cash since the
+end of Feb 2026 (NIFTY below its 200-day average), as the live paper engine also shows for Nov 2026.
+
+9. DATA CLEANING (prereg steps 1-6) AND AUDIT
+----------------------------------------------------------------------------------------------------
+Rows dropped (<50% coverage): 2010-02-06, 2012-01-07, 2012-03-03, 2012-09-08. Stale zero-volume fills set missing: 5609 cells
+(e.g. WHIRLPOOL/NESTLEIND/ABBOTINDIA had a frozen 2009 price followed by a 2.9x-6.7x jump on 2010-01-08 that would
+have topped the 2010 rankings; FSL frozen 2015-17). Spikes removed: INDIAMART 2019-10-27, INDIAMART 2020-11-14, KIRLOSENG 2009-05-25, KIRLOSENG 2009-06-26, KIRLOSENG 2009-07-03, ZENSARTECH 2009-02-19.
+Level shifts neutralised (Yahoo year-start adjustment glitches, a mis-adjusted demerger, unadjusted demergers):
+  CGCL 2024-01-01 x0.2517, GPIL 2024-01-01 x0.205, MOTILALOFS 2024-01-01 x0.2539, CONCOR 2025-01-01 x0.7912, TRENT 2026-01-01 x0.6695, MOTHERSON 2022-01-14 x1.2855, ADANIENT 2015-06-03 x0.6125, JSL 2015-11-19 x0.3913, MFSL 2016-01-27 x0.7392, ABREL 2019-10-11 x0.4464, STAR 2024-12-06 x0.4596, ABFRL 2025-05-22 x0.3341, TMPV 2025-10-14 x0.5985, VEDL 2026-04-30 x0.351
+Yahoo vs the exchange panel 2021-26 (33 name-days differing by >8%): the Yahoo-side errors were exactly these
+artefacts; the rest were panel errors (2021-22 put-call-parity closes, 3 bad panel adjustments).
+Cleaning matters little for the bar: uncleaned 2010-20 27.0% vs cleaned 27.3%.
+Audit: 61 one-day moves beyond 15% hit held names (audit_big_moves_in_held_names.csv); all look genuine (20%
+circuit days, the 2024-06-04 election-day crash, results days); none reverses or matches a corporate action.
+None was cleaned after the run.
+
+10. CAPITAL NOTE FOR Rs2L
+----------------------------------------------------------------------------------------------------
+Cash product, no margin: 10 slots of ~Rs20,000. Turnover ~3.7 names a month (~73% of the book bought+sold), so
+cost ~0.13% per invested month, ~1.3%/yr in total at 0.2%/side (DP charges of ~Rs15 per sold scrip are ~0.08% of a
+Rs20k slot -- 0.2%/side is about right at this size; 0.4%/side costs ~2 pts/yr). Integer shares: seven F&O names
+cost more than a Rs20k slot today (MRF, BOSCHLTD, PAGEIND, HONAUT, POWERINDIA, ABBOTINDIA, SHREECEM) and would have
+to be skipped or the capital raised. Gains are short-term for tax (20% STCG since
+Jul-2024) -- a material drag that none of these numbers include. Idle cash in a liquid fund (~6%) would add
+~2%/yr (2010-20 CAGR 29.4%).
+
+11. FILES (all in this folder)
+----------------------------------------------------------------------------------------------------
+prereg.json            pre-registration + logged deviation
+momlib.py, run_all.py  data cleaning, live-rule simulator, every run; report.py builds this file
+monthly.csv            live rule, fo list, every month 2010-02..2026-10: picks, winners, return, value on Rs2L, names
+yearly_fo.csv, yearly_full.csv, yearly_pit_top{100,150,200}.csv   calendar-year tables
+picks_fo.csv, trades_fo.csv   every stock-month pick and every round-trip trade (fo list)
+robustness_grid.csv    360 configs (72 x 5 universes); audit_big_moves_in_held_names.csv; results.pkl; run_all.out

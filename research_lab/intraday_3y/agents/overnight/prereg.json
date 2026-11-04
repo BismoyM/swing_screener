@@ -1,0 +1,51 @@
+{
+ "family": "Overnight momentum: buy today's strongest liquid names at the 15:15 bar open, sell them in the next session",
+ "slug": "overnight",
+ "written_at": "2026-11-04, BEFORE any backtest of this family. Data checks done before writing (no post-decision returns looked at): date continuity, special sessions, bar coverage per slot, extreme overnight gaps (split adjustment check), and the NUMBER of names passing candidate thresholds per DEV day.",
+ "data_notes_found_before_prereg": [
+  "Short special sessions in the panel: 2024-03-02 (25 NIFTY bars), 2024-05-18 (21), 2025-10-21 Muhurat (17). Full Saturday/Sunday sessions 2024-01-20, 2025-02-01, 2026-02-01 are normal sessions.",
+  "Evening Muhurat sessions 2023-11-12 and 2024-11-01 are not in the panel: a position simply rolls to the next regular session (holding through Muhurat is a valid real-world choice).",
+  "15:15 bar (slot 72) exists for 99.5% (DEV) / 99.7% (HOLDOUT) of liquid names but only 72% in SEEN: from 2026-08-03 the feed often lacks slots 72-73. The entry rule below therefore uses the first bar of slots 72..74; this matters only for SEEN.",
+  "No liquid name has an overnight gap > 25% (split/bonus adjustment looks clean). Prices are NOT dividend-adjusted: a hold across an ex-date books the dividend drop as a loss although the holder of record receives the dividend (conservative bias)."
+ ],
+ "rules": {
+  "decision": "day d at the CLOSE of the 15:10 bar (slot 71 = kit.close_slot('1515')); uses only slots <= 71 of day d and earlier days",
+  "universe": "med_to[d,s] >= 50e5 (Rs50 lakh median 5-min turnover over the prior 10 sessions) and prior close pc[d,s] > 100; finite C[d,71], pc, day open O[d,0]; live guards: |O[d,0]/pc - 1| < 0.20, day return r = C[d,71]/pc - 1 < 0.18, decision bar H[d,71] > L[d,71]; rvol defined (below)",
+  "features": {
+   "rel": "r - n_ret, n_ret = NC[d,71]/npc[d] - 1 (day return vs NIFTY up to the 15:10 bar close)",
+   "clv": "(C[d,71] - dayL)/(dayH - dayL), dayH/dayL = max H / min L over slots 0..71 of day d (requires dayH > dayL)",
+   "rvol": "cumv[d,71,s] / mean(cumv[d',71,s]) over the prior 10 sessions d' that have nbar[d',71,s] >= 36; needs >= 5 such sessions"
+  },
+  "signal": "rel >= rel_min AND clv >= clv_min AND rvol >= rv_min AND (mkt == 'all' OR n_ret > 0); rank by rel descending; take the top 2 (fewer if fewer qualify). Rs1.98L split equally over the picks; shares = floor(notional / entry). No substitution if a pick cannot be filled.",
+  "calendar_guard": "no new position on day d if session d+1 is a short special session (< 60 NIFTY bars); these are announced weeks in advance",
+  "entry": "OPEN of the first bar in slots 72..74 (15:15, else 15:20, else 15:25) of day d that has finite O/H/L and H > L (two-sided trading; a bar with H == L is treated as locked at a circuit -> no fill). This is a fill-feasibility check only, it can only remove trades.",
+  "exit_choices": {
+   "X0915": "OPEN of the first valid bar of session d+1 (normally the 09:15 bar open)",
+   "X0930": "CLOSE of the last valid bar among slots 0..2 of session d+1 (the bar closing at 09:30); if none, OPEN of the first valid bar after slot 2",
+   "X1030": "CLOSE of the last valid bar among slots 0..14 of session d+1 (the bar closing at 10:30); if none, OPEN of the first valid bar after slot 14",
+   "missing": "if the name has no valid bar in session d+1, exit at the OPEN of its first valid bar in the next sessions (up to 5); else the trade is dropped"
+  },
+  "stops": "none. Overnight gaps make stops meaningless; for X0930/X1030 a stop could only act after the next open and the exits are already within 15-75 minutes of it, so the family is tested as a pure time exit.",
+  "costs": "DELIVERY trades: kit._nets(side='long', entry, exit, shares, overnight=True) = kit.delivery_charges on fills slipped adversely by 0.03% per side (base) and 0.06% per side (net_2x).",
+  "period_assignment": "a trade belongs to the period of its decision date; a decision whose exit session lies in the next period is dropped (so DEV never touches HOLDOUT bars, HOLDOUT never touches SEEN bars)"
+ },
+ "grid": {
+  "fixed": {"rel_min": 0.03, "k": 2, "decision": "15:10 bar close", "entry": "15:15 bar open"},
+  "exit": ["X0915", "X0930", "X1030"],
+  "mkt": ["all", "up"],
+  "clv_min": [0.0, 0.75, 0.9],
+  "rv_min": [0.0, 1.5, 3.0],
+  "n_configs": 54
+ },
+ "selection_rule": {
+  "eligible": "DEV n >= 150; DEV net (0.03%/side) > 0; DEV net_2x (0.06%/side) > 0; DEV PF >= 1.10; both DEV halves (2022-11-01..2023-10-31 and 2023-11-01..2024-10-31) net > 0; plateau: at least 75% of its one-step neighbours have DEV net > 0 (neighbours = exit to the adjacent exit time, clv_min / rv_min to the adjacent level, mkt flipped)",
+  "final_pick": "eligible config with the highest DEV net (0.03%/side); tie -> higher DEV per-day t",
+  "if_none_eligible": "the family FAILS on DEV. The config with the highest DEV net is still run once on HOLDOUT for the record and reported as a fail."
+ },
+ "holdout": "run ONCE for the final pick only, nothing changed afterwards. The same single run also reports two pre-registered stress views of that config (0.06%/side slippage, and entry 5 minutes late = first valid bar of slots 73..74); they are information, not a choice.",
+ "pass_criteria": {
+  "holdout_pass": "HOLDOUT net (0.03%/side) > 0 AND HOLDOUT PF > 1.05",
+  "secondary": "HOLDOUT win rate >= 60% (owner's wish is ~70%); HOLDOUT net_2x > 0; SEEN reported for information only"
+ },
+ "also_reported_on_DEV_only": "the full 54-config grid (grid_dev.csv); descriptive baselines: mean overnight gross return of ALL liquid names per exit (context, not a config); the win-rate / Rs-per-year frontier among the 54 configs; DEV robustness of the pick (drop best 5 trades, 5-min-late entry, per-year split)"
+}

@@ -1,0 +1,29 @@
+1. CHOSEN CONFIG ROBUSTNESS
+                              name  IS_trades  IS_ret_pct  IS_sharpe  IS_maxdd_pct  IS_pf  IS_win_pct  IS_avgR  OOS_trades  OOS_ret_pct  OOS_sharpe  OOS_maxdd_pct  OOS_pf  OOS_win_pct  OOS_avgR
+                 chosen (protocol)        106       10.08       1.41         -3.19   2.22        90.6    0.049          93        -8.32       -0.84         -12.05    0.63         83.9    -0.046
+ chosen, same-close fill (lenient)        106        6.31       0.79         -3.90   1.53        93.4    0.031          93        -8.55       -0.78         -10.06    0.62         84.9    -0.047
+chosen, zero costs & zero slippage        106       12.23       1.74         -2.79   2.56        90.6    0.059          93        -6.25       -0.64         -10.32    0.71         83.9    -0.035
+
+2. CHOSEN CONFIG ANATOMY (IS vs OOS)
+        trades  credit_over_width  iv_entry   vrp_t  rv20_t  mean_move_sd  frac_move_below_m1sd  breach_rate     win    avgR
+period                                                                                                                      
+IS         106             0.0932    0.1354  0.0256  0.1178        0.2400                0.0943       0.0943  0.9057  0.0486
+OOS         93             0.0905    0.1316  0.0246  0.1091        0.0107                0.1720       0.1613  0.8387 -0.0459
+   IS: credit/width 0.093 -> breakeven win-rate if losers lose the full width 0.907; realised win-rate 0.906
+   OOS: credit/width 0.091 -> breakeven win-rate if losers lose the full width 0.909; realised win-rate 0.839
+   every weekly cycle (no gate): P(move < -1 SD) by period: {'IS': 0.115, 'OOS': 0.17}  mean move (SD): {'IS': 0.212, 'OOS': -0.058}  mean |move| (SD): {'IS': 0.786, 'OOS': 0.755}
+
+3. REFERENCE IRON CONDOR (BANKNIFTY, VRP>=5, 1SD/+0.5SD, 2x stop) DECOMPOSITION
+                                                       name  IS_trades  IS_ret_pct  IS_sharpe  IS_maxdd_pct  IS_pf  IS_win_pct  IS_avgR  OOS_trades  OOS_ret_pct  OOS_sharpe  OOS_maxdd_pct  OOS_pf  OOS_win_pct  OOS_avgR
+IC old conventions: same-close fill+stop, panel-spot settle         83       14.75       1.32         -2.81   1.98        83.1    0.089          24         8.65        2.32          -1.37    7.39         87.5     0.180
+                        IC same-close fill+stop, FSP settle         83       12.88       1.10         -3.44   1.75        81.9    0.078          24         8.65        2.32          -1.37    7.39         87.5     0.180
+                  IC same-close entry, next-close stop, FSP         82       12.24       1.04         -2.98   1.70        81.7    0.075          24         9.30        2.46          -1.30   12.63         87.5     0.194
+                  IC next-close entry, same-close stop, FSP         70        4.28       0.35         -4.88   1.21        80.0    0.031          15         5.35        1.31          -1.21   17.08         80.0     0.178
+              IC protocol: next-close fill+stop, FSP settle         70        3.92       0.31         -5.61   1.19        80.0    0.028          15         5.35        1.31          -1.21   17.08         80.0     0.178
+
+4. ORIGINAL vrp_backtest.py, BANKNIFTY iron_condor, vrp>=0.05, stop 2x (as live rule)
+split  trades  win   pf  net_rs  sharpe_daily  maxdd_pct_on_2pct_risk
+   is      83 83.1 2.13   74973          1.56                    -4.3
+  oos      26 80.8 2.79   38374          1.20                    -3.0
+
+DIAGNOSTIC ENGINE RUNS (not selectable): 7

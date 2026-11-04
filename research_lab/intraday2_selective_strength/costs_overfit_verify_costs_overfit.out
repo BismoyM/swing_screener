@@ -1,0 +1,117 @@
+locked config t1030_rs4_rv3_k2_atr3_up: {'mode': 'fixed', 'k': 2, 'atr': 3, 'mkt': 'up', 'tgt': None, 'size': 'split', 't': '1030', 'rs': 0.04, 'rvol': 3}
+IS sessions 124 2026-03-18..2026-09-17 | FRESH sessions 29 2026-09-21..2026-11-02 | load 5.0s
+
+====================================================================================================
+A. COSTS
+  charge-leg audit, IS trade #1 2026-03-25 SAMMAANCAP 647 sh entry 153.0 exit 148.06:
+    {'brokerage_buy': 20.0, 'brokerage_sell': 20.0, 'stt': np.float64(23.9415), 'exchange_charge': np.float64(6.3306), 'sebi_fee': np.float64(0.1948), 'stamp_duty': np.float64(2.9706), 'gst': np.float64(8.3746), 'total': np.float64(82.0068)}
+    -> brokerage on BOTH legs, STT on sell, stamp on buy, exchange/SEBI on turnover, GST; slippage applied as entry*(1+s) and exit*(1-s) (adverse on both legs) in sel_core.sim_trade
+  IS: n=92 gross(0-cost)=56,958 (59.3 bps of notional, mean 59.0 bps/trade, median 38.0) | statutory+brokerage charges (no slip) = 8.1 bps
+     slippage/side sweep: 0.00%: net=  49,130 PF=1.74 | 0.03%: net=  43,349 PF=1.63 | 0.06%: net=  37,567 PF=1.52 | 0.09%: net=  31,785 PF=1.42 | 0.12%: net=  26,004 PF=1.33 | 0.15%: net=  20,222 PF=1.25 | 0.20%: net=  10,586 PF=1.12 | 0.25%: net=     950 PF=1.01
+     break-even adverse slippage = 0.255%/side (25.5 bps/side, 8.5x the assumed 0.03%)
+     1x slip (0.03%/side): net=43,349 PF=1.63 ex-top3=18,620 ex-top5=7,012
+     2x slip (0.06%/side): net=37,567 PF=1.52 ex-top3=13,084 ex-top5=1,596
+     3x slip (0.09%/side): net=31,785 PF=1.42 ex-top3=7,547 ex-top5=-3,820
+  FRESH: n=18 gross(0-cost)=17,094 (78.9 bps of notional, mean 103.7 bps/trade, median 130.4) | statutory+brokerage charges (no slip) = 7.6 bps
+     slippage/side sweep: 0.00%: net=  15,457 PF=2.42 | 0.03%: net=  14,152 PF=2.26 | 0.06%: net=  12,846 PF=2.11 | 0.09%: net=  11,540 PF=1.97 | 0.12%: net=  10,235 PF=1.84 | 0.15%: net=   8,929 PF=1.71 | 0.20%: net=   6,753 PF=1.51 | 0.25%: net=   4,577 PF=1.32
+     break-even adverse slippage = 0.355%/side (35.5 bps/side, 11.8x the assumed 0.03%)
+     1x slip (0.03%/side): net=14,152 PF=2.26 ex-top3=2,329 ex-top5=-2,001
+     2x slip (0.06%/side): net=12,846 PF=2.11 ex-top3=1,264 ex-top5=-2,948
+     3x slip (0.09%/side): net=11,540 PF=1.97 ex-top3=199 ex-top5=-3,895
+
+====================================================================================================
+B. CONFIG COUNT vs RESULT STRENGTH (IS only)
+  configs searched in this folder: 25 (18 Stage-A grid + 7 Stage-B/info); chosen = t1030_rs4_rv3_k2_atr3_up
+  chosen per-session (n=124 incl. no-trade days) mean@0.03=350 t=1.61; @0.06 mean=303 t=1.41
+  Stage-A grid: median net@0.03 = 19,062; min 8,501; max 43,349; chosen rank at 0.06 (selection criterion) = 1 of 18; chosen net@0.03 = 43,349 = 2.3x the grid median
+  White reality check [Stage-A 18 @0.06]: best per-session t = 1.41; null max-t 50/90/95% = 0.62/1.75/2.08; p = 0.183
+  White reality check [all 25 @0.06]: best per-session t = 1.85; null max-t 50/90/95% = 0.78/1.80/2.08; p = 0.087
+  White reality check [Stage-A 18 @0.03]: best per-session t = 1.61; null max-t 50/90/95% = 0.67/1.71/2.05; p = 0.125
+  per-session SR@0.06 = 0.126 (ann. 2.00), skew 1.80, kurt 8.48; var of SR across the 18 = 0.00169; avg pairwise corr of the 18 daily series = 0.80
+    DSR with N= 18 trials: E[max SR|null]=0.076 -> DSR = P(true SR>0) = 0.73
+    DSR with N= 25 trials: E[max SR|null]=0.082 -> DSR = P(true SR>0) = 0.71
+    DSR with N= 50 trials: E[max SR|null]=0.094 -> DSR = P(true SR>0) = 0.66
+    DSR with N=125 trials: E[max SR|null]=0.107 -> DSR = P(true SR>0) = 0.59
+    PSR(SR>0), chosen config alone, no haircut: 0.94
+    (N=50/125 = counting the parent early-strength search on this same IS window: 25 lab configs + 75-config skeptic grid + 25 here)
+  CSCV/PBO (18 Stage-A configs, 8 blocks, 70 splits): P(IS-best below OOS median) = 0.26; median OOS rel. rank of IS-best = 0.76; P(IS-best loses OOS half) = 0.21
+
+====================================================================================================
+C. PERTURBATIONS (decision = IS; FRESH shown for information only, post-verdict)
+               IS_n   IS_net  IS_net2x  IS_net3x  IS_pf   IS_ex3  IS_mpos  IS_t  FR_n   FR_net  FR_net2x  FR_pf
+variant                                                                                                        
+LOCKED           92  43349.0   37567.0     31785  1.626  18620.0        5  1.63    18  14152.0   12846.0  2.264
+t1020            94   1815.0   -4553.0    -10921  1.018 -17668.0        3  0.06    18  22200.0   20893.0  4.863
+t1025            95  38806.0   32673.0     26540  1.487  18279.0        5  1.41    19  20200.0   18894.0  3.954
+t1035            89  34731.0   29067.0     23403  1.535  10959.0        4  1.36    16   9487.0    8301.0  1.854
+t1040            91  30868.0   24850.0     18832  1.462    958.0        4  1.09    17  12265.0   11082.0  3.956
+rs3.5            99  27093.0   20845.0     14597  1.330   7548.0        4  1.02    19  15993.0   14687.0  2.428
+rs4.5            80  30808.0   25251.0     19693  1.454   6080.0        5  1.19    14  16183.0   14995.0  2.493
+rv2.5            97  26883.0   20874.0     14865  1.342   7338.0        4  1.04    19   9951.0    8528.0  1.714
+rv3.5            87  12276.0    6498.0       719  1.161 -10484.0        4  0.44    17  12259.0   10954.0  1.955
+atr2.5           92  46398.0   40616.0     34833  1.701  21670.0        5  1.78    18  10584.0    9280.0  1.754
+atr3.5           92  48155.0   42372.0     36589  1.742  23427.0        4  1.86    18  17397.0   16091.0  3.188
+k3              121  40268.0   34502.0     28735  1.578  16337.0        5  1.59    19  14323.0   13020.0  2.279
+size_fixedk      92  40142.0   34718.0     29294  1.603  20597.0        4  1.63    18  15775.0   14706.0  3.118
+turnover>=25L   104   4372.0   -1869.0     -8109  1.042 -17003.0        3  0.16    24   2869.0    1329.0  1.137
+turnover>=1cr    70  40360.0   35064.0     29769  1.605   5815.0        4  1.35    13  17361.0   16172.0  3.285
+price>50         94  40854.0   34954.0     29054  1.571  16126.0        5  1.53    18  14152.0   12846.0  2.264
+price>200        89  34582.0   28934.0     23286  1.535  10651.0        4  1.36    14  12005.0   10818.0  2.072
+stopcap3%        92  47487.0   41704.0     35921  1.729  22759.0        5  1.83    18  14152.0   12846.0  2.264
+stopcap8%        92  45394.0   39611.0     33829  1.676  20666.0        5  1.73    18  14152.0   12846.0  2.264
+rvol_lb5         98   4797.0   -1326.0     -7449  1.054 -14749.0        3  0.18    19   7636.0    6215.0  1.437
+rvol_lb20        89  19809.0   14273.0      8737  1.264  -4123.0        3  0.70    18   4289.0    2868.0  1.222
+maxdayret12%     91  49587.0   43812.0     38036  1.791  24859.0        5  1.97    18  15178.0   13872.0  2.355
+no_dayret_cap    92  43349.0   37567.0     31785  1.626  18620.0        5  1.63    18  14152.0   12846.0  2.264
+  22 perturbations: IS net>0 22/22; IS net2x>0 19/22; IS passes ALL IS gates (n>=60, PF>1.1, mpos>=4, 2x>0, ex3>0) 17/22; median IS net 36,768 vs locked 43,349; FRESH net>0 22/22
+
+====================================================================================================
+D. SPLITS
+  IS calendar months @0.03: {'2026-03': -2898.0, '2026-04': -5484.0, '2026-05': 24205.0, '2026-06': -904.0, '2026-07': 16375.0, '2026-08': 13986.0, '2026-09': -1931.0}  positive 3/7
+  IS calendar months @0.06: {'2026-03': -3016.0, '2026-04': -6665.0, '2026-05': 23018.0, '2026-06': -1726.0, '2026-07': 15071.0, '2026-08': 13171.0, '2026-09': -2286.0}  positive 3/7
+  FRESH calendar months @0.03: {'2026-09': 2374.0, '2026-10': 9184.0, '2026-11': 2593.0}  positive 3/3
+  FRESH calendar months @0.06: {'2026-09': 2018.0, '2026-10': 8354.0, '2026-11': 2475.0}  positive 3/3
+  IS month-boundary sensitivity (window starts on day off+1 of each month, 0.03%): d1:3/7, d2:3/7, d3:4/7, d4:3/7, d5:4/7, d6:5/7, d7:5/7, d8:5/7, d9:5/7, d10:5/7, d11:4/7, d12:4/7, d13:4/7, d14:4/7, d15:4/7, d16:5/7, d17:4/7, d18:5/6, d19:5/6, d20:5/6, d21:5/6, d22:5/6, d23:5/6, d24:5/6, d25:5/6, d26:5/7, d27:5/7, d28:4/7
+    -> boundaries giving >=4 positive of the windows: 25/28; median share of positive windows 0.71; the pre-registered day-18 start gives 5/6
+  IS ISO weeks (W-FRI) @0.03: 27 weeks, positive 13, negative 11, zero 3; weekly t=1.38
+     weekly net: [0, -2898, 2687, -336, 5538, -4865, -8506, 13719, 1132, 284, 9068, -3784, 3854, -5371, 4397, -786, 18807, -6054, 0, 4409, 8871, 5849, 321, -1055, -1279, 0, -651]
+     best 2 weeks = 32,526 of total 43,348; ex best 2 weeks 10,821
+  FRESH ISO weeks (W-FRI) @0.03: 7 weeks, positive 4, negative 1, zero 2; weekly t=2.48
+     weekly net: [2374, 0, -164, 5186, 0, 4162, 2593]
+     best 2 weeks = 9,348 of total 14,151; ex best 2 weeks 4,802
+
+====================================================================================================
+E. CONCENTRATION (drop best trades / days)
+  IS @0.03%: total 43,349 | ex top-k trades: k1=32,197 k2=25,386 k3=18,620 k4=12,652 k5=7,012 k7=-3,238 k10=-17,209 | ex top-k days: k1=32,197 k2=22,321 k3=14,533 k5=256
+  IS @0.06%: total 37,567 | ex top-k trades: k1=26,537 k2=19,788 k3=13,084 k4=7,176 k5=1,596 k7=-8,533 k10=-22,322 | ex top-k days: k1=26,537 k2=16,782 k3=9,116 k5=-4,922
+  IS @0.09%: total 31,785 | ex top-k trades: k1=20,878 k2=14,189 k3=7,547 k4=1,700 k5=-3,820 k7=-13,828 k10=-27,435 | ex top-k days: k1=20,878 k2=11,243 k3=3,698 k5=-10,100
+  IS: removing the best 7 trades (8% of trades) turns net@0.03 <= 0
+  FRESH @0.03%: total 14,152 | ex top-k trades: k1=9,880 k2=5,779 k3=2,329 k4=-143 k5=-2,001 k7=-5,274 k10=-9,108 | ex top-k days: k1=8,322 k2=4,256 k3=806 k5=-5,007
+  FRESH @0.06%: total 12,846 | ex top-k trades: k1=8,634 k2=4,594 k3=1,264 k4=-1,148 k5=-2,948 k7=-6,101 k10=-9,757 | ex top-k days: k1=7,136 k2=3,190 k3=-141 k5=-5,717
+  FRESH @0.09%: total 11,540 | ex top-k trades: k1=7,389 k2=3,410 k3=199 k4=-2,154 k5=-3,895 k7=-6,928 k10=-10,406 | ex top-k days: k1=5,951 k2=2,123 k3=-1,087 k5=-6,426
+  FRESH: removing the best 4 trades (22% of trades) turns net@0.03 <= 0
+
+====================================================================================================
+F. FRESH-WINDOW BOOTSTRAP / DISTINGUISHABLE FROM ZERO?
+  @0.03%/side: total 14,152; trade-day t=1.32 (n=11), all-session t=1.29 (n=29), trade-level t=1.38 (n=18)
+     trade-day   bootstrap: P(total<=0) = 0.089; 90% CI [-3,336, 30,139]; 95% CI [-6,805, 32,760]
+     all-session bootstrap: P(total<=0) = 0.093; 90% CI [-3,666, 31,900]; 95% CI [-7,239, 35,351]
+     trade       bootstrap: P(total<=0) = 0.083; 90% CI [-2,726, 29,930]; 95% CI [-6,256, 32,616]
+     sign test: 8/11 trade days positive, one-sided p = 0.113
+  @0.06%/side: total 12,846; trade-day t=1.20 (n=11), all-session t=1.18 (n=29), trade-level t=1.25 (n=18)
+     trade-day   bootstrap: P(total<=0) = 0.109; 90% CI [-4,860, 28,937]; 95% CI [-8,562, 31,743]
+     all-session bootstrap: P(total<=0) = 0.115; 90% CI [-4,872, 30,480]; 95% CI [-8,284, 33,734]
+     trade       bootstrap: P(total<=0) = 0.107; 90% CI [-4,441, 28,527]; 95% CI [-8,249, 31,156]
+     sign test: 8/11 trade days positive, one-sided p = 0.113
+  null (zero gross edge, FRESH-trade dispersion, 18 trades): P(passes fresh gate net>0 & PF>1.05) = 0.21; P(net >= observed 14,152) = 0.011
+  null (zero gross edge, IS-trade dispersion, 18 trades): P(passes fresh gate net>0 & PF>1.05) = 0.37; P(net >= observed 14,152) = 0.077
+  -> with 4 sibling families evaluated on the same fresh window (nifty_orb, nifty_reversion, nifty_trend_day, selective_strength), and the parent rule already failed on it, P(>=1 family passes by luck) = 1-(1-p)^4 for the null pass-rate p above
+
+====================================================================================================
+G. WHERE THE FRESH P&L COMES FROM (benchmarks over the same holding window)
+  IS: picks mean 59.0 bps | NIFTY same window -9.4 bps | liquid-universe avg same window -3.0 bps | excess vs NIFTY 68.4 bps (t=2.57) | excess vs universe 62.0 bps (t=2.37) | corr(pick ret, NIFTY ret) 0.08
+  FRESH: picks mean 103.7 bps | NIFTY same window 16.3 bps | liquid-universe avg same window 16.8 bps | excess vs NIFTY 87.4 bps (t=1.97) | excess vs universe 86.9 bps (t=1.97) | corr(pick ret, NIFTY ret) 0.21
+  IS mkt=all: n=172 net=81,283 | locked (NIFTY-up gate) n=92 net=43,349 | NIFTY-down days (all - locked) n=80 net=37,935
+  FRESH mkt=all: n=39 net=2,814 | locked (NIFTY-up gate) n=18 net=14,152 | NIFTY-down days (all - locked) n=21 net=-11,337
+
+total runtime 7.7s

@@ -1,0 +1,7 @@
+sel_core base rule: {'n': 363, 'win': 50.7, 'pf': np.float64(1.208), 'net': 39443.0, 'net_2x': 25309.0, 'gross': 78739.0, 'net_ex_top3': 24016.0}
+reference          : n=363 net=38792 gross=78085
+same (date,sym) picks: 361 / ref 363 / mine 363
+identical entry/exit/reason on common picks: 361/361
+net diff on common picks: -1
+only mine (first 8): [('2026-07-20', 'HSCL'), ('2026-07-20', 'PNB')]
+only ref  (first 8): [('2026-07-20', 'ADANIPORTS'), ('2026-07-20', 'IOC')]

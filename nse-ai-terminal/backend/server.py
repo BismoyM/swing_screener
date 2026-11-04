@@ -268,6 +268,11 @@ async def entry():
     return await _live_or(live.get_entry_live, dd.get_entry)
 
 
+@api_router.get("/tax")
+async def tax():
+    return await _live_or(live.get_tax, dd.get_tax)
+
+
 @api_router.get("/todays-movers")
 async def todays_movers():
     return await _live_or(live.get_movers_live, dd.get_todays_movers)
@@ -569,6 +574,27 @@ async def _start_price_broadcaster():
     # Async loops that serve browser clients
     asyncio.create_task(_tick_broadcast_loop())      # real-time: drains Angel WS queue
     asyncio.create_task(_snapshot_broadcast_loop())  # fallback: REST cache every 5 s
+    # Pre-warm modules with a slow cold-import (e.g. weekly_review pulls in journal/
+    # pandas) in the background so the FIRST real user request isn't the one paying
+    # that cost — avoids the tax page (or similar) looking "stuck" right after a restart.
+    asyncio.create_task(asyncio.to_thread(_warmup_modules))
+
+
+def _warmup_modules():
+    for mod in ("weekly_review", "journal", "opportunity_finder"):
+        try:
+            __import__(mod)
+        except Exception:
+            pass
+    # Pre-populate the shared "_raw" cache (home/journal/market/portfolio/paper-
+    # trading/etc. all key off this one _collect() subprocess result) so the
+    # first wave of page loads after a restart hits a warm cache instead of each
+    # spawning its own duplicate collector subprocess (cache-stampede — was
+    # making nearly every tab time out right after a restart).
+    try:
+        live.get_home()
+    except Exception:
+        pass
 
 
 async def _tick_broadcast_loop():

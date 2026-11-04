@@ -1,0 +1,18 @@
+========================================================================================================
+BANKNIFTY: every day with a clean condor (1 lot, Rs); same = enter at t settle, next = same strikes at t+1, reb = re-picked at t+1
+
+-- IS: days with same & next both priced: 698 (gated 186, expiry clusters 154)
+   gated    n= 186  mean same     436  next      42  same-next     394  [90%    183,    645]
+   ungated  n= 512  mean same     -97  next    -161  same-next      64  [90%    -55,    174]
+   diff-in-diff within dow x DTE: (same-next)|gated - (same-next)|ungated =    280  [90%      9,    584]
+   gate premium within cells, same-day entry:    517  [90%    -64,   1096]
+   gate premium within cells, t+1 entry     :    237  [90%   -315,    797]
+   gate premium within cells, t+1 re-picked :    -52  [90%   -526,    444]  (n=698)
+
+-- OOS: days with same & next both priced: 306 (gated 50, expiry clusters 68)
+   gated    n=  50  mean same     359  next     792  same-next    -433  [90%  -1640,    562]
+   ungated  n= 256  mean same    -276  next    -378  same-next     102  [90%    -62,    249]
+   diff-in-diff within dow x DTE: (same-next)|gated - (same-next)|ungated =   -520  [90%  -1934,    641]
+   gate premium within cells, same-day entry:    445  [90%  -1087,   2092]
+   gate premium within cells, t+1 entry     :    965  [90%   -952,   2975]
+   gate premium within cells, t+1 re-picked :   -153  [90%  -1419,   1243]  (n=306)

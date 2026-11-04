@@ -1,0 +1,72 @@
+{
+  "family": "Opening-range breakout (ORB) with volume and market filters",
+  "slug": "orb",
+  "written_at": "2026-11-04, before ANY strategy backtest (no P&L of any ORB rule computed on this panel yet)",
+  "ai_assisted": true,
+  "pre_prereg_looks_disclosed": [
+    "DEV only, P&L-free descriptives used to size the grid and fix the guards:",
+    "liquid names/day (med_to >= 50e5 and pc > 100): min 111, median 175, max 284",
+    "opening-range width as % of price: OR15 p10/p50/p90 = 0.64/1.20/2.66 %; OR30 = 0.74/1.40/3.11 %",
+    "opening-range width in units of kit ATR% at the last range bar: OR15 p50 3.5 (p10 2.4, p90 5.3); OR30 p50 3.7",
+    "names/day with cumulative-volume RVOL >= 2 at slot 3/6/12: median 17 (p10 8, p90 31); RVOL >= 3: median 8-9"
+  ],
+  "prior_evidence": "ORB failed on 6 months of 2026 NIFTY 500 (backtest_stockfi/orb_lab.py: ~25k trades, PF ~0.8, no volume ranking) and on the NIFTY index (research_lab/intraday2_nifty_orb). This study re-tests it with a volume filter + RVOL ranking + NIFTY alignment, one decision per day, on 4 years.",
+
+  "data": "kit.load() panel4y (5-min, split/bonus-adjusted, NIFTY 500 list + NIFTY 50, 2022-10-03..2026-11-03). Slot t = bar starting 09:15 + 5t min.",
+  "periods": {
+    "DEV": "2022-11-01..2024-10-31 -- the only data used to choose",
+    "HOLDOUT": "2024-11-01..2026-02-28 -- run ONCE for the single final config, nothing changed afterwards",
+    "SEEN": "2026-03-01..2026-11-03 -- reported for information only"
+  },
+
+  "rules": {
+    "universe_day_d": "names with med_to[d] >= 50e5 (Rs50 lakh median 5-min turnover over the prior 10 sessions) and pc[d] > 100; |O[d,0]/pc - 1| < 0.20 (corporate-action guard)",
+    "opening_range": "OR_MIN in {15, 30} -> r = 3 or 6 bars (slots 0..r-1). All r bars must exist (nbar[d, r-1] == r). RH = max High, RL = min Low, W = RH - RL; require W / ((RH+RL)/2) >= 0.005",
+    "first_break": "scan bar CLOSES k = r .. close_slot('1200') (=32, the 11:55-12:00 bar). Long first break = first k with C[d,k] > RH; short first break = first k with C[d,k] < RL (bars with NaN close are skipped). ONLY the first break per side counts: if it fails the filters the name is done on that side for the day.",
+    "filters_at_break_bar_k": {
+      "market": "long: NIFTY return since its prior close at the close of slot k, NC[d,k]/npc[d]-1, > 0; short: < 0",
+      "volume": "RVOL(k) = cumv[d,k] / mean(cumv[d',k]) over the previous 10 sessions d' with nbar[d',k] >= (k+1)/2 (needs >= 5 such sessions and mean > 0), the live book's convention; require RVOL(k) >= RV_MIN",
+      "guards": "H[d,k] > L[d,k] (bar traded, not frozen); long: C[d,k]/pc - 1 < 0.18; short: C[d,k]/pc - 1 > -0.18"
+    },
+    "decision": "ONE decision per day = the FIRST bar k at which at least one name has a qualifying first break. Picks = the top 2 qualifying names at that bar ranked by RVOL(k) descending (pre-registered ranking). No further entries that day. If SIDE = long only long breaks are considered; if SIDE = both, longs need NIFTY up and shorts need NIFTY down at k, so all picks of a decision share one side.",
+    "entry": "OPEN of slot k+1 (market order after the break-bar close). If that open is missing the pick is dropped (no substitute).",
+    "sizing": "Rs1,98,000 split equally across the decision's picks (1 pick -> Rs1.98L, 2 picks -> Rs99k each); shares = floor(notional / entry); not compounded",
+    "stop": "STOP_TYPE mid: (RH+RL)/2; opp: RL for longs / RH for shorts. Capped by ATR: long stop = max(structural, entry*(1 - 4*atr[d,k])), short stop = min(structural, entry*(1 + 4*atr[d,k])), atr = kit ATR% at the break bar. If the entry open is already through the stop the trade is booked as entered and exited at the entry price (charges + slippage paid, gross 0) -- never a fake gain.",
+    "target": "TARGET m x W from the entry: long entry + m*W, short entry - m*W, m in {0.5, 1, 2}; or none (EOD)",
+    "exit": "kit.sim: stop/target checked on every bar from the entry bar (stop wins a bar touching both; gap-through stop fills at the worse of stop and the bar open); otherwise exit at the close of the 15:10 bar (15:15 square-off). Shorts are intraday MIS.",
+    "costs": "kit cost model: engine intraday charges on slipped fills, slippage 0.03%/side (base) and 0.06%/side (net_2x)"
+  },
+
+  "grid": {
+    "OR_MIN": [15, 30],
+    "SIDE": ["long", "both"],
+    "RV_MIN": [2, 3],
+    "EXIT (stop, target)": ["mid/1W", "mid/2W", "mid/EOD", "opp/0.5W", "opp/1W", "opp/2W", "opp/EOD"],
+    "n_configs": 56,
+    "note": "mid/0.5W omitted to stay inside the 60-config budget (it is ~a 1:1 bracket already covered by opp/1W)"
+  },
+  "diagnostics_dev_only_final_config": {
+    "n_configs": 4,
+    "list": [
+      "stop-entry: buy-stop at RH (sell-stop at RL) placed for bar k using filters known at the close of k-1; trigger = first bar whose High > RH (Low < RL); fill = worse of trigger and that bar's open; stop counts in the fill bar, target only from the next bar (target_from_next=True); ranking by RVOL(k-1)",
+      "late entry: same picks, entry at the OPEN of slot k+2 (5 minutes of latency)",
+      "no volume filter: RV_MIN = 0 (RVOL still must exist and still ranks)",
+      "no market filter: NIFTY direction not required (side from the break direction only)"
+    ],
+    "use": "information only -- they can never change the pick. Total configs run: 56 + 4 = 60."
+  },
+
+  "selection_rule": {
+    "eligible": "DEV (0.03%/side): n >= 150 trades, net > 0, PF >= 1.10, net_2x (0.06%/side) > 0",
+    "plateau": "one-step neighbours = flip OR_MIN, flip SIDE, flip RV_MIN, adjacent target within the same stop type (order 0.5W < 1W < 2W < EOD), and the other stop type at the same target where it exists. At least 2/3 of a config's neighbours must have DEV net > 0.",
+    "pick": "highest DEV net among eligible configs that satisfy the plateau test; tie -> higher DEV % positive months",
+    "fallback": "if no config is eligible + plateau, the highest-DEV-net config of the 56 is still run once on HOLDOUT for information and the family is reported as FAILED on DEV",
+    "owner_goal_note": "money first (a high win rate that loses money is worthless); the DEV win-rate / Rs-per-year frontier of all 56 configs is reported so the trade-off is visible, but only the single pick sees HOLDOUT"
+  },
+  "pass_criteria": {
+    "HOLDOUT_pass": "HOLDOUT net > 0 at 0.03%/side AND PF > 1.05",
+    "also_reported": "HOLDOUT win rate >= 60% (owner's aspiration is ~70%), net_2x > 0, per-day t, % positive months, worst month, Rs2L -> end of each calendar year",
+    "credible_edge_bar": "for a recommendation to paper-trade: HOLDOUT pass AND HOLDOUT net_2x > 0 AND HOLDOUT per-day t >= 1"
+  },
+  "outputs": "grid_dev.csv (all 56 + diagnostics), final_trades.csv (final config, DEV+HOLDOUT+SEEN), report.md"
+}

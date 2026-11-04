@@ -1,0 +1,19 @@
+1) regression vs stage1_is_grid.csv
+   NIFTY|dc16_05|crush          now: trades=27 sharpe=0.34 ann=1.04  |  stage1: trades=27 sharpe=0.34 ann=1.04
+   NIFTY|fly100|all             now: trades=156 sharpe=-0.74 ann=-11.09  |  stage1: trades=156 sharpe=-0.74 ann=-11.09
+   BANKNIFTY|cal050|noevent     now: trades=152 sharpe=-1.34 ann=-9.51  |  stage1: trades=152 sharpe=-1.34 ann=-9.51
+   BOTH|dc25_10|crush           now: trades=62 sharpe=-0.28 ann=-1.01  |  stage1: trades=62 sharpe=-0.28 ann=-1.01
+
+2) live BANKNIFTY VRP condor: original engine vs this engine
+                                             engine period  n  win   pf  avgR  stops  sharpe  ann_ret_pct  maxdd_pct
+ORIGINAL vrp_backtest (same-day fill, panel settle)     IS 83 83.1 2.13 0.078      3     NaN          NaN        NaN
+ORIGINAL vrp_backtest (same-day fill, panel settle)    OOS 26 80.8 2.79 0.115      3     NaN          NaN        NaN
+   svlib lag=0, panel settle (original conventions)     IS 83 83.1 2.00 0.089      3    1.34         5.01      -2.80
+   svlib lag=0, panel settle (original conventions)    OOS 24 87.5 7.01 0.169      1    2.22         3.06      -1.45
+                            svlib lag=0, FSP settle     IS 83 81.9 1.76 0.078      3    1.12         4.38      -3.50
+                            svlib lag=0, FSP settle    OOS 24 87.5 7.01 0.169      1    2.22         3.06      -1.45
+                 svlib lag=1, FSP settle (PROTOCOL)     IS 70 68.6 1.11 0.020      5    0.21         0.97      -6.21
+                 svlib lag=1, FSP settle (PROTOCOL)    OOS 15 93.3 8.80 0.207      0    1.41         2.33      -1.10
+
+   entry-date overlap original vs lag0/panel replica: 107 of 109 original / 107 replica
+   on common entries: sign agreement of net = 1.00, corr(R_o, R_r) = 1.00

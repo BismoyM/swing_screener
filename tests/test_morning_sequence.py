@@ -27,6 +27,16 @@ from unittest.mock import MagicMock, patch
 import pandas as pd
 import pytest
 
+@pytest.fixture(autouse=True)
+def _vivek_entries_enabled(monkeypatch):
+    """These tests verify the morning entry pipeline's contract. Entries are switched off
+    in production (vivek_paper_runner.VIVEK_ENTRIES_ENABLED = False, 2026-10-29), so turn them
+    on here to keep the machinery covered. test_vivek_paper_runner.TestEntriesDisabled
+    covers the switch itself."""
+    import vivek_paper_runner as vpr
+    monkeypatch.setattr(vpr, "VIVEK_ENTRIES_ENABLED", True)
+
+
 # ── helpers to build isolated databases ──────────────────────────────────────
 
 def _init_paper_db(db_path: Path) -> None:

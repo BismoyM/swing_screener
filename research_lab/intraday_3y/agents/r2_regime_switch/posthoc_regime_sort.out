@@ -1,0 +1,30 @@
+pkg    ind  band  A_L_up  A_L_dn  B_L_up  B_L_dn  A_S_dn  A_S_up  B_S_dn  B_S_up  long_sorts_A  long_sorts_B  short_sorts_A  short_sorts_B
+  T  SMA20 False   -6638   70009  -27268   -7430   82643   29655  -73315   22548         False         False           True          False
+  T  SMA20  True  -22168   47144  -23854   -4020   48705   59677  -38888   -7391         False         False           True          False
+  T  SMA50 False    6301   63763   16170  -50868   81199   21365  -50019    -748         False          True           True          False
+  T  SMA50  True   -5621   27538  -11828  -24786   57928   27253  -33904   28922         False          True           True          False
+  T SMA100 False   23233   12001  -20172  -14526      64   35949  -43548   -7219         False         False          False          False
+  T SMA100  True   12852    6145   -1410  -30602   -6529   27967  -39191   30139         False          True          False          False
+  T   TR10 False   13044   50327  -20956  -13743   74115   35019  -72439   21673         False         False           True          False
+  T   TR10  True  -37277   10002  -33003    5561   54716   60912  -71888   -1143         False         False           True          False
+  T   BR50 False   28493   41571    -941  -30274   67440   35124  -23209  -26989         False          True           True          False
+  T   BR50  True   -1377   42817     533  -50377   52392   12220   -3878   20300         False          True           True          False
+  H  SMA20 False  -46257     206  -38336  -33968   64937   23660   -9316   34905         False         False           True          False
+  H  SMA20  True  -52898   10555  -21397  -17775   31933   31681  -16471   16970         False         False           True          False
+  H  SMA50 False  -54476    7897  -19842  -52461   56007   29284   13411   12179         False          True           True          False
+  H  SMA50  True  -41011    -904  -14460  -22338   34667   22305  -11570   11748         False         False           True          False
+  H SMA100 False  -44242   -2783  -34558  -37745   10388   43226   -2769   28359         False         False           True          False
+  H SMA100  True  -45705    1086   -9193  -24190     243   23335  -20565   15393         False          True          False          False
+  H   TR10 False  -36263   -9788  -52196  -20108   55323   30109   -4447   30036         False         False           True          False
+  H   TR10  True  -42202  -13603  -35489   -6279   39504   33827  -26970   14396         False         False           True          False
+  H   BR50 False  -47575     996  -40036  -32064   47855   37437   10683   15476         False          True           True          False
+  H   BR50  True  -62880    5800  -30457  -30348   35366   29401     270   31490         False          True           True          False
+
+per-trade sorting consistent in BOTH halves -- long: 0 of 20 | short: 0 of 20
+trade counts (T, band 0):
+   ind  A_L_up_n  A_L_dn_n  A_S_dn_n  A_S_up_n  B_L_up_n  B_L_dn_n  B_S_dn_n  B_S_up_n
+ SMA20       256        71        55        57       160       173        86        64
+ SMA50       260        51        37        72       142       191        87        63
+SMA100       271        28        16        79       133       200        85        65
+  TR10       240        87        51        62       151       182        92        58
+  BR50       271        40        31        78       187       144        66        83

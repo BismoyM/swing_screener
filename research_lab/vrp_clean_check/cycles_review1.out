@@ -1,0 +1,5 @@
+BANKNIFTY IS: cycles with a gated day 83  |  first: mean    760 t 2.01 PF 1.72  |  avg: mean    431 t 1.43 PF 1.48  |  last: mean     -8 t -0.02 PF 0.99
+BANKNIFTY OOS: cycles with a gated day 26  |  first: mean   1394 t 2.02 PF 2.79  |  avg: mean    909 t 1.38 PF 1.94  |  last: mean    400 t 0.43 PF 1.29
+   monthly-only cycles: 8  first-day P&L: [-6636.0, 1893.0, 2805.0, -77.0, 2250.0, 2085.0, 5795.0, 4560.0]  avg-day: [-6636.0, 1893.0, 2905.0, -4444.0, 2250.0, 2085.0, 5795.0, 4161.0]
+NIFTY IS: cycles with a gated day 41  |  first: mean    277 t 0.62 PF 1.28  |  avg: mean   -157 t -0.39 PF 0.86  |  last: mean   -574 t -1.28 PF  0.6
+NIFTY OOS: cycles with a gated day 31  |  first: mean    772 t 1.23 PF 1.66  |  avg: mean    486 t 0.87 PF 1.45  |  last: mean    399 t 0.70 PF 1.35

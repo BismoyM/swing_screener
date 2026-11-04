@@ -1,0 +1,45 @@
+repro check (same trades & net as lab CSVs): {'IS': (True, 171, np.float64(32948.2), np.float64(32948.2)), 'OOS': (True, 192, np.float64(9626.6), np.float64(9626.6))}
+
+== slippage per side sweep (charges recomputed on slipped fills)
+slip 0.00%/side                    IS  n=171 net=   39,623 pf=1.457 mean/day=  695.1 t_day= 1.61 ex-top3=  24,237
+slip 0.00%/side                    OOS n=192 net=   17,087 pf=1.186 mean/day=  267.0 t_day= 0.84 ex-top3=   2,852
+slip 0.01%/side                    IS  n=171 net=   37,398 pf=1.426 mean/day=  656.1 t_day= 1.52 ex-top3=  22,053
+slip 0.01%/side                    OOS n=192 net=   14,600 pf=1.157 mean/day=  228.1 t_day= 0.72 ex-top3=     404
+slip 0.02%/side                    IS  n=171 net=   35,173 pf=1.395 mean/day=  617.1 t_day= 1.43 ex-top3=  19,869
+slip 0.02%/side                    OOS n=192 net=   12,113 pf=1.128 mean/day=  189.3 t_day= 0.59 ex-top3=  -2,043
+slip 0.03%/side                    IS  n=171 net=   32,948 pf=1.366 mean/day=  578.0 t_day= 1.34 ex-top3=  17,685
+slip 0.03%/side                    OOS n=192 net=    9,627 pf=1.101 mean/day=  150.4 t_day= 0.47 ex-top3=  -4,490
+slip 0.04%/side                    IS  n=171 net=   30,723 pf=1.337 mean/day=  539.0 t_day= 1.25 ex-top3=  15,501
+slip 0.04%/side                    OOS n=192 net=    7,140 pf=1.074 mean/day=  111.6 t_day= 0.35 ex-top3=  -6,937
+slip 0.05%/side                    IS  n=171 net=   28,499 pf=1.309 mean/day=  500.0 t_day= 1.16 ex-top3=  13,317
+slip 0.05%/side                    OOS n=192 net=    4,653 pf=1.047 mean/day=   72.7 t_day= 0.23 ex-top3=  -9,384
+slip 0.06%/side                    IS  n=171 net=   26,274 pf=1.281 mean/day=  460.9 t_day= 1.07 ex-top3=  11,133
+slip 0.06%/side                    OOS n=192 net=    2,166 pf=1.022 mean/day=   33.8 t_day= 0.11 ex-top3= -11,831
+slip 0.08%/side                    IS  n=171 net=   21,824 pf=1.228 mean/day=  382.9 t_day= 0.89 ex-top3=   6,765
+slip 0.08%/side                    OOS n=192 net=   -2,808 pf=0.972 mean/day=  -43.9 t_day=-0.14 ex-top3= -16,725
+slip 0.10%/side                    IS  n=171 net=   17,374 pf=1.178 mean/day=  304.8 t_day= 0.71 ex-top3=   2,397
+slip 0.10%/side                    OOS n=192 net=   -7,782 pf=0.926 mean/day= -121.6 t_day=-0.38 ex-top3= -21,619
+IS: break-even slippage ~ 0.100%/side
+OOS: break-even slippage ~ 0.069%/side
+
+== extra slippage on STOP exits only (SL-M orders into a falling tape), base 0.03%/side
+stop exits +0.05%                  IS  n=171 net=   32,308 pf=1.357 mean/day=  566.8 t_day= 1.31 ex-top3=  17,045
+stop exits +0.05%                  OOS n=192 net=    8,609 pf=1.089 mean/day=  134.5 t_day= 0.42 ex-top3=  -5,507
+stop exits +0.10%                  IS  n=171 net=   31,667 pf=1.347 mean/day=  555.6 t_day= 1.28 ex-top3=  16,404
+stop exits +0.10%                  OOS n=192 net=    7,592 pf=1.078 mean/day=  118.6 t_day= 0.37 ex-top3=  -6,524
+stop exits +0.20%                  IS  n=171 net=   30,387 pf=1.329 mean/day=  533.1 t_day= 1.23 ex-top3=  15,124
+stop exits +0.20%                  OOS n=192 net=    5,557 pf=1.056 mean/day=   86.8 t_day= 0.27 ex-top3=  -8,559
+
+== 0.06%/side + stop exits +0.10%
+slip .06 + stop .10                IS  n=171 net=   24,993 pf=1.264 mean/day=  438.5 t_day= 1.01 ex-top3=   9,852
+slip .06 + stop .10                OOS n=192 net=      131 pf=1.001 mean/day=    2.0 t_day= 0.01 ex-top3= -13,866
+
+== LIVE sizing (runner _build_plan_v2: min(Rs2000/risk-per-share, Rs66k/px)) vs lab fixed Rs66k
+live sizing slip 0.03%             IS  n=171 net=   33,724 pf=1.451 mean/day=  591.7 t_day= 1.63 ex-top3=  19,656
+                                       mean notional Rs57,880 (min 33,175)
+live sizing slip 0.03%             OOS n=192 net=    6,547 pf=1.073 mean/day=  102.3 t_day= 0.35 ex-top3=  -6,990
+                                       mean notional Rs60,891 (min 35,455)
+live sizing slip 0.06%             IS  n=171 net=   27,771 pf=1.358 mean/day=  487.2 t_day= 1.35 ex-top3=  13,816
+                                       mean notional Rs57,880 (min 33,175)
+live sizing slip 0.06%             OOS n=192 net=     -475 pf=0.995 mean/day=   -7.4 t_day=-0.03 ex-top3= -13,894
+                                       mean notional Rs60,891 (min 35,455)

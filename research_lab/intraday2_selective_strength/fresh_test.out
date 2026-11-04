@@ -1,0 +1,46 @@
+locked config: t1030_rs4_rv3_k2_atr3_up  (locked 2026-11-03T16:00:09)
+yahoo source: /root/Bismoy_new/bismoy/swing_screener/research_lab/intraday_early_strength/fresh_oos/yahoo_5m.pkl  symbols=501
+panel: 500 symbols, 59 days 2026-08-07..2026-11-02; fresh days=29 2026-09-21..2026-11-02
+  data QA: NIFTY bars/day min=73 median=75.0; stocks/day median=499.0; missing bar frac @10:25=0.0003 @10:30=0.0009 @15:10=0.0000
+pipeline check (base rule): mine n=87 net=-4520 | reference n=87 net=-4520 | same picks 87
+
+FRESH result, locked config:
+  0.03%/side: n=18 win=77.8% PF=2.264 net=14152 net@2xslip=12846 gross(0-cost)=17094 gross_bps=103.7 ex-top3=2329 days=11 t_day=1.32 maxDD=-7001
+  calendar months: {'2026-09': 2374.0, '2026-10': 9184.0, '2026-11': 2593.0}
+  exits: {'eod': 16, 'stop': 2}  avg notional 120427
+      date        sym    entry     exit  shares reason  ret_bps  net_0.0003  rel  rvol  n_ret
+2026-09-21       TEGA  2043.90  2135.90      48    eod   450.12     4271.91 0.05  6.53   0.00
+2026-09-21   JYOTICNC  1098.20  1117.10      90    eod   172.10     1557.82 0.04  9.43   0.00
+2026-09-22   JSWINFRA   374.00   367.15     264    eod  -183.16    -1949.42 0.07 10.30   0.00
+2026-09-22     MEESHO   229.57   239.42     431    eod   429.06     4100.55 0.05  3.89   0.00
+2026-09-23 WOCKPHARMA  2355.80  2291.84      84   stop  -271.50    -5606.84 0.08  5.14   0.00
+2026-10-05   LGEINDIA  1804.00  1776.00      54   stop  -155.21    -1651.92 0.05  8.00   0.00
+2026-10-05 KALYANKJIL   554.60   556.85     178    eod    40.57      258.20 0.04  3.29   0.00
+2026-10-06      TRENT  2851.50  2901.00      34    eod   173.59     1541.64 0.10 17.27   0.00
+2026-10-06    URBANCO   170.07   173.20     582    eod   184.04     1678.26 0.06  5.42   0.00
+2026-10-09        TCS  2191.00  2171.50      90    eod   -89.00    -1990.66 0.04  6.39   0.01
+2026-10-13 BANDHANBNK   169.03   172.00     585    eod   175.71     1594.20 0.07  7.37   0.01
+2026-10-13    HCLTECH  1285.80  1320.20      76    eod   267.54     2471.74 0.04 11.30   0.01
+2026-10-16      TECHM  1764.50  1780.10      56    eod    88.41      730.93 0.06  9.59   0.01
+2026-10-16      WIPRO   183.91   184.90     538    eod    53.83      390.02 0.05  5.52   0.01
+2026-10-26       MRPL   178.65   181.98    1108    eod   186.40     3450.04 0.10  8.33   0.00
+2026-10-29    ACUTAAS  3959.00  3978.00      50    eod    47.99      712.01 0.06  5.56   0.01
+2026-11-02 ENGINERSIN   287.40   289.95     344    eod    88.73      734.48 0.13 12.58   0.01
+2026-11-02      DIXON 12100.00 12350.00       8    eod   206.61     1858.59 0.09  5.08   0.01
+
+FRESH gate (net>0 and PF>1.05): PASS
+
+[info only, post-verdict] IS plateau neighbours + info variants on the fresh window:
+   t1015_rs4_rv3_k2_atr3_up                 n= 20 pf=2.311 net=   15506 net2x=   14084 gross=   18729
+   t1030_rs3_rv3_k2_atr3_up                 n= 23 pf=3.141 net=   19518 net2x=   18094 gross=   22888
+   t1045_rs4_rv3_k2_atr3_up                 n= 22 pf=2.114 net=   14742 net2x=   13204 gross=   18246
+   t1030_rs4_rv2_k2_atr3_up                 n= 20 pf=1.687 net=    9729 net2x=    8306 gross=   12954
+   t1030_rs4_rv3_k1_atr3_up                 n= 11 pf=1.505 net=    7451 net2x=    6145 gross=   10063
+   t1030_rs4_rv3_k2_atr2_up                 n= 18 pf=2.071 net=   12729 net2x=   11423 gross=   15671
+   t1030_rs4_rv3_k2_atr4_up                 n= 18 pf=3.090 net=   17145 net2x=   15839 gross=   20090
+   t1030_rs5_rv3_k2_atr3_up                 n= 12 pf=2.422 net=   13460 net2x=   12390 gross=   15741
+   t1030_rs4_rv4_k2_atr3_up                 n= 16 pf=1.424 net=    6249 net2x=    4945 gross=    9093
+   t1030_rs4_rv3_k2_atr3_all                n= 39 pf=1.080 net=    2814 net2x=      93 gross=    9015
+   scan1015-1045_rs4_rv3_k2_atr3_up         n= 25 pf=2.504 net=   17203 net2x=   15725 gross=   20753
+
+fresh_result.json written

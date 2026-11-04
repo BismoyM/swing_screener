@@ -1,0 +1,36 @@
+Q1. Parent rule (top-3 RS at 10:15, all days, Rs66k each, 0.03%/side) -- would its already-seen FRESH trade list have revealed the new filters?
+  PARENT on FRESH window (seen before this family's prereg): n=87 net=-4,520 (-52/trade)
+     NIFTY up at 10:15        n= 51 net=    6,866  per trade     135  win  54.9%
+     NIFTY down at 10:15      n= 36 net=  -11,386  per trade    -316  win  27.8%
+     RS >= 4%                 n= 54 net=   -2,821  per trade     -52  win  51.9%
+     RS < 4%                  n= 33 net=   -1,698  per trade     -51  win  30.3%
+     RVOL >= 3                n= 58 net=    2,839  per trade      49  win  46.6%
+     RVOL < 3                 n= 29 net=   -7,358  per trade    -254  win  37.9%
+     up & RS>=4% & RVOL>=3    n= 22 net=   16,618  per trade     755  win  81.8%
+     everything else          n= 65 net=  -21,138  per trade    -325  win  30.8%
+  PARENT on IS window (comparison): n=363 net=38,792 (107/trade)
+     NIFTY up at 10:15        n=192 net=   18,928  per trade      99  win  50.0%
+     NIFTY down at 10:15      n=171 net=   19,863  per trade     116  win  51.5%
+     RS >= 4%                 n=274 net=   30,913  per trade     113  win  50.0%
+     RS < 4%                  n= 89 net=    7,879  per trade      89  win  52.8%
+     RVOL >= 3                n=226 net=   40,091  per trade     177  win  53.1%
+     RVOL < 3                 n=137 net=   -1,299  per trade      -9  win  46.7%
+     up & RS>=4% & RVOL>=3    n=104 net=   30,168  per trade     290  win  54.8%
+     everything else          n=259 net=    8,623  per trade      33  win  49.0%
+
+Q2. Locked picks: excess vs liquid universe over the same holding window, clustered by day
+  IS: 49 trade days, mean daily excess vs universe 62.4 bps, day-clustered t=2.35, positive days 27/49
+  FRESH: 11 trade days, mean daily excess vs universe 60.5 bps, day-clustered t=1.26, positive days 7/11
+
+Q3. Ungated variant (mkt=all) gross per trade IS vs FRESH, vs the locked (gated) config
+  IS    locked (NIFTY-up)  n= 92 gross   59.3 bps of notional | net@0.03   43,349 | net@0.06   37,567 | per-day t 1.63
+  IS    ungated mkt=all    n=172 gross   57.1 bps of notional | net@0.03   81,283 | net@0.06   69,958 | per-day t 2.16
+  FRESH locked (NIFTY-up)  n= 18 gross   78.9 bps of notional | net@0.03   14,152 | net@0.06   12,846 | per-day t 1.32
+  FRESH ungated mkt=all    n= 39 gross   19.9 bps of notional | net@0.03    2,814 | net@0.06       93 | per-day t 0.16
+
+Q4. Ungated picks split by the NIFTY gate at the decision: raw return, universe drift, excess (bps, equal-weight per trade); bootstrap P(net<=0) for the ungated FRESH run
+  IS    NIFTY-up   n= 92 raw    59.0 | universe   -3.0 | excess    62.0 bps (day-clustered t=2.35, days=49) | net    43,349
+  IS    NIFTY-down n= 80 raw    52.3 | universe   -3.4 | excess    55.7 bps (day-clustered t=1.86, days=47) | net    37,935
+  FRESH NIFTY-up   n= 18 raw   103.7 | universe   16.8 | excess    86.9 bps (day-clustered t=1.26, days=11) | net    14,152
+  FRESH NIFTY-down n= 21 raw   -37.3 | universe  -35.9 | excess    -1.4 bps (day-clustered t=0.17, days=12) | net   -11,337
+  FRESH ungated: total 2,814; trade-day bootstrap P(total<=0) = 0.44; 95% CI [-31,166, 37,010]

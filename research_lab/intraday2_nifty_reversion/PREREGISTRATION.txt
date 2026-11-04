@@ -1,0 +1,18 @@
+PRE-REGISTRATION (written 2026-11-03 before any forward-return / P&L evaluation; IS only)
+Family: nifty_reversion. Long NIFTYBEES only. Signals on NIFTY 50 index 5-min bars.
+Sizing: one position at a time, notional Rs 2,00,000 (whole pool; single instrument). 66k reported as sensitivity.
+Costs: calculate_intraday_charges on slipped fills, slip 0.01%/side (also 0.02%/side reported).
+Decision bars: labels 10:55..13:55 (complete 11:00..14:00); first trigger only; entry next bar open; 1 trade/day.
+Exit: stop fixed at entry (stop_k x ADR20 below entry), optional fixed target, else 15:10 bar close.
+ADR20 = mean (H-L)/C of the 20 prior daily sessions; trend = prior close > SMA20 (prior 20 closes).
+TWAP/open targets: frac = max(level/signal_close - 1, 0.1 x ADR20) (fixed sanity floor ~ cost, not tuned).
+
+Stage A (12): sig open k in {0.2,0.3,0.4} | sig twap k in {0.10,0.15,0.20}; trend off/on; stop_k 0.5; no target.
+  A* = max IS net among configs with >= 60 trades (else max net overall).
+Stage B (8 new): A* signal with stop_k in {0.35,0.5,0.75} x target in {none, twap, R1.0}.
+  B* = max IS net among A u B configs passing ALL IS criteria
+       (net>0, PF>1.10, >=60 trades, >=4/6 months positive, net>0 at 2x slippage, net ex-top-3 > 0);
+       if none pass -> max IS net among A u B with >=60 trades, reported as IS FAIL.
+Stage C (plateau): one-step neighbours of B*: k -/+ 1 step (open 0.1, twap 0.05), stop_k -/+ 1 step
+  (0.25/0.35/0.5/0.75/1.0), w0 -/+30 min, w1 -/+30 min, target alternatives. Plateau = all net > 0 in IS.
+Lock B* (lock.json, with SHA-256) BEFORE the single yfinance download; then run the fresh test once.

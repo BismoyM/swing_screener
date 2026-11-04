@@ -1,0 +1,8 @@
+random                       R=1 N=20 turn=3.57 {'cagr': np.float64(-41.28), 'sharpe': np.float64(-5.87), 'maxdd': np.float64(-94.37), 'vol': np.float64(9.0)}
+oracle ID[t+1]               R=1 N=20 turn=3.46 {'cagr': np.float64(36324707.31), 'sharpe': np.float64(66.69), 'maxdd': np.float64(-0.12), 'vol': np.float64(19.7)}
+same-day CC[t] (reversal)    R=1 N=20 turn=3.44 {'cagr': np.float64(-32.77), 'sharpe': np.float64(-2.33), 'maxdd': np.float64(-90.07), 'vol': np.float64(16.4)}
+random R=5 zero-cost: {'cagr': np.float64(-2.99), 'sharpe': np.float64(-0.3), 'maxdd': np.float64(-32.68), 'vol': np.float64(8.7)}
+random R=5 with cost: {'cagr': np.float64(-14.86), 'sharpe': np.float64(-1.78), 'maxdd': np.float64(-59.68), 'vol': np.float64(8.8)}
+implied annual cost drag 13.04%  (turnover/period 3.56, periods/yr 50, expected ~13.06% incl. rolls)
+LO oracle: {'cagr': np.float64(69124.85), 'sharpe': np.float64(32.25), 'maxdd': np.float64(-2.67), 'vol': np.float64(20.6), 'bench_cagr': np.float64(8.78), 'bench_sharpe': np.float64(0.68), 'bench_maxdd': np.float64(-17.24), 'excess': np.float64(69116.07)}
+LO random R=20: {'cagr': np.float64(8.72), 'sharpe': np.float64(0.57), 'maxdd': np.float64(-31.25), 'vol': np.float64(17.5), 'bench_cagr': np.float64(8.78), 'bench_sharpe': np.float64(0.68), 'bench_maxdd': np.float64(-17.24), 'excess': np.float64(-0.06)}

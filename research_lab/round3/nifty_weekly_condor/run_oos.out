@@ -1,0 +1,14 @@
+PICK: E3|X3|k0.8|w0.5|XS  [NONE ELIGIBLE -> closest (E1 only), does NOT meet the IS bar]
+IS : {'trades': 85, 'win': np.float64(60.0), 'pf': np.float64(1.23), 'net': 56230.0, 'maxdd': -60709.0, 'worst_month': -20465.0}
+OOS: {'trades': 51, 'win': np.float64(49.0), 'pf': np.float64(0.62), 'net': -87130.0, 'maxdd': -98886.0, 'worst_month': -59728.0}
+OOS skips: {'gate': 91}
+slip2  IS n=85 win=60.0 pf=1.13 net=34,583 | OOS n=51 win=49.0 pf=0.58 net=-100,890
+lag1   IS n=85 win=60.0 pf=0.95 net=-17,424 | OOS n=51 win=60.8 pf=0.79 net=-48,051
+year  trades  win      net  end_value_on_2L  months_traded  months_pos  worst_trade                                         note
+2021      32 56.2  15731.0         215731.0             10           4     -16833.0                       first cycle 2021-01-14
+2022      30 60.0  11711.0         211711.0             11           7     -18381.0                                             
+2023      23 65.2  28788.0         228788.0              9           6     -16004.0                                             
+2024      19 36.8 -85618.0         114382.0              9           3     -19216.0                                             
+2025      21 66.7  28477.0         228477.0             10           6     -16786.0                                             
+2026      11 36.4 -29989.0         170011.0              6           2     -14469.0 partial: Jan-Sep 2026 (data ends 2026-09-18)
+{"IS_months_pos_pct_traded": 56.7, "OOS_months_pos_pct_traded": 44.0, "IS_months_pos_pct_all": 47.2, "OOS_months_pos_pct_all": 33.3} {"max_margin_est": 184926.0, "median_margin_est": 84170.0, "max_loss_rs_max": 19957.0, "median_max_loss_rs": 16867.0, "overlapping_positions": 0, "lots_by_year": {"2021": {"min": 1, "median": 3.0, "max": 7}, "2022": {"min": 1, "median": 3.0, "max": 7}, "2023": {"min": 2, "median": 5.0, "max": 5}, "2024": {"min": 2, "median": 7.0, "max": 7}, "2025": {"min": 1, "median": 2.0, "max": 5}, "2026": {"min": 1, "median": 2.0, "max": 2}}, "min_entry_leg_volume_lots": 45007.0}

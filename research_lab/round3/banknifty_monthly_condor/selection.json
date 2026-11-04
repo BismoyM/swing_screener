@@ -1,0 +1,47 @@
+{
+ "selected": "NF-C-g3-s1",
+ "note": "best IS score among eligible configs",
+ "n_eligible": 5,
+ "eligible_ranked": [
+  {
+   "config": "NF-C-g3-s1",
+   "score": 2.868988449422471,
+   "net": 81967.0,
+   "max_dd": -28570.0,
+   "win": 86.7,
+   "trades": 30
+  },
+  {
+   "config": "BOTH-D-g5-s1",
+   "score": 2.36883143531343,
+   "net": 69267.0,
+   "max_dd": -29241.0,
+   "win": 80.0,
+   "trades": 40
+  },
+  {
+   "config": "BOTH-A-g5-s1",
+   "score": 1.2116197183098592,
+   "net": 58497.0,
+   "max_dd": -48280.0,
+   "win": 78.4,
+   "trades": 51
+  },
+  {
+   "config": "BOTH-B-g5-s1",
+   "score": 0.9550721210688106,
+   "net": 28273.0,
+   "max_dd": -29603.0,
+   "win": 76.2,
+   "trades": 42
+  },
+  {
+   "config": "BN-A-g5-s1",
+   "score": 0.675800464037123,
+   "net": 29127.0,
+   "max_dd": -43100.0,
+   "win": 75.6,
+   "trades": 41
+  }
+ ]
+}

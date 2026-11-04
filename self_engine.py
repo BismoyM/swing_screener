@@ -286,6 +286,23 @@ def _slim_for_ledger(digest: Dict) -> Dict:
     }
 
 
+def gather_apply() -> Dict:
+    """Loop 5 state: what the act lane has changed, and what it is watching.
+
+    Defensive by design -- the coordinator's digest must never fail because the
+    newest loop is unavailable.
+    """
+    try:
+        import apply_engine
+        st = apply_engine.status()
+        st["ok"] = True
+        return st
+    except Exception as exc:
+        return {"ok": False, "error": "%s: %s" % (type(exc).__name__, exc),
+                "autopilot_enabled": None, "active_count": 0,
+                "actionable_now": 0, "blocked_count": 0, "changes_tracked": 0}
+
+
 def record_digest(digest: Dict, path: str = DIGEST_LEDGER,
                   keep: int = LEDGER_KEEP) -> None:
     rec = _slim_for_ledger(digest)
@@ -308,6 +325,7 @@ def build_digest(refresh_learning: bool = False,
     backup = gather_backup()
     heal = gather_heal()
     learn = gather_learn(refresh=refresh_learning)
+    act = gather_apply()
 
     meta = _meta_insights(heal, prev)
     drift = _learn_drift(learn, prev)
@@ -320,7 +338,7 @@ def build_digest(refresh_learning: bool = False,
     return {
         "at": _iso(),
         "verdict": verdict,
-        "loops": {"backup": backup, "heal": heal, "learn": learn},
+        "loops": {"backup": backup, "heal": heal, "learn": learn, "act": act},
         "meta": meta,
         "recommendations": recs,
     }
@@ -368,6 +386,26 @@ def _print_digest(d: Dict) -> None:
         print("      -> forward-test: %s [%s]"
               % (c.get("key"), c.get("evidence_tier")))
 
+    ac = d["loops"].get("act") or {}
+    if not ac.get("ok"):
+        print("  acting   : unavailable (%s)" % ac.get("error", "unknown"))
+    else:
+        mode = "ON" if ac.get("autopilot_enabled") else "OFF (report-only)"
+        print("  acting   : autopilot %s | %d override(s) active | %d actionable now"
+              % (mode, ac.get("active_count", 0), ac.get("actionable_now", 0)))
+        for param, value in sorted((ac.get("active_overrides") or {}).items()):
+            print("      %-22s = %s" % (param, value))
+        last = ac.get("last_change")
+        if last:
+            print("      last: %s %s=%s (%s)"
+                  % (last.get("action"), last.get("param"),
+                     last.get("value"), last.get("at")))
+        sh = ac.get("shadow") or {}
+        if sh.get("recorded"):
+            print("      shadow   : %d declined recorded, %d scored, %d restore "
+                  "candidate(s)" % (sh.get("recorded", 0), sh.get("scored", 0),
+                                    sh.get("restore_proposals", 0)))
+
     if d["meta"]:
         print("-" * 64)
         print("  self-reflection (learn from own actions):")
@@ -378,6 +416,53 @@ def _print_digest(d: Dict) -> None:
     print("  recommendations:")
     for r in d["recommendations"]:
         print("      - %s" % r)
+
+
+def notify_if_noteworthy(d: Dict, force: bool = False) -> Optional[str]:
+    """Push a short brain report to Telegram, but only when it matters.
+
+    The failure mode this exists to prevent is loop 3's: the analysis was
+    correct, ran nightly for months, and nobody read it. A digest that is always
+    sent gets muted, so this is deliberately quiet -- it speaks only when the
+    brain changed something, undid something, or needs a human decision.
+    Never raises: notification must not be able to break the digest.
+    """
+    try:
+        act = (d.get("loops") or {}).get("act") or {}
+        lines: List[str] = []
+
+        for ch in act.get("recent_changes") or []:
+            if ch.get("action") == "rollback":
+                lines.append("reverted <b>%s</b> -- %.0f/trade vs %.0f baseline "
+                             "over %d trades"
+                             % (ch.get("param"), ch.get("after_avg_net") or 0,
+                                ch.get("baseline_avg_net") or 0,
+                                ch.get("trades") or 0))
+            elif ch.get("action") == "apply":
+                lines.append("applied <b>%s = %s</b>\n  %s"
+                             % (ch.get("param"), ch.get("value"),
+                                ch.get("reason") or ""))
+
+        verdict = d.get("verdict")
+        if verdict in ("DEGRADED", "CRITICAL"):
+            lines.append("system verdict: <b>%s</b>" % verdict)
+
+        if not lines and not force:
+            return None
+
+        active = act.get("active_overrides") or {}
+        body = ["<b>Brain report</b> %s" % d.get("at", "")]
+        body += lines or ["nothing changed."]
+        if active:
+            body.append("\nactive overrides: " + ", ".join(
+                "%s=%s" % (k, v) for k, v in sorted(active.items())))
+        if act.get("actionable_now"):
+            body.append("%d proposal(s) now clear the bar." % act["actionable_now"])
+
+        import notify
+        return notify.send_telegram("\n".join(body))
+    except Exception as exc:                      # never break the digest
+        return "notify failed: %s" % exc
 
 
 def main(argv: Optional[List[str]] = None) -> int:
@@ -391,6 +476,10 @@ def main(argv: Optional[List[str]] = None) -> int:
                     help="re-derive shadow recommendations before reporting")
     ap.add_argument("--history", type=int, metavar="N", default=0,
                     help="print the last N digests from the ledger and exit")
+    ap.add_argument("--notify", action="store_true",
+                    help="send a Telegram report if anything is noteworthy")
+    ap.add_argument("--notify-force", action="store_true",
+                    help="send a Telegram report even if nothing changed")
     args = ap.parse_args(argv)
 
     if args.history:
@@ -416,6 +505,11 @@ def main(argv: Optional[List[str]] = None) -> int:
         print(json.dumps(digest, indent=2))
     else:
         _print_digest(digest)
+
+    if args.notify or args.notify_force:
+        sent = notify_if_noteworthy(digest, force=args.notify_force)
+        if sent:
+            print("  notify: %s" % sent)
 
     # exit code mirrors severity so cron/monitoring can alert on it
     return {"HEALTHY": 0, "DEGRADED": 1, "CRITICAL": 2}.get(digest["verdict"], 0)

@@ -1,0 +1,27 @@
+{
+  "written_before_any_strategy_result": true,
+  "family": "nifty_orb",
+  "data": {
+    "IS": "backtest_stockfi/cache_5m/__NIFTY50__.pkl, IST, sessions 2026-03-18..2026-09-17 (09-18 excluded)",
+    "FRESH": "ONE yfinance bulk 5m download (period=60d) of NIFTYBEES.NS + ^NSEI, run ONLY after lock.json exists; window 2026-09-19..2026-11-02"
+  },
+  "rule_template": {
+    "opening_range": "first OR_MIN minutes of the NIFTY 50 index (bars 09:15 .. 09:15+OR_MIN-5); OR_high=max High, OR_low=min Low; all OR bars must be present",
+    "decision": "first completed 5-min index bar starting at/after 09:15+OR_MIN whose Close > OR_high (and passes the filter), with bar END time <= CUTOFF",
+    "entry": "open of the NEXT 5-min bar; one trade per day",
+    "stop": "ORlow = OR_low | ORmid = (OR_high+OR_low)/2 | ATRk = entry*(1-k*atr_pct), atr_pct = intraday_v2.atr_pct (mean (H-L)/C of the last 14 completed index 5-min bars)",
+    "target": "none | entry + R*(entry-stop)",
+    "exit": "stop/target checked on every bar from the entry bar on (stop wins ties; stop fill min(stop, bar open); target fill = target), else 15:10 bar close",
+    "sizing": "notional Rs 1,98,000, shares=floor(198000/entry) on the ETF price (IS: pseudo-ETF price = index/87)",
+    "costs": "intraday_paper_engine.calculate_intraday_charges on slipped fills + 0.01%/side adverse slippage (NIFTYBEES); also 0.02%/side"
+  },
+  "grid": {
+    "stage_A": "OR_MIN {15,30,45} x stop {ORlow, ORmid, ATR3} x target {none, 2R}; CUTOFF 13:00; no filter (18 configs)",
+    "stage_B": "best stage-A config by IS net + each filter: gap_up (open>prev close), gap_down (open<prev close), above_pc (decision close > prev close), above_sma20 (prev close > mean of prior 20 daily closes) (4 configs)",
+    "stage_C": "one-step neighbours of the candidate not yet run: OR +-15 (within 15..45), ORlow<->ORmid, ATR k+-1, target ladder 1R-2R-3R-none, CUTOFF 12:00/14:00, filter<->none"
+  },
+  "selection": "candidate = highest IS net (0.01% slippage) among stage A+B configs passing ALL IS gates; then evaluate its stage-C neighbours; if any neighbour is IS net <= 0 move to the next eligible config (total configs capped near 30). If no config passes the gates the IS-best config is still locked and fresh-tested FOR INFORMATION ONLY and the verdict is FAIL.",
+  "IS_gates": "net>0, PF>1.10, trades>=60, net>0 in >=4 of the 6 monthly periods (18th..17th), net>0 at 0.02%/side slippage, net>0 without top-3 trades",
+  "FRESH_gates": "primary implementation (index signal, NIFTYBEES execution, stop/target as % distances from the ETF entry): net>0 and PF>1.05",
+  "fresh_diagnostics": "pure ^NSEI index simulation and pure NIFTYBEES-bar simulation are reported but are not the decision"
+}
