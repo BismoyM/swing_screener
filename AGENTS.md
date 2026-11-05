@@ -302,7 +302,7 @@ Open questions: <numbered list or "none">
 ---
 
 ### 2026-11-04 (evening) · Claude · Task: Owner's decisions implemented ("do whatever you think is best")
-Branch: none (working tree) | PR: none | Status: Implemented, uncommitted (adversarial review running)
+Branch: feature/strategy-research-p5-portfolio (commit bec4d1f, local, not pushed) | PR: none | Status: Implemented, reviewed, committed
 
 1. **Intraday paper entries OFF** (`intraday_paper_runner.ENTRIES_ENABLED = False`; exits still run). The 4
    `intraday_v2.py build_universe` crons are commented "# PAUSED 2026-11-04", the 2 `intraday_v3.py` shadow crons
@@ -319,7 +319,7 @@ Branch: none (working tree) | PR: none | Status: Implemented, uncommitted (adver
    capital, capped by the conservative peak margin (`margin_peak`: wing width x units + 2% notional per short leg,
    +2% more per short leg on expiry day from 2024-11-20); a signal is SKIPPED if one lot does not fit (since Nov-2024
    one BANKNIFTY lot needs ~Rs1.45-1.8L, so it trades only in momentum-cash months). Live check: Nov-2026 expiry sees
-   Rs2L capital (momentum in cash), a Dec expiry Rs1L.
+   Rs1.9L capital (Rs1L + 90% of the momentum cash; momentum RISK_OFF for Nov), a Dec expiry Rs1L.
 **Adversarial review** (workflow wf_ce627155-400, 3 lenses + skeptics; notes in research_lab/review_20261104/):
 5 confirmed (all low), 5 rejected. Fixed: momentum idle cash now counts as condor margin after a 10% liquid-fund
 collateral haircut (it also earns the 6% yield -- no double use); frozen momentum holdings no longer block the idle
@@ -330,6 +330,24 @@ pure `vrp_paper.p5_lots()`.
 Tests: vrp 25 (fixture isolates MOMENTUM_DB, lifts CONDOR_CAPITAL), momentum 15, +1 plumbing (entries-off on the v2
 path), new tests/test_live_bridge_intraday.py (2); 15/15 behaviour mutations killed. Full suite 2066 passed + the 1
 known pre-existing failure (+19 vs yesterday are tests/test_intraday_v3.py, written by another session at 02:01).
+**As-coded backtest** (`research_lab/round3/portfolio_as_coded/as_coded_p5.py orig|coded`; reuses run_all.py's
+definitions, patches yield = momentum idle cash only, 10% haircut, no January restore). Last 3 years (Rs2L at
+31-Oct-2023 -> Sep-2026): as coded Rs3.49L (21.1%/yr, 103 trades 64% won, 6 losing months, worst -3.6% Jul-2025,
+max DD -7.0% month-end / -8.9% daily) vs researched P5 Rs3.40L (19.9%/yr, 106 trades 64% won, same 6 losing months,
+max DD -5.7% / -7.8%). The deviation does bite: 8 condor entry days on 4 expiries (May/Jun/Nov-2025, Jan-2026) are
+skipped (sleeve ~Rs1.20L vs Rs1.45-1.82L for one lot while momentum is invested); momentum keeping its gains more
+than paid for it in this window -- luck of the window, not an edge. 29/35 months "positive" but 8 of them are
+interest-only cash months. Calendar years on Rs2L: 2.82L / 2.46L / 2.82L / 2.54L / 2.19L / 2.16L (2021..2026-Sep).
+Same window the mix was picked on -> in-sample; forward estimate stays high single digits to low teens %/yr.
+Smoke run 2026-11-04 21:07: `momentum_paper.py status` (cash Rs1L, Nov RISK_OFF) and `vrp_paper.py status` (no
+condors; next BANKNIFTY expiry window ~16-20 Nov) both run clean.
+Why months are idle (`portfolio_as_coded/why_no_trade.py`, replays the engine's entry checks): momentum is in cash
+exactly when NIFTY < its 200-day average on the rebalance day (35/35 months agree; 11 cash months). Condor, monthly-
+only era (Nov-2024 on, 22 expiries): 4 traded, 4 skipped for margin (sleeve Rs1.20L vs Rs1.45-1.82L per lot while
+momentum is invested), 14 failed the VRP gate (best IV-RV under 5 pts; often negative right after falls). Weekly
+era: 18 of 54 expiries traded, 36 failed the gate. Zero-trade months = momentum in cash AND gate failed; Sep-2026
+"no expiry" is the options-data end (2026-09-18). Options round 5 (>=70% win AND >=10%/yr) launched as workflow
+`options-r5-high-winrate` -> research_lab/options_r5/.
 
 ---
 
@@ -1676,3 +1694,10 @@ way `options_backtest.py` does. Left as-is per owner's explicit "don't touch it"
 3. Now that `backup_engine.py` covers all 10 state DBs, is 14-day retention (`DEFAULT_KEEP`) still right,
    or should options DBs (much smaller, cheap to keep longer) get their own retention window?
 
+
+### 2026-11-05 — P5 capital raised to Rs4L (owner: "make 4L capital", "do it and test")
+- Backtest (research_lab/round3/portfolio_as_coded/cap_sweep.py, as-coded P5, Nov-2023..Sep-2026): Rs4L 50/50 -> Rs7.02L, 21.2%/yr, 64% trades won, condor 26 trades/21 won, 0 margin skips (Rs2L had 8 skip days), worst month -3.6%, max daily DD -9.4%.
+- Applied: momentum book rebased Rs1L -> Rs2L (`momentum_paper.py rebase --capital 200000`; INITIAL_CAPITAL 200_000); condor sleeve CONDOR_CAPITAL 1L -> 2L in vrp_lab/vrp_paper.py. Pre-change ledger backup /tmp/momentum_paper_trading.db.pre4L.
+- Tests: test_momentum_paper + vrp tests 40/40 pass. Sizing check: 1 BANKNIFTY lot (~Rs1.79L peak margin) now fits the Rs2L sleeve alone, so condors no longer need the momentum book to be in cash.
+- 2026-11-05 cleanup (owner: "remove older viveks and others"): cron lines commented out with "STOPPED 2026-11-05" — phase9_runner, vivek_paper_runner, intraday_paper_runner scan/squareoff (3 lines), intraday_alert, automate paper_scan. Kept: automate paper_monitor/paper_eod (stops for 3 open swing positions 63MOONS/ACUTAAS/ANANDRATHI), momentum_paper, vrp_paper, options_paper_runner. No files or ledgers deleted. Crontab backup /tmp/crontab.pre-cleanup-20261105.
+- 2026-11-05 NSE AI terminal: new read-only endpoint GET /api/paper-trading/p5 (live_bridge._collect_p5 reads momentum + vrp ledgers) and a default "P5 Strategy" sub-tab on Paper Trading (capital/value/P&L, momentum regime + holdings + rebalances, condor positions + latest entry checks, backtest summary, retired-strategies list). swing-backend restarted; Vite dev hot-reloaded.

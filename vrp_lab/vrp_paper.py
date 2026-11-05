@@ -71,7 +71,7 @@ SHORT_SD, WING_SD = 1.0, 0.5
 STOP_MULT = 2.0
 SLIPPAGE_PCT = 1.0
 # P5 portfolio sizing (research_lab/round3/portfolio, owner-approved 2026-11-04). The condor
-# sleeve holds Rs1L of cash margin; in a month the momentum book (momentum_lab) holds no stocks,
+# sleeve holds Rs2L of cash margin; in a month the momentum book (momentum_lab) holds no stocks,
 # its cash is extra margin for a condor that expires within that month (released before the
 # next momentum rebalance). Risk RISK_FRAC of that margin capital, then cap the lots so the
 # conservative peak margin fits, and SKIP if one lot does not: since Nov-2024 one BANKNIFTY lot
@@ -81,7 +81,7 @@ SLIPPAGE_PCT = 1.0
 # DEVIATION from the P5 spec (report section 4): the 50/50 split is NOT restored every January --
 # each sleeve compounds on its own (reviewed 2026-11-04: changes no decision until the total
 # passes ~Rs2.9L with the gains in the momentum half). Revisit if a sleeve drifts >20% from half.
-CONDOR_CAPITAL = 100_000.0
+CONDOR_CAPITAL = 200_000.0   # P5 condor half of Rs4L (was 1L until 2026-11-05)
 LIQUID_COLLATERAL_HAIRCUT = 0.10
 RISK_FRAC = 0.075
 EXPIRY_ELM_FROM = "2024-11-20"   # SEBI: extra 2% exposure margin per short leg on expiry day

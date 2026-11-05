@@ -4236,3 +4236,78 @@ def status() -> Dict[str, Any]:
         "swing_screener_dir": str(SS_DIR) if SS_DIR else None,
         "ttl_seconds": _TTL_SECONDS,
     }
+
+
+# ── P5 portfolio (2026-11-05): monthly momentum book + BANKNIFTY VRP condor ─────────────
+# Read-only mirror of momentum_lab/momentum_paper.py and vrp_lab/vrp_paper.py ledgers.
+# ai_assisted: true
+P5_RETIRED = [
+    {"name": "Vivek swing", "since": "2026-10-28", "why": "paper PF 0.69, -Rs16k / 25 trades"},
+    {"name": "Swing screener entries", "since": "2026-10-28", "why": "losing in paper; exits still managed"},
+    {"name": "Intraday (v2 / v3 / ICS)", "since": "2026-11-04", "why": "failed the 4-year 5-min test"},
+    {"name": "Phase-9 shadow + volume alerts", "since": "2026-11-05", "why": "owner: remove old strategies"},
+]
+
+
+def _ro(path: str):
+    import sqlite3
+    if not os.path.exists(path):
+        return None
+    c = sqlite3.connect(f"file:{path}?mode=ro", uri=True, timeout=5)
+    c.row_factory = sqlite3.Row
+    return c
+
+
+def _collect_p5() -> Dict[str, Any]:
+    home = os.path.expanduser("~")
+    mom: Dict[str, Any] = {"capital": 200000.0, "cash": None, "holdings": [], "fills": [], "rebalances": []}
+    c = _ro(os.path.join(home, "momentum_paper_trading.db"))
+    if c is not None:
+        try:
+            st = {r["key"]: r["value"] for r in c.execute("SELECT key, value FROM mom_settings")}
+            mom["cash"] = float(st.get("cash") or 0)
+            mom["capital"] = float(st.get("capital") or mom["capital"])
+            mom["rebased"] = st.get("rebased")
+            mom["holdings"] = [dict(r) for r in c.execute(
+                "SELECT symbol, shares, entry_price, entry_date, frozen FROM mom_holdings WHERE shares > 0 ORDER BY symbol")]
+            mom["fills"] = [dict(r) for r in c.execute(
+                "SELECT fill_date, symbol, side, shares, price, pnl, note FROM mom_fills ORDER BY id DESC LIMIT 40")]
+            mom["rebalances"] = [dict(r) for r in c.execute(
+                "SELECT month, run_at, regime, nifty, nifty_ma, equity FROM mom_rebalances ORDER BY month DESC LIMIT 24")]
+        finally:
+            c.close()
+    at_cost = sum((h["shares"] or 0) * (h["entry_price"] or 0) for h in mom["holdings"])
+    mom["equity_at_cost"] = (mom["cash"] or 0) + at_cost
+    mom["regime"] = mom["rebalances"][0]["regime"] if mom["rebalances"] else "not run yet"
+
+    con: Dict[str, Any] = {"capital": 200000.0, "open": [], "closed": [], "signals": []}
+    c = _ro(os.path.join(home, "vrp_paper_trading.db"))
+    if c is not None:
+        try:
+            cols = "id, underlying, expiry, status, lots, units, net_credit, max_loss, vrp, spot_entry, entry_time, exit_time, exit_reason, net"
+            con["open"] = [dict(r) for r in c.execute(f"SELECT {cols} FROM vrp_positions WHERE status='OPEN' ORDER BY id DESC")]
+            con["closed"] = [dict(r) for r in c.execute(f"SELECT {cols} FROM vrp_positions WHERE status='CLOSED' ORDER BY id DESC LIMIT 40")]
+            con["signals"] = [dict(r) for r in c.execute(
+                "SELECT ts, phase, underlying, expiry, dte, spot, iv, rv, vrp, decision FROM vrp_signals ORDER BY id DESC LIMIT 15")]
+            tot = c.execute("SELECT COUNT(*), COALESCE(SUM(net),0), COALESCE(SUM(net>0),0) FROM vrp_positions WHERE status='CLOSED'").fetchone()
+            con["trades"], con["net"], con["wins"] = int(tot[0]), float(tot[1]), int(tot[2])
+        finally:
+            c.close()
+    con.setdefault("trades", 0); con.setdefault("net", 0.0); con.setdefault("wins", 0)
+    con["sleeve"] = con["capital"] + con["net"]
+
+    total_cap = mom["capital"] + con["capital"]
+    total_val = mom["equity_at_cost"] + con["sleeve"]
+    return {
+        "name": "P5 - monthly momentum + BANKNIFTY condor",
+        "capital": total_cap, "value": total_val, "pnl": total_val - total_cap,
+        "momentum": mom, "condor": con, "retired": P5_RETIRED,
+        "backtest": {"window": "Nov-2023 to Sep-2026", "start": 400000, "end": 701558, "cagr_pct": 21.2,
+                     "win_pct": 64, "losing_months": "6 of 35", "max_dd_pct": -9.4,
+                     "expected_forward": "about 10-13%/yr (backtest window is partly in-sample)"},
+        "source": "live",
+    }
+
+
+def get_p5() -> Dict[str, Any]:
+    return _cached("_p5", _collect_p5, ttl=30)

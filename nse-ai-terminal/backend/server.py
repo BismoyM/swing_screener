@@ -210,6 +210,12 @@ async def paper_options():
     return await _live_or(live.get_paper_options, dd.get_paper_options)
 
 
+@api_router.get("/paper-trading/p5")
+async def paper_p5():
+    # ai_assisted: true -- P5 portfolio (momentum + condor), read-only
+    return await _live_or(live.get_p5, lambda: {"source": "unavailable"})
+
+
 @api_router.get("/self-learning/agents")
 async def self_learning_agents():
     return await _live_or(live.get_selflearn_agents, dd.get_selflearn_agents)

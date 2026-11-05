@@ -27,6 +27,7 @@ export const endpoints = {
   paperOverview: () => api.get("/paper-trading").then((r) => r.data),
   paperPositions: () => api.get("/paper-trading/positions").then((r) => r.data.positions),
   paperSignals: () => api.get("/paper-trading/signals").then((r) => r.data.signals),
+  paperP5: () => api.get("/paper-trading/p5").then((r) => r.data),
   paperOptions: () => api.get("/paper-trading/options").then((r) => r.data),
   selfLearningAgents: () => api.get("/self-learning/agents").then((r) => r.data),
   selfLearningResearch: () => api.get("/self-learning/research").then((r) => r.data),

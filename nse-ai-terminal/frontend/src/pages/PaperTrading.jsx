@@ -16,7 +16,8 @@ const statusTone = {
   STOPPED_OUT: "text-bear",
 };
 
-const SUBTABS = ["Overview", "Positions", "Intraday", "Options", "Signals", "Analytics", "Risk & Learning", "Rotation"];
+// "Overview"/"Positions"/"Intraday" show the retired swing & intraday books (history only)
+const SUBTABS = ["P5 Strategy", "Overview", "Positions", "Intraday", "Options", "Signals", "Analytics", "Risk & Learning", "Rotation"];
 
 const heatTone = (h) =>
   ({ HOT: "text-bear", WARM: "text-amber-400", COOL: "text-bull" }[h] || "text-slate-300");
@@ -26,7 +27,7 @@ export default function PaperTrading() {
   const qc = useQueryClient();
   const initialTab = (() => {
     const t = new URLSearchParams(window.location.search).get("tab");
-    return SUBTABS.includes(t) ? t : "Overview";
+    return SUBTABS.includes(t) ? t : "P5 Strategy";
   })();
   const [tab, setTab] = useState(initialTab);
 
@@ -41,6 +42,7 @@ export default function PaperTrading() {
     refetchInterval: 60000,
   });
   const { data: ks, refetch: refetchKs } = useQuery({ queryKey: ["killswitch"], queryFn: endpoints.killswitch });
+  const { data: p5 } = useQuery({ queryKey: ["paper-p5"], queryFn: endpoints.paperP5, refetchInterval: 60000 });
   const { data: opt, refetch: refetchOpt } = useQuery({
     queryKey: ["paperOptions"],
     queryFn: endpoints.paperOptions,
@@ -166,6 +168,7 @@ export default function PaperTrading() {
         ))}
       </div>
 
+      {tab === "P5 Strategy" && <P5Tab p5={p5} />}
       {tab === "Overview" && <OverviewTab ov={ov} />}
       {tab === "Positions" && <PositionsTab ov={ov} positions={positions} navigate={navigate} />}
       {tab === "Intraday" && <IntradayTab ov={ov} navigate={navigate} />}
@@ -1540,3 +1543,66 @@ const Empty = ({ icon, title, sub }) => (
     {sub ? <div className="text-[11px] text-slate-500 mt-1 max-w-xs">{sub}</div> : null}
   </div>
 );
+
+// ── P5 portfolio tab (2026-11-05) — monthly momentum + BANKNIFTY VRP condor. ai_assisted: true
+function P5Tab({ p5 }) {
+  if (!p5) return <div className="p-4"><div className="h-64 terminal-panel animate-pulse" /></div>;
+  if (p5.source !== "live") return <div className="p-4 text-slate-400 text-sm">P5 ledgers unavailable.</div>;
+  const m = p5.momentum || {}, c = p5.condor || {}, bt = p5.backtest || {};
+  const tone = (v) => ((v ?? 0) >= 0 ? "bull" : "bear");
+  const th = "px-3 py-2 text-left font-normal text-slate-500 uppercase tracking-wider text-[10px]";
+  const td = "px-3 py-1.5 font-mono text-xs text-slate-200";
+  return (
+    <div className="space-y-4" data-testid="p5-tab">
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-px bg-white/[0.06] border border-white/[0.08]">
+        <Stat label="Capital" value={fmtINR(p5.capital, { compact: true })} tone="default" testId="p5-capital" />
+        <Stat label="Value" value={fmtINR(p5.value, { compact: true })} tone="default" sub="holdings at cost" testId="p5-value" />
+        <Stat label="P&L" value={fmtINR(p5.pnl, { compact: true, sign: true })} tone={tone(p5.pnl)} testId="p5-pnl" />
+        <Stat label="Momentum" value={m.regime || "—"} tone={m.regime === "RISK_ON" ? "bull" : "amber"} sub={`${(m.holdings || []).length} stocks · cash ${fmtINR(m.cash, { compact: true })}`} testId="p5-mom" />
+        <Stat label="Condor sleeve" value={fmtINR(c.sleeve, { compact: true })} tone="cyan" sub={`${(c.open || []).length} open`} testId="p5-condor" />
+        <Stat label="Condor trades" value={`${c.wins ?? 0}/${c.trades ?? 0} won`} tone={tone(c.net)} sub={fmtINR(c.net, { compact: true, sign: true })} testId="p5-ctrades" />
+      </div>
+
+      <Panel title="How P5 works" testId="p5-rules">
+        <ul className="text-xs text-slate-300 space-y-1 list-disc pl-5">
+          <li><b>Momentum (₹2L)</b>: first week of each month buy the 10 F&amp;O stocks with the best 12-month return (~₹20k each); all cash (6% liquid yield) when NIFTY is below its 200-day average.</li>
+          <li><b>BANKNIFTY condor (₹2L)</b>: sell a monthly iron condor 2–8 days before expiry only when IV − realised vol ≥ 5 pts; momentum's idle cash is extra margin in cash months.</li>
+          <li>Backtest {bt.window}: ₹{fmtNum(bt.start / 1e5)}L → ₹{fmtNum(bt.end / 1e5)}L ({bt.cagr_pct}%/yr), {bt.win_pct}% trades won, {bt.losing_months} losing months, max drawdown {bt.max_dd_pct}%. Realistic: {bt.expected_forward}.</li>
+        </ul>
+      </Panel>
+
+      <div className="grid lg:grid-cols-2 gap-4">
+        <Panel title={`Momentum holdings · ${(m.holdings || []).length}`} className="p-0" testId="p5-holdings">
+          {(m.holdings || []).length ? (
+            <table className="w-full"><thead><tr><th className={th}>Symbol</th><th className={th}>Shares</th><th className={th}>Entry</th><th className={th}>Since</th></tr></thead>
+              <tbody>{m.holdings.map((h) => (<tr key={h.symbol} className="border-t border-white/[0.04]"><td className={td}>{h.symbol}{h.frozen ? " (frozen)" : ""}</td><td className={td}>{fmtNum(h.shares, 0)}</td><td className={td}>{fmtNum(h.entry_price)}</td><td className={td}>{h.entry_date}</td></tr>))}</tbody></table>
+          ) : <div className="p-4 text-xs text-slate-400">In cash — NIFTY below its 200-day average at the last rebalance.</div>}
+        </Panel>
+        <Panel title="Momentum rebalances" className="p-0" testId="p5-rebal">
+          {(m.rebalances || []).length ? (
+            <table className="w-full"><thead><tr><th className={th}>Month</th><th className={th}>Regime</th><th className={th}>NIFTY / 200d</th><th className={th}>Equity</th></tr></thead>
+              <tbody>{m.rebalances.map((r) => (<tr key={r.month} className="border-t border-white/[0.04]"><td className={td}>{r.month}</td><td className={td}>{r.regime}</td><td className={td}>{fmtNum(r.nifty, 0)} / {fmtNum(r.nifty_ma, 0)}</td><td className={td}>{fmtINR(r.equity, { compact: true })}</td></tr>))}</tbody></table>
+          ) : <div className="p-4 text-xs text-slate-400">No rebalance yet.</div>}
+        </Panel>
+      </div>
+
+      <Panel title={`Condors · ${(c.open || []).length} open · ${c.trades ?? 0} closed`} className="p-0" testId="p5-condors">
+        {[...(c.open || []), ...(c.closed || [])].length ? (
+          <table className="w-full"><thead><tr><th className={th}>Expiry</th><th className={th}>Status</th><th className={th}>Lots</th><th className={th}>Credit</th><th className={th}>Max loss</th><th className={th}>VRP</th><th className={th}>Net</th><th className={th}>Exit</th></tr></thead>
+            <tbody>{[...(c.open || []), ...(c.closed || [])].map((p) => (<tr key={p.id} className="border-t border-white/[0.04]"><td className={td}>{p.underlying} {p.expiry}</td><td className={td}>{p.status}</td><td className={td}>{p.lots}</td><td className={td}>{fmtINR(p.net_credit * p.units)}</td><td className={td}>{fmtINR(p.max_loss)}</td><td className={td}>{p.vrp != null ? fmtNum(100 * p.vrp, 1) : "—"}</td><td className={`${td} ${(p.net ?? 0) >= 0 ? "text-bull" : "text-bear"}`}>{p.net != null ? fmtINR(p.net, { sign: true }) : "open"}</td><td className={td}>{p.exit_reason || "—"}</td></tr>))}</tbody></table>
+        ) : <div className="p-4 text-xs text-slate-400">No condor yet — waits for an expiry 2–8 days out with IV − RV ≥ 5 pts.</div>}
+      </Panel>
+
+      <Panel title="Condor entry checks (latest)" className="p-0" testId="p5-signals">
+        <table className="w-full"><thead><tr><th className={th}>Time</th><th className={th}>Expiry</th><th className={th}>DTE</th><th className={th}>IV</th><th className={th}>RV</th><th className={th}>VRP</th><th className={th}>Decision</th></tr></thead>
+          <tbody>{(c.signals || []).map((s, i) => (<tr key={i} className="border-t border-white/[0.04]"><td className={td}>{s.ts}</td><td className={td}>{s.expiry || "—"}</td><td className={td}>{s.dte ?? "—"}</td><td className={td}>{s.iv != null ? fmtNum(100 * s.iv, 1) : "—"}</td><td className={td}>{s.rv != null ? fmtNum(100 * s.rv, 1) : "—"}</td><td className={td}>{s.vrp != null ? fmtNum(100 * s.vrp, 1) : "—"}</td><td className={td}>{s.decision}</td></tr>))}</tbody></table>
+      </Panel>
+
+      <Panel title="Retired strategies (entries off — history kept)" testId="p5-retired">
+        <ul className="text-xs text-slate-400 space-y-1">
+          {(p5.retired || []).map((r) => (<li key={r.name}><span className="text-slate-200">{r.name}</span> — off since {r.since}: {r.why}</li>))}
+        </ul>
+      </Panel>
+    </div>
+  );
+}

@@ -54,7 +54,7 @@ CACHE_DIR = os.path.join(os.path.dirname(HERE), "ohlcv_cache")
 DB = os.path.expanduser("~/momentum_paper_trading.db")
 UNIVERSE_FILE = os.path.join(HERE, "fo_universe.txt")
 
-INITIAL_CAPITAL = 100_000.0   # P5: the momentum half of Rs2L (rebased from Rs10L on 2026-11-04)
+INITIAL_CAPITAL = 200_000.0   # P5: the momentum half of Rs4L (Rs10L -> 1L on 2026-11-04, -> 2L on 2026-11-05)
 LIQUID_YIELD = 0.06           # liquid fund on idle cash, net of fees, before tax
 LOOKBACK_DAYS = 252          # ~12 months
 TOP_N = 10
