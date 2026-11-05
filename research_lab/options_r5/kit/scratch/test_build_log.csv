@@ -1,0 +1,5 @@
+symbol,rows,contracts,ca_contracts,chain_sec,feat_sec,rss_mb,peak_rss_mb,chain_mb
+SBIN,181301,71,0,3.7,1.5,486.0,496.0,4.68
+BANKNIFTY,955703,230,0,17.9,2.7,1062.0,1105.0,24.39
+SBIN,181301,71,0,3.6,1.5,497.0,508.0,4.69
+BANKNIFTY,955703,230,0,17.4,2.8,1047.0,1074.0,24.45

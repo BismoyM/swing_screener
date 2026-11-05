@@ -1,0 +1,111 @@
+{
+ "written_at": "2026-11-04T22:28:59",
+ "pick": "S50|TS|k0.75|w4-8|ptN|g0",
+ "window": [
+  "2024-01-01",
+  "2026-09-18"
+ ],
+ "dry": false,
+ "oos_1x": {
+  "trades": 47,
+  "wins": 35,
+  "win": 74.47,
+  "net": -12710.870000000004,
+  "pct_per_year": -2.34,
+  "trades_per_year": 17.31,
+  "max_dd": -35594.01379874999,
+  "worst_month": -25147.25,
+  "worst_month_realized": -25147.25,
+  "worst_month_mtm": -25147.249299999996,
+  "pf": 0.833,
+  "avg_win": 1815.0,
+  "avg_loss": -6352.0,
+  "worst_trade": -8963.22,
+  "stops": 12,
+  "pts": 0,
+  "years": {
+   "2024": {
+    "trades": 23,
+    "wins": 18,
+    "win": 78.26,
+    "net": -335.74999999999955
+   },
+   "2025": {
+    "trades": 17,
+    "wins": 12,
+    "win": 70.59,
+    "net": -12446.769999999997
+   },
+   "2026": {
+    "trades": 7,
+    "wins": 5,
+    "win": 71.43,
+    "net": 71.65000000000055
+   }
+  },
+  "pos_months": 19,
+  "active_months": 26,
+  "years_len": 2.7159479808350446
+ },
+ "oos_2x": {
+  "trades": 47,
+  "wins": 35,
+  "win": 74.47,
+  "net": -16638.910000000003,
+  "pct_per_year": -3.06,
+  "trades_per_year": 17.31,
+  "max_dd": -36945.89787249999,
+  "worst_month": -26499.190000000002,
+  "worst_month_realized": -26499.190000000002,
+  "worst_month_mtm": -26499.18829999999,
+  "pf": 0.786,
+  "avg_win": 1741.0,
+  "avg_loss": -6466.0,
+  "worst_trade": -9576.95,
+  "stops": 12,
+  "pts": 0,
+  "years": {
+   "2024": {
+    "trades": 23,
+    "wins": 18,
+    "win": 78.26,
+    "net": -2435.54
+   },
+   "2025": {
+    "trades": 17,
+    "wins": 12,
+    "win": 70.59,
+    "net": -13425.039999999999
+   },
+   "2026": {
+    "trades": 7,
+    "wins": 5,
+    "win": 71.43,
+    "net": -778.3299999999986
+   }
+  },
+  "pos_months": 19,
+  "active_months": 26,
+  "years_len": 2.7159479808350446
+ },
+ "meta_1x": {
+  "skips": {
+   "no_same_day_reentry": 7,
+   "gate": 75,
+   "one_lot_over_cap": 63,
+   "margin_cap": 11
+  },
+  "peak_margin": 178940.898828125,
+  "max_open": 2
+ },
+ "meta_2x": {
+  "skips": {
+   "no_same_day_reentry": 7,
+   "gate": 75,
+   "one_lot_over_cap": 63,
+   "margin_cap": 12
+  },
+  "peak_margin": 178940.898828125,
+  "max_open": 2
+ }
+}

@@ -1,0 +1,9 @@
+baseline config BN-L-g5-s1 {'wing_sd': 0.5, 'stop_mult': 2.0, 'budget': 20000.0, 'cap': 25000.0, 'min_vol': 50.0, 'min_oi_lots': 50.0, 'syms': ['BANKNIFTY'], 'gate': 0.05, 'short_sd': 1.0, 'windows': ['W4'], 'mode': 'single', 'per_window': None}
+reproduced trades: 34   stored trades_baseline.csv: 34
+trades with identical keys (dates, expiry, lots, units, reason, legs): 34/34
+max |difference| in net/gross/charges/credit/width/max_loss/margin over all trades: 0.0000
+  IS: trades 22, net reproduced -6,783 vs stored -6,783, win 72.7% vs 72.7%
+  OOS: trades 12, net reproduced 32,540 vs stored 32,540, win 91.7% vs 91.7%
+MATCH
+IS meta: {'skips': {'no_rv': 4, 'gate': 107}, 'peak_margin': 194632.0249982878, 'max_open': 1}
+OOS meta: {'skips': {'gate': 119, 'build:strike far from target': 1}, 'peak_margin': 184817.39999999997, 'max_open': 1}

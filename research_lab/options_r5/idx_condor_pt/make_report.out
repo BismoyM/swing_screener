@@ -1,0 +1,1 @@
+verdict: FAIL {'1_win70_both': False, '2_net10pct_both': False, '3_years_pos_5of6': False, '4_dd_month_both': True, '5_trades20_both': False, '6_robust': False}

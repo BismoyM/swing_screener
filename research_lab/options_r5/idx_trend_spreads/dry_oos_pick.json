@@ -1,0 +1,109 @@
+{
+ "written_at": "2026-11-04T22:28:07",
+ "pick": "S50|TS|k0.75|w4-8|ptN|g0",
+ "window": [
+  "2021-01-01",
+  "2023-12-31"
+ ],
+ "dry": true,
+ "oos_1x": {
+  "trades": 65,
+  "wins": 46,
+  "win": 70.77,
+  "net": -25652.89,
+  "pct_per_year": -4.28,
+  "trades_per_year": 21.68,
+  "max_dd": -39651.31707500007,
+  "worst_month": -16851.39,
+  "worst_month_realized": -16851.39,
+  "worst_month_mtm": -16851.389599999995,
+  "pf": 0.756,
+  "avg_win": 1732.0,
+  "avg_loss": -5543.0,
+  "worst_trade": -11184.06,
+  "stops": 17,
+  "pts": 0,
+  "years": {
+   "2021": {
+    "trades": 20,
+    "wins": 12,
+    "win": 60.0,
+    "net": -33431.229999999996
+   },
+   "2022": {
+    "trades": 22,
+    "wins": 16,
+    "win": 72.73,
+    "net": 972.8300000000017
+   },
+   "2023": {
+    "trades": 23,
+    "wins": 18,
+    "win": 78.26,
+    "net": 6805.509999999999
+   }
+  },
+  "pos_months": 21,
+  "active_months": 33,
+  "years_len": 2.9979466119096507
+ },
+ "oos_2x": {
+  "trades": 66,
+  "wins": 45,
+  "win": 68.18,
+  "net": -29684.889999999996,
+  "pct_per_year": -4.95,
+  "trades_per_year": 22.02,
+  "max_dd": -42473.9204000001,
+  "worst_month": -17507.9402,
+  "worst_month_realized": -17507.94,
+  "worst_month_mtm": -17507.9402,
+  "pf": 0.72,
+  "avg_win": 1698.0,
+  "avg_loss": -5052.0,
+  "worst_trade": -11548.72,
+  "stops": 20,
+  "pts": 0,
+  "years": {
+   "2021": {
+    "trades": 20,
+    "wins": 12,
+    "win": 60.0,
+    "net": -31190.07
+   },
+   "2022": {
+    "trades": 22,
+    "wins": 15,
+    "win": 68.18,
+    "net": -6463.869999999998
+   },
+   "2023": {
+    "trades": 24,
+    "wins": 18,
+    "win": 75.0,
+    "net": 7969.05
+   }
+  },
+  "pos_months": 19,
+  "active_months": 33,
+  "years_len": 2.9979466119096507
+ },
+ "meta_1x": {
+  "skips": {
+   "one_lot_over_cap": 27,
+   "gate": 67,
+   "no_same_day_reentry": 10
+  },
+  "peak_margin": 108146.04780899241,
+  "max_open": 2
+ },
+ "meta_2x": {
+  "skips": {
+   "one_lot_over_cap": 28,
+   "gate": 67,
+   "no_same_day_reentry": 13
+  },
+  "peak_margin": 104101.47759146642,
+  "max_open": 2
+ }
+}

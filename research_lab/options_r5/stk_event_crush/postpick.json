@@ -1,0 +1,15 @@
+{
+ "rank_corr": 0.9023003389931048,
+ "neighbours": [
+  "R110_fly100_X100_H10",
+  "R120_fly075_X100_H10",
+  "R120_fly100_X100_H5",
+  "R120_fly100_X105_H10",
+  "R120_condor_X100_H10",
+  "R130_fly100_X100_H10"
+ ],
+ "nb_oos_positive": 2,
+ "n_nb": 6,
+ "grid_oos_positive": 6,
+ "grid_is_positive": 0
+}

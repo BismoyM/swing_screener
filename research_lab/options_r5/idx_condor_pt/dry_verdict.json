@@ -1,0 +1,11 @@
+{
+ "verdict": "NEAR_MISS",
+ "checks": {
+  "1_win70_both": true,
+  "2_net10pct_both": false,
+  "3_years_pos_5of6": false,
+  "4_dd_month_both": true,
+  "5_trades20_both": false,
+  "6_robust": true
+ }
+}

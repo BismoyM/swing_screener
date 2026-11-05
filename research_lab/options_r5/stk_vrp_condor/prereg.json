@@ -1,0 +1,117 @@
+{
+ "ai_assisted": true,
+ "family": "Stock-option VRP iron condors, liquid F&O-stock portfolio (monthly)",
+ "grid": {
+  "N": [
+   20,
+   40
+  ],
+  "signal": [
+   "r1.2",
+   "r1.4",
+   "d5",
+   "d10"
+  ],
+  "sd": [
+   1.0,
+   1.25
+  ],
+  "window": {
+   "w12_22": [
+    12,
+    22
+   ],
+   "w6_11": [
+    6,
+    11
+   ]
+  },
+  "pt": [
+   "pt50",
+   "ptnone"
+  ],
+  "stop_mult": 2.0,
+  "wing_sd": 0.5
+ },
+ "configs": [
+  "N20_r1.2_sd1.0_w12_22_pt50",
+  "N20_r1.2_sd1.0_w12_22_ptnone",
+  "N20_r1.2_sd1.0_w6_11_pt50",
+  "N20_r1.2_sd1.0_w6_11_ptnone",
+  "N20_r1.2_sd1.25_w12_22_pt50",
+  "N20_r1.2_sd1.25_w12_22_ptnone",
+  "N20_r1.2_sd1.25_w6_11_pt50",
+  "N20_r1.2_sd1.25_w6_11_ptnone",
+  "N20_r1.4_sd1.0_w12_22_pt50",
+  "N20_r1.4_sd1.0_w12_22_ptnone",
+  "N20_r1.4_sd1.0_w6_11_pt50",
+  "N20_r1.4_sd1.0_w6_11_ptnone",
+  "N20_r1.4_sd1.25_w12_22_pt50",
+  "N20_r1.4_sd1.25_w12_22_ptnone",
+  "N20_r1.4_sd1.25_w6_11_pt50",
+  "N20_r1.4_sd1.25_w6_11_ptnone",
+  "N20_d5_sd1.0_w12_22_pt50",
+  "N20_d5_sd1.0_w12_22_ptnone",
+  "N20_d5_sd1.0_w6_11_pt50",
+  "N20_d5_sd1.0_w6_11_ptnone",
+  "N20_d5_sd1.25_w12_22_pt50",
+  "N20_d5_sd1.25_w12_22_ptnone",
+  "N20_d5_sd1.25_w6_11_pt50",
+  "N20_d5_sd1.25_w6_11_ptnone",
+  "N20_d10_sd1.0_w12_22_pt50",
+  "N20_d10_sd1.0_w12_22_ptnone",
+  "N20_d10_sd1.0_w6_11_pt50",
+  "N20_d10_sd1.0_w6_11_ptnone",
+  "N20_d10_sd1.25_w12_22_pt50",
+  "N20_d10_sd1.25_w12_22_ptnone",
+  "N20_d10_sd1.25_w6_11_pt50",
+  "N20_d10_sd1.25_w6_11_ptnone",
+  "N40_r1.2_sd1.0_w12_22_pt50",
+  "N40_r1.2_sd1.0_w12_22_ptnone",
+  "N40_r1.2_sd1.0_w6_11_pt50",
+  "N40_r1.2_sd1.0_w6_11_ptnone",
+  "N40_r1.2_sd1.25_w12_22_pt50",
+  "N40_r1.2_sd1.25_w12_22_ptnone",
+  "N40_r1.2_sd1.25_w6_11_pt50",
+  "N40_r1.2_sd1.25_w6_11_ptnone",
+  "N40_r1.4_sd1.0_w12_22_pt50",
+  "N40_r1.4_sd1.0_w12_22_ptnone",
+  "N40_r1.4_sd1.0_w6_11_pt50",
+  "N40_r1.4_sd1.0_w6_11_ptnone",
+  "N40_r1.4_sd1.25_w12_22_pt50",
+  "N40_r1.4_sd1.25_w12_22_ptnone",
+  "N40_r1.4_sd1.25_w6_11_pt50",
+  "N40_r1.4_sd1.25_w6_11_ptnone",
+  "N40_d5_sd1.0_w12_22_pt50",
+  "N40_d5_sd1.0_w12_22_ptnone",
+  "N40_d5_sd1.0_w6_11_pt50",
+  "N40_d5_sd1.0_w6_11_ptnone",
+  "N40_d5_sd1.25_w12_22_pt50",
+  "N40_d5_sd1.25_w12_22_ptnone",
+  "N40_d5_sd1.25_w6_11_pt50",
+  "N40_d5_sd1.25_w6_11_ptnone",
+  "N40_d10_sd1.0_w12_22_pt50",
+  "N40_d10_sd1.0_w12_22_ptnone",
+  "N40_d10_sd1.0_w6_11_pt50",
+  "N40_d10_sd1.0_w6_11_ptnone",
+  "N40_d10_sd1.25_w12_22_pt50",
+  "N40_d10_sd1.25_w12_22_ptnone",
+  "N40_d10_sd1.25_w6_11_pt50",
+  "N40_d10_sd1.25_w6_11_ptnone"
+ ],
+ "n_configs": 64,
+ "selection_rule": "pre-registered: highest IS net among fully-eligible; else among win>=70; else highest IS net; eligibility = IS win>=70, net>=10%/yr, maxDD>=-40k, worst month>=-20k, >=20 trades/yr",
+ "pass_bar": "task PASS BAR criteria 1-6 verbatim; worst month = min(mtm, realized); years by exit date",
+ "IS": [
+  "2021-01-01",
+  "2023-12-31"
+ ],
+ "OOS": [
+  "2024-01-01",
+  "2026-09-18"
+ ],
+ "code_sha256": {
+  "svc.py": "2cdf1189867a0a0b3b1157a253e6391725553156c80680d611bb43a5347378b3"
+ },
+ "kit_sha256": "94abc0e09d4e8b6acaa98641868ffb0740fd808ff1bf39edac9b96e907843a00"
+}

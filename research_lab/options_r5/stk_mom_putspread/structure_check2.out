@@ -1,0 +1,12 @@
+sd 0.75 wing sd: ok 83.62%  credit/width med 0.147  1-lot maxloss med 25320  fits15k 11.01%  fits7.5k 0.12%  margin/lot med 55976
+   top5 sizable: IS/yr 0.7  OOS/yr 0.0
+   top8 sizable: IS/yr 1.7  OOS/yr 0.4
+sd 0.75 wing step: ok 77.08%  credit/width med 0.185  1-lot maxloss med 8240  fits15k 83.44%  fits7.5k 42.86%  margin/lot med 37288
+   top5 sizable: IS/yr 16.7  OOS/yr 21.8
+   top8 sizable: IS/yr 33.7  OOS/yr 40.6
+sd 1.0 wing sd: ok 77.35%  credit/width med 0.098  1-lot maxloss med 26235  fits15k 10.11%  fits7.5k 0.09%  margin/lot med 55560
+   top5 sizable: IS/yr 1.0  OOS/yr 0.0
+   top8 sizable: IS/yr 2.7  OOS/yr 0.0
+sd 1.0 wing step: ok 72.21%  credit/width med 0.122  1-lot maxloss med 8880  fits15k 79.42%  fits7.5k 39.47%  margin/lot med 37234
+   top5 sizable: IS/yr 13.3  OOS/yr 17.3
+   top8 sizable: IS/yr 26.3  OOS/yr 34.7

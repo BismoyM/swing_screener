@@ -1,0 +1,16 @@
+IS re-run equals run_is.py: True
+====================================================================================================
+PICK H-L-g4-s1-k0-t2  (NO config IS-eligible; fallback F1: best IS net among win>=70% & net>0)
+  IS  1x: trades 21 (7.0/yr) win 85.7% net 26,677 (4.45%/yr) PF 2.94 maxDD -12,243 worst month -4,100 (closed -4,100 / MTM -4,099) worst trade -6,032 avg win 2,244 avg loss -4,574 pt/stop/expiry 0/2/19
+  IS  2x: trades 21 (7.0/yr) win 81.0% net 24,561 (4.1%/yr) PF 2.69 maxDD -12,873 worst month -4,484 (closed -4,484 / MTM -4,484) worst trade -6,345 avg win 2,298 avg loss -3,625 pt/stop/expiry 0/2/19
+  OOS 1x: trades 2 (2.0/yr) win 100.0% net 5,503 (2.76%/yr) PF inf maxDD -3,917 worst month 0 (closed 5,503 / MTM 0) worst trade 2,500 avg win 2,752 avg loss 0 pt/stop/expiry 0/0/2
+  OOS 2x: trades 2 (2.0/yr) win 100.0% net 5,314 (2.67%/yr) PF inf maxDD -3,990 worst month 0 (closed 5,314 / MTM 0) worst trade 2,412 avg win 2,657 avg loss 0 pt/stop/expiry 0/0/2
+  calendar years (exit year): {'2021': 9017, '2022': 12157, '2023': 5503}
+  PASS-BAR criteria 1-5 + 2x half of 6 (neighbour half pending, post-pick):
+     ok  1_win70_both
+     NO  2_net10pct_both
+     NO  3_years_pos_5of6
+     ok  4_dd_month_both
+     NO  5_trades20_both
+     ok  6_robust
+done

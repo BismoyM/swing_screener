@@ -1,0 +1,5 @@
+DRY (IS window) OOS pass of S50|TS|k0.75|w4-8|ptN|g0 on ('2021-01-01', '2023-12-31')  (12s)
+  1x: trades 65  win 70.8%  net Rs-25,653  (-4.28%/yr)  maxDD -39,651  worst month -16,851  trades/yr 21.7
+  2x: trades 66  win 68.2%  net Rs-29,685
+  years: {'2021': -33431, '2022': 973, '2023': 6806}
+  skips: {'one_lot_over_cap': 27, 'gate': 67, 'no_same_day_reentry': 10}

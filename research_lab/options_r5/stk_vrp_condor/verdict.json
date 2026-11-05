@@ -1,0 +1,162 @@
+{
+ "pick": "N20_d10_sd1.25_w12_22_pt50",
+ "verdict": "FAIL",
+ "IS": {
+  "trades": 12,
+  "win": 75.0,
+  "net": -800.87,
+  "pct_yr": -0.13,
+  "max_dd": -5773.69,
+  "worst_month": -4517.77,
+  "tpy": 4.01,
+  "years_span": 2.995,
+  "years": {
+   "2021": 1884.93,
+   "2022": -2976.99,
+   "2023": 291.19
+  }
+ },
+ "OOS": {
+  "trades": 4,
+  "win": 50.0,
+  "net": -11891.75,
+  "pct_yr": -2.19,
+  "max_dd": -13386.89,
+  "worst_month": -10265.82,
+  "tpy": 1.47,
+  "years_span": 2.713,
+  "years": {
+   "2024": 759.35,
+   "2025": -12651.1,
+   "2026": 0.0
+  }
+ },
+ "OOS2x": {
+  "trades": 4,
+  "win": 25.0,
+  "net": -14469.84,
+  "pct_yr": -2.67,
+  "max_dd": -15843.1,
+  "worst_month": -12395.54,
+  "tpy": 1.47,
+  "years_span": 2.713,
+  "years": {
+   "2024": 871.53,
+   "2025": -15341.37,
+   "2026": 0.0
+  }
+ },
+ "rank_corr": 0.7336080586080586,
+ "neighbours": [
+  "N40_d10_sd1.25_w12_22_pt50",
+  "N20_d5_sd1.25_w12_22_pt50",
+  "N20_d10_sd1.0_w12_22_pt50",
+  "N20_d10_sd1.25_w6_11_pt50",
+  "N20_d10_sd1.25_w12_22_ptnone"
+ ],
+ "neigh_pos": 0,
+ "crit": {
+  "1": [
+   false,
+   "IS win 75.0%, OOS win 50.0%"
+  ],
+  "2": [
+   false,
+   "IS -0.13%/yr, OOS -2.19%/yr (need 10)"
+  ],
+  "3": [
+   false,
+   "years net: 2021:1885, 2022:-2977, 2023:291, 2024:759, 2025:-12651, 2026:0"
+  ],
+  "4": [
+   true,
+   "IS DD -5774 worstM -4518; OOS DD -13387 worstM -10266"
+  ],
+  "5": [
+   false,
+   "trades/yr IS 4.0, OOS 1.5"
+  ],
+  "6": [
+   false,
+   "OOS 2x-slip net -14470; neighbours OOS-positive 0/5"
+  ]
+ },
+ "yearly": [
+  {
+   "year": "2021",
+   "trades": 4,
+   "wins": 3,
+   "win_pct": 75.0,
+   "net": 1884.93,
+   "end_value": 201884.93,
+   "positive_months": 3,
+   "negative_months": 1,
+   "worst_month": -43.1,
+   "max_dd": -2100.0
+  },
+  {
+   "year": "2022",
+   "trades": 2,
+   "wins": 1,
+   "win_pct": 50.0,
+   "net": -2976.99,
+   "end_value": 197023.01,
+   "positive_months": 1,
+   "negative_months": 1,
+   "worst_month": -4465.88,
+   "max_dd": -4740.99
+  },
+  {
+   "year": "2023",
+   "trades": 6,
+   "wins": 5,
+   "win_pct": 83.3,
+   "net": 291.19,
+   "end_value": 200291.19,
+   "positive_months": 4,
+   "negative_months": 1,
+   "worst_month": -2273.56,
+   "max_dd": -2808.58
+  },
+  {
+   "year": "2024",
+   "trades": 1,
+   "wins": 1,
+   "win_pct": 100.0,
+   "net": 759.35,
+   "end_value": 200759.35,
+   "positive_months": 1,
+   "negative_months": 0,
+   "worst_month": 759.35,
+   "max_dd": -10.0
+  },
+  {
+   "year": "2025",
+   "trades": 3,
+   "wins": 1,
+   "win_pct": 33.3,
+   "net": -12651.1,
+   "end_value": 187348.9,
+   "positive_months": 0,
+   "negative_months": 2,
+   "worst_month": -10265.82,
+   "max_dd": -13386.89
+  },
+  {
+   "year": "2026",
+   "trades": 0,
+   "wins": 0,
+   "win_pct": NaN,
+   "net": 0.0,
+   "end_value": 200000.0,
+   "positive_months": 0,
+   "negative_months": 0,
+   "worst_month": 0.0,
+   "max_dd": 0.0
+  }
+ ],
+ "n_is_profitable": 0,
+ "n_oos_profitable": 0,
+ "is_win70": 2,
+ "is_eligible": 0
+}

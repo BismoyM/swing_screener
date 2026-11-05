@@ -1,0 +1,115 @@
+VALIDATION (d): corporate-action detection and lot repair
+ai_assisted: true
+
+1. ca_events.csv events (independent list) vs the kit's per-contract flags
+    symbol    ex_date               kind       k       file  live  flagged                            detectors
+       LTF 2021-01-21 split/bonus/rights  1.0752      L&TFH     3        3 lot_change+remap+restrike+spot_ratio
+  AARTIIND 2021-06-22 split/bonus/rights  2.0000   AARTIIND     2        2 lot_change+remap+restrike+spot_ratio
+ POWERGRID 2021-07-29 split/bonus/rights  1.3333  POWERGRID     3        3 lot_change+remap+restrike+spot_ratio
+       SRF 2021-10-13 split/bonus/rights  5.0000        SRF     2        2 lot_change+remap+restrike+spot_ratio
+     IRCTC 2021-10-28 split/bonus/rights  5.0000      IRCTC     3        3 lot_change+remap+restrike+spot_ratio
+       IEX 2021-12-03 split/bonus/rights  3.0000        IEX     2        2 lot_change+remap+restrike+spot_ratio
+   IPCALAB 2022-01-10 split/bonus/rights  2.0000    IPCALAB     2        2 lot_change+remap+restrike+spot_ratio
+ MOTHERSON 2022-01-14           demerger  1.1572 MOTHERSUMI     3        3                       remap+restrike
+  JUBLFOOD 2022-04-19 split/bonus/rights  5.0000   JUBLFOOD     3        3 lot_change+remap+restrike+spot_ratio
+    AUBANK 2022-06-09 split/bonus/rights  2.0000     AUBANK     3        3 lot_change+remap+restrike+spot_ratio
+       IOC 2022-06-30 split/bonus/rights  1.5000        IOC     3        2            lot_change+remap+restrike
+ TATASTEEL 2022-07-28 split/bonus/rights 10.0000  TATASTEEL     3        3 lot_change+remap+restrike+spot_ratio
+    RECLTD 2022-08-17 split/bonus/rights  1.3333     RECLTD     2        2 lot_change+remap+restrike+spot_ratio
+       PEL 2022-08-30           demerger  1.8558        PEL     2        2                       remap+restrike
+      GAIL 2022-09-06 split/bonus/rights  1.5000       GAIL     2        2 lot_change+remap+restrike+spot_ratio
+BAJAJFINSV 2022-09-13 split/bonus/rights 10.0000 BAJAJFINSV     3        3 lot_change+remap+restrike+spot_ratio
+       BEL 2022-09-15 split/bonus/rights  3.0000        BEL     3        3 lot_change+remap+restrike+spot_ratio
+ MOTHERSON 2022-10-03 split/bonus/rights  1.5000  MOTHERSON     2        2 lot_change+remap+restrike+spot_ratio
+      NMDC 2022-10-27           demerger  1.3951       NMDC     3        1                       remap+restrike
+    ASTRAL 2023-03-14 split/bonus/rights  1.3345     ASTRAL     3        3 lot_change+remap+restrike+spot_ratio
+ INDIAMART 2023-06-21 split/bonus/rights  2.0000  INDIAMART     3        3 lot_change+remap+restrike+spot_ratio
+  RELIANCE 2023-07-20           demerger  1.0982   RELIANCE     3        3                             restrike
+ POWERGRID 2023-09-12 split/bonus/rights  1.3333  POWERGRID     3        3 lot_change+remap+restrike+spot_ratio
+       PFC 2023-09-21 split/bonus/rights  1.2500        PFC     3        3 lot_change+remap+restrike+spot_ratio
+BERGEPAINT 2023-09-22 split/bonus/rights  1.2000 BERGEPAINT     2        2 lot_change+remap+restrike+spot_ratio
+       HAL 2023-09-28 split/bonus/rights  2.0000        HAL     2        2 lot_change+remap+restrike+spot_ratio
+ NESTLEIND 2024-01-05 split/bonus/rights 10.0000  NESTLEIND     2        2 lot_change+remap+restrike+spot_ratio
+PERSISTENT 2024-03-28 split/bonus/rights  2.0000 PERSISTENT     3        3 lot_change+remap+restrike+spot_ratio
+     CANBK 2024-05-15 split/bonus/rights  5.0000      CANBK     3        3 lot_change+remap+restrike+spot_ratio
+      BPCL 2024-06-21 split/bonus/rights  2.0000       BPCL     2        2 lot_change+remap+restrike+spot_ratio
+ HINDPETRO 2024-06-21 split/bonus/rights  1.5000  HINDPETRO     3        3 lot_change+remap+restrike+spot_ratio
+   DRREDDY 2024-10-28 split/bonus/rights  5.0000    DRREDDY     3        3 lot_change+remap+restrike+spot_ratio
+  RELIANCE 2024-10-28 split/bonus/rights  2.0000   RELIANCE     3        3 lot_change+remap+restrike+spot_ratio
+     WIPRO 2024-12-03 split/bonus/rights  2.0000      WIPRO     2        2 lot_change+remap+restrike+spot_ratio
+      NMDC 2024-12-27 split/bonus/rights  3.0000       NMDC     2        2 lot_change+remap+restrike+spot_ratio
+       ITC 2025-01-06           demerger  1.0543        ITC     3        3                  restrike+spot_ratio
+SHRIRAMFIN 2025-01-10 split/bonus/rights  5.0000 SHRIRAMFIN     2        2 lot_change+remap+restrike+spot_ratio
+       IGL 2025-01-31 split/bonus/rights  2.0000        IGL     2        2 lot_change+remap+restrike+spot_ratio
+   SIEMENS 2025-04-07           demerger  1.8662    SIEMENS     3        3            remap+restrike+spot_ratio
+    NAUKRI 2025-05-07 split/bonus/rights  5.0000     NAUKRI     2        2 lot_change+remap+restrike+spot_ratio
+     ABFRL 2025-05-22           demerger  2.7950      ABFRL     3        3            remap+restrike+spot_ratio
+       BSE 2025-05-23 split/bonus/rights  3.0000        BSE     3        3 lot_change+remap+restrike+spot_ratio
+   COFORGE 2025-06-04 split/bonus/rights  5.0000    COFORGE     3        3 lot_change+remap+restrike+spot_ratio
+BAJFINANCE 2025-06-16 split/bonus/rights 10.0000 BAJFINANCE     3        3 lot_change+remap+restrike+spot_ratio
+    CONCOR 2025-07-04 split/bonus/rights  1.2500     CONCOR     3        3 lot_change+remap+restrike+spot_ratio
+  ASHOKLEY 2025-07-16 split/bonus/rights  2.0000   ASHOKLEY     3        3 lot_change+remap+restrike+spot_ratio
+ MOTHERSON 2025-07-18 split/bonus/rights  1.5000  MOTHERSON     2        2 lot_change+remap+restrike+spot_ratio
+ NESTLEIND 2025-08-08 split/bonus/rights  2.0000  NESTLEIND     2        2 lot_change+remap+restrike+spot_ratio
+  HDFCBANK 2025-08-26 split/bonus/rights  2.0000   HDFCBANK     3        3 lot_change+remap+restrike+spot_ratio
+ PATANJALI 2025-09-11 split/bonus/rights  3.0000  PATANJALI     2        2 lot_change+remap+restrike+spot_ratio
+PIDILITIND 2025-09-23 split/bonus/rights  2.0000 PIDILITIND     3        3 lot_change+remap+restrike+spot_ratio
+      TMPV 2025-10-14           demerger  1.6745 TATAMOTORS     3        3            remap+restrike+spot_ratio
+   HDFCAMC 2025-11-26 split/bonus/rights  2.0000    HDFCAMC     2        2 lot_change+remap+restrike+spot_ratio
+      CAMS 2025-12-05 split/bonus/rights  5.0000       CAMS     3        3 lot_change+remap+restrike+spot_ratio
+    NUVAMA 2025-12-26 split/bonus/rights  5.0000     NUVAMA     3        3 lot_change+remap+restrike+spot_ratio
+       MCX 2026-01-02 split/bonus/rights  5.0000        MCX     2        2 lot_change+remap+restrike+spot_ratio
+ KOTAKBANK 2026-01-14 split/bonus/rights  5.0000  KOTAKBANK     3        3 lot_change+remap+restrike+spot_ratio
+  ANGELONE 2026-02-26 split/bonus/rights 10.0000   ANGELONE     2        2 lot_change+remap+restrike+spot_ratio
+      VEDL 2026-04-30           demerger  2.7174       VEDL     2        2            remap+restrike+spot_ratio
+      LICI 2026-05-29 split/bonus/rights  2.0000       LICI     2        2 lot_change+remap+restrike+spot_ratio
+     TRENT 2026-06-04 split/bonus/rights  1.5000      TRENT     2        2 lot_change+remap+restrike+spot_ratio
+   events with a chain file: 61/61; all live contracts flagged: 59/61
+
+2. all detected CA events across the universe
+   distinct (symbol, ex-date) events: 205 on 92 symbols; in ca_events.csv: 61; not in it: 144
+   by detector combination x listed in ca_events.csv:
+kinds                                 in_ca_events
+lot_change+remap+restrike             False             9
+                                      True              1
+lot_change+remap+restrike+spot_ratio  True             51
+remap+restrike                        False           128
+                                      True              3
+remap+restrike+spot_ratio             True              4
+restrike                              False             7
+                                      True              1
+restrike+spot_ratio                   True              1
+   unlisted events with a lot change: 9 (a re-strike WITHOUT a lot change is a dividend / rights-free adjustment: strikes shift, lot unchanged)
+   unlisted events by year: {'2021': 13, '2022': 15, '2023': 40, '2024': 23, '2025': 32, '2026': 21}
+   sample of unlisted events: OFSS 2025-05-08 [remap+restrike], OFSS 2022-05-13 [remap+restrike], NMDC 2022-10-28 [remap+restrike], HINDPETRO 2025-08-14 [remap+restrike], INDIANB 2025-06-10 [remap+restrike], BAJAJ-AUTO 2023-06-30 [remap+restrike], HDFCAMC 2026-06-05 [remap+restrike], GAIL 2025-02-07 [remap+restrike], PNB 2025-06-20 [remap+restrike], PFC 2021-03-31 [restrike], BPCL 2021-09-16 [remap+restrike], BPCL 2024-08-09 [remap+restrike], M&MFIN 2025-07-15 [remap+restrike], ULTRACEMCO 2026-07-30 [remap+restrike], LICHSGFIN 2023-08-18 [remap+restrike]
+
+3. raw-data evidence on real splits / bonuses
+  TATASTEEL ex-date 2022-07-28 (previous session 2022-07-27): raw spot 958.22 -> 100.04 (x0.1044); adj-close factor step k = 10.0000
+    contract 2022-08-25: lot 425 -> 4250 (x10.000) | strikes 600-1560 -> 60-156 (OI-weighted x0.104) | OI lots 20,430 -> 28,901 | CHG-inconsistency 1.00 | new-strike OI 1.00, vanished OI 1.00
+    contract 2022-09-29: lot 425 -> 4250 (x10.000) | strikes 780-1100 -> 78-110 (OI-weighted x0.101) | OI lots 145 -> 181 | CHG-inconsistency 1.00 | new-strike OI 1.00, vanished OI 1.00
+  RELIANCE ex-date 2024-10-28 (previous session 2024-10-25): raw spot 2655.70 -> 1334.35 (x0.5024); adj-close factor step k = 2.0000
+    contract 2024-10-31: lot 250 -> 500 (x2.000) | strikes 2240-3520 -> 1100-1760 (OI-weighted x0.500) | OI lots 356,359 -> 327,956 | CHG-inconsistency 1.00 | new-strike OI 1.00, vanished OI 1.00
+    contract 2024-11-28: lot 250 -> 500 (x2.000) | strikes 2240-3520 -> 1100-1760 (OI-weighted x0.499) | OI lots 94,234 -> 107,744 | CHG-inconsistency 1.00 | new-strike OI 1.00, vanished OI 1.00
+    contract 2024-12-26: lot 250 -> 500 (x2.000) | strikes 2400-3200 -> 1200-1600 (OI-weighted x0.500) | OI lots 2,682 -> 2,960 | CHG-inconsistency 1.00 | new-strike OI 1.00, vanished OI 1.00
+  NESTLEIND ex-date 2024-01-05 (previous session 2024-01-04): raw spot 27116.40 -> 2666.40 (x0.0983); adj-close factor step k = 10.0000
+    contract 2024-01-25: lot 40 -> 400 (x10.000) | strikes 22500-29400 -> 2150-2940 (OI-weighted x0.100) | OI lots 16,376 -> 17,414 | CHG-inconsistency 1.00 | new-strike OI 1.00, vanished OI 1.00
+    contract 2024-02-29: lot 40 -> 400 (x10.000) | strikes 27100-28000 -> 2350-2800 (OI-weighted x0.098) | OI lots 4 -> 26 | CHG-inconsistency 1.00 | new-strike OI 1.00, vanished OI 1.00
+  HAL ex-date 2023-09-28 (previous session 2023-09-27): raw spot 3845.21 -> 1892.10 (x0.4921); adj-close factor step k = 2.0000
+    contract 2023-10-26: lot 300 -> 600 (x2.000) | strikes 3150-4700 -> 1575-2350 (OI-weighted x0.498) | OI lots 7,588 -> 9,628 | CHG-inconsistency 1.00 | new-strike OI 1.00, vanished OI 1.00
+  IRCTC ex-date 2021-10-28 (previous session 2021-10-27): raw spot 4134.22 -> 937.87 (x0.2269); adj-close factor step k = 5.0000
+    contract 2021-11-25: lot 325 -> 1625 (x5.000) | strikes 2000-6950 -> 400-1390 (OI-weighted x0.211) | OI lots 4,271 -> 6,784 | CHG-inconsistency 1.00 | new-strike OI 1.00, vanished OI 1.00
+    contract 2021-12-30: lot 325 -> 1625 (x5.000) | strikes 3000-4000 -> 600-1000 (OI-weighted x0.214) | OI lots 19 -> 26 | CHG-inconsistency 1.00 | new-strike OI 1.00, vanished OI 1.00
+  BAJAJFINSV ex-date 2022-09-13 (previous session 2022-09-12): raw spot 17169.36 -> 1747.02 (x0.1018); adj-close factor step k = 10.0000
+    contract 2022-09-29: lot 50 -> 500 (x10.000) | strikes 10000-19500 -> 1000-2050 (OI-weighted x0.101) | OI lots 33,240 -> 35,254 | CHG-inconsistency 1.00 | new-strike OI 1.00, vanished OI 1.00
+    contract 2022-10-27: lot 50 -> 500 (x10.000) | strikes 12000-19500 -> 1200-2000 (OI-weighted x0.102) | OI lots 548 -> 790 | CHG-inconsistency 1.00 | new-strike OI 1.00, vanished OI 1.00
+    contract 2022-11-24: lot 50 -> 500 (x10.000) | strikes 15000-17250 -> 1500-1725 (OI-weighted x0.100) | OI lots 7 -> 9 | CHG-inconsistency 1.00 | new-strike OI 1.00, vanished OI 1.00
+
+4. lot repair at the legacy -> UDiFF boundary (contracts live on 2023-12-29 and 2024-01-01)
+       contracts  raw_gcd_agrees  repaired_agrees
+kind                                             
+index         35          0.9143           0.8286
+stock        362          0.9972           1.0000
+   disagreements after repair (6): NIFTY 2024-06-27 25->50, NIFTY 2024-09-26 25->50, NIFTY 2024-12-26 25->50, NIFTY 2025-06-26 75->50, NIFTY 2026-06-30 65->50, NIFTY 2026-12-29 65->50
+
+5. share of stock-days whose FRONT contract has a CA ahead (entries the simulator would skip)
+   1,910 of 270,689 stock-days (0.71%)

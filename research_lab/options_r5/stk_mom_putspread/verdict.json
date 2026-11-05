@@ -1,0 +1,244 @@
+{
+ "pick": "K8_sd0.75_pt0.5_wsd",
+ "verdict": "NEAR_MISS",
+ "criteria": {
+  "1": {
+   "passed": true,
+   "detail": "IS 100.0% / OOS 100.0%"
+  },
+  "2": {
+   "passed": false,
+   "detail": "IS 0.7%/yr / OOS 0.25%/yr"
+  },
+  "3": {
+   "passed": false,
+   "detail": "years net: 2021 0, 2022 1398, 2023 2799, 2024 0, 2025 1353, 2026 0"
+  },
+  "4": {
+   "passed": true,
+   "detail": "maxDD IS -2502.03 OOS -1986.25; worst month (min of MTM/realized) IS -1733.72 OOS 0.0"
+  },
+  "5": {
+   "passed": false,
+   "detail": "IS 1.67/yr OOS 0.37/yr"
+  },
+  "6": {
+   "passed": false,
+   "detail": "OOS 2x slip net 0.0; neighbours OOS net>0 1/4"
+  }
+ },
+ "IS": {
+  "period": "2021-01-01..2023-12-31",
+  "years": 2.995,
+  "trades": 5,
+  "wins": 5,
+  "win_pct": 100.0,
+  "pf": Infinity,
+  "net": 4196.79,
+  "pct_per_year": 0.7,
+  "max_dd": -2502.03,
+  "worst_month_realized": 0.0,
+  "worst_month_mtm": -1733.72,
+  "positive_months": 5,
+  "months": 36,
+  "positive_months_pct": 13.9,
+  "trades_per_year": 1.67,
+  "top3_share": 0.667,
+  "avg_win": 839.36,
+  "avg_loss": 0.0,
+  "worst_trade": 619.8,
+  "best_trade": 1006.03,
+  "profitable_years": 2,
+  "years_with_trades": 2,
+  "exit_reasons": {
+   "pt": 5
+  }
+ },
+ "OOS": {
+  "period": "2024-01-01..2026-09-18",
+  "years": 2.713,
+  "trades": 1,
+  "wins": 1,
+  "win_pct": 100.0,
+  "pf": Infinity,
+  "net": 1353.09,
+  "pct_per_year": 0.25,
+  "max_dd": -1986.25,
+  "worst_month_realized": 0.0,
+  "worst_month_mtm": 0.0,
+  "positive_months": 1,
+  "months": 33,
+  "positive_months_pct": 3.0,
+  "trades_per_year": 0.37,
+  "top3_share": 1.0,
+  "avg_win": 1353.09,
+  "avg_loss": 0.0,
+  "worst_trade": 1353.09,
+  "best_trade": 1353.09,
+  "profitable_years": 1,
+  "years_with_trades": 1,
+  "exit_reasons": {
+   "pt": 1
+  }
+ },
+ "OOS_2x": {
+  "period": "2024-01-01..2026-09-18",
+  "years": 2.713,
+  "trades": 0,
+  "wins": 0,
+  "win_pct": 0.0,
+  "pf": 0.0,
+  "net": 0.0,
+  "pct_per_year": 0.0,
+  "max_dd": 0.0,
+  "worst_month_realized": 0.0,
+  "worst_month_mtm": 0.0,
+  "positive_months": 0,
+  "months": 33,
+  "positive_months_pct": 0.0,
+  "trades_per_year": 0.0,
+  "top3_share": NaN,
+  "avg_win": 0.0,
+  "avg_loss": 0.0,
+  "worst_trade": 0.0,
+  "best_trade": 0.0,
+  "profitable_years": 0,
+  "years_with_trades": 0,
+  "exit_reasons": {}
+ },
+ "rank_corr_is_oos": 0.862187643764242,
+ "neighbours": [
+  {
+   "id": "K5_sd0.75_pt0.5_wsd",
+   "is_net": 1783.93,
+   "is_win": 100.0,
+   "oos_trades": 0,
+   "oos_win": 0.0,
+   "oos_net": 0.0,
+   "oos_pct_yr": 0.0,
+   "oos_dd": 0.0,
+   "oos_tpy": 0.0,
+   "bottom_net": -12397.95,
+   "bottom_win": 74.07,
+   "random_net_median": -4505.145,
+   "random_win_median": 75.0,
+   "mom_beats_random_share": 0.8
+  },
+  {
+   "id": "K8_sd0.75_pt0.5_wstep",
+   "is_net": -69961.66,
+   "is_win": 62.16,
+   "oos_trades": 68,
+   "oos_win": 54.41,
+   "oos_net": -135623.12,
+   "oos_pct_yr": -24.99,
+   "oos_dd": -144936.94,
+   "oos_tpy": 25.06,
+   "bottom_net": -105633.1,
+   "bottom_win": 52.11,
+   "random_net_median": -122177.88,
+   "random_win_median": 56.57,
+   "mom_beats_random_share": 0.25
+  },
+  {
+   "id": "K8_sd0.75_pt0.7_wsd",
+   "is_net": 20.56,
+   "is_win": 80.0,
+   "oos_trades": 1,
+   "oos_win": 100.0,
+   "oos_net": 1761.5,
+   "oos_pct_yr": 0.32,
+   "oos_dd": -1986.25,
+   "oos_tpy": 0.37,
+   "bottom_net": -3273.53,
+   "bottom_win": 73.17,
+   "random_net_median": -9121.255,
+   "random_win_median": 70.0,
+   "mom_beats_random_share": 0.75
+  },
+  {
+   "id": "K8_sd1_pt0.5_wsd",
+   "is_net": 2948.0,
+   "is_win": 100.0,
+   "oos_trades": 0,
+   "oos_win": 0.0,
+   "oos_net": 0.0,
+   "oos_pct_yr": 0.0,
+   "oos_dd": 0.0,
+   "oos_tpy": 0.0,
+   "bottom_net": -9447.64,
+   "bottom_win": 78.12,
+   "random_net_median": -3229.6850000000004,
+   "random_win_median": 79.475,
+   "mom_beats_random_share": 0.75
+  }
+ ],
+ "controls": {
+  "IS": {
+   "bottom_net": 9214.46,
+   "bottom_win": 89.66,
+   "bottom_trades": 29,
+   "random_nets": [
+    -7181.85,
+    8942.51,
+    1705.35,
+    3912.29,
+    8173.85,
+    4097.39,
+    -1260.52,
+    -10206.32,
+    5716.18,
+    4390.79,
+    8860.71,
+    811.38,
+    16594.89,
+    6505.47,
+    -3506.23,
+    15780.83,
+    10341.55,
+    1881.32,
+    16902.52,
+    8785.26
+   ],
+   "random_net_median": 5053.485000000001,
+   "random_win_median": 86.25
+  },
+  "OOS": {
+   "bottom_net": -7970.56,
+   "bottom_win": 78.05,
+   "bottom_trades": 41,
+   "random_nets": [
+    4793.73,
+    -2033.99,
+    4447.41,
+    -13079.52,
+    -18486.42,
+    -6975.55,
+    -8884.91,
+    8692.29,
+    5892.27,
+    -6461.34,
+    -29209.24,
+    -7105.96,
+    -22483.94,
+    -15765.22,
+    5683.84,
+    -9321.2,
+    -31237.08,
+    -20356.45,
+    -24442.06,
+    -18565.98
+   ],
+   "random_net_median": -9103.055,
+   "random_win_median": 71.11
+  }
+ },
+ "skips_is": {
+  "one_lot_over_max_loss": 172,
+  "accepted": 5
+ },
+ "skips_oos": {
+  "one_lot_over_max_loss": 148,
+  "accepted": 1
+ }
+}

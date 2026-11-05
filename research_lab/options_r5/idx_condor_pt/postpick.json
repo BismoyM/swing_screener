@@ -1,0 +1,11 @@
+{
+ "pick": "H-L-g4-s1-k0-t2",
+ "spearman_is_oos_net": 0.2691303139761045,
+ "spearman_is_oos_win": -0.20990145871621937,
+ "oos_net_pos": 19,
+ "is_net_pos": 10,
+ "n_configs": 60,
+ "neighbours_pos": 1,
+ "neighbours_n": 6,
+ "neighbours_majority_pos": false
+}

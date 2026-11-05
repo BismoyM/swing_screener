@@ -1,0 +1,49 @@
+{
+ "written_at": "2026-11-04T22:29:30",
+ "pick": "S50|TS|k0.75|w4-8|ptN|g0",
+ "verdict": "FAIL",
+ "checks": {
+  "1_win>=70%_IS_and_OOS": {
+   "passed": true,
+   "detail": "IS 70.8% / OOS 74.5%"
+  },
+  "2_net>=10%/yr_IS_and_OOS": {
+   "passed": false,
+   "detail": "IS -4.28%/yr (Rs-25,653) / OOS -2.34%/yr (Rs-12,711)"
+  },
+  "3_profitable_years>=5of6": {
+   "passed": false,
+   "detail": "3 of 6 positive: 2021 -33,431, 2022 973, 2023 6,806, 2024 -336, 2025 -12,447, 2026 72"
+  },
+  "4_maxDD<=40k_worstMonth>=-20k": {
+   "passed": false,
+   "detail": "maxDD IS -39,651 / OOS -35,594; worst month IS -16,851 / OOS -25,147"
+  },
+  "5_trades>=20/yr_each_period": {
+   "passed": false,
+   "detail": "IS 21.7/yr (65) / OOS 17.3/yr (47)"
+  },
+  "6_robust_2x_and_neighbours": {
+   "passed": false,
+   "detail": "OOS net at 2x slippage Rs-16,639; neighbours OOS net>0: 1 of 7"
+  }
+ },
+ "rank_corr": {
+  "trend48_score_vs_oos_net": 0.5767414295783635,
+  "trend48_is_net_vs_oos_net": 0.6589761772422195,
+  "all64_is_net_vs_oos_net": 0.4868008345388793,
+  "trend48_is_win_vs_oos_win": 0.3073873972843026
+ },
+ "year_nets": {
+  "2021": -33431.229999999996,
+  "2022": 972.8300000000017,
+  "2023": 6805.509999999999,
+  "2024": -335.74999999999955,
+  "2025": -12446.769999999997,
+  "2026": 71.65000000000055
+ },
+ "oos_configs_net_positive": 12,
+ "oos_trend_configs_net_positive": 9,
+ "is_trend_configs_net_positive": 3,
+ "dry": false
+}

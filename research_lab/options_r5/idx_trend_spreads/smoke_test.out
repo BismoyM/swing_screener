@@ -1,0 +1,39 @@
+cost / slippage / margin arithmetic: OK
+Black-76 trading-clock IV: OK
+A1 profit-take + charges + no same-day re-entry: OK
+A2 stop + missing-mark day + MTM carry: OK
+A3 expiry settlement at FSP (no exit order, exercise STT on long ITM leg): OK
+A4 last-day force close at marks with slippage: OK
+A5 control-B two slots + margin cap: OK
+A6 t+1 fill: OK
+A7 trend side rules: OK
+A8 stats (max DD on MTM, worst month = lower of realized / MTM): OK
+
+REAL DATA (IS dates only) -- NO P&L / win rate / exit reasons are printed
+BANKNIFTY basket weights: {'HDFCBANK': 0.258, 'ICICIBANK': 0.219, 'KOTAKBANK': 0.138, 'AXISBANK': 0.134, 'SBIN': 0.113, 'INDUSINDBK': 0.057, 'BANDHANBNK': 0.014, 'FEDERALBNK': 0.012, 'IDFCFIRSTB': 0.008, 'PNB': 0.013, 'RBLBANK': 0.006, 'BANKBARODA': 0.01, 'AUBANK': 0.015}
+
+[T200|TS|k1|w4-8|pt50|g0] entries=79  peak_margin=107,341  max_open=2
+  skips: {'one_lot_over_cap': 34, 'gate': 82, 'no_same_day_reentry': 44}
+  lots: {1: 57, 2: 20, 3: 2}  max_loss median: 13351  margin median: 33071
+  entries by year: {'2021': 24, '2022': 28, '2023': 27}  by index: {'NIFTY': 42, 'BANKNIFTY': 37}  by side: {'P': 67, 'C': 12}
+  credit/width median: 0.089  min leg volume (lots) min: 969
+
+[BOTH|UP|k0.75|w9-21|ptN|gN] entries=32  peak_margin=76,081  max_open=2
+  skips: {'one_lot_over_cap': 249, 'build:strike far from target': 6, 'no_same_day_reentry': 1}
+  lots: {1: 31, 2: 1}  max_loss median: 13015  margin median: 32828
+  entries by year: {'2021': 10, '2022': 6, '2023': 16}  by index: {'NIFTY': 19, 'BANKNIFTY': 13}  by side: {'P': 32}
+  credit/width median: 0.119  min leg volume (lots) min: 319
+
+[S50|TS|k0.75|w4-8|pt50|gN] entries=103  peak_margin=108,146  max_open=2
+  skips: {'one_lot_over_cap': 41, 'no_same_day_reentry': 43}
+  lots: {1: 76, 2: 22, 3: 4, 4: 1}  max_loss median: 12662  margin median: 34390
+  entries by year: {'2021': 33, '2022': 36, '2023': 34}  by index: {'NIFTY': 52, 'BANKNIFTY': 51}  by side: {'P': 66, 'C': 37}
+  credit/width median: 0.136  min leg volume (lots) min: 1128
+
+[C-B|k1|w4-8|ptN|gN] entries=146  peak_margin=174,856  max_open=4
+  skips: {'one_lot_over_cap': 115, 'build:no wing strike': 1, 'no_same_day_reentry': 17, 'build:strike far from target': 1}
+  lots: {1: 115, 2: 30, 3: 1}  max_loss median: 13447  margin median: 33635
+  entries by year: {'2021': 48, '2022': 47, '2023': 51}  by index: {'NIFTY': 79, 'BANKNIFTY': 67}  by side: {'P': 74, 'C': 72}
+  credit/width median: 0.093  min leg volume (lots) min: 642
+
+invariants: OK

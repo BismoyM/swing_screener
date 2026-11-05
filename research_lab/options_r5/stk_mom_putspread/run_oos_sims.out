@@ -1,0 +1,6 @@
+OOS 1.0 symbols 107 sims 8594 ok 8594 23s
+rejections: {}
+OOS 2.0 symbols 107 sims 8594 ok 8594 22s
+rejections: {}
+IS 2.0 symbols 107 sims 9736 ok 9328 27s
+rejections: {'entry_on_or_after_window_end': 408}

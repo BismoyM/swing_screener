@@ -1,0 +1,315 @@
+{
+ "pick": "H-L-g4-s1-k0-t2",
+ "note": "NO config IS-eligible; fallback F1: best IS net among win>=70% & net>0",
+ "run_at": "2026-11-04T22:38:05+05:30",
+ "is_rerun_equal": true,
+ "stats": {
+  "IS_1x": {
+   "trades": 21,
+   "win": 85.7,
+   "pf": 2.94,
+   "net": 26677.0,
+   "pct_per_year": 4.45,
+   "trades_per_year": 7.0,
+   "max_dd": -12243.0,
+   "worst_month": -4100.0,
+   "worst_month_closed": -4100.0,
+   "worst_month_mtm": -4099.2489031555,
+   "worst_trade": -6032.0,
+   "avg_trade": 1270.0,
+   "avg_win": 2244.0,
+   "avg_loss": -4574.0,
+   "stops": 2,
+   "pts": 0,
+   "expiries": 19,
+   "years": {
+    "2021": {
+     "trades": 10,
+     "wins": 8,
+     "win": 80.0,
+     "net": 9017.0
+    },
+    "2022": {
+     "trades": 9,
+     "wins": 8,
+     "win": 88.9,
+     "net": 12157.0
+    },
+    "2023": {
+     "trades": 2,
+     "wins": 2,
+     "win": 100.0,
+     "net": 5503.0
+    }
+   },
+   "years_span": 2.9952087611225187,
+   "months_pos_closed": 10,
+   "months_neg_closed": 3
+  },
+  "OOS_1x": {
+   "trades": 2,
+   "win": 100.0,
+   "pf": Infinity,
+   "net": 5503.0,
+   "pct_per_year": 2.76,
+   "trades_per_year": 2.0,
+   "max_dd": -3917.0,
+   "worst_month": 0.0,
+   "worst_month_closed": 5503.0,
+   "worst_month_mtm": 0.0,
+   "worst_trade": 2500.0,
+   "avg_trade": 2752.0,
+   "avg_win": 2752.0,
+   "avg_loss": 0.0,
+   "stops": 0,
+   "pts": 0,
+   "expiries": 2,
+   "years": {
+    "2023": {
+     "trades": 2,
+     "wins": 2,
+     "win": 100.0,
+     "net": 5503.0
+    }
+   },
+   "years_span": 0.9965776865160849,
+   "months_pos_closed": 1,
+   "months_neg_closed": 0
+  },
+  "IS_2x": {
+   "trades": 21,
+   "win": 81.0,
+   "pf": 2.69,
+   "net": 24561.0,
+   "pct_per_year": 4.1,
+   "trades_per_year": 7.0,
+   "max_dd": -12873.0,
+   "worst_month": -4484.263701961004,
+   "worst_month_closed": -4484.0,
+   "worst_month_mtm": -4484.263701961004,
+   "worst_trade": -6345.0,
+   "avg_trade": 1170.0,
+   "avg_win": 2298.0,
+   "avg_loss": -3625.0,
+   "stops": 2,
+   "pts": 0,
+   "expiries": 19,
+   "years": {
+    "2021": {
+     "trades": 10,
+     "wins": 8,
+     "win": 80.0,
+     "net": 7957.0
+    },
+    "2022": {
+     "trades": 9,
+     "wins": 7,
+     "win": 77.8,
+     "net": 11290.0
+    },
+    "2023": {
+     "trades": 2,
+     "wins": 2,
+     "win": 100.0,
+     "net": 5314.0
+    }
+   },
+   "years_span": 2.9952087611225187,
+   "months_pos_closed": 10,
+   "months_neg_closed": 3
+  },
+  "OOS_2x": {
+   "trades": 2,
+   "win": 100.0,
+   "pf": Infinity,
+   "net": 5314.0,
+   "pct_per_year": 2.67,
+   "trades_per_year": 2.0,
+   "max_dd": -3990.0,
+   "worst_month": 0.0,
+   "worst_month_closed": 5314.0,
+   "worst_month_mtm": 0.0,
+   "worst_trade": 2412.0,
+   "avg_trade": 2657.0,
+   "avg_win": 2657.0,
+   "avg_loss": 0.0,
+   "stops": 0,
+   "pts": 0,
+   "expiries": 2,
+   "years": {
+    "2023": {
+     "trades": 2,
+     "wins": 2,
+     "win": 100.0,
+     "net": 5314.0
+    }
+   },
+   "years_span": 0.9965776865160849,
+   "months_pos_closed": 1,
+   "months_neg_closed": 0
+  }
+ },
+ "meta": {
+  "IS_1x": {
+   "skips": {
+    "BANKNIFTY": {
+     "no_rv": 5,
+     "gate": 132,
+     "one_lot_over_cap": 5
+    },
+    "FINNIFTY": {
+     "no_rv": 52,
+     "no_atm": 12,
+     "gate": 65,
+     "build:chain<5 pcp strikes": 4,
+     "build:no wing strike": 2,
+     "screens": 3,
+     "build:no tradable strikes": 1,
+     "build:short strikes too close": 1
+    },
+    "NIFTY": {
+     "gate": 149
+    },
+    "MIDCPNIFTY": {
+     "no_rv": 10,
+     "no_atm": 4,
+     "build:chain<5 pcp strikes": 2,
+     "screens": 4,
+     "gate": 10,
+     "build:no tradable strikes": 1,
+     "build:no wing strike": 4
+    }
+   },
+   "attempts": {
+    "NIFTY": 157,
+    "BANKNIFTY": 154,
+    "FINNIFTY": 141,
+    "MIDCPNIFTY": 35
+   },
+   "peak_margin": 150360.8532087467,
+   "max_open": 2
+  },
+  "OOS_1x": {
+   "skips": {
+    "NIFTY": {
+     "gate": 60
+    },
+    "BANKNIFTY": {
+     "gate": 56
+    },
+    "FINNIFTY": {
+     "no_atm": 1,
+     "build:no tradable strikes": 1,
+     "gate": 53,
+     "build:short strikes too close": 1,
+     "build:no wing strike": 1,
+     "screens": 1
+    },
+    "MIDCPNIFTY": {
+     "no_rv": 10,
+     "no_atm": 4,
+     "build:chain<5 pcp strikes": 2,
+     "screens": 4,
+     "gate": 10,
+     "build:no tradable strikes": 1,
+     "build:no wing strike": 4
+    }
+   },
+   "attempts": {
+    "NIFTY": 60,
+    "BANKNIFTY": 57,
+    "FINNIFTY": 59,
+    "MIDCPNIFTY": 35
+   },
+   "peak_margin": 150360.8532087467,
+   "max_open": 2
+  },
+  "IS_2x": {
+   "skips": {
+    "BANKNIFTY": {
+     "no_rv": 5,
+     "gate": 132,
+     "one_lot_over_cap": 5
+    },
+    "FINNIFTY": {
+     "no_rv": 52,
+     "no_atm": 12,
+     "gate": 65,
+     "build:chain<5 pcp strikes": 4,
+     "build:no wing strike": 2,
+     "screens": 3,
+     "build:no tradable strikes": 1,
+     "build:short strikes too close": 1
+    },
+    "NIFTY": {
+     "gate": 149
+    },
+    "MIDCPNIFTY": {
+     "no_rv": 10,
+     "no_atm": 4,
+     "build:chain<5 pcp strikes": 2,
+     "screens": 4,
+     "gate": 10,
+     "build:no tradable strikes": 1,
+     "build:no wing strike": 4
+    }
+   },
+   "attempts": {
+    "NIFTY": 157,
+    "BANKNIFTY": 154,
+    "FINNIFTY": 141,
+    "MIDCPNIFTY": 35
+   },
+   "peak_margin": 150360.8532087467,
+   "max_open": 2
+  },
+  "OOS_2x": {
+   "skips": {
+    "NIFTY": {
+     "gate": 60
+    },
+    "BANKNIFTY": {
+     "gate": 56
+    },
+    "FINNIFTY": {
+     "no_atm": 1,
+     "build:no tradable strikes": 1,
+     "gate": 53,
+     "build:short strikes too close": 1,
+     "build:no wing strike": 1,
+     "screens": 1
+    },
+    "MIDCPNIFTY": {
+     "no_rv": 10,
+     "no_atm": 4,
+     "build:chain<5 pcp strikes": 2,
+     "screens": 4,
+     "gate": 10,
+     "build:no tradable strikes": 1,
+     "build:no wing strike": 4
+    }
+   },
+   "attempts": {
+    "NIFTY": 60,
+    "BANKNIFTY": 57,
+    "FINNIFTY": 59,
+    "MIDCPNIFTY": 35
+   },
+   "peak_margin": 150360.8532087467,
+   "max_open": 2
+  }
+ },
+ "year_net": {
+  "2021": 9017.0,
+  "2022": 12157.0,
+  "2023": 5503.0
+ },
+ "checks_pre_neighbours": {
+  "1_win70_both": true,
+  "2_net10pct_both": false,
+  "3_years_pos_5of6": false,
+  "4_dd_month_both": true,
+  "5_trades20_both": false,
+  "6_robust": true
+ }
+}

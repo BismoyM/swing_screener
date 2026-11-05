@@ -1,0 +1,87 @@
+{
+ "ai_assisted": true,
+ "written_at": "2026-11-05T01:08:21",
+ "family": "Put credit spreads on 12-1 month momentum leaders (F&O stocks), NIFTY > 200-DMA regime",
+ "seen_before": [
+  "structure_check.out (rebalance dates, regime-on months 31/36 IS, 22/32 OOS, strike/credit/liquidity pass rates, entry-day credit/width)",
+  "structure_check2.out: the task's 0.5-SD wing gives a 1-lot max loss median Rs25k, only ~11% of candidates fit the Rs15k cap -> top-5 would trade ~0-1 times/yr. A 'step' wing (next liquid strike) axis was therefore added and the risk-budget axis dropped. No P&L seen."
+ ],
+ "rebalance": "first session after each NIFTY monthly expiry on which the NIFTY front monthly has <= 22 sessions left",
+ "regime": "official NIFTY close (yahoo_daily) on the entry date > SMA200 of closes up to that day",
+ "universe": "ok.liquid_universe(entry, n=60): top 60 F&O stocks by trailing 60-session option premium turnover (strictly before)",
+ "momentum": "12-1: P(t-21 sessions)/P(t-252)-1; P = momentum_enhance adj_close, chain-linked before 2021-01-04 with yahoo adjusted closes",
+ "structure": "stock's own front monthly with 12..22 sessions; SD = fwd x ATM IV(trading clock) x sqrt(sessions/252); short put nearest fwd - k SD; wing 'sd' = nearest short - 0.5 SD, 'step' = next liquid strike below short (<= 2 steps); every leg trade_loose screen, vol >= 25 lots, OI >= 50 lots; skip on CA within +/-1 day of the life window (kit also skips CA in life)",
+ "exits": "profit-take pt x credit, stop at loss 2 x credit (close-checked from the day after entry), forced exit at first session with <= 4 sessions to expiry; window end closes at marks",
+ "sizing": "kit allocate sizing='max_loss' budget Rs15k (lots = floor(15000 / 1-lot max loss), cut to free margin), margin cap Rs1.8L, one position per name, priority = momentum rank (best first)",
+ "grid": {
+  "K": [
+   5,
+   8
+  ],
+  "short_sd": [
+   0.75,
+   1.0
+  ],
+  "pt": [
+   0.5,
+   0.7
+  ],
+  "wing": [
+   "sd",
+   "step"
+  ],
+  "stop_mult": 2.0
+ },
+ "config_ids": [
+  "K5_sd0.75_pt0.5_wsd",
+  "K5_sd0.75_pt0.5_wstep",
+  "K5_sd0.75_pt0.7_wsd",
+  "K5_sd0.75_pt0.7_wstep",
+  "K5_sd1_pt0.5_wsd",
+  "K5_sd1_pt0.5_wstep",
+  "K5_sd1_pt0.7_wsd",
+  "K5_sd1_pt0.7_wstep",
+  "K8_sd0.75_pt0.5_wsd",
+  "K8_sd0.75_pt0.5_wstep",
+  "K8_sd0.75_pt0.7_wsd",
+  "K8_sd0.75_pt0.7_wstep",
+  "K8_sd1_pt0.5_wsd",
+  "K8_sd1_pt0.5_wstep",
+  "K8_sd1_pt0.7_wsd",
+  "K8_sd1_pt0.7_wstep"
+ ],
+ "controls": {
+  "bottom": "same config on the K lowest-momentum names of the same universe/regime",
+  "random": "same config on K seeded-random universe names (seeds 0..19, sha256(seed|date) permutation)",
+  "claim": "momentum adds value if pick net > bottom AND > median random in BOTH periods"
+ },
+ "selection_rule": "IS only: maximise number of IS criteria met (c1 win>=70%, c2 >=10%/yr, c3 >=2 of 3 IS years profitable, c4 maxDD >= -40k and worst month >= -20k, c5 >=20 trades/yr); tie-break higher IS net, then id",
+ "pass_bar": [
+  "1 win>=70% IS and OOS",
+  "2 net >=10%/yr on Rs2L IS and OOS",
+  "3 profitable in >=5 of 2021..2026",
+  "4 maxDD (daily MTM) <= Rs40k and worst month >= -Rs20k each period",
+  "5 >=20 trades/yr each period",
+  "6 OOS net>0 at 2x slippage and majority of one-step neighbours OOS net>0 (post-pick)"
+ ],
+ "near_miss": "criterion 1 holds and net > 0 both periods but some of 2-6 fail; else FAIL",
+ "periods": {
+  "IS": [
+   "2021-01-01",
+   "2023-12-31"
+  ],
+  "OOS": [
+   "2024-01-01",
+   "2026-09-18"
+  ]
+ },
+ "code_sha256": {
+  "msp_lib.py": "5beb76aa1d758b89b39282f1a53803064fdcbea1cd27bbe4068f103a14c5fa1b",
+  "run_period.py": "a794db76bf2289dbfdb450c74c2efd32446f43d40514de8ed3aa23fae0df16cf",
+  "run_is.py": "71e7d67f75e73efc5bb85dcfbe858890da1e3cad7a3e0f859a65f01db680a6b4",
+  "run_oos.py": "4722b19816fc91bcb2a274023c911dbd44b93b178f6555dab9b32a9d359a9bfe",
+  "write_prereg.py": "f8b1f3f0edf6269054254217c6c60d2cd648fbadccd19e2fd8701c200676fae1",
+  "structure_check.py": "3288c8acc5fb1a4aacc17829f00689e306c00b88382b0069b1da57f7c8ced93d",
+  "structure_check2.py": "b4a27ecf4dcedec823ae5d2797a228571ebab85c2153585da7ecf9e3e423e18e"
+ }
+}

@@ -1,0 +1,143 @@
+IS 0 AARTIIND 0
+IS 1 ACC 108
+IS 2 ADANIENT 552
+IS 3 ADANIPORTS 652
+IS 4 AMBUJACEM 208
+IS 5 APOLLOHOSP 48
+IS 6 APOLLOTYRE 52
+IS 7 ASHOKLEY 116
+IS 8 ASIANPAINT 308
+IS 9 AUBANK 0
+IS 10 AUROPHARMA 24
+IS 11 AXISBANK 204
+IS 12 BAJAJ-AUTO 48
+IS 13 BAJAJFINSV 48
+IS 14 BAJFINANCE 588
+IS 15 BANDHANBNK 0
+IS 16 BANKBARODA 388
+IS 17 BEL 20
+IS 18 BHARTIARTL 132
+IS 19 BHEL 92
+IS 20 BPCL 116
+IS 21 CADILAHC 80
+IS 22 CANBK 124
+IS 23 CHOLAFIN 0
+IS 24 CIPLA 96
+IS 25 COALINDIA 28
+IS 26 COFORGE 84
+IS 27 DEEPAKNTR 40
+IS 28 DIVISLAB 92
+IS 29 DIXON 120
+IS 30 DLF 168
+IS 31 DRREDDY 288
+IS 32 EICHERMOT 28
+IS 33 ESCORTS 0
+IS 34 FEDERALBNK 40
+IS 35 GAIL 4
+IS 36 GMRINFRA 0
+IS 37 GNFC 24
+IS 38 GODREJPROP 20
+IS 39 HAL 236
+IS 40 HAVELLS 12
+IS 41 HCLTECH 500
+IS 42 HDFC 172
+IS 43 HDFCBANK 204
+IS 44 HDFCLIFE 24
+IS 45 HEROMOTOCO 64
+IS 46 HINDALCO 72
+IS 47 HINDPETRO 48
+IS 48 HINDUNILVR 36
+IS 49 IBULHSGFIN 120
+IS 50 ICICIBANK 264
+IS 51 IDEA 20
+IS 52 IDFCFIRSTB 220
+IS 53 IEX 76
+IS 54 INDIACEM 0
+IS 55 INDUSINDBK 504
+IS 56 INFY 672
+IS 57 IOC 0
+IS 58 IRCTC 180
+IS 59 ITC 172
+IS 60 JINDALSTEL 48
+IS 61 JSWSTEEL 216
+IS 62 JUBLFOOD 28
+IS 63 KOTAKBANK 96
+IS 64 LICHSGFIN 132
+IS 65 LT 180
+IS 66 LUPIN 72
+IS 67 M&M 172
+IS 68 MARUTI 292
+IS 69 MCDOWELL-N 0
+IS 70 MCX 88
+IS 71 MINDTREE 168
+IS 72 MOTHERSUMI 60
+IS 73 MUTHOOTFIN 36
+IS 74 NAUKRI 4
+IS 75 NMDC 208
+IS 76 NTPC 52
+IS 77 ONGC 40
+IS 78 PEL 16
+IS 79 PFC 0
+IS 80 PNB 176
+IS 81 POLYCAB 76
+IS 82 PVR 12
+IS 83 RBLBANK 52
+IS 84 RECLTD 76
+IS 85 RELIANCE 60
+IS 86 SAIL 56
+IS 87 SBIN 372
+IS 88 SRTRANSFIN 34
+IS 89 SUNPHARMA 144
+IS 90 TATACHEM 216
+IS 91 TATACOMM 28
+IS 92 TATACONSUM 0
+IS 93 TATAMOTORS 428
+IS 94 TATAPOWER 420
+IS 95 TATASTEEL 324
+IS 96 TCS 288
+IS 97 TECHM 344
+IS 98 TITAN 124
+IS 99 TVSMOTOR 0
+IS 100 ULTRACEMCO 36
+IS 101 UPL 164
+IS 102 VEDL 196
+IS 103 WIPRO 304
+IS 104 ZEEL 460
+                      id  trades  win_pct        net  pct_per_year     max_dd  worst_month    tpy     pf  prof_years  n_years                                                  exit_reasons
+19  R120_fly100_X105_H10       0     0.00       0.00          0.00       0.00         0.00   0.00  0.000           0        0                                                            {}
+18   R120_fly100_X105_H5       0     0.00       0.00          0.00       0.00         0.00   0.00  0.000           0        0                                                            {}
+17  R120_fly100_X100_H10       0     0.00       0.00          0.00       0.00         0.00   0.00  0.000           0        0                                                            {}
+16   R120_fly100_X100_H5       0     0.00       0.00          0.00       0.00         0.00   0.00  0.000           0        0                                                            {}
+28   R130_fly100_X100_H5       0     0.00       0.00          0.00       0.00         0.00   0.00  0.000           0        0                                                            {}
+29  R130_fly100_X100_H10       0     0.00       0.00          0.00       0.00         0.00   0.00  0.000           0        0                                                            {}
+30   R130_fly100_X105_H5       0     0.00       0.00          0.00       0.00         0.00   0.00  0.000           0        0                                                            {}
+31  R130_fly100_X105_H10       0     0.00       0.00          0.00       0.00         0.00   0.00  0.000           0        0                                                            {}
+23  R120_condor_X105_H10      10    40.00  -11273.36         -1.88  -13168.31    -11008.65   3.34  0.317           1        3                                    {"r_exit": 6, "forced": 4}
+22   R120_condor_X105_H5      10    40.00  -11273.36         -1.88  -13168.31    -11008.65   3.34  0.317           1        3                                    {"r_exit": 6, "forced": 4}
+21  R120_condor_X100_H10      10    40.00  -11273.36         -1.88  -13168.31    -11008.65   3.34  0.317           1        3                                    {"r_exit": 6, "forced": 4}
+20   R120_condor_X100_H5      10    40.00  -11273.36         -1.88  -13168.31    -11008.65   3.34  0.317           1        3                                    {"r_exit": 6, "forced": 4}
+35  R130_condor_X105_H10       2     0.00  -11935.45         -1.99  -11935.45    -11334.01   0.67  0.000           0        2                                    {"r_exit": 1, "forced": 1}
+34   R130_condor_X105_H5       2     0.00  -11935.45         -1.99  -11935.45    -11334.01   0.67  0.000           0        2                                    {"r_exit": 1, "forced": 1}
+33  R130_condor_X100_H10       2     0.00  -11935.45         -1.99  -11935.45    -11334.01   0.67  0.000           0        2                                    {"r_exit": 1, "forced": 1}
+32   R130_condor_X100_H5       2     0.00  -11935.45         -1.99  -11935.45    -11334.01   0.67  0.000           0        2                                    {"r_exit": 1, "forced": 1}
+7   R110_fly100_X105_H10       6     0.00  -18253.78         -3.05  -20654.67     -5969.06   2.00  0.000           0        3                                    {"forced": 4, "r_exit": 2}
+6    R110_fly100_X105_H5       6     0.00  -18253.78         -3.05  -20654.67     -5969.06   2.00  0.000           0        3                                    {"forced": 4, "r_exit": 2}
+5   R110_fly100_X100_H10       6     0.00  -18253.78         -3.05  -20654.67     -5969.06   2.00  0.000           0        3                                    {"forced": 4, "r_exit": 2}
+4    R110_fly100_X100_H5       6     0.00  -18253.78         -3.05  -20654.67     -5969.06   2.00  0.000           0        3                                    {"forced": 4, "r_exit": 2}
+25  R130_fly075_X100_H10       6     0.00  -33676.60         -5.62  -34456.28    -11949.03   2.00  0.000           0        3                                    {"r_exit": 4, "forced": 2}
+24   R130_fly075_X100_H5       6     0.00  -33676.60         -5.62  -34456.28    -11949.03   2.00  0.000           0        3                                    {"r_exit": 4, "forced": 2}
+27  R130_fly075_X105_H10       6     0.00  -35611.84         -5.94  -35611.84    -11949.03   2.00  0.000           0        3                                    {"r_exit": 4, "forced": 2}
+26   R130_fly075_X105_H5       6     0.00  -35611.84         -5.94  -35611.84    -11949.03   2.00  0.000           0        3                                    {"r_exit": 4, "forced": 2}
+13  R120_fly075_X100_H10      17    23.53  -48881.08         -8.16  -52568.95    -15960.46   5.68  0.110           0        3                        {"r_exit": 11, "forced": 5, "time": 1}
+15  R120_fly075_X105_H10      19    26.32  -51477.98         -8.59  -54642.05    -16743.39   6.34  0.126           0        3                        {"r_exit": 13, "forced": 5, "time": 1}
+12   R120_fly075_X100_H5      19    15.79  -61085.65        -10.20  -62005.74    -16947.85   6.34  0.013           0        3                        {"r_exit": 11, "forced": 5, "time": 3}
+14   R120_fly075_X105_H5      20    20.00  -62695.16        -10.47  -63615.25    -16743.39   6.68  0.034           0        3                        {"r_exit": 13, "forced": 5, "time": 2}
+11  R110_condor_X105_H10      49    24.49  -67946.43        -11.34  -70780.62    -14457.47  16.36  0.163           0        3             {"r_exit": 35, "forced": 13, "forced_unclean": 1}
+9   R110_condor_X100_H10      47    29.79  -73834.49        -12.33  -75399.75    -14436.77  15.69  0.151           0        3             {"r_exit": 28, "forced": 18, "forced_unclean": 1}
+10   R110_condor_X105_H5      50    20.00  -86726.54        -14.48  -86797.66    -24022.10  16.69  0.096           0        3  {"r_exit": 34, "forced": 12, "time": 3, "forced_unclean": 1}
+8    R110_condor_X100_H5      50    24.00  -88400.64        -14.76  -89965.90    -23901.06  16.69  0.098           0        3  {"r_exit": 28, "forced": 16, "time": 5, "forced_unclean": 1}
+1   R110_fly075_X100_H10      63    30.16 -116339.22        -19.42 -127193.74    -16135.14  21.03  0.229           0        3                       {"r_exit": 42, "forced": 20, "time": 1}
+3   R110_fly075_X105_H10      68    27.94 -118193.89        -19.73 -126871.82    -17538.83  22.70  0.232           0        3                       {"r_exit": 52, "forced": 15, "time": 1}
+0    R110_fly075_X100_H5      67    23.88 -159371.58        -26.60 -160925.81    -26725.43  22.37  0.104           0        3  {"r_exit": 40, "forced": 17, "time": 9, "forced_unclean": 1}
+2    R110_fly075_X105_H5      72    20.83 -170968.05        -28.54 -172228.42    -27901.81  24.04  0.107           0        3  {"r_exit": 51, "forced": 14, "time": 6, "forced_unclean": 1}
+PICK R120_fly100_X100_H10 c_max_net

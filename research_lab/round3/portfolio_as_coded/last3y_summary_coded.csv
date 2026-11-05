@@ -1,0 +1,2 @@
+months,trades,wins,win_pct,mom_trades,mom_wins,condor_trades,condor_wins,pos_months,pos_months_pct,active_months,pos_active_pct,end_value,cagr,worst_month_pct,worst_month_rs,worst_month,maxdd_month_end,maxdd_daily,condor_skipped_margin,mom_trades_valid
+35,103,66,64.07766990291262,81,48,22,18,29,82.85714285714286,27,107.4074074074074,349176.37433807016,21.053268996855135,-3.621396096177023,-11728.206971519394,2025-07,-7.0243109068196645,-8.90814450766907,8,True

@@ -1,0 +1,21 @@
+====================================================================================================
+1. DATA PORT: IdxData(BANKNIFTY, panel, bmc) vs bmc_lib.MonthlyData(BANKNIFTY)
+  identical
+====================================================================================================
+2. ENGINE: icp_engine compat mode vs round-3 trades_baseline.csv (BN-L-g5-s1, 1% slippage)
+  on bmc_lib.MonthlyData: 34 trades, identical keys 34/34, max |num diff| 0.0000, net 25,757 vs 25,757 -> MATCH
+  on IdxData(panel,bmc) : 34 trades, identical keys 34/34, max |num diff| 0.0000, net 25,757 vs 25,757 -> MATCH
+  skips IS: {'BANKNIFTY': {'no_rv': 4, 'gate': 107}}  OOS: {'BANKNIFTY': {'gate': 119, 'build:strike far from target': 1}}
+====================================================================================================
+3. build2(put_extra=0) vs bmc_lib.build on every front-monthly day 2021-2026 (BANKNIFTY, NIFTY)
+  2694 builds compared, 0 differences
+====================================================================================================
+4. BLACK-76 vs bmc_lib Black-Scholes; IV inversion (OTM/ATM options, as used: ATM IV only)
+  max relative price difference 1.30e-12; max |IV error| after inversion 3.44e-15
+  (deep in-the-money options with ~no time value have an ill-defined IV; they are never inverted)
+====================================================================================================
+5. CHARGES: bmc_lib.order_charges (2 orders) vs gamma_lab.costs.option_charges (round trip)
+  max |difference| Rs 0.0000 (dates before 2026-04-01)
+  from 2026-04-01 bmc_lib adds option-sale STT 0.15% (conservative), exercise STT 0.15%
+====================================================================================================
+ENGINE CHECK: ALL PASS

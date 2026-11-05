@@ -1,0 +1,121 @@
+DRY (IS window as OOS) post-pick diagnostics for pick S50|TS|k0.75|w4-8|ptN|g0 (tables 21s)
+T200|TS|k0.75|w4-8|ptN|g0        IS net    -31,780 | OOS tr   64 win  70.3 net    -31,780 (2x    -42,271) %/yr  -5.30 dd   -39,232
+T200|TS|k0.75|w4-8|pt50|gN       IS net    -83,467 | OOS tr   99 win  72.7 net    -83,467 (2x   -103,402) %/yr -13.92 dd   -90,292
+T200|TS|k0.75|w9-21|ptN|gN       IS net    -56,398 | OOS tr   50 win  64.0 net    -56,398 (2x    -61,340) %/yr  -9.41 dd   -71,700
+T200|TS|k0.75|w9-21|pt50|g0      IS net    -31,446 | OOS tr   68 win  77.9 net    -31,446 (2x    -37,500) %/yr  -5.24 dd   -46,926
+T200|TS|k1|w4-8|ptN|gN           IS net    -61,184 | OOS tr   75 win  62.7 net    -61,184 (2x    -65,826) %/yr -10.20 dd   -70,795
+T200|TS|k1|w4-8|pt50|g0          IS net    -60,972 | OOS tr   79 win  67.1 net    -60,972 (2x    -68,688) %/yr -10.17 dd   -64,083
+T200|TS|k1|w9-21|ptN|g0          IS net     -9,683 | OOS tr   42 win  73.8 net     -9,683 (2x     -8,067) %/yr  -1.61 dd   -25,962
+T200|TS|k1|w9-21|pt50|gN         IS net    -16,244 | OOS tr   76 win  81.6 net    -16,244 (2x    -21,652) %/yr  -2.71 dd   -31,846
+T200|UP|k0.75|w4-8|ptN|g0        IS net    -29,518 | OOS tr   57 win  70.2 net    -29,518 (2x    -34,027) %/yr  -4.92 dd   -36,485
+T200|UP|k0.75|w4-8|pt50|gN       IS net    -87,118 | OOS tr   87 win  71.3 net    -87,118 (2x   -102,099) %/yr -14.53 dd   -93,943
+T200|UP|k0.75|w9-21|ptN|gN       IS net    -28,930 | OOS tr   42 win  69.0 net    -28,930 (2x    -32,698) %/yr  -4.82 dd   -44,991
+T200|UP|k0.75|w9-21|pt50|g0      IS net    -15,467 | OOS tr   60 win  80.0 net    -15,467 (2x    -20,243) %/yr  -2.58 dd   -30,740
+T200|UP|k1|w4-8|ptN|gN           IS net    -51,959 | OOS tr   66 win  63.6 net    -51,959 (2x    -55,970) %/yr  -8.67 dd   -60,632
+T200|UP|k1|w4-8|pt50|g0          IS net    -45,153 | OOS tr   69 win  69.6 net    -45,153 (2x    -52,089) %/yr  -7.53 dd   -48,265
+T200|UP|k1|w9-21|ptN|g0          IS net        733 | OOS tr   40 win  77.5 net        733 (2x     -1,735) %/yr   0.12 dd   -14,936
+T200|UP|k1|w9-21|pt50|gN         IS net     -6,719 | OOS tr   74 win  85.1 net     -6,719 (2x    -11,979) %/yr  -1.12 dd   -23,635
+S50|TS|k0.75|w4-8|ptN|g0         IS net    -25,653 | OOS tr   65 win  70.8 net    -25,653 (2x    -29,685) %/yr  -4.28 dd   -39,651
+S50|TS|k0.75|w4-8|pt50|gN        IS net    -76,428 | OOS tr  103 win  74.8 net    -76,428 (2x    -85,346) %/yr -12.75 dd   -83,253
+S50|TS|k0.75|w9-21|ptN|gN        IS net    -47,804 | OOS tr   52 win  63.5 net    -47,804 (2x    -49,917) %/yr  -7.97 dd   -62,362
+S50|TS|k0.75|w9-21|pt50|g0       IS net    -20,903 | OOS tr   70 win  78.6 net    -20,903 (2x    -27,073) %/yr  -3.49 dd   -41,761
+S50|TS|k1|w4-8|ptN|gN            IS net    -30,200 | OOS tr   76 win  67.1 net    -30,200 (2x    -34,402) %/yr  -5.04 dd   -48,808
+S50|TS|k1|w4-8|pt50|g0           IS net    -60,926 | OOS tr   83 win  68.7 net    -60,926 (2x    -69,048) %/yr -10.16 dd   -64,038
+S50|TS|k1|w9-21|ptN|g0           IS net     -7,566 | OOS tr   43 win  74.4 net     -7,566 (2x     -5,965) %/yr  -1.26 dd   -19,688
+S50|TS|k1|w9-21|pt50|gN          IS net    -14,147 | OOS tr   72 win  80.6 net    -14,147 (2x    -22,432) %/yr  -2.36 dd   -19,715
+S50|UP|k0.75|w4-8|ptN|g0         IS net    -35,407 | OOS tr   45 win  66.7 net    -35,407 (2x    -31,473) %/yr  -5.91 dd   -40,212
+S50|UP|k0.75|w4-8|pt50|gN        IS net    -72,931 | OOS tr   66 win  69.7 net    -72,931 (2x    -78,488) %/yr -12.16 dd   -79,756
+S50|UP|k0.75|w9-21|ptN|gN        IS net    -10,011 | OOS tr   33 win  72.7 net    -10,011 (2x    -12,433) %/yr  -1.67 dd   -22,570
+S50|UP|k0.75|w9-21|pt50|g0       IS net    -15,545 | OOS tr   48 win  79.2 net    -15,545 (2x    -18,983) %/yr  -2.59 dd   -26,313
+S50|UP|k1|w4-8|ptN|gN            IS net    -38,449 | OOS tr   49 win  61.2 net    -38,449 (2x    -41,370) %/yr  -6.41 dd   -47,356
+S50|UP|k1|w4-8|pt50|g0           IS net    -40,147 | OOS tr   57 win  68.4 net    -40,147 (2x    -46,414) %/yr  -6.70 dd   -43,258
+S50|UP|k1|w9-21|ptN|g0           IS net        428 | OOS tr   31 win  77.4 net        428 (2x     -1,403) %/yr   0.07 dd   -12,426
+S50|UP|k1|w9-21|pt50|gN          IS net     -2,028 | OOS tr   51 win  86.3 net     -2,028 (2x     -8,234) %/yr  -0.34 dd   -13,502
+BOTH|TS|k0.75|w4-8|ptN|g0        IS net    -32,305 | OOS tr   55 win  69.1 net    -32,305 (2x    -34,519) %/yr  -5.39 dd   -41,014
+BOTH|TS|k0.75|w4-8|pt50|gN       IS net    -66,457 | OOS tr   80 win  72.5 net    -66,457 (2x    -77,128) %/yr -11.08 dd   -73,281
+BOTH|TS|k0.75|w9-21|ptN|gN       IS net    -27,356 | OOS tr   41 win  68.3 net    -27,356 (2x    -30,705) %/yr  -4.56 dd   -47,009
+BOTH|TS|k0.75|w9-21|pt50|g0      IS net    -20,278 | OOS tr   57 win  79.0 net    -20,278 (2x    -24,861) %/yr  -3.38 dd   -37,219
+BOTH|TS|k1|w4-8|ptN|gN           IS net    -48,290 | OOS tr   62 win  61.3 net    -48,290 (2x    -52,087) %/yr  -8.05 dd   -59,610
+BOTH|TS|k1|w4-8|pt50|g0          IS net    -58,074 | OOS tr   70 win  65.7 net    -58,074 (2x    -65,366) %/yr  -9.69 dd   -61,186
+BOTH|TS|k1|w9-21|ptN|g0          IS net     -7,697 | OOS tr   35 win  74.3 net     -7,697 (2x     -5,507) %/yr  -1.28 dd   -19,025
+BOTH|TS|k1|w9-21|pt50|gN         IS net     -8,848 | OOS tr   58 win  82.8 net     -8,848 (2x    -15,569) %/yr  -1.48 dd   -19,686
+BOTH|UP|k0.75|w4-8|ptN|g0        IS net    -35,407 | OOS tr   45 win  66.7 net    -35,407 (2x    -31,473) %/yr  -5.91 dd   -40,212
+BOTH|UP|k0.75|w4-8|pt50|gN       IS net    -72,931 | OOS tr   66 win  69.7 net    -72,931 (2x    -78,488) %/yr -12.16 dd   -79,756
+BOTH|UP|k0.75|w9-21|ptN|gN       IS net    -12,531 | OOS tr   32 win  71.9 net    -12,531 (2x    -14,883) %/yr  -2.09 dd   -25,091
+BOTH|UP|k0.75|w9-21|pt50|g0      IS net    -16,999 | OOS tr   47 win  78.7 net    -16,999 (2x    -20,344) %/yr  -2.84 dd   -27,767
+BOTH|UP|k1|w4-8|ptN|gN           IS net    -38,449 | OOS tr   49 win  61.2 net    -38,449 (2x    -41,370) %/yr  -6.41 dd   -47,356
+BOTH|UP|k1|w4-8|pt50|g0          IS net    -40,147 | OOS tr   57 win  68.4 net    -40,147 (2x    -46,414) %/yr  -6.70 dd   -43,258
+BOTH|UP|k1|w9-21|ptN|g0          IS net        428 | OOS tr   31 win  77.4 net        428 (2x     -1,403) %/yr   0.07 dd   -12,426
+BOTH|UP|k1|w9-21|pt50|gN         IS net     -2,028 | OOS tr   51 win  86.3 net     -2,028 (2x     -8,234) %/yr  -0.34 dd   -13,502
+C-P|k0.75|w4-8|ptN|g0            IS net    -18,618 | OOS tr   63 win  73.0 net    -18,618 (2x    -23,517) %/yr  -3.11 dd   -36,485
+C-P|k0.75|w4-8|pt50|gN           IS net    -74,481 | OOS tr  102 win  74.5 net    -74,481 (2x    -90,801) %/yr -12.42 dd   -81,306
+C-P|k0.75|w9-21|ptN|gN           IS net    -29,017 | OOS tr   46 win  69.6 net    -29,017 (2x    -26,115) %/yr  -4.84 dd   -45,870
+C-P|k0.75|w9-21|pt50|g0          IS net    -10,415 | OOS tr   65 win  81.5 net    -10,415 (2x    -15,588) %/yr  -1.74 dd   -26,614
+C-P|k1|w4-8|ptN|gN               IS net    -40,898 | OOS tr   74 win  67.6 net    -40,898 (2x    -45,292) %/yr  -6.82 dd   -56,668
+C-P|k1|w4-8|pt50|g0              IS net    -35,886 | OOS tr   82 win  74.4 net    -35,886 (2x    -43,461) %/yr  -5.99 dd   -38,998
+C-P|k1|w9-21|ptN|g0              IS net      5,216 | OOS tr   43 win  79.1 net      5,216 (2x      2,597) %/yr   0.87 dd   -13,080
+C-P|k1|w9-21|pt50|gN             IS net     -2,815 | OOS tr   79 win  86.1 net     -2,815 (2x     -8,740) %/yr  -0.47 dd   -20,950
+C-B|k0.75|w4-8|ptN|g0            IS net     40,776 | OOS tr  124 win  79.8 net     40,776 (2x     25,245) %/yr   6.80 dd   -28,022
+C-B|k0.75|w4-8|pt50|gN           IS net    -29,410 | OOS tr  202 win  81.2 net    -29,410 (2x    -55,033) %/yr  -4.91 dd   -33,437
+C-B|k0.75|w9-21|ptN|gN           IS net   -104,594 | OOS tr  105 win  61.9 net   -104,594 (2x   -101,961) %/yr -17.44 dd  -113,226
+C-B|k0.75|w9-21|pt50|g0          IS net    -67,911 | OOS tr  138 win  75.4 net    -67,911 (2x    -78,581) %/yr -11.33 dd   -74,409
+C-B|k1|w4-8|ptN|gN               IS net     -7,071 | OOS tr  146 win  76.0 net     -7,071 (2x    -16,518) %/yr  -1.18 dd   -46,895
+C-B|k1|w4-8|pt50|g0              IS net    -38,785 | OOS tr  169 win  79.9 net    -38,785 (2x    -52,028) %/yr  -6.47 dd   -47,304
+C-B|k1|w9-21|ptN|g0              IS net     -9,771 | OOS tr   90 win  74.4 net     -9,771 (2x    -11,434) %/yr  -1.63 dd   -30,026
+C-B|k1|w9-21|pt50|gN             IS net    -25,866 | OOS tr  156 win  81.4 net    -25,866 (2x    -33,841) %/yr  -4.31 dd   -30,089
+
+neighbours of the pick:
+                neighbour  in_half_fraction  IS_trades  IS_win    IS_net  OOS_trades  OOS_win   OOS_net  OOS_pct_per_year
+T200|TS|k0.75|w4-8|ptN|g0              True         64   70.31 -31780.01          64    70.31 -31780.01             -5.30
+BOTH|TS|k0.75|w4-8|ptN|g0              True         55   69.09 -32304.62          55    69.09 -32304.62             -5.39
+ S50|UP|k0.75|w4-8|ptN|g0              True         45   66.67 -35407.05          45    66.67 -35407.05             -5.91
+    S50|TS|k1|w4-8|ptN|g0             False         63   65.08 -32326.25          63    65.08 -32326.25             -5.39
+S50|TS|k0.75|w9-21|ptN|g0             False         46   67.39 -23652.52          46    67.39 -23652.52             -3.94
+S50|TS|k0.75|w4-8|pt50|g0             False         82   73.17 -65512.38          82    73.17 -65512.38            -10.93
+ S50|TS|k0.75|w4-8|ptN|gN             False         78   67.95 -56747.71          78    67.95 -56747.71             -9.46
+
+sensitivities of the pick:
+         variant period  trades   win       net  pct_per_year        max_dd   worst_month  trades_per_year  worst_trade
+            base     IS      65 70.77 -25652.89         -4.28 -39651.317075 -16851.390000            21.68    -11184.06
+            base    OOS      65 70.77 -25652.89         -4.28 -39651.317075 -16851.390000            21.68    -11184.06
+     slippage_2x     IS      66 68.18 -29684.89         -4.95 -42473.920400 -17507.940200            22.02    -11548.72
+     slippage_2x    OOS      66 68.18 -29684.89         -4.95 -42473.920400 -17507.940200            22.02    -11548.72
+        t_plus_1     IS      62 64.52 -46211.67         -7.71 -53654.439813 -15462.200925            20.68    -14173.73
+        t_plus_1    OOS      62 64.52 -46211.67         -7.71 -53654.439813 -15462.200925            20.68    -14173.73
+entry_day_margin     IS      65 70.77 -25652.89         -4.28 -39651.317075 -16851.390000            21.68    -11184.06
+entry_day_margin    OOS      65 70.77 -25652.89         -4.28 -39651.317075 -16851.390000            21.68    -11184.06
+  bn_own_history     IS      63 71.43 -20280.64         -3.38 -33623.308875 -12870.924300            21.01    -11184.06
+  bn_own_history    OOS      63 71.43 -20280.64         -3.38 -33623.308875 -12870.924300            21.01    -11184.06
+      NIFTY_only     IS      34 70.59 -10571.70         -1.76 -23964.801975 -11184.060000            11.34    -11184.06
+      NIFTY_only    OOS      34 70.59 -10571.70         -1.76 -23964.801975 -11184.060000            11.34    -11184.06
+  BANKNIFTY_only     IS      31 70.97 -15081.19         -2.52 -20137.921400  -8219.371200            10.34     -9951.10
+  BANKNIFTY_only    OOS      31 70.97 -15081.19         -2.52 -20137.921400  -8219.371200            10.34     -9951.10
+
+filter adds value in BOTH periods: per trade 8/48, total net 21/48
+
+controls' trades split by agreement with each trend state (all 16 controls pooled):
+                                 trades       net  per_trade
+period state group                                          
+IS     BOTH  counter_or_neutral     865   51637.0       60.0
+             with_trend             819 -501184.0     -612.0
+       S50   counter_or_neutral     739   42168.0       57.0
+             with_trend             945 -491715.0     -520.0
+       T200  counter_or_neutral     647  164161.0      254.0
+             with_trend            1037 -613708.0     -592.0
+OOS    BOTH  counter_or_neutral     865   51637.0       60.0
+             with_trend             819 -501184.0     -612.0
+       S50   counter_or_neutral     739   42168.0       57.0
+             with_trend             945 -491715.0     -520.0
+       T200  counter_or_neutral     647  164161.0      254.0
+             with_trend            1037 -613708.0     -592.0
+
+rank correlations: {'trend48_score_vs_oos_net': 0.887, 'trend48_is_net_vs_oos_net': 1.0, 'all64_is_net_vs_oos_net': 1.0, 'trend48_is_win_vs_oos_win': 1.0}
+
+PASS BAR for S50|TS|k0.75|w4-8|ptN|g0 -> FAIL
+  1_win>=70%_IS_and_OOS              ok  IS 70.8% / OOS 70.8%
+  2_net>=10%/yr_IS_and_OOS           NO  IS -4.28%/yr (Rs-25,653) / OOS -4.28%/yr (Rs-25,653)
+  3_profitable_years>=5of6           NO  2 of 6 positive: 2021 -33,431, 2022 973, 2023 6,806, 2024 0, 2025 0, 2026 0
+  4_maxDD<=40k_worstMonth>=-20k      ok  maxDD IS -39,651 / OOS -39,651; worst month IS -16,851 / OOS -16,851
+  5_trades>=20/yr_each_period        ok  IS 21.7/yr (65) / OOS 21.7/yr (65)
+  6_robust_2x_and_neighbours         NO  OOS net at 2x slippage Rs-29,685; neighbours OOS net>0: 0 of 7
+done in 25s

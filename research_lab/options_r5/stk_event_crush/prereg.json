@@ -1,0 +1,83 @@
+{
+ "ai_assisted": true,
+ "written_at": "2026-11-05T01:05:53",
+ "family": "stock-option event-premium (IV crush) from IV term structure",
+ "seen_before": [
+  "explore.py/explore2.py: R distribution (RELIANCE), timings",
+  "smoke_test.py: credits, widths, max loss/lot, margin/lot of 5 names IS, no P&L"
+ ],
+ "axes": {
+  "thr": [
+   1.1,
+   1.2,
+   1.3
+  ],
+  "struct": [
+   "fly075",
+   "fly100",
+   "condor"
+  ],
+  "rexit": [
+   1.0,
+   1.05
+  ],
+  "hold": [
+   5,
+   10
+  ]
+ },
+ "configs": [
+  "R110_fly075_X100_H5",
+  "R110_fly075_X100_H10",
+  "R110_fly075_X105_H5",
+  "R110_fly075_X105_H10",
+  "R110_fly100_X100_H5",
+  "R110_fly100_X100_H10",
+  "R110_fly100_X105_H5",
+  "R110_fly100_X105_H10",
+  "R110_condor_X100_H5",
+  "R110_condor_X100_H10",
+  "R110_condor_X105_H5",
+  "R110_condor_X105_H10",
+  "R120_fly075_X100_H5",
+  "R120_fly075_X100_H10",
+  "R120_fly075_X105_H5",
+  "R120_fly075_X105_H10",
+  "R120_fly100_X100_H5",
+  "R120_fly100_X100_H10",
+  "R120_fly100_X105_H5",
+  "R120_fly100_X105_H10",
+  "R120_condor_X100_H5",
+  "R120_condor_X100_H10",
+  "R120_condor_X105_H5",
+  "R120_condor_X105_H10",
+  "R130_fly075_X100_H5",
+  "R130_fly075_X100_H10",
+  "R130_fly075_X105_H5",
+  "R130_fly075_X105_H10",
+  "R130_fly100_X100_H5",
+  "R130_fly100_X100_H10",
+  "R130_fly100_X105_H5",
+  "R130_fly100_X105_H10",
+  "R130_condor_X100_H5",
+  "R130_condor_X100_H10",
+  "R130_condor_X105_H5",
+  "R130_condor_X105_H10"
+ ],
+ "fixed": {
+  "signal": "R=iv_front/iv_next (kit features, B76 trading-day clock) >= thr; nsess_front 6..25; top-40 liquid universe (strictly prior sessions); no glitch; ca_front False; kit corporate-action reject + +/-1 day guard",
+  "structure": "fly: short ATM CE+PE at strike nearest fwd_front, wings nearest K0 +/- w*move (w .75/1.0); condor: shorts nearest F +/- 0.5 move, wings a further 0.5 move; move=fwd*iv_front*sqrt(nsess/252); require net credit",
+  "exit": "first session after entry with R<rexit (same expiry) or held>=hold sessions, at first day with clean marks on all legs; stop 2x credit at close (not entry day); kit forced exit 4 sessions pre-expiry; window end closes at marks",
+  "costs": "kit: stock slippage max(3%,Rs0.10) per leg per fill; dated charges + 0.15% sale STT 2026-04+; Rs20/order",
+  "liquidity": "kit trade_loose screen, vol>=25 lots, OI>=50 lots on entry; exits on clean marks",
+  "portfolio": "ok.allocate sizing=max_loss risk_budget=10000.0, max_loss_cap 15000, margin_cap 180000, one per underlying, priority highest R first",
+  "windows": "IS 2021-01-01..2023-12-31 and OOS 2024-01-01..2026-09-18 simulated separately"
+ },
+ "selection": "IS only: among configs meeting IS win>=70, pct/yr>=10, maxDD<=40000, worst month>=-20000, >=20 trades/yr, all 3 IS years profitable -> max IS net; else among IS win>=70 & net>0 -> max IS net; else max IS net. Ties by id.",
+ "pass_bar": "task PASS BAR criteria 1-6 verbatim; NEAR_MISS = c1 and net>0 both periods; else FAIL",
+ "code_sha256": {
+  "sec_lib.py": "73ae8a27422cf6a47eed1bd15d03fb73cdb4086ef63a6a8ef053529fc8a04f56",
+  "run_grid.py": "88c763d97e279a76c8ac093b133fae6b29253bc3af687080bc0fa9cc80f89f4c",
+  "write_prereg.py": "cb8db67b5299d6340f37aba75f0940fc2eeef937457d5704d0a437f2a9a2acc7"
+ }
+}

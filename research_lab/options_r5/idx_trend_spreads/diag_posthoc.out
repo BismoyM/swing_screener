@@ -1,0 +1,153 @@
+PICK S50|TS|k0.75|w4-8|ptN|g0
+by period:
+        trades   win      net  per_trade  avg_win  avg_loss  breakeven_win  charges
+period                                                                             
+IS        65.0  70.8 -25653.0     -395.0   1732.0   -5543.0           76.2   4511.0
+OOS       47.0  74.5 -12711.0     -270.0   1815.0   -6352.0           77.8   3313.0
+
+by period x exit reason:
+               trades    win      net  per_trade  avg_win  avg_loss  breakeven_win  charges
+period reason                                                                              
+IS     expiry    48.0   95.8  69974.0     1458.0   1732.0   -4843.0           73.7   2542.0
+       stop      17.0    0.0 -95627.0    -5625.0      NaN   -5625.0            NaN   1969.0
+OOS    expiry    35.0  100.0  63515.0     1815.0   1815.0       NaN            NaN   1871.0
+       stop      12.0    0.0 -76226.0    -6352.0      NaN   -6352.0            NaN   1442.0
+
+by period x side:
+             trades   win      net  per_trade  avg_win  avg_loss  breakeven_win  charges
+period side                                                                             
+IS     C       20.0  80.0   9754.0      488.0   1994.0   -5539.0           73.5   1287.0
+       P       45.0  66.7 -35407.0     -787.0   1592.0   -5544.0           77.7   3224.0
+OOS    C       17.0  70.6 -13764.0     -810.0   2242.0   -8133.0           78.4   1286.0
+       P       30.0  76.7   1053.0       35.0   1592.0   -5080.0           76.1   2027.0
+
+by period x index:
+                  trades   win      net  per_trade  avg_win  avg_loss  breakeven_win  charges
+period symbol                                                                                
+IS     BANKNIFTY    31.0  71.0 -15081.0     -486.0   1741.0   -5930.0           77.3   2224.0
+       NIFTY        34.0  70.6 -10572.0     -311.0   1724.0   -5194.0           75.1   2287.0
+OOS    BANKNIFTY    21.0  76.2  -3682.0     -175.0   1678.0   -6105.0           78.4   1466.0
+       NIFTY        26.0  73.1  -9029.0     -347.0   1930.0   -6529.0           77.2   1846.0
+
+lots / max loss / margin / credit (Rs) by period:
+        lots  max_loss   margin  credit_rs  charges
+period                                             
+IS       1.0   12806.0  34364.0     1822.0     53.0
+OOS      1.0   11758.0  62065.0     1775.0     54.0
+
+worst 6 trades of the pick:
+period    symbol side entry_date  exit_date reason                         legs  lots  credit  exit_cost       net
+    IS     NIFTY    P 2021-01-19 2021-01-27   stop  SP14250@68.05;LP14050@41.25     1   25.71     173.17 -11184.06
+    IS BANKNIFTY    P 2023-09-15 2023-09-21   stop SP45500@126.80;LP45000@70.60     2   54.23     381.54  -9951.10
+   OOS BANKNIFTY    C 2025-03-20 2025-03-24   stop SC50700@112.45;LC51100@47.35     1   63.50     357.37  -8963.22
+    IS     NIFTY    P 2021-10-18 2021-10-28 expiry  SP18150@65.15;LP17950@39.30     1   24.81     200.00  -8817.66
+   OOS BANKNIFTY    C 2025-03-17 2025-03-19   stop SC49200@166.55;LC49800@57.90     1  106.41     395.27  -8795.10
+   OOS     NIFTY    P 2024-01-12 2024-01-23   stop  SP21500@66.90;LP21250@36.15     1   29.72     190.65  -8165.40
+
+CONTROLS (16 configs pooled): side x T200 state at entry
+                   trades   win       net  per_trade
+period side trend                                   
+IS     C    down     71.0  66.2  -57062.0     -804.0
+            up      505.0  80.2   22568.0       45.0
+       P    down    142.0  97.2  141593.0      997.0
+            up      966.0  72.7 -556646.0     -576.0
+OOS    C    down     58.0  82.8    1693.0       29.0
+            up      281.0  84.0  113400.0      404.0
+       P    down    131.0  87.8   84981.0      649.0
+            up      619.0  69.6 -417116.0     -674.0
+
+CONTROLS (16 configs pooled): side x S50 state at entry
+                   trades   win       net  per_trade
+period side trend                                   
+IS     C    down    193.0  74.6  -55541.0     -288.0
+            up      383.0  80.4   21047.0       55.0
+       P    down    356.0  83.7   21120.0       59.0
+            up      752.0  72.1 -436173.0     -580.0
+OOS    C    down     90.0  88.9   40095.0      446.0
+            up      249.0  81.9   74997.0      301.0
+       P    down    223.0  64.1 -197248.0     -885.0
+            up      527.0  76.5 -134887.0     -256.0
+
+CONTROLS (16 configs pooled): side x BOTH state at entry
+                     trades    win       net  per_trade
+period side trend                                      
+IS     C    down       71.0   66.2  -57062.0     -804.0
+            neutral   122.0   79.5    1520.0       12.0
+            up        383.0   80.4   21047.0       55.0
+       P    down      138.0   97.1  133644.0      968.0
+            neutral   222.0   75.7 -104574.0     -471.0
+            up        748.0   71.9 -444123.0     -594.0
+OOS    C    down       42.0   76.2  -27234.0     -648.0
+            neutral    64.0  100.0   96256.0     1504.0
+            up        233.0   80.7   46071.0      198.0
+       P    down       94.0   83.0   37971.0      404.0
+            neutral   166.0   61.4 -188210.0    -1134.0
+            up        490.0   74.7 -181897.0     -371.0
+
+GRID (post-pick): trend configs with win>=70% in IS and OOS: 22 of 48;  net>0 in IS and OOS: 2 ; best IS %/yr: 0.12 ; best OOS %/yr: 3.12
+trend configs: IS net>0: 3  OOS net>0: 9  OOS net>0 at 2x: 5
+controls: IS net>0: 2  OOS net>0: 3
+
+mean net by axis level (trend configs), IS / OOS:
+        IS_net  OOS_net
+state                  
+BOTH  -30460.0 -17009.0
+S50   -31107.0  -8613.0
+T200  -38457.0 -26962.0 
+
+       IS_net  OOS_net
+side                  
+TS   -37671.0 -16467.0
+UP   -29012.0 -18588.0 
+
+       IS_net  OOS_net
+k                     
+0.75 -39711.0 -22343.0
+1.00 -26972.0 -12712.0 
+
+       IS_net  OOS_net
+win                   
+4-8  -50973.0 -28627.0
+9-21 -15710.0  -6429.0 
+
+       IS_net  OOS_net
+pt                    
+0.5  -38975.0 -24817.0
+none -27708.0 -10239.0 
+
+       IS_net  OOS_net
+gate                  
+0.0  -26645.0 -15625.0
+none -40038.0 -19431.0 
+
+trend configs net>0 in either period:
+                    config  IS_trades  IS_win    IS_net  OOS_trades  OOS_win   OOS_net  OOS_net_2x  OOS_pct_per_year
+   T200|UP|k1|w9-21|ptN|g0         40   77.50    733.45          26    69.23 -15450.03    -3251.12             -2.84
+ S50|TS|k0.75|w9-21|ptN|gN         52   63.46 -47803.94          35    80.00  16958.13    -4699.76              3.12
+    S50|TS|k1|w9-21|ptN|g0         43   74.42  -7566.46          27    85.19  14911.31    15567.14              2.75
+   S50|TS|k1|w9-21|pt50|gN         72   80.56 -14147.29          54    83.33    226.61    -1038.97              0.04
+ S50|UP|k0.75|w9-21|ptN|gN         33   72.73 -10010.91          29    75.86   2326.92   -18971.96              0.43
+    S50|UP|k1|w9-21|ptN|g0         31   77.42    428.31          22    81.82   6970.88    12169.76              1.28
+BOTH|TS|k0.75|w9-21|ptN|gN         41   68.29 -27355.77          30    76.67   5455.11   -15898.00              1.00
+   BOTH|TS|k1|w9-21|ptN|g0         35   74.29  -7696.72          23    82.61   8788.25    13961.55              1.62
+BOTH|UP|k0.75|w9-21|ptN|gN         32   71.88 -12531.45          28    75.00    191.62   -21040.55              0.04
+   BOTH|UP|k1|w9-21|ptN|g0         31   77.42    428.31          21    80.95   5663.97    10906.54              1.04
+
+filter value (trend config minus matched control), mean over 48 configs: IS per-trade -243, OOS per-trade -160; IS total -5245, OOS total -3963
+                                                         16
+config                             S50|TS|k0.75|w4-8|ptN|g0
+control                               C-B|k0.75|w4-8|ptN|g0
+IS_net                                            -25652.89
+IS_ctrl_net                                        40775.83
+IS_d_net                                          -66428.72
+IS_per_trade                                    -394.659846
+IS_ctrl_per_trade                                328.837339
+IS_d_per_trade                                  -723.497185
+OOS_net                                           -12710.87
+OOS_ctrl_net                                        2366.46
+OOS_d_net                                         -15077.33
+OOS_per_trade                                   -270.444043
+OOS_ctrl_per_trade                                31.137632
+OOS_d_per_trade                                 -301.581674
+adds_value_both_periods_per_trade                     False
+adds_value_both_periods_total                         False

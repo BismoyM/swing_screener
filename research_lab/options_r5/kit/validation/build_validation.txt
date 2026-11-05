@@ -1,0 +1,61 @@
+VALIDATION (e): cache build runtime / memory
+ai_assisted: true
+
+symbols built: 302 / 302 expected; errors: 0
+total build time 11.7 min (chain 7.4, features 4.3); median per stock 2.1s
+process peak RSS (ru_maxrss, cumulative over the single build process): 1658 MB; RSS after each symbol: median 807 MB, max 1397 MB
+slowest / largest:
+   symbol    rows  contracts  chain_sec  feat_sec  rss_mb  peak_rss_mb  chain_mb
+    NIFTY 1408634        316       24.0       3.2  1397.0       1425.0     34.57
+BANKNIFTY  955703        230       17.7       2.8  1287.0       1453.0     24.45
+ RELIANCE  204762         71        4.0       1.6   893.0       1658.0      5.56
+     SBIN  181301         71        4.1       1.5   890.0       1658.0      4.69
+      TCS  179131         71        3.8       1.6   947.0       1658.0      4.74
+ HDFCBANK  172364         71        3.2       1.5   783.0       1180.0      4.48
+      ITC  170040         71        3.2       1.5   843.0       1180.0      4.15
+TATASTEEL  161819         71        3.0       1.5   907.0       1658.0      4.17
+chains/: 302 files, 570 MB; total rows 21,386,397
+features/: 302 files, 37.1 MB
+feature coverage (share of symbol-days with a value):
+kind                  index     stock
+days        count     4.000   298.000
+            mean   1292.250   908.352
+            std     231.517   489.765
+            min     945.000    17.000
+            5%     1013.850   177.000
+            50%    1407.000  1051.500
+            max    1410.000  1410.000
+iv_front_ok count     4.000   298.000
+            mean      0.913     0.997
+            std       0.102     0.013
+            min       0.811     0.817
+            5%        0.815     0.988
+            50%       0.920     1.000
+            max       1.000     1.000
+iv_next_ok  count     4.000   298.000
+            mean      0.800     0.849
+            std       0.241     0.125
+            min       0.516     0.199
+            5%        0.541     0.613
+            50%       0.841     0.880
+            max       1.000     1.000
+rv20_ok     count     4.000   298.000
+            mean      0.867     0.923
+            std       0.146     0.132
+            min       0.686     0.000
+            5%        0.704     0.702
+            50%       0.898     0.955
+            max       0.986     0.986
+lot_ok      count     4.000   298.000
+            mean      0.944     0.999
+            std       0.075     0.001
+            min       0.841     0.995
+            5%        0.855     0.996
+            50%       0.967     1.000
+            max       1.000     1.000
+symbols with iv_front coverage < 90%: 3 -> FINNIFTY 0.81 (1404d), HONAUT 0.82 (327d), MIDCPNIFTY 0.84 (945d)
+turnover panel: 1410 dates x 302 symbols
+  liquid_universe(2021-06-01, 10): TATASTEEL(Metals), SBIN(Banking), TATAMOTORS(Auto), RELIANCE(Oil-Gas), ADANIPORTS(Infra-Cement), BAJFINANCE(NBFC), ADANIENT(Capital-Goods), JSWSTEEL(Metals), ICICIBANK(Banking), AXISBANK(Banking)
+  liquid_universe(2023-06-01, 10): ADANIENT(Capital-Goods), RELIANCE(Oil-Gas), HDFCBANK(Banking), BAJFINANCE(NBFC), SBIN(Banking), ADANIPORTS(Infra-Cement), TATAMOTORS(Auto), INFY(IT), AXISBANK(Banking), ICICIBANK(Banking)
+  liquid_universe(2025-06-02, 10): BSE(Exchange-Fintech), RELIANCE(Oil-Gas), HAL(Defence), BAJFINANCE(NBFC), DIXON(Semiconductor), HDFCBANK(Banking), TATAMOTORS(Auto), BEL(Defence), SIEMENS(Capital-Goods), SBIN(Banking)
+  sector map (config.SECTOR_MAP + renames + supplement) covers 298/298 stocks

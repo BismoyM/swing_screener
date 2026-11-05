@@ -1,0 +1,5 @@
+OOS pass of S50|TS|k0.75|w4-8|ptN|g0 on ('2024-01-01', '2026-09-18')  (11s)
+  1x: trades 47  win 74.5%  net Rs-12,711  (-2.34%/yr)  maxDD -35,594  worst month -25,147  trades/yr 17.3
+  2x: trades 47  win 74.5%  net Rs-16,639
+  years: {'2024': -336, '2025': -12447, '2026': 72}
+  skips: {'no_same_day_reentry': 7, 'gate': 75, 'one_lot_over_cap': 63, 'margin_cap': 11}

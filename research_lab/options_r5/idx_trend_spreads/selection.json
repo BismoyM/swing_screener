@@ -1,0 +1,71 @@
+{
+ "written_at": "2026-11-04T22:27:24",
+ "rule": "IS only (2021-01-01..2023-12-31), trend configs only (controls are not selectable). Eligible = all 7 IS checks: win >= 70%; net >= 10%/yr of Rs2L; max daily-MTM drawdown <= Rs40k; worst calendar month (lower of realized-by-exit-month and month-end MTM change) >= -Rs20k; >= 20 trades/yr; >= 2 of the 3 IS calendar years net > 0; IS net > 0 at 2x slippage. Pick = eligible config with the highest worst-IS-year net (tie: higher IS net). If none is eligible: pick the config passing the most IS checks, ties broken by worst-IS-year net then IS net (the 'closest'); the verdict still follows the pass bar literally.",
+ "how": "NONE eligible -> closest: most IS checks passed, then worst-IS-year net, then IS net",
+ "pick": "S50|TS|k0.75|w4-8|ptN|g0",
+ "eligible": [],
+ "n_eligible": 0,
+ "ranking_top10": [
+  "S50|TS|k0.75|w4-8|ptN|g0",
+  "S50|UP|k1|w9-21|ptN|g0",
+  "BOTH|UP|k1|w9-21|ptN|g0",
+  "S50|TS|k1|w9-21|pt50|gN",
+  "T200|UP|k1|w9-21|ptN|g0",
+  "S50|TS|k1|w9-21|ptN|g0",
+  "T200|UP|k0.75|w9-21|pt50|g0",
+  "BOTH|TS|k1|w9-21|ptN|g0",
+  "T200|UP|k1|w9-21|pt50|gN",
+  "T200|TS|k1|w9-21|pt50|gN"
+ ],
+ "pick_is": {
+  "trades": 65,
+  "wins": 46,
+  "win": 70.77,
+  "net": -25652.89,
+  "pct_per_year": -4.28,
+  "trades_per_year": 21.68,
+  "max_dd": -39651.31707500007,
+  "worst_month": -16851.39,
+  "worst_month_realized": -16851.39,
+  "worst_month_mtm": -16851.389599999995,
+  "pf": 0.756,
+  "avg_win": 1732.0,
+  "avg_loss": -5543.0,
+  "worst_trade": -11184.06,
+  "stops": 17,
+  "pts": 0,
+  "years": {
+   "2021": {
+    "trades": 20,
+    "wins": 12,
+    "win": 60.0,
+    "net": -33431.229999999996
+   },
+   "2022": {
+    "trades": 22,
+    "wins": 16,
+    "win": 72.73,
+    "net": 972.8300000000017
+   },
+   "2023": {
+    "trades": 23,
+    "wins": 18,
+    "win": 78.26,
+    "net": 6805.509999999999
+   }
+  },
+  "pos_months": 21,
+  "active_months": 33,
+  "years_len": 2.9979466119096507,
+  "net_2x": -29684.889999999996
+ },
+ "pick_checks": {
+  "win>=70": true,
+  "net>=10%/yr": false,
+  "maxDD<=40k": true,
+  "worst_month>=-20k": true,
+  "trades>=20/yr": true,
+  ">=2of3_years_pos": true,
+  "net2x>0": false
+ }
+}

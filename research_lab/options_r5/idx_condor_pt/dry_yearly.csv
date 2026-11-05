@@ -1,0 +1,7 @@
+year,trades,wins,win_pct,net,start_value,end_value,positive_months,negative_months,worst_month,note
+2021,10,8,80.0,9017.0,200000.0,209017.0,4,2,-4100.0,IS; entries from Jan (RV warm-up for BANKNIFTY/FINNIFTY)
+2022,9,8,88.9,12157.0,200000.0,212157.0,5,1,-2029.0,IS
+2023,4,4,100.0,11006.0,200000.0,211006.0,1,0,11006.0,IS
+2024,0,0,0.0,0.0,200000.0,200000.0,0,0,0.0,OOS
+2025,0,0,0.0,0.0,200000.0,200000.0,0,0,0.0,OOS
+2026,0,0,0.0,0.0,200000.0,200000.0,0,0,0.0,OOS; partial year to 2026-09-18 (data end)

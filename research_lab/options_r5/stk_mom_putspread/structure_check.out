@@ -1,0 +1,91 @@
+rebalance dates 68 regime on 53
+IS on 31 of 36 OOS on 22 of 32
+universe size min/median 49 57.0
+            regime   n
+date                  
+2021-01-29    True  54
+2021-02-26    True  54
+2021-03-26    True  54
+2021-04-30    True  54
+2021-05-28    True  55
+2021-06-28    True  54
+2021-07-30    True  53
+2021-08-30    True  51
+2021-10-01    True  52
+2021-10-29    True  51
+2021-11-30    True  51
+2021-12-31    True  52
+2022-01-28    True  51
+2022-02-25   False  54
+2022-04-01    True  53
+2022-04-29   False  55
+2022-05-31   False  54
+2022-07-01   False  56
+2022-07-29    True  56
+2022-08-29    True  57
+2022-09-30    True  58
+2022-10-28    True  58
+2022-11-29    True  58
+2022-12-30    True  59
+2023-01-27    True  59
+2023-02-24    True  58
+2023-03-31   False  59
+2023-04-28    True  58
+2023-05-29    True  59
+2023-06-30    True  59
+2023-07-31    True  58
+2023-09-01    True  59
+2023-09-29    True  59
+2023-10-27    True  59
+2023-12-01    True  59
+2023-12-29    True  58
+2024-01-30    True  58
+2024-03-01    True  57
+2024-04-01    True  58
+2024-04-26    True  58
+2024-05-31    True  58
+2024-06-28    True  59
+2024-07-29    True  59
+2024-08-30    True  58
+2024-09-30    True  57
+2024-11-01    True  59
+2024-11-29    True  59
+2024-12-31   False  59
+2025-01-31   False  54
+2025-02-28   False  53
+2025-03-28   False  53
+2025-04-28    True  54
+2025-05-30    True  53
+2025-07-01    True  53
+2025-08-01    True  52
+2025-08-29    True  51
+2025-10-01    True  50
+2025-10-29    True  49
+2025-11-27    True  50
+2025-12-31    True  58
+2026-01-28    True  57
+2026-02-25    True  57
+2026-04-01   False  56
+2026-04-29   False  57
+2026-05-27   False  56
+2026-07-01   False  57
+2026-07-29   False  58
+2026-08-27   False  58
+
+sd 0.75: candidates 2954 ok 83.62%
+reason
+no_wing      250
+no_short     178
+ca_window     56
+credit/width median 0.147 width Rs/lot median 30000.0
+ top5: ok 198 of 265; bottom5: ok 229
+ top8: ok 334 of 424; bottom8: ok 370
+
+sd 1.0: candidates 2954 ok 77.35%
+reason
+no_wing      379
+no_short     234
+ca_window     56
+credit/width median 0.098 width Rs/lot median 29250.0
+ top5: ok 174 of 265; bottom5: ok 215
+ top8: ok 299 of 424; bottom8: ok 344

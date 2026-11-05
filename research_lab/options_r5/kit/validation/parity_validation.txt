@@ -1,0 +1,79 @@
+VALIDATION (c): put-call-parity residuals, 5 most liquid stock option chains
+ai_assisted: true
+symbols (top 5 by mean option premium turnover 2021-26): ['RELIANCE', 'ADANIENT', 'SBIN', 'TATAMOTORS', 'HDFCBANK']
+
+residual per strike = (C - P + K disc) / PCP spot - 1 (both sides quoted, settle > 0, OI > 0);
+PCP spot = median over the <= 5 strikes with smallest |C-P| traded on both sides (bmc rule);
+screen: |residual| <= 1%.  Front/next monthly contracts, days with >= 5 sessions to expiry.
+
+|residual| in % of spot, by ['sym']:
+                n    p50    p90    p95    p99  fail_gt_1pct
+sym                                                        
+ADANIENT    42574  0.134  1.218  1.743  3.110         13.16
+HDFCBANK    55657  0.066  0.511  0.872  1.467          3.82
+RELIANCE    67089  0.062  0.448  0.738  1.395          2.60
+SBIN        59061  0.077  0.634  1.003  1.721          5.04
+TATAMOTORS  46411  0.093  0.894  1.434  2.518          8.80
+
+|residual| in % of spot, by ['sym', 'era']:
+                        n    p50    p90    p95    p99  fail_gt_1pct
+sym        era                                                     
+ADANIENT   2021-23  21304  0.161  1.294  1.871  3.367         14.50
+           2024-26  21270  0.110  1.132  1.621  2.773         11.82
+HDFCBANK   2021-23  24116  0.081  0.650  0.966  1.511          4.58
+           2024-26  31541  0.057  0.405  0.731  1.445          3.25
+RELIANCE   2021-23  31430  0.070  0.593  0.947  1.695          4.49
+           2024-26  35659  0.056  0.349  0.533  0.981          0.94
+SBIN       2021-23  27851  0.094  0.741  1.108  1.912          6.17
+           2024-26  31210  0.066  0.541  0.879  1.561          4.03
+TATAMOTORS 2021-23  26569  0.121  1.240  1.797  2.768         13.13
+           2024-26  19842  0.070  0.499  0.780  1.450          3.00
+
+|residual| in % of spot, by ['liq']:
+                      n    p50    p90    p95    p99  fail_gt_1pct
+liq                                                              
+both traded      202572  0.050  0.576  1.028  2.054          5.23
+one/none traded   68220  0.207  0.922  1.320  2.219          8.71
+
+|residual| in % of spot, by ['mny']:
+            n    p50    p90    p95    p99  fail_gt_1pct
+mny                                                    
+<2%     43130  0.011  0.212  0.782  1.951          3.88
+2-5%    58256  0.032  0.682  1.177  2.275          6.56
+5-10%   74908  0.104  0.870  1.271  2.254          7.96
+10-20%  70701  0.158  0.684  1.076  1.855          5.70
+>20%    23797  0.185  0.568  0.929  1.966          4.39
+
+|residual| in % of spot, by ['which']:
+            n    p50    p90    p95    p99  fail_gt_1pct
+which                                                  
+front  180320  0.066  0.446  0.780  1.603          3.28
+next    90472  0.123  1.108  1.543  2.671         11.74
+
+|residual| in % of spot, by ['era', 'liq']:
+                              n    p50    p90    p95    p99  fail_gt_1pct
+era     liq                                                              
+2021-23 both traded       97032  0.061  0.785  1.255  2.406          7.33
+        one/none traded   34238  0.233  1.047  1.462  2.427         10.81
+2024-26 both traded      105540  0.043  0.402  0.764  1.610          3.30
+        one/none traded   33982  0.186  0.786  1.154  1.861          6.59
+
+signed residual mean -0.0376% (median -0.0044%) -- by construction centred on the near-ATM strikes
+
+PCP forward vs PUBLISHED spot (2024+, front monthly, >= 7 calendar days to expiry):
+  annualised carry ln(F/S)/T (r - dividend yield; r = 6.5% is assumed for discounting):
+            count     5%   50%    95%
+sym                                  
+ADANIENT    542.0   0.87  8.25  14.25
+HDFCBANK    542.0  -6.03  7.30  15.11
+RELIANCE    542.0   0.22  6.92  14.32
+SBIN        542.0 -11.83  6.85  12.62
+TATAMOTORS  361.0  -5.01  7.42  13.10
+  PCP spot / published spot - 1 (%):
+               5%    50%    95%
+sym                            
+ADANIENT   -0.231  0.096  0.359
+HDFCBANK   -0.739  0.037  0.341
+RELIANCE   -0.290  0.019  0.332
+SBIN       -1.062  0.017  0.272
+TATAMOTORS -0.629  0.049  0.318

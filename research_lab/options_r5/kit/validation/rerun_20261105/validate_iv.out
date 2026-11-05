@@ -1,0 +1,50 @@
+VALIDATION (b): implied-volatility solver
+ai_assisted: true
+
+1. SYNTHETIC ROUND TRIP  price = Black-76(sigma) -> b76_iv -> |iv - sigma|
+   F = 1000 (and 100 for tick-level prices); strikes at z = -6..+6 SD (z = ln(K/F)/(sigma sqrt T));
+   'meaningful' = time value >= 1e-6 of F (>= Rs0.0001 on a Rs100 stock, far below the Rs0.05 tick)
+          n  nan   max_vol_err  max_rel_price_err  deepest_z
+nsess                                                       
+1      2006    0  3.405809e-11       9.128486e-11       4.15
+2      2050    0  1.013669e-10       9.742955e-11       4.25
+3      2082    0  1.380456e-10       9.584738e-11       4.30
+5      2114    0  8.106360e-11       9.974478e-11       4.40
+10     2160    0  8.289103e-11       9.937182e-11       4.55
+21     2208    0  8.904824e-10       9.615596e-11       4.75
+42     2252    0  6.752078e-09       9.962334e-11       5.00
+63     2278    0  3.477656e-08       9.231470e-11       5.20
+   overall: 17150 meaningful prices, 0 NaN, max |vol err| 3.48e-08, max relative repricing error 9.97e-11
+   tick-level premiums on a Rs100 stock (F = 100):
+     nsess 1 K 102.0 call premium [np.float64(0.05), np.float64(0.1), np.float64(0.2), np.float64(0.5)] -> iv [0.222, 0.2672, 0.3354, 0.4943] reprice err 4.6e-12
+     nsess 1 K 105.0 call premium [np.float64(0.05), np.float64(0.1), np.float64(0.2), np.float64(0.5)] -> iv [0.4493, 0.5191, 0.6177, 0.8264] reprice err 1.2e-14
+     nsess 1 K 110.0 call premium [np.float64(0.05), np.float64(0.1), np.float64(0.2), np.float64(0.5)] -> iv [0.7767, 0.8777, 1.0143, 1.2862] reprice err 7.6e-13
+     nsess 2 K 102.0 call premium [np.float64(0.05), np.float64(0.1), np.float64(0.2), np.float64(0.5)] -> iv [0.157, 0.1889, 0.2372, 0.3496] reprice err 4.6e-12
+     nsess 2 K 105.0 call premium [np.float64(0.05), np.float64(0.1), np.float64(0.2), np.float64(0.5)] -> iv [0.3177, 0.3671, 0.4368, 0.5844] reprice err 1.2e-14
+     nsess 2 K 110.0 call premium [np.float64(0.05), np.float64(0.1), np.float64(0.2), np.float64(0.5)] -> iv [0.5492, 0.6207, 0.7172, 0.9096] reprice err 7.5e-13
+   speed: 500,000 random options solved in 1.86s
+
+2. REAL CHAINS: reprice every row with a finite IV and compare with its settle
+   SBIN       rows 181,301  finite iv 0.940  max |reprice - settle| Rs0.0000 (iv stored float32)  | mark rows without iv 0.045, of which at/below discounted intrinsic 1.000
+     1-2 session rows with iv: 7,651; iv p50 0.483 p99 2.201
+   BANKNIFTY  rows 955,703  finite iv 0.934  max |reprice - settle| Rs0.0002 (iv stored float32)  | mark rows without iv 0.057, of which at/below discounted intrinsic 1.000
+     1-2 session rows with iv: 70,532; iv p50 0.343 p99 1.270
+   RELIANCE   rows 204,762  finite iv 0.941  max |reprice - settle| Rs0.0000 (iv stored float32)  | mark rows without iv 0.051, of which at/below discounted intrinsic 1.000
+     1-2 session rows with iv: 8,850; iv p50 0.456 p99 1.722
+   NIFTY      rows 1,408,634  finite iv 0.931  max |reprice - settle| Rs0.0002 (iv stored float32)  | mark rows without iv 0.061, of which at/below discounted intrinsic 1.000
+     1-2 session rows with iv: 84,753; iv p50 0.293 p99 1.189
+
+3. AGREEMENT WITH bmc_lib.implied_vol (round-3 bisection, BS on spot, calendar T) -- BANKNIFTY quotes
+   3000 random markable monthly quotes: both-defined 2674, both undefined 166, one undefined 160; |kit - bmc| p50 2.6e-07 max 2.1e-06 (bmc stops at |price err| < 1e-5 and rounds to 1e-6)
+   only kit defined: 160 quotes, all in the money: True; ITM % of spot p50 6.7 (min 1.3); time value over the discounted intrinsic p50 Rs82.43; kit iv p50 0.163
+   (kit uses the European bound: price above DISCOUNTED intrinsic -> IV defined; bmc requires price >= undiscounted intrinsic and returns ~1e-4 for prices within Rs1e-5 of the zero-vol bound)
+
+4. CLOCK: trading-day vs calendar-day IV of the same NIFTY quotes, nearest expiry 2-6 calendar days out
+   IV_calendar / IV_trading (same total variance) by entry weekday, ATM +/-1%:
+     count  median
+wd                
+Mon   3600   1.204
+Tue   3545   1.204
+Wed   1038   0.983
+Thu   1190   0.932
+Fri   4622   0.983
