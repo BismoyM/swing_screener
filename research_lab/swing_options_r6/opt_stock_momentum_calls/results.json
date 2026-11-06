@@ -1,0 +1,709 @@
+{
+ "chosen": {
+  "ml": 0.03,
+  "w": 0.1,
+  "pt": 0.5,
+  "N": 10
+ },
+ "IS": {
+  "trades": 129,
+  "net": 122052,
+  "rs_yr": 61199,
+  "pct_yr": 30.6,
+  "pf": 1.162,
+  "win_pct": 34.9,
+  "max_dd": 168.93,
+  "worst_month": -101182,
+  "months": 17
+ },
+ "OOS": {
+  "trades": 173,
+  "net": -268078,
+  "rs_yr": -98805,
+  "pct_yr": -49.4,
+  "pf": 0.772,
+  "win_pct": 25.4,
+  "max_dd": 231.58,
+  "worst_month": -112631,
+  "months": 22
+ },
+ "OOS_slip2": {
+  "trades": 166,
+  "net": -276667,
+  "rs_yr": -101970,
+  "pct_yr": -50.99,
+  "pf": 0.762,
+  "win_pct": 27.1,
+  "max_dd": 227.13,
+  "worst_month": -111595,
+  "months": 22
+ },
+ "IS_slip2": {
+  "trades": 116,
+  "net": -38375,
+  "rs_yr": -19242,
+  "pct_yr": -9.62,
+  "pf": 0.947,
+  "win_pct": 32.8,
+  "max_dd": 192.31,
+  "worst_month": -109027,
+  "months": 17
+ },
+ "plateau": {
+  "neighbours": {
+   "(0.0, 0.1, 0.5, 10)": -89811,
+   "(0.03, 0.05, 0.5, 10)": -462034,
+   "(0.03, 0.1, -1, 10)": -246046,
+   "(0.03, 0.1, 0.75, 10)": -271438,
+   "(0.03, 0.1, 0.5, 5)": 45585
+  },
+  "pct_pos": 20.0
+ },
+ "grid_oos_positive_pct": 12.5,
+ "random": {
+  "OOS_p": 0.372,
+  "OOS_median": -333483.32725,
+  "IS_p": 0.008,
+  "IS_median": -278338.9661
+ },
+ "stock_0.002": {
+  "IS": {
+   "trades": 129,
+   "net": 31912,
+   "rs_yr": 16001,
+   "pct_yr": 8.0,
+   "pf": 1.627,
+   "win_pct": 55.0,
+   "max_dd": 8.87,
+   "worst_month": -9956,
+   "months": 17
+  },
+  "OOS": {
+   "trades": 173,
+   "net": -16410,
+   "rs_yr": -6048,
+   "pct_yr": -3.02,
+   "pf": 0.832,
+   "win_pct": 48.0,
+   "max_dd": 16.5,
+   "worst_month": -10841,
+   "months": 22
+  }
+ },
+ "stock_0.003": {
+  "IS": {
+   "trades": 129,
+   "net": 26752,
+   "rs_yr": 13414,
+   "pct_yr": 6.71,
+   "pf": 1.502,
+   "win_pct": 54.3,
+   "max_dd": 9.52,
+   "worst_month": -10356,
+   "months": 17
+  },
+  "OOS": {
+   "trades": 173,
+   "net": -23330,
+   "rs_yr": -8599,
+   "pct_yr": -4.3,
+   "pf": 0.77,
+   "win_pct": 46.8,
+   "max_dd": 17.73,
+   "worst_month": -11241,
+   "months": 22
+  }
+ },
+ "yearly": {
+  "2022": -234508,
+  "2023": 356560,
+  "2024": -224881,
+  "2025": -152987,
+  "2026": 109791
+ },
+ "exit_reasons_OOS": {
+  "forced": 148,
+  "pt": 23,
+  "forced_unclean": 2
+ },
+ "avg_debit_OOS": 11764,
+ "avg_total_debit_per_month_OOS": 92508,
+ "grid": {
+  "(0.0, 0.05, -1, 5)": {
+   "IS": {
+    "trades": 56,
+    "net": -128260,
+    "rs_yr": -64312,
+    "pct_yr": -32.16,
+    "pf": 0.558,
+    "win_pct": 41.1,
+    "max_dd": 108.25,
+    "worst_month": -59299,
+    "months": 16
+   },
+   "OOS": {
+    "trades": 68,
+    "net": -138486,
+    "rs_yr": -51042,
+    "pct_yr": -25.52,
+    "pf": 0.622,
+    "win_pct": 38.2,
+    "max_dd": 82.06,
+    "worst_month": -46310,
+    "months": 19
+   }
+  },
+  "(0.0, 0.05, -1, 10)": {
+   "IS": {
+    "trades": 137,
+    "net": -298528,
+    "rs_yr": -149686,
+    "pct_yr": -74.84,
+    "pf": 0.578,
+    "win_pct": 38.7,
+    "max_dd": 286.34,
+    "worst_month": -114388,
+    "months": 17
+   },
+   "OOS": {
+    "trades": 164,
+    "net": -365229,
+    "rs_yr": -134611,
+    "pct_yr": -67.31,
+    "pf": 0.604,
+    "win_pct": 39.0,
+    "max_dd": 209.3,
+    "worst_month": -85491,
+    "months": 22
+   }
+  },
+  "(0.0, 0.05, 0.5, 5)": {
+   "IS": {
+    "trades": 56,
+    "net": -136139,
+    "rs_yr": -68262,
+    "pct_yr": -34.13,
+    "pf": 0.53,
+    "win_pct": 44.6,
+    "max_dd": 106.73,
+    "worst_month": -59299,
+    "months": 16
+   },
+   "OOS": {
+    "trades": 68,
+    "net": -141667,
+    "rs_yr": -52214,
+    "pct_yr": -26.11,
+    "pf": 0.597,
+    "win_pct": 44.1,
+    "max_dd": 79.11,
+    "worst_month": -46310,
+    "months": 19
+   }
+  },
+  "(0.0, 0.05, 0.5, 10)": {
+   "IS": {
+    "trades": 137,
+    "net": -247180,
+    "rs_yr": -123940,
+    "pct_yr": -61.97,
+    "pf": 0.626,
+    "win_pct": 43.8,
+    "max_dd": 220.81,
+    "worst_month": -103273,
+    "months": 17
+   },
+   "OOS": {
+    "trades": 164,
+    "net": -385796,
+    "rs_yr": -142192,
+    "pct_yr": -71.1,
+    "pf": 0.57,
+    "win_pct": 41.5,
+    "max_dd": 208.91,
+    "worst_month": -82983,
+    "months": 22
+   }
+  },
+  "(0.0, 0.05, 0.75, 5)": {
+   "IS": {
+    "trades": 56,
+    "net": -107705,
+    "rs_yr": -54005,
+    "pct_yr": -27.0,
+    "pf": 0.628,
+    "win_pct": 42.9,
+    "max_dd": 100.43,
+    "worst_month": -59299,
+    "months": 16
+   },
+   "OOS": {
+    "trades": 68,
+    "net": -153047,
+    "rs_yr": -56408,
+    "pct_yr": -28.2,
+    "pf": 0.583,
+    "win_pct": 38.2,
+    "max_dd": 87.73,
+    "worst_month": -46310,
+    "months": 19
+   }
+  },
+  "(0.0, 0.05, 0.75, 10)": {
+   "IS": {
+    "trades": 137,
+    "net": -254493,
+    "rs_yr": -127607,
+    "pct_yr": -63.8,
+    "pf": 0.632,
+    "win_pct": 40.1,
+    "max_dd": 258.24,
+    "worst_month": -114388,
+    "months": 17
+   },
+   "OOS": {
+    "trades": 164,
+    "net": -370406,
+    "rs_yr": -136519,
+    "pct_yr": -68.26,
+    "pf": 0.599,
+    "win_pct": 38.4,
+    "max_dd": 210.07,
+    "worst_month": -85491,
+    "months": 22
+   }
+  },
+  "(0.0, 0.1, -1, 5)": {
+   "IS": {
+    "trades": 14,
+    "net": -3375,
+    "rs_yr": -1692,
+    "pct_yr": -0.85,
+    "pf": 0.954,
+    "win_pct": 50.0,
+    "max_dd": 31.47,
+    "worst_month": -21376,
+    "months": 9
+   },
+   "OOS": {
+    "trades": 14,
+    "net": -80396,
+    "rs_yr": -29631,
+    "pct_yr": -14.82,
+    "pf": 0.221,
+    "win_pct": 7.1,
+    "max_dd": 36.57,
+    "worst_month": -20253,
+    "months": 10
+   }
+  },
+  "(0.0, 0.1, -1, 10)": {
+   "IS": {
+    "trades": 38,
+    "net": 19558,
+    "rs_yr": 9807,
+    "pct_yr": 4.9,
+    "pf": 1.083,
+    "win_pct": 34.2,
+    "max_dd": 80.0,
+    "worst_month": -34678,
+    "months": 13
+   },
+   "OOS": {
+    "trades": 30,
+    "net": -94020,
+    "rs_yr": -34653,
+    "pct_yr": -17.33,
+    "pf": 0.476,
+    "win_pct": 30.0,
+    "max_dd": 48.71,
+    "worst_month": -20247,
+    "months": 17
+   }
+  },
+  "(0.0, 0.1, 0.5, 5)": {
+   "IS": {
+    "trades": 14,
+    "net": 8082,
+    "rs_yr": 4052,
+    "pct_yr": 2.03,
+    "pf": 1.124,
+    "win_pct": 57.1,
+    "max_dd": 25.66,
+    "worst_month": -12270,
+    "months": 9
+   },
+   "OOS": {
+    "trades": 14,
+    "net": -67531,
+    "rs_yr": -24890,
+    "pct_yr": -12.44,
+    "pf": 0.299,
+    "win_pct": 14.3,
+    "max_dd": 29.75,
+    "worst_month": -20253,
+    "months": 10
+   }
+  },
+  "(0.0, 0.1, 0.5, 10)": {
+   "IS": {
+    "trades": 38,
+    "net": 12941,
+    "rs_yr": 6489,
+    "pct_yr": 3.24,
+    "pf": 1.058,
+    "win_pct": 42.1,
+    "max_dd": 73.62,
+    "worst_month": -33611,
+    "months": 13
+   },
+   "OOS": {
+    "trades": 30,
+    "net": -89811,
+    "rs_yr": -33101,
+    "pct_yr": -16.55,
+    "pf": 0.48,
+    "win_pct": 33.3,
+    "max_dd": 46.89,
+    "worst_month": -20247,
+    "months": 17
+   }
+  },
+  "(0.0, 0.1, 0.75, 5)": {
+   "IS": {
+    "trades": 14,
+    "net": 5858,
+    "rs_yr": 2937,
+    "pct_yr": 1.47,
+    "pf": 1.079,
+    "win_pct": 50.0,
+    "max_dd": 31.47,
+    "worst_month": -21376,
+    "months": 9
+   },
+   "OOS": {
+    "trades": 14,
+    "net": -80403,
+    "rs_yr": -29634,
+    "pct_yr": -14.82,
+    "pf": 0.221,
+    "win_pct": 7.1,
+    "max_dd": 36.58,
+    "worst_month": -20253,
+    "months": 10
+   }
+  },
+  "(0.0, 0.1, 0.75, 10)": {
+   "IS": {
+    "trades": 38,
+    "net": 24673,
+    "rs_yr": 12371,
+    "pct_yr": 6.19,
+    "pf": 1.106,
+    "win_pct": 36.8,
+    "max_dd": 80.0,
+    "worst_month": -34678,
+    "months": 13
+   },
+   "OOS": {
+    "trades": 30,
+    "net": -92154,
+    "rs_yr": -33965,
+    "pct_yr": -16.98,
+    "pf": 0.487,
+    "win_pct": 30.0,
+    "max_dd": 48.65,
+    "worst_month": -20247,
+    "months": 17
+   }
+  },
+  "(0.03, 0.05, -1, 5)": {
+   "IS": {
+    "trades": 81,
+    "net": -104771,
+    "rs_yr": -52534,
+    "pct_yr": -26.27,
+    "pf": 0.786,
+    "win_pct": 37.0,
+    "max_dd": 120.61,
+    "worst_month": -56276,
+    "months": 17
+   },
+   "OOS": {
+    "trades": 108,
+    "net": -184875,
+    "rs_yr": -68139,
+    "pct_yr": -34.07,
+    "pf": 0.706,
+    "win_pct": 33.3,
+    "max_dd": 136.37,
+    "worst_month": -58086,
+    "months": 22
+   }
+  },
+  "(0.03, 0.05, -1, 10)": {
+   "IS": {
+    "trades": 170,
+    "net": -157076,
+    "rs_yr": -78760,
+    "pct_yr": -39.38,
+    "pf": 0.831,
+    "win_pct": 36.5,
+    "max_dd": 206.21,
+    "worst_month": -112328,
+    "months": 17
+   },
+   "OOS": {
+    "trades": 220,
+    "net": -419490,
+    "rs_yr": -154610,
+    "pct_yr": -77.31,
+    "pf": 0.672,
+    "win_pct": 27.7,
+    "max_dd": 269.33,
+    "worst_month": -113957,
+    "months": 22
+   }
+  },
+  "(0.03, 0.05, 0.5, 5)": {
+   "IS": {
+    "trades": 81,
+    "net": -120798,
+    "rs_yr": -60570,
+    "pct_yr": -30.28,
+    "pf": 0.746,
+    "win_pct": 39.5,
+    "max_dd": 112.6,
+    "worst_month": -56276,
+    "months": 17
+   },
+   "OOS": {
+    "trades": 108,
+    "net": -239188,
+    "rs_yr": -88157,
+    "pct_yr": -44.08,
+    "pf": 0.618,
+    "win_pct": 34.3,
+    "max_dd": 152.41,
+    "worst_month": -58086,
+    "months": 22
+   }
+  },
+  "(0.03, 0.05, 0.5, 10)": {
+   "IS": {
+    "trades": 170,
+    "net": -142196,
+    "rs_yr": -71299,
+    "pct_yr": -35.65,
+    "pf": 0.843,
+    "win_pct": 39.4,
+    "max_dd": 184.67,
+    "worst_month": -87246,
+    "months": 17
+   },
+   "OOS": {
+    "trades": 220,
+    "net": -462034,
+    "rs_yr": -170291,
+    "pct_yr": -85.15,
+    "pf": 0.634,
+    "win_pct": 29.5,
+    "max_dd": 265.61,
+    "worst_month": -96104,
+    "months": 22
+   }
+  },
+  "(0.03, 0.05, 0.75, 5)": {
+   "IS": {
+    "trades": 81,
+    "net": -82206,
+    "rs_yr": -41219,
+    "pct_yr": -20.61,
+    "pf": 0.827,
+    "win_pct": 38.3,
+    "max_dd": 103.26,
+    "worst_month": -56276,
+    "months": 17
+   },
+   "OOS": {
+    "trades": 108,
+    "net": -199518,
+    "rs_yr": -73536,
+    "pct_yr": -36.77,
+    "pf": 0.683,
+    "win_pct": 33.3,
+    "max_dd": 143.29,
+    "worst_month": -58086,
+    "months": 22
+   }
+  },
+  "(0.03, 0.05, 0.75, 10)": {
+   "IS": {
+    "trades": 170,
+    "net": -105827,
+    "rs_yr": -53063,
+    "pct_yr": -26.53,
+    "pf": 0.884,
+    "win_pct": 37.6,
+    "max_dd": 191.42,
+    "worst_month": -87246,
+    "months": 17
+   },
+   "OOS": {
+    "trades": 220,
+    "net": -456639,
+    "rs_yr": -168302,
+    "pct_yr": -84.15,
+    "pf": 0.643,
+    "win_pct": 27.7,
+    "max_dd": 284.99,
+    "worst_month": -113957,
+    "months": 22
+   }
+  },
+  "(0.03, 0.1, -1, 5)": {
+   "IS": {
+    "trades": 56,
+    "net": 31873,
+    "rs_yr": 15982,
+    "pct_yr": 7.99,
+    "pf": 1.09,
+    "win_pct": 33.9,
+    "max_dd": 84.29,
+    "worst_month": -56773,
+    "months": 16
+   },
+   "OOS": {
+    "trades": 77,
+    "net": 107045,
+    "rs_yr": 39453,
+    "pct_yr": 19.73,
+    "pf": 1.232,
+    "win_pct": 29.9,
+    "max_dd": 78.04,
+    "worst_month": -52009,
+    "months": 21
+   }
+  },
+  "(0.03, 0.1, -1, 10)": {
+   "IS": {
+    "trades": 129,
+    "net": 34429,
+    "rs_yr": 17263,
+    "pct_yr": 8.63,
+    "pf": 1.045,
+    "win_pct": 32.6,
+    "max_dd": 194.35,
+    "worst_month": -106201,
+    "months": 17
+   },
+   "OOS": {
+    "trades": 173,
+    "net": -246046,
+    "rs_yr": -90685,
+    "pct_yr": -45.34,
+    "pf": 0.793,
+    "win_pct": 24.3,
+    "max_dd": 278.51,
+    "worst_month": -112631,
+    "months": 22
+   }
+  },
+  "(0.03, 0.1, 0.5, 5)": {
+   "IS": {
+    "trades": 56,
+    "net": 30133,
+    "rs_yr": 15109,
+    "pct_yr": 7.55,
+    "pf": 1.085,
+    "win_pct": 35.7,
+    "max_dd": 82.49,
+    "worst_month": -56773,
+    "months": 16
+   },
+   "OOS": {
+    "trades": 77,
+    "net": 45585,
+    "rs_yr": 16801,
+    "pct_yr": 8.4,
+    "pf": 1.099,
+    "win_pct": 31.2,
+    "max_dd": 64.54,
+    "worst_month": -52009,
+    "months": 21
+   }
+  },
+  "(0.03, 0.1, 0.5, 10)": {
+   "IS": {
+    "trades": 129,
+    "net": 122052,
+    "rs_yr": 61199,
+    "pct_yr": 30.6,
+    "pf": 1.162,
+    "win_pct": 34.9,
+    "max_dd": 168.93,
+    "worst_month": -101182,
+    "months": 17
+   },
+   "OOS": {
+    "trades": 173,
+    "net": -268078,
+    "rs_yr": -98805,
+    "pct_yr": -49.4,
+    "pf": 0.772,
+    "win_pct": 25.4,
+    "max_dd": 231.58,
+    "worst_month": -112631,
+    "months": 22
+   }
+  },
+  "(0.03, 0.1, 0.75, 5)": {
+   "IS": {
+    "trades": 56,
+    "net": 23716,
+    "rs_yr": 11892,
+    "pct_yr": 5.95,
+    "pf": 1.067,
+    "win_pct": 33.9,
+    "max_dd": 84.29,
+    "worst_month": -56773,
+    "months": 16
+   },
+   "OOS": {
+    "trades": 77,
+    "net": 89907,
+    "rs_yr": 33137,
+    "pct_yr": 16.57,
+    "pf": 1.195,
+    "win_pct": 29.9,
+    "max_dd": 78.04,
+    "worst_month": -52009,
+    "months": 21
+   }
+  },
+  "(0.03, 0.1, 0.75, 10)": {
+   "IS": {
+    "trades": 129,
+    "net": 59583,
+    "rs_yr": 29876,
+    "pct_yr": 14.94,
+    "pf": 1.077,
+    "win_pct": 32.6,
+    "max_dd": 194.35,
+    "worst_month": -106201,
+    "months": 17
+   },
+   "OOS": {
+    "trades": 173,
+    "net": -271438,
+    "rs_yr": -100043,
+    "pct_yr": -50.02,
+    "pf": 0.771,
+    "win_pct": 24.3,
+    "max_dd": 292.88,
+    "worst_month": -112631,
+    "months": 22
+   }
+  }
+ }
+}
