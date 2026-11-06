@@ -6,6 +6,9 @@ import { fmtNum, fmtPct } from "../lib/format";
 import { Panel } from "../components/Panel";
 import { PageHeader } from "./Market";
 
+// ai_assisted: true — retired Vivek/OUR (Phase-9) state columns hidden behind SHOW_RETIRED.
+const SHOW_RETIRED = false;
+
 const BAND_STYLE = {
   AT_HIGH: { label: "AT HIGH", cls: "text-bull bg-[rgba(16,185,129,0.14)] border-[rgba(16,185,129,0.32)]" },
   NEAR_HIGH: { label: "NEAR HIGH", cls: "text-bull/80 bg-[rgba(16,185,129,0.07)] border-[rgba(16,185,129,0.18)]" },
@@ -54,9 +57,9 @@ function LevelTable({ rows, isHigh, emptyNote }) {
             <th className="px-3 py-2 text-right font-medium">{distLabel}</th>
             <th className="px-3 py-2 text-right font-medium">Range Pos</th>
             <th className="px-3 py-2 text-right font-medium">Vol</th>
-            <th className="px-3 py-2 text-left font-medium">VIVEK</th>
-            <th className="px-3 py-2 text-left font-medium">OUR</th>
-            <th className="px-3 py-2 text-left font-medium">Band</th>
+            {SHOW_RETIRED && <th className="px-3 py-2 text-left font-medium">VIVEK</th>}
+            {SHOW_RETIRED && <th className="px-3 py-2 text-left font-medium">OUR</th>}
+            <th className="px-3 py-2 text-left font-medium" title="Proximity to the 52-week extreme: AT / NEAR the 52W high or low">Band</th>
           </tr>
         </thead>
         <tbody>
@@ -84,13 +87,15 @@ function LevelTable({ rows, isHigh, emptyNote }) {
                   {r.range_pos === null || r.range_pos === undefined ? "—" : `${(r.range_pos * 100).toFixed(0)}%`}
                 </td>
                 <td className="px-3 py-2 text-right font-mono text-[12px] tabular-nums"><VolCell row={r} /></td>
-                <td className={`px-3 py-2 text-left text-[11px] font-medium ${stateTone(r.vivek_state)}`}>{r.vivek_state || "—"}</td>
-                <td className={`px-3 py-2 text-left text-[11px] font-medium ${stateTone(r.our_state)}`}>
-                  {r.our_state || "—"}
-                  {r.our_score !== null && r.our_score !== undefined && (
-                    <span className="text-slate-500 ml-1 font-mono">{fmtNum(r.our_score, 0)}</span>
-                  )}
-                </td>
+                {SHOW_RETIRED && <td className={`px-3 py-2 text-left text-[11px] font-medium ${stateTone(r.vivek_state)}`}>{r.vivek_state || "—"}</td>}
+                {SHOW_RETIRED && (
+                  <td className={`px-3 py-2 text-left text-[11px] font-medium ${stateTone(r.our_state)}`}>
+                    {r.our_state || "—"}
+                    {r.our_score !== null && r.our_score !== undefined && (
+                      <span className="text-slate-500 ml-1 font-mono">{fmtNum(r.our_score, 0)}</span>
+                    )}
+                  </td>
+                )}
                 <td className="px-3 py-2 text-left">
                   <span className={`text-[9px] tracking-[0.08em] font-medium px-1.5 py-0.5 rounded-sm border ${band.cls}`}>
                     {band.label}

@@ -201,9 +201,13 @@ export default function LiveValidation() {
           <TodaysShortlist o={o} />
           <ValidationStatus o={o} />
           <LiveCohort o={o} />
-          <ResearchEvidence o={o} />
-          <KronosStatus o={o} />
-          <DataQuality o={o} />
+          {/* ai_assisted: true — dense evidence panels collapsed by default. */}
+          <details className="mt-3" data-testid="radar-lv-details">
+            <summary className="text-[11px] uppercase tracking-wider text-slate-500 cursor-pointer select-none mb-2">Details</summary>
+            <ResearchEvidence o={o} />
+            <KronosStatus o={o} />
+            <DataQuality o={o} />
+          </details>
         </>
       )}
     </div>

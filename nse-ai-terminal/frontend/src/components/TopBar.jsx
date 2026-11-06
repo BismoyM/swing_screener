@@ -43,14 +43,15 @@ export const TopBar = () => {
   const session = market?.session;
   const status = market?.market_status || "CLOSED";
   const STATUS_MAP = {
-    OPEN: { label: "Market Open", dot: "green" },
-    LIVE: { label: "Market Open", dot: "green" },
+    OPEN: { label: "Open", dot: "green" },
+    LIVE: { label: "Open", dot: "green" },
     PRE_OPEN: { label: "Pre-Open", dot: "amber" },
-    AFTER_HOURS: { label: "After Hours", dot: "amber" },
+    AFTER_HOURS: { label: "Closed", dot: "amber" },
     WEEKEND: { label: "Weekend", dot: "amber" },
     HOLIDAY: { label: "Holiday", dot: "amber" },
-    CLOSED: { label: "Market Closed", dot: "red" },
+    CLOSED: { label: "Closed", dot: "red" },
   };
+  // ai_assisted: true — compact status labels (dot + one word)
   const st = STATUS_MAP[status] || STATUS_MAP.CLOSED;
 
   return (

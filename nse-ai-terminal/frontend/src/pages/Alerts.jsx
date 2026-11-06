@@ -4,6 +4,7 @@ import { useNavigate } from "react-router-dom";
 import { endpoints } from "../lib/api";
 import { fmtNum, fmtPct, changeColor } from "../lib/format";
 import { PageHeader } from "./Market";
+import { RetiredBanner } from "../components/RetiredBanner"; // ai_assisted: true
 import { Zap } from "lucide-react";
 import { useLivePrice } from "../lib/useLivePrice";
 
@@ -62,7 +63,7 @@ export default function Alerts() {
     <div className="p-4 min-h-full" data-testid="alerts-page">
       <PageHeader
         title="Volume Spike Alerts"
-        subtitle="Adaptive scan · NSE+BSE ~3–5K stocks every 10 min · CRITICAL / HIGH trigger email · MEDIUM logged only"
+        subtitle="Logged volume spikes (history)"
         action={
           <div className="flex items-center gap-2">
             {isDemo && (
@@ -79,6 +80,7 @@ export default function Alerts() {
           </div>
         }
       />
+      <RetiredBanner>Retired: volume-spike alerting disabled (no edge found). History only.</RetiredBanner>
 
       {/* KPI strip */}
       <div className="grid grid-cols-2 sm:grid-cols-5 gap-2 mb-4" data-testid="alerts-kpis">

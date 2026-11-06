@@ -5,6 +5,7 @@ import { endpoints } from "../lib/api";
 import { fmtNum, fmtPct } from "../lib/format";
 import { Panel } from "../components/Panel";
 import { PageHeader } from "./Market";
+import { RetiredBanner } from "../components/RetiredBanner"; // ai_assisted: true
 import { LivePrice } from "../components/LivePrice";
 
 const signalTone = (s = "") => {
@@ -79,7 +80,8 @@ export default function Entry() {
 
   return (
     <div className="p-4 min-h-full" data-testid="entry-page">
-      <PageHeader title="Entry" subtitle="Confirmed entry zones · sized by regime" action={headerAction} />
+      <PageHeader title="Swing Entry (retired)" subtitle="Confirmed entry zones · sized by regime" action={headerAction} />
+      <RetiredBanner>Retired: swing entries are off. Zones shown for reference only.</RetiredBanner>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 mb-4">
         <div className="lg:col-span-8 terminal-panel p-4">
@@ -105,14 +107,14 @@ export default function Entry() {
             <div className={`font-mono text-[13px] ${data.nifty?.chg_pct >= 0 ? "text-bull" : "text-bear"}`}>{fmtPct(data.nifty?.chg_pct)}</div>
           </div>
           <div className="grid grid-cols-3 gap-px bg-white/[0.06] border border-white/[0.08]">
-            <CountCell label="Ready" value={data.counts?.ready} tone="text-bull" />
+            <CountCell label="Would-be ready" value={data.counts?.ready} tone="text-bull" />
             <CountCell label="Wait" value={data.counts?.wait} tone="text-warn" />
             <CountCell label="Watch" value={data.counts?.watch} tone="text-slate-300" />
           </div>
         </div>
       </div>
 
-      <Panel title={`Entry Ready · ${data.entry_ready?.length}`} testId="entry-ready">
+      <Panel title={`Would-be ready · ${data.entry_ready?.length}`} testId="entry-ready">
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-3">
           {data.entry_ready?.map((c) => (
             <EntryCard key={c.symbol} c={c} accent="text-bull" onClick={() => navigate(`/stock/${c.symbol}`)} />

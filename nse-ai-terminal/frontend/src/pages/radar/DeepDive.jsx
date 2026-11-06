@@ -115,21 +115,27 @@ function MarketConfirmation({ p }) {
     <div>
       <SectionHeader title="Market Confirmation" />
       <div className="text-[11px] text-cyan-300/80 bg-cyan-500/[0.06] border border-cyan-500/20 rounded-sm px-3 py-2 mb-2 leading-relaxed">
-        Context Only — NOT part of Business Transformation or Earnings score. OUR and VIVEK signals are read-only references from existing strategies; they do not drive the Multibagger Radar score.
+        Context only — not part of the Business Transformation or Earnings score.
       </div>
       <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
-        <Metric label="OUR Score" value={p.our_score != null ? String(p.our_score) : "N/A"} hint={`Setup: ${p.our_setup_type || "N/A"}`} />
         <Metric label="RSI" value={fo(p.rsi, { dec: 1 })} hint="14-period" />
         <Metric label="ADX" value={fo(p.adx, { dec: 1 })} hint="Trend strength" />
         <Metric label="Vol Ratio" value={fo(p.vol_ratio, { dec: 1, suffix: "x" })} hint="vs 20-day avg" />
         <Metric label="Vs 200DMA" value={fo(p.price_vs_200d_pct, { suffix: "%" })} hint="Price vs 200-day EMA" />
         <Metric label="1M Return" value={fo(p.ret_1m_pct, { suffix: "%" })} />
         <Metric label="3M Return" value={fo(p.ret_3m_pct, { suffix: "%" })} />
-        <Metric label="VIVEK Signal" value={p.vivek_signal || "N/A"} hint={`Trend: ${p.vivek_trend || "N/A"}`} />
       </div>
-      <div className="text-[11px] text-slate-500 mt-1.5">
-        VIVEK: Golden Cross = {gc} | EMA Alignment = {p.vivek_ema_alignment || "N/A"} · <i>Context Only — not used in business score</i>
-      </div>
+      {/* ai_assisted: true — retired Vivek/OUR strategy context, collapsed by default. */}
+      <details className="mt-2">
+        <summary className="text-[11px] text-slate-500 cursor-pointer select-none">Retired strategy context</summary>
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-2 mt-2">
+          <Metric label="OUR Score" value={p.our_score != null ? String(p.our_score) : "N/A"} hint={`Setup: ${p.our_setup_type || "N/A"}`} />
+          <Metric label="VIVEK Signal" value={p.vivek_signal || "N/A"} hint={`Trend: ${p.vivek_trend || "N/A"}`} />
+        </div>
+        <div className="text-[11px] text-slate-500 mt-1.5">
+          Golden Cross = {gc} | EMA Alignment = {p.vivek_ema_alignment || "N/A"}
+        </div>
+      </details>
     </div>
   );
 }

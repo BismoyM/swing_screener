@@ -7,8 +7,11 @@ import { PageHeader } from "./Market";
 import { Input } from "../components/ui/input";
 import { Search, ArrowUpDown, Flame } from "lucide-react";
 
-// Verdict is a LABEL over the existing OUR + VIVEK engine outputs — never a new
-// score. Tones mirror the rest of the terminal's semantic palette.
+// ai_assisted: true — retired Vivek/OUR (Phase-9) columns hidden behind SHOW_RETIRED.
+const SHOW_RETIRED = false;
+
+// Assessment is a legacy LABEL from backend engine outputs — never a new
+// score; not an entry signal. Tones mirror the rest of the terminal's semantic palette.
 const VERDICT_META = {
   INVESTIGATE: { label: "🔥 Investigate", cls: "text-bull border-[var(--sem-green)]/40 bg-[var(--sem-green)]/10" },
   WATCH: { label: "⚠ Watch", cls: "text-warn border-[var(--sem-amber)]/40 bg-[var(--sem-amber)]/10" },
@@ -35,7 +38,9 @@ const SOURCE_LABEL = {
 
 const VERDICT_OPTS = ["All", "INVESTIGATE", "WATCH", "REJECT", "UNKNOWN"];
 const SOURCE_OPTS = ["All", "TOP_GAINER", "MOST_ACTIVE", "NEAR_52W_HIGH", "SECTOR_LEADER"];
-const SORT_OPTS = ["Verdict ↓", "% Change ↓", "OUR Score ↓", "Vol Surge ↓"];
+const SORT_OPTS = SHOW_RETIRED
+  ? ["Verdict ↓", "% Change ↓", "OUR Score ↓", "Vol Surge ↓"]
+  : ["Verdict ↓", "% Change ↓", "Vol Surge ↓"];
 const SORT_KEY = { "% Change ↓": "pct_change", "OUR Score ↓": "our_score", "Vol Surge ↓": "vol_surge" };
 const VERDICT_RANK = { INVESTIGATE: 0, WATCH: 1, REJECT: 2, UNKNOWN: 3 };
 
@@ -110,12 +115,7 @@ export default function TodaysMovers() {
       {/* Discovery is NOT an entry signal — say so plainly, once. */}
       <div className="mb-3 px-3 py-2 terminal-panel text-[11px] text-slate-500 flex items-center gap-2">
         <Flame size={13} className="text-[var(--accent-cyan)]" strokeWidth={1.5} />
-        <span>
-          <span className="text-slate-300">Discovery layer.</span> "Moving today" surfaces stocks to investigate — it is
-          not an entry signal. Assessment comes from the existing <span className="text-slate-300">OUR</span> +{" "}
-          <span className="text-slate-300">VIVEK</span> engines. Missing data shows{" "}
-          <span className="text-slate-300">Unknown</span>, never a negative.
-        </span>
+        <span>Discovery only, not an entry signal.</span>
       </div>
 
       {/* Filter bar */}
@@ -142,13 +142,13 @@ export default function TodaysMovers() {
       <div className="flex items-center gap-3 flex-wrap mb-3 px-3 py-2 terminal-panel text-[11px] font-mono" data-testid="movers-summary">
         <SummaryItem label="SHOWING" value={`${rows.length} / ${all.length}`} />
         <span className="text-slate-700">·</span>
-        <SummaryItem label="🔥 INVESTIGATE" value={counts.INVESTIGATE} />
+        <SummaryItem label="INVESTIGATE" value={counts.INVESTIGATE} />
         <span className="text-slate-700">·</span>
-        <SummaryItem label="⚠ WATCH" value={counts.WATCH} />
+        <SummaryItem label="WATCH" value={counts.WATCH} />
         <span className="text-slate-700">·</span>
-        <SummaryItem label="✗ REJECT" value={counts.REJECT} />
+        <SummaryItem label="REJECT" value={counts.REJECT} />
         <span className="text-slate-700">·</span>
-        <SummaryItem label="? UNKNOWN" value={counts.UNKNOWN} />
+        <SummaryItem label="UNKNOWN" value={counts.UNKNOWN} />
         {(data?.errors || []).length > 0 && (
           <>
             <span className="text-slate-700">·</span>
@@ -170,21 +170,21 @@ export default function TodaysMovers() {
               <Th onClick={() => toggleSort("volume")} active={colSort?.key === "volume"} num>Volume</Th>
               <Th onClick={() => toggleSort("vol_surge")} active={colSort?.key === "vol_surge"} num>Vol Surge</Th>
               <Th onClick={() => toggleSort("dist_from_52w_high_pct")} active={colSort?.key === "dist_from_52w_high_pct"} num>52W High</Th>
-              <Th onClick={() => toggleSort("our_score")} active={colSort?.key === "our_score"} num>OUR</Th>
-              <Th onClick={() => toggleSort("vivek_state")} active={colSort?.key === "vivek_state"}>VIVEK</Th>
-              <Th className="text-left">Assessment</Th>
+              {SHOW_RETIRED && <Th onClick={() => toggleSort("our_score")} active={colSort?.key === "our_score"} num>OUR</Th>}
+              {SHOW_RETIRED && <Th onClick={() => toggleSort("vivek_state")} active={colSort?.key === "vivek_state"}>VIVEK</Th>}
+              <Th className="text-left">Assessment (legacy)</Th>
             </tr>
           </thead>
           <tbody>
             {isLoading &&
               Array.from({ length: 12 }).map((_, i) => (
                 <tr key={i} className="border-b border-white/[0.04]">
-                  <td colSpan={9} className="h-9 animate-pulse bg-white/[0.02]" />
+                  <td colSpan={SHOW_RETIRED ? 9 : 7} className="h-9 animate-pulse bg-white/[0.02]" />
                 </tr>
               ))}
             {!isLoading && rows.length === 0 && (
               <tr>
-                <td colSpan={9} className="text-center text-slate-500 py-8 text-[12px]">
+                <td colSpan={SHOW_RETIRED ? 9 : 7} className="text-center text-slate-500 py-8 text-[12px]">
                   No movers discovered {verdict !== "All" || source !== "All" || q ? "for these filters" : "yet"}.
                 </td>
               </tr>
@@ -223,12 +223,16 @@ export default function TodaysMovers() {
                   <td className="px-3 py-2 text-right font-mono text-[12px] text-slate-300 tabular-nums">
                     {m.dist_from_52w_high_pct != null ? `-${fmtNum(m.dist_from_52w_high_pct, 1)}%` : "—"}
                   </td>
-                  <td className="px-3 py-2 text-right">
-                    {m.our_score != null ? <ScoreCell score={m.our_score} state={m.our_state} /> : <span className="text-slate-600 font-mono text-[12px]">—</span>}
-                  </td>
-                  <td className={`px-3 py-2 text-left font-mono text-[11px] ${VIVEK_TONE[m.vivek_state] || "text-slate-500"}`}>
-                    {m.vivek_state || "—"}
-                  </td>
+                  {SHOW_RETIRED && (
+                    <td className="px-3 py-2 text-right">
+                      {m.our_score != null ? <ScoreCell score={m.our_score} state={m.our_state} /> : <span className="text-slate-600 font-mono text-[12px]">—</span>}
+                    </td>
+                  )}
+                  {SHOW_RETIRED && (
+                    <td className={`px-3 py-2 text-left font-mono text-[11px] ${VIVEK_TONE[m.vivek_state] || "text-slate-500"}`}>
+                      {m.vivek_state || "—"}
+                    </td>
+                  )}
                   <td className="px-3 py-2 text-left">
                     <span className={`px-2 py-0.5 text-[10px] font-mono uppercase tracking-wider rounded-sm border ${vm.cls}`}>
                       {vm.label}

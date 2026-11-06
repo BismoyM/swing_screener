@@ -52,7 +52,7 @@ export default function Market() {
             </ul>
           </Panel>
 
-          <Panel title="Why Deploy? Checklist" testId="why-deploy">
+          <Panel title="Regime Checklist" testId="why-deploy">
             <ul className="space-y-2">
               {data.why_deploy?.map((c, i) => (
                 <li key={i} className="flex items-start gap-2 text-[13px]">

@@ -18,6 +18,23 @@ const statusTone = {
 
 // "Overview"/"Positions"/"Intraday" show the retired swing & intraday books (history only)
 const SUBTABS = ["P5 Strategy", "Overview", "Positions", "Intraday", "Options", "Signals", "Analytics", "Risk & Learning", "Rotation"];
+// ai_assisted: true — declutter: active books up front, retired swing/intraday views behind "Archive".
+const ACTIVE_TABS = ["P5 Strategy", "Options"];
+const ARCHIVE_TABS = ["Overview", "Positions", "Intraday", "Signals", "Analytics", "Risk & Learning", "Rotation"];
+const SWING_HERO_TABS = ["Overview", "Positions", "Analytics", "Signals", "Rotation"];
+const ARCHIVE_NOTES = {
+  Signals: "Swing entries off — signal feed kept for reference",
+  Rotation: "Ranks old swing positions; no new entries",
+};
+
+// ai_assisted: true
+function RetiredBanner({ note }) {
+  return (
+    <div className="mb-4 border border-[var(--sem-amber)]/30 bg-[var(--sem-amber)]/5 text-[var(--sem-amber)] text-xs px-3 py-2" data-testid="retired-banner">
+      {note || "Retired: entries off, history only."}
+    </div>
+  );
+}
 
 const heatTone = (h) =>
   ({ HOT: "text-bear", WARM: "text-amber-400", COOL: "text-bull" }[h] || "text-slate-300");
@@ -30,6 +47,7 @@ export default function PaperTrading() {
     return SUBTABS.includes(t) ? t : "P5 Strategy";
   })();
   const [tab, setTab] = useState(initialTab);
+  const [showArchive, setShowArchive] = useState(ARCHIVE_TABS.includes(initialTab));
 
   const { data: ov, refetch: refetchOv } = useQuery({
     queryKey: ["paperOverview"],
@@ -51,11 +69,13 @@ export default function PaperTrading() {
   const { data: sl, refetch: refetchSl } = useQuery({
     queryKey: ["selfLearningAgents"],
     queryFn: endpoints.selfLearningAgents,
+    enabled: tab === "Risk & Learning",
     refetchInterval: 300000,
   });
   const { data: research, refetch: refetchResearch } = useQuery({
     queryKey: ["selfLearningResearch"],
     queryFn: endpoints.selfLearningResearch,
+    enabled: tab === "Risk & Learning",
     refetchInterval: 300000,
   });
   const [refreshing, setRefreshing] = useState(false);
@@ -85,7 +105,7 @@ export default function PaperTrading() {
     if (refreshing) return;
     setRefreshing(true);
     try {
-      await Promise.all([refetchOv(), refetchSignals(), refetchKs(), refetchOpt(), refetchSl()]);
+      await Promise.all([refetchOv(), refetchSignals(), refetchKs(), refetchOpt(), ...(tab === "Risk & Learning" ? [refetchSl(), refetchResearch()] : [])]);
       setLastRefreshed(new Date());
     } catch (e) {
       console.error("paper refresh failed", e);
@@ -98,7 +118,7 @@ export default function PaperTrading() {
     <div className="p-4 min-h-full" data-testid="paper-page">
       <PageHeader
         title="Paper Trading"
-        subtitle="Simulated execution · risk-free validation of the edge"
+        subtitle="Simulated books · P5 (momentum + condor) and options"
         action={
           <div className="flex items-center gap-2">
             <span
@@ -138,7 +158,9 @@ export default function PaperTrading() {
         }
       />
 
-      {/* Hero stats — always visible */}
+      {/* Hero stats — retired swing book, only on archived swing tabs (ai_assisted: true) */}
+      {SWING_HERO_TABS.includes(tab) && (<>
+      <div className="text-[10px] text-slate-500 mb-1">Retired swing book · history only (3 open positions still exiting)</div>
       <div className="grid grid-cols-2 md:grid-cols-4 gap-px bg-white/[0.06] border border-white/[0.08] mb-4">
         <Stat label="Equity" value={fmtINR(ov.current_value, { compact: true })} tone="default" testId="stat-equity" />
         <Stat label="Return" value={fmtPct(ov.return_pct)} tone={ov.return_pct >= 0 ? "bull" : "bear"} testId="stat-return" />
@@ -149,10 +171,11 @@ export default function PaperTrading() {
         <Stat label="Profit Factor" value={fmtNum(ov.profit_factor)} tone="cyan" testId="stat-pf" />
         <Stat label="Max DD" value={fmtPct(ov.max_drawdown_pct)} tone="bear" testId="stat-dd" />
       </div>
+      </>)}
 
       {/* Sub-tab bar */}
       <div className="flex items-center gap-1 mb-4 border-b border-white/[0.08] overflow-x-auto" data-testid="paper-subtabs">
-        {SUBTABS.map((t) => (
+        {ACTIVE_TABS.map((t) => (
           <button
             key={t}
             onClick={() => setTab(t)}
@@ -166,8 +189,32 @@ export default function PaperTrading() {
             {t}
           </button>
         ))}
+        <button
+          onClick={() => setShowArchive((v) => !v)}
+          data-testid="subtab-archive-toggle"
+          className="ml-2 px-2 py-2 text-[11px] text-slate-500 hover:text-slate-300 whitespace-nowrap"
+        >
+          {showArchive ? "Archive ▾" : "Archive ▸"}
+        </button>
       </div>
+      {showArchive && (
+        <div className="flex items-center gap-1 -mt-3 mb-4 overflow-x-auto" data-testid="paper-archive-tabs">
+          {ARCHIVE_TABS.map((t) => (
+            <button
+              key={t}
+              onClick={() => setTab(t)}
+              data-testid={`subtab-${t}`}
+              className={`px-2 py-1 text-[11px] whitespace-nowrap rounded-sm transition-colors ${
+                tab === t ? "bg-white/[0.06] text-slate-300" : "text-slate-500 hover:text-slate-300"
+              }`}
+            >
+              {t}
+            </button>
+          ))}
+        </div>
+      )}
 
+      {ARCHIVE_TABS.includes(tab) && <RetiredBanner note={ARCHIVE_NOTES[tab]} />}
       {tab === "P5 Strategy" && <P5Tab p5={p5} />}
       {tab === "Overview" && <OverviewTab ov={ov} />}
       {tab === "Positions" && <PositionsTab ov={ov} positions={positions} navigate={navigate} />}
@@ -294,7 +341,7 @@ function PositionsTab({ ov, positions, navigate }) {
             </table>
           </div>
         ) : (
-          <div className="p-6"><Empty icon="📋" title="No open paper positions" sub="Signals that pass the rules will open positions here." /></div>
+          <div className="p-6"><Empty icon="📋" title="No open paper positions" sub="No open swing positions (book retired)." /></div>
         )}
       </Panel>
 
@@ -432,8 +479,10 @@ function OptionsTab({ opt }) {
         <Stat label="Return" value={fmtPct(opt.return_pct)} tone={(opt.return_pct ?? 0) >= 0 ? "bull" : "bear"} testId="opt-stat-return" />
       </div>
 
-      {/* Performance KPI strip — win rate / profit factor / streak / charges leak (Vyuha-inspired) */}
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-px bg-white/[0.06] border border-white/[0.08]">
+      {/* Performance KPI strip — win rate / profit factor / streak / charges leak  */}
+      <details data-testid="opt-more-stats">
+      <summary className="cursor-pointer text-[11px] text-slate-500 hover:text-slate-300 select-none">More stats</summary>
+      <div className="mt-2 grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-px bg-white/[0.06] border border-white/[0.08]">
         <Stat label="Win Rate" value={perf.winRate != null ? fmtPct(perf.winRate) : "—"} tone={perf.winRate >= 50 ? "bull" : "bear"} testId="opt-stat-winrate" />
         <Stat label="Profit Factor" value={perf.profitFactor != null ? (perf.profitFactor === Infinity ? "∞" : fmtNum(perf.profitFactor)) : "—"} tone={perf.profitFactor >= 1 ? "bull" : "bear"} testId="opt-stat-pf" />
         <Stat label="Avg Win / Loss" value={`${perf.avgWin != null ? fmtINR(perf.avgWin, { compact: true }) : "—"} / ${perf.avgLoss != null ? fmtINR(-perf.avgLoss, { compact: true }) : "—"}`} tone="default" testId="opt-stat-avgwl" />
@@ -441,6 +490,7 @@ function OptionsTab({ opt }) {
         <Stat label="Charges Leak" value={perf.chargesLeakPct != null ? fmtPct(perf.chargesLeakPct) : "—"} sub={fmtINR(perf.chargesTotal, { compact: true }) + " paid"} tone={perf.chargesLeakPct > 15 ? "bear" : "default"} testId="opt-stat-charges" />
         <Stat label="Closed Trades" value={closed.length} tone="cyan" testId="opt-stat-closedn" />
       </div>
+      </details>
 
       <div className="flex flex-wrap items-center gap-2 text-[10px] font-mono uppercase tracking-wider text-slate-500" data-testid="opt-source">
         <span className={opt.is_live ? "text-bull" : "text-slate-500"}>●</span>
@@ -478,7 +528,7 @@ function OptionsTab({ opt }) {
             </table>
           </div>
         ) : (
-          <div className="p-6"><Empty icon="🧩" title="No open option positions" sub="Confluence signals that pass the debit-only rules open strategies here." /></div>
+          <div className="p-6"><Empty icon="🧩" title="No open option positions" sub="Debit-spread signals that pass the debit-only rules open strategies here." /></div>
         )}
       </Panel>
 
@@ -1183,10 +1233,6 @@ function RiskTab({ ov, sl, research }) {
   const warnings = r.warnings || [];
   return (
     <div className="space-y-4">
-      <BrainMap sl={sl} />
-      <ResearchAuditPanel research={research} />
-      <StrategyRotationPanel research={research} />
-      <AgentsPanel sl={sl} />
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">
       <div className="lg:col-span-7 space-y-4">
         <Panel title="Risk Gauges" testId="risk-gauges">
@@ -1239,6 +1285,16 @@ function RiskTab({ ov, sl, research }) {
           )}
         </Panel>
 
+        {/* ai_assisted: true — Learning Engine moved into the retired self-learning block below */}
+      </div>
+      </div>
+      <details data-testid="self-learning-retired" className="border border-white/[0.06] p-2">
+        <summary className="cursor-pointer text-[11px] text-slate-500 hover:text-slate-300 select-none">Self-learning stack (retired)</summary>
+        <div className="space-y-4 mt-3">
+        <BrainMap sl={sl} />
+        <ResearchAuditPanel research={research} />
+        <StrategyRotationPanel research={research} />
+        <AgentsPanel sl={sl} />
         <Panel title="Learning Engine" testId="learning-engine">
           {learning.length ? (
             <ul className="space-y-2">
@@ -1252,8 +1308,8 @@ function RiskTab({ ov, sl, research }) {
             <Empty icon="🤖" title="No learning insights yet" sub="Insights appear after more closed trades accumulate." />
           )}
         </Panel>
-      </div>
-      </div>
+        </div>
+      </details>
     </div>
   );
 }
@@ -1362,9 +1418,8 @@ function IntradayTab({ ov, navigate }) {
   return (
     <div className="space-y-4">
       <div className="text-[11px] text-slate-400 leading-relaxed">
-        Separate intraday paper pool — starts at {fmtINR(id.starting_capital || 100000, { compact: true })},
-        isolated from the swing portfolio. Entries fire on the engine's <span className="text-slate-200">BUY&nbsp;NOW</span> (ICS ≥ 70);
-        all positions are squared off before close (no overnight risk).
+        Intraday v2/ICS book retired 2026-11; no new entries. History below. The pool started at{" "}
+        {fmtINR(id.starting_capital || 100000, { compact: true })}, isolated from the swing portfolio; positions were squared off before close.
       </div>
 
       {/* Hero stats */}
@@ -1420,7 +1475,7 @@ function IntradayTab({ ov, navigate }) {
             </table>
           </div>
         ) : (
-          <div className="p-6"><Empty icon="⚡" title="No open intraday positions" sub="The 10:30 selective-strength decision (intraday_v2) opens up to 2 positions here, closed by 15:15." /></div>
+          <div className="p-6"><Empty icon="⚡" title="No open intraday positions" sub="Book retired; no new intraday entries are taken." /></div>
         )}
       </Panel>
 
@@ -1556,7 +1611,7 @@ function P5Tab({ p5 }) {
     <div className="space-y-4" data-testid="p5-tab">
       <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-px bg-white/[0.06] border border-white/[0.08]">
         <Stat label="Capital" value={fmtINR(p5.capital, { compact: true })} tone="default" testId="p5-capital" />
-        <Stat label="Value" value={fmtINR(p5.value, { compact: true })} tone="default" sub="holdings at cost" testId="p5-value" />
+        <Stat label="Value" value={fmtINR(p5.value, { compact: true })} tone="default" sub="invested (at cost)" testId="p5-value" />
         <Stat label="P&L" value={fmtINR(p5.pnl, { compact: true, sign: true })} tone={tone(p5.pnl)} testId="p5-pnl" />
         <Stat label="Momentum" value={m.regime || "—"} tone={m.regime === "RISK_ON" ? "bull" : "amber"} sub={`${(m.holdings || []).length} stocks · cash ${fmtINR(m.cash, { compact: true })}`} testId="p5-mom" />
         <Stat label="Condor sleeve" value={fmtINR(c.sleeve, { compact: true })} tone="cyan" sub={`${(c.open || []).length} open`} testId="p5-condor" />
@@ -1595,14 +1650,27 @@ function P5Tab({ p5 }) {
 
       <Panel title="Condor entry checks (latest)" className="p-0" testId="p5-signals">
         <table className="w-full"><thead><tr><th className={th}>Time</th><th className={th}>Expiry</th><th className={th}>DTE</th><th className={th}>IV</th><th className={th}>RV</th><th className={th}>VRP</th><th className={th}>Decision</th></tr></thead>
-          <tbody>{(c.signals || []).map((s, i) => (<tr key={i} className="border-t border-white/[0.04]"><td className={td}>{s.ts}</td><td className={td}>{s.expiry || "—"}</td><td className={td}>{s.dte ?? "—"}</td><td className={td}>{s.iv != null ? fmtNum(100 * s.iv, 1) : "—"}</td><td className={td}>{s.rv != null ? fmtNum(100 * s.rv, 1) : "—"}</td><td className={td}>{s.vrp != null ? fmtNum(100 * s.vrp, 1) : "—"}</td><td className={td}>{s.decision}</td></tr>))}</tbody></table>
+          <tbody>{(c.signals || []).length === 0 && (<tr><td colSpan={7} className={td}>No checks yet</td></tr>)}{(c.signals || []).slice(0, 10).map((s, i) => (<tr key={i} className="border-t border-white/[0.04]"><td className={td}>{s.ts}</td><td className={td}>{s.expiry || "—"}</td><td className={td}>{s.dte ?? "—"}</td><td className={td}>{s.iv != null ? fmtNum(100 * s.iv, 1) : "—"}</td><td className={td}>{s.rv != null ? fmtNum(100 * s.rv, 1) : "—"}</td><td className={td}>{s.vrp != null ? fmtNum(100 * s.vrp, 1) : "—"}</td><td className={td}>{s.decision}</td></tr>))}</tbody></table>
       </Panel>
 
-      <Panel title="Retired strategies (entries off — history kept)" testId="p5-retired">
-        <ul className="text-xs text-slate-400 space-y-1">
-          {(p5.retired || []).map((r) => (<li key={r.name}><span className="text-slate-200">{r.name}</span> — off since {r.since}: {r.why}</li>))}
-        </ul>
-      </Panel>
+        {/* Index dip-buying sleeve (added 2026-11-06, separate Rs2L paper book). ai_assisted: true */}
+      {p5.index_dip && (
+        <Panel title={`NIFTY dip-buying · ₹${fmtNum((p5.index_dip.value || 0) / 1e5)}L · ${(p5.index_dip.open || []).length ? "IN TRADE" : "waiting"}`} className="p-0" testId="p5-dip">
+          <div className="px-3 py-2 text-xs text-slate-400">Buys NIFTY (ETF-style) when RSI(2) &lt; 5 and NIFTY is above its 200-day average; sells on a close above the 5-day average or after 10 days. Backtest: few trades (~5/yr), ~69% won, small profit — experimental.</div>
+          <table className="w-full"><thead><tr>{["Day", "NIFTY", "RSI(2)", "200d", "Decision"].map((h) => <th key={h} className="px-3 py-2 text-left font-normal text-slate-500 uppercase tracking-wider text-[10px]">{h}</th>)}</tr></thead>
+            <tbody>{(p5.index_dip.signals || []).map((r) => (<tr key={r.day} className="border-t border-white/[0.04]">{[r.day, fmtNum(r.close, 0), fmtNum(r.rsi2, 1), fmtNum(r.ma200, 0), r.decision].map((v, i) => <td key={i} className="px-3 py-1.5 font-mono text-xs text-slate-200">{v}</td>)}</tr>))}</tbody></table>
+          {(p5.index_dip.closed || []).length > 0 && <div className="px-3 py-2 text-xs text-slate-300">Closed: {p5.index_dip.closed.length} trades · net {fmtINR(p5.index_dip.net, { sign: true })}</div>}
+        </Panel>
+      )}
+
+      <details data-testid="p5-retired-details">
+        <summary className="cursor-pointer text-[11px] text-slate-500 hover:text-slate-300 select-none">Retired strategies</summary>
+        <Panel title="Retired strategies (entries off — history kept)" testId="p5-retired" className="mt-2">
+          <ul className="text-xs text-slate-400 space-y-1">
+            {(p5.retired || []).map((r) => (<li key={r.name}><span className="text-slate-200">{r.name}</span> — off since {r.since}: {r.why}</li>))}
+          </ul>
+        </Panel>
+      </details>
     </div>
   );
 }

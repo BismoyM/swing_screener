@@ -9,6 +9,7 @@ const statusMeta = {
   amber: { dot: "amber", label: "Warn", tone: "text-warn" },
   red: { dot: "red", label: "Fail", tone: "text-bear" },
 };
+const SEV = { red: 0, amber: 1, green: 2 };
 const overallMeta = {
   PASS: { cls: "decision-go", dot: "green" },
   WARN: { cls: "decision-cautious", dot: "amber" },
@@ -40,7 +41,7 @@ export default function SystemHealth() {
       {/* Summary metrics — real check tallies + snapshot age */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-px bg-white/[0.06] border border-white/[0.08] mb-4">
         <Fresh icon={CheckCircle2} label="Checks Passing" value={`${data.checks_pass} / ${data.checks_total}`} state={data.checks_fail > 0 ? "red" : data.checks_warn > 0 ? "amber" : "green"} testId="sys-checks" />
-        <Fresh icon={Activity} label="Market" value={data.market_status || "—"} state={data.market_status === "OPEN" || data.market_status === "LIVE" ? "green" : "amber"} testId="sys-market" />
+        <Fresh icon={Activity} label="Market (session)" value={data.market_status || "—"} state={data.market_status === "OPEN" || data.market_status === "LIVE" ? "green" : "amber"} testId="sys-market" />
         <Fresh icon={Clock} label="Data Snapshot" value={data.data_age_str ? `${data.data_age_str} old` : "—"} state="amber" testId="sys-snapshot" />
       </div>
 
@@ -55,7 +56,8 @@ export default function SystemHealth() {
             </tr>
           </thead>
           <tbody>
-            {data.services?.map((s) => {
+            {/* ai_assisted: true — FAIL first, then WARN, then PASS */}
+            {[...(data.services || [])].sort((a, b) => (SEV[a.status] ?? 1) - (SEV[b.status] ?? 1)).map((s) => {
               const meta = statusMeta[s.status] || statusMeta.amber;
               return (
                 <tr key={s.key || s.name} className="border-b border-white/[0.04] hover:bg-[var(--bg-elevated)] transition-colors" data-testid={`service-${s.key || s.name}`}>

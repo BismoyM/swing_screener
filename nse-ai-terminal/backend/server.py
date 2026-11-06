@@ -1,5 +1,5 @@
 """
-NSE AI Trading Terminal — API Layer.
+Trading AI Terminal — API Layer.
 
 DEMO_MODE is enabled by default. In production, replace the demo_data.* calls
 with adapters to real business logic (opportunity_finder, regime, capital,
@@ -73,7 +73,7 @@ async def _live_or(live_fn, fallback_fn):
 logging.basicConfig(level=logging.INFO, format="%(asctime)s - %(name)s - %(levelname)s - %(message)s")
 logger = logging.getLogger(__name__)
 
-app = FastAPI(title="NSE AI Trading Terminal API")
+app = FastAPI(title="Trading AI Terminal API")
 api_router = APIRouter(prefix="/api")
 
 # ── Optional Mongo (lazy, non-fatal) ────────────────────────────────
@@ -93,7 +93,7 @@ if _mongo_url:
 @api_router.get("/")
 async def root():
     return {
-        "service": "NSE AI Trading Terminal",
+        "service": "Trading AI Terminal",
         "demo_mode": DEMO_MODE,
         "message": "Frontend should treat 'DEMO DATA' as simulated.",
     }

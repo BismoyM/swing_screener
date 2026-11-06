@@ -57,6 +57,10 @@ export default function Screener() {
   const [minVol, setMinVol] = useState("Any");
   const [ipoAge, setIpoAge] = useState("All");
   const [pattern, setPattern] = useState("All");
+  // ai_assisted: true — secondary filters collapsed; auto-open when any is non-default
+  const moreActive = minConf > 0 || minVol !== "Any" || ipoAge !== "All" || pattern !== "All";
+  const [moreOpen, setMoreOpen] = useState(moreActive);
+  const showMore = moreOpen || moreActive;
   const [colSort, setColSort] = useState(null); // column-header override {key, dir}
 
   const setupTypes = data?.setup_types || [];
@@ -161,13 +165,23 @@ export default function Screener() {
         </div>
       </div>
 
-      {/* Filter bar — row 2 */}
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-3">
+      <div className="text-[11px] text-slate-500 mb-2" data-testid="screener-research-note">Research view · swing paper entries retired</div>
+
+      {/* Filter bar — row 2 (collapsed) */}
+      <button
+        type="button"
+        onClick={() => setMoreOpen((o) => !o)}
+        className="text-[11px] text-slate-400 hover:text-slate-200 mb-2"
+        data-testid="screener-more-filters"
+      >
+        {showMore ? "More filters ▾" : "More filters ▸"}
+      </button>
+      {showMore && <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 mb-3">
         <SliderField label="Min Confidence" min={0} max={90} step={5} value={minConf} onChange={setMinConf} suffix="%" />
         <SelectField label="Min Volume" value={minVol} onChange={setMinVol} options={VOL_OPTS} />
         <SelectField label="IPO Age" value={ipoAge} onChange={setIpoAge} options={IPO_OPTS} />
         <SelectField label="Pattern" value={pattern} onChange={setPattern} options={PATTERN_OPTS} />
-      </div>
+      </div>}
 
       {/* Summary bar (reactive — mirrors dashboard.py screener-stats-bar) */}
       <div
@@ -177,12 +191,6 @@ export default function Screener() {
         {summary ? (
           <>
             <SummaryItem label="SHOWING" value={`${summary.n} / ${total}`} />
-            <span className="text-slate-700">·</span>
-            <SummaryItem label="AVG SCORE" value={fmtNum(summary.avgScore, 0)} />
-            <span className="text-slate-700">·</span>
-            <SummaryItem label="AVG R:R" value={`${fmtNum(summary.avgRr, 1)}×`} />
-            <span className="text-slate-700">·</span>
-            <SummaryItem label="AVG CONF" value={`${fmtNum(summary.avgConf, 0)}%`} />
           </>
         ) : (
           <span className="text-slate-500 mx-auto">⚠️ No stocks match your filters — try relaxing the criteria</span>

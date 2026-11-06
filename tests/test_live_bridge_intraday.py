@@ -1,4 +1,4 @@
-"""Offline tests for the NSE AI terminal's intraday feed (nse-ai-terminal/backend/live_bridge.py)."""
+"""Offline tests for the Trading AI Terminal's intraday feed (nse-ai-terminal/backend/live_bridge.py)."""
 import json
 import os
 import sqlite3

@@ -20,14 +20,22 @@ export const GlobalSearch = ({ open, onOpenChange }) => {
     onOpenChange(false);
   };
 
+  // ai_assisted: true — shortcuts mirror the visible sidebar (retired pages omitted)
   const pages = [
-    { label: "Overview", path: "/", icon: LayoutDashboard },
+    { label: "Home", path: "/", icon: LayoutDashboard },
     { label: "Market", path: "/market", icon: BarChart3 },
-    { label: "Screener", path: "/screener", icon: SearchIcon },
+    { label: "Today's Movers", path: "/movers", icon: BarChart3 },
+    { label: "Paper Books (P5 & Options)", path: "/paper", icon: FlaskConical },
     { label: "Portfolio", path: "/portfolio", icon: Briefcase },
-    { label: "Paper Trading", path: "/paper", icon: FlaskConical },
-    { label: "Alerts", path: "/alerts", icon: Bell },
-    { label: "System Health", path: "/system", icon: Server },
+    { label: "Mutual Funds", path: "/mf", icon: Briefcase },
+    { label: "Journal", path: "/journal", icon: Briefcase },
+    { label: "Tax", path: "/tax", icon: Briefcase },
+    { label: "Screener", path: "/screener", icon: SearchIcon },
+    { label: "IPO", path: "/ipo", icon: SearchIcon },
+    { label: "52W Levels", path: "/levels-52w", icon: BarChart3 },
+    { label: "Intel", path: "/intel", icon: SearchIcon },
+    { label: "Radar", path: "/radar", icon: SearchIcon },
+    { label: "System", path: "/system", icon: Server },
   ];
 
   return (
@@ -48,7 +56,7 @@ export const GlobalSearch = ({ open, onOpenChange }) => {
             <CommandItem key={s.symbol} value={`${s.symbol} ${s.name}`} onSelect={() => go(`/stock/${s.symbol}`)}>
               <span className="font-mono text-[var(--accent-cyan)] mr-2">{s.symbol}</span>
               <span className="text-slate-400 text-xs">{s.name}</span>
-              <span className="ml-auto font-mono text-xs text-slate-500">SCORE {s.score}</span>
+              <span className="ml-auto font-mono text-xs text-slate-500">screener {s.score}</span>
             </CommandItem>
           ))}
         </CommandGroup>

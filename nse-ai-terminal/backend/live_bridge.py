@@ -4296,12 +4296,24 @@ def _collect_p5() -> Dict[str, Any]:
     con.setdefault("trades", 0); con.setdefault("net", 0.0); con.setdefault("wins", 0)
     con["sleeve"] = con["capital"] + con["net"]
 
+    dip: Dict[str, Any] = {"capital": 200000.0, "open": [], "closed": [], "signals": [], "net": 0.0}
+    c = _ro(os.path.join(home, "index_dip_paper.db"))
+    if c is not None:
+        try:
+            dip["open"] = [dict(r) for r in c.execute("SELECT * FROM dip_positions WHERE status='OPEN'")]
+            dip["closed"] = [dict(r) for r in c.execute("SELECT * FROM dip_positions WHERE status='CLOSED' ORDER BY id DESC LIMIT 20")]
+            dip["signals"] = [dict(r) for r in c.execute("SELECT * FROM dip_signals ORDER BY day DESC LIMIT 10")]
+            dip["net"] = float(c.execute("SELECT COALESCE(SUM(net),0) FROM dip_positions WHERE status='CLOSED'").fetchone()[0])
+        finally:
+            c.close()
+    dip["value"] = dip["capital"] + dip["net"]
+
     total_cap = mom["capital"] + con["capital"]
     total_val = mom["equity_at_cost"] + con["sleeve"]
     return {
         "name": "P5 - monthly momentum + BANKNIFTY condor",
         "capital": total_cap, "value": total_val, "pnl": total_val - total_cap,
-        "momentum": mom, "condor": con, "retired": P5_RETIRED,
+        "momentum": mom, "condor": con, "index_dip": dip, "retired": P5_RETIRED,
         "backtest": {"window": "Nov-2023 to Sep-2026", "start": 400000, "end": 701558, "cagr_pct": 21.2,
                      "win_pct": 64, "losing_months": "6 of 35", "max_dd_pct": -9.4,
                      "expected_forward": "about 10-13%/yr (backtest window is partly in-sample)"},

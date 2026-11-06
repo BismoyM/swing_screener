@@ -166,7 +166,7 @@ export default function StockWorkspace() {
             <header className="flex items-center justify-between px-4 h-9 border-b border-white/[0.06]">
               <div className="flex items-center gap-2">
                 <Target size={14} className="accent-cyan" strokeWidth={1.6} />
-                <h3 className="text-[11px] tracking-[0.16em] uppercase font-medium text-slate-400">Trade Plan</h3>
+                <h3 className="text-[11px] tracking-[0.16em] uppercase font-medium text-slate-400">Swing plan (reference)</h3>
               </div>
               <span className={`px-2 py-0.5 border rounded-sm font-mono text-[11px] font-semibold ${risk.cls}`}>
                 {risk.label}
@@ -179,9 +179,6 @@ export default function StockWorkspace() {
               <PlanRow label="Target 2" value={fmtINR(tp.target2)} tone="bull" />
               {tp.target3 > 0 && <PlanRow label="Target 3" value={fmtINR(tp.target3)} tone="bull" />}
               <div className="my-2 border-t border-white/[0.06]" />
-              <PlanRow label="Quantity" value={fmtNum(tp.qty, 0)} />
-              <PlanRow label="Capital" value={fmtINR(tp.capital_deployed, { compact: true })} />
-              <PlanRow label="Risk Amount" value={fmtINR(tp.risk_amount, { compact: true })} tone="warn" />
               <PlanRow label="Risk : Reward" value={`1 : ${fmtNum(tp.rr_ratio, 1)}`} tone="cyan" />
               <div className="my-2 border-t border-white/[0.06]" />
               {data.ret_1m != null && (
@@ -190,12 +187,21 @@ export default function StockWorkspace() {
               {data.vol_ratio != null && (
                 <PlanRow label="Volume vs Avg" value={`${fmtNum(data.vol_ratio, 1)}×`} />
               )}
-              {data.expected_holding_days != null && (
-                <PlanRow label="Est. Hold" value={`${fmtNum(data.expected_holding_days, 0)} days`} />
-              )}
-              {data.ipo_age_days != null && (
-                <PlanRow label="IPO Age" value={`${fmtNum(data.ipo_age_days, 0)} days`} />
-              )}
+              {/* ai_assisted: true — sizing rows collapsed */}
+              <details className="pt-1">
+                <summary className="cursor-pointer text-[11px] text-slate-500 hover:text-slate-300">Sizing details</summary>
+                <div className="space-y-1 pt-1">
+                  <PlanRow label="Quantity" value={fmtNum(tp.qty, 0)} />
+                  <PlanRow label="Capital" value={fmtINR(tp.capital_deployed, { compact: true })} />
+                  <PlanRow label="Risk Amount" value={fmtINR(tp.risk_amount, { compact: true })} tone="warn" />
+                  {data.expected_holding_days != null && (
+                    <PlanRow label="Est. Hold" value={`${fmtNum(data.expected_holding_days, 0)} days`} />
+                  )}
+                  {data.ipo_age_days != null && (
+                    <PlanRow label="IPO Age" value={`${fmtNum(data.ipo_age_days, 0)} days`} />
+                  )}
+                </div>
+              </details>
             </div>
           </section>
 

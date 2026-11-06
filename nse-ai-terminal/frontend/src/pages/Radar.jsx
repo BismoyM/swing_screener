@@ -24,6 +24,8 @@ function SummaryStat({ value, label, tone = "text-white" }) {
 export default function Radar() {
   const navigate = useNavigate();
   const [tab, setTab] = useState(0);
+  // ai_assisted: true — Themes (2) and Case Studies (3) live behind a "More" toggle.
+  const [moreOpen, setMoreOpen] = useState(false);
   const { data, isLoading, isFetching, refetch, dataUpdatedAt } = useQuery({
     queryKey: ["radar"],
     queryFn: endpoints.radar,
@@ -75,11 +77,7 @@ export default function Radar() {
 
       <div className="flex items-start gap-2 text-[11px] text-warn bg-[rgba(245,158,11,0.06)] border border-[rgba(245,158,11,0.2)] rounded-sm px-3 py-2 mb-4">
         <AlertTriangle size={13} className="mt-0.5 shrink-0" />
-        <span>
-          <strong>RESEARCH ONLY — NOT A BUY RECOMMENDATION.</strong> This radar identifies companies that may be undergoing
-          business transformations. Data may be incomplete or delayed. VIVEK and OUR signals are read-only context and do
-          not drive transformation scores.
-        </span>
+        <span>Read-only research watchlist. Not a buy list.</span>
       </div>
 
       {/* Current-run badge — canonical run identity shared with the dashboard */}
@@ -109,7 +107,7 @@ export default function Radar() {
 
       {/* Sub-tab nav */}
       <div className="flex gap-1 border-b border-white/[0.08] mb-4 overflow-x-auto">
-        {TABS.map((t, i) => (
+        {TABS.map((t, i) => ((i === 2 || i === 3) && !(moreOpen || tab === 2 || tab === 3)) ? null : (
           <button
             key={t}
             onClick={() => setTab(i)}
@@ -121,6 +119,13 @@ export default function Radar() {
             {t}
           </button>
         ))}
+        <button
+          onClick={() => setMoreOpen((v) => !v)}
+          className="px-3 py-2 text-[11px] whitespace-nowrap border-b-2 -mb-px border-transparent text-slate-600 hover:text-slate-300"
+          data-testid="radar-more-toggle"
+        >
+          {moreOpen || tab === 2 || tab === 3 ? "Less ◂" : "More ▸"}
+        </button>
       </div>
 
       {tab === 0 && <RadarTable candidates={candidates} navigate={navigate} />}

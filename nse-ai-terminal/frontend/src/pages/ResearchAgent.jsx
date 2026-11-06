@@ -3,6 +3,7 @@ import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { endpoints } from "../lib/api";
 import { fmtNum } from "../lib/format";
 import { PageHeader } from "./Market";
+import { RetiredBanner } from "../components/RetiredBanner"; // ai_assisted: true
 import { ChevronDown, ChevronRight, Sparkles, CheckCircle2, AlertCircle, ShieldCheck } from "lucide-react";
 
 const SIGNOFF_TS = 60;
@@ -56,13 +57,14 @@ export default function ResearchAgent() {
   return (
     <div className="p-4 min-h-full" data-testid="research-agent-page">
       <PageHeader title="Research Agent" subtitle="Autonomous thesis-scoring + human sign-off queue" />
+      <RetiredBanner>Retired: research-agent sign-off pipeline is archived. History only.</RetiredBanner>
 
       <div className="grid grid-cols-2 md:grid-cols-5 gap-px bg-white/[0.06] border border-white/[0.08] mb-4">
         <Metric label="Candidates" value={s.total} tone="default" />
-        <Metric label="Ready for V2" value={s.ready} tone="bull" />
+        <Metric label="Ready for review" value={s.ready} tone="bull" />
         <Metric label="Need sign-off" value={s.needs_review} tone="warn" />
         <Metric label="Signed off" value={s.signed_off} tone="cyan" />
-        <Metric label="Avg TS Score" value={fmtNum(s.avg_ts_score, 1)} tone="violet" />
+        <Metric label="Avg thesis score" value={fmtNum(s.avg_ts_score, 1)} tone="violet" />
       </div>
 
       <div className="flex items-center gap-2 mb-3">

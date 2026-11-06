@@ -14,7 +14,7 @@ export default function MutualFunds() {
 
   return (
     <div className="p-4 min-h-full" data-testid="mf-page">
-      <PageHeader title="Mutual Funds" subtitle={`${s.funds} funds · SIP ${fmtINR(s.monthly_sip, { compact: true })}/mo · NAV ${s.nav_date || ""}`} />
+      <PageHeader title="Mutual Funds" subtitle={`${s.funds} funds · NAV ${s.nav_date || ""}`} />
 
       <div className="grid grid-cols-2 md:grid-cols-5 gap-px bg-white/[0.06] border border-white/[0.08] mb-4">
         <Metric label="Invested" value={fmtINR(s.invested, { compact: true })} tone="default" />

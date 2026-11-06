@@ -18,7 +18,7 @@ export default function Journal() {
     <div className="p-4 min-h-full" data-testid="journal-page">
       <PageHeader
         title="Journal"
-        subtitle={`${s.closed_trades} closed · ${s.open_trades} open · realized ${fmtINR(s.realized_pnl, { compact: true, sign: true })}`}
+        subtitle={`${s.closed_trades} closed · ${s.open_trades} open`}
       />
 
       <div className="grid grid-cols-2 md:grid-cols-6 gap-px bg-white/[0.06] border border-white/[0.08] mb-4">
@@ -71,7 +71,7 @@ export default function Journal() {
               ))}
             </div>
           </Panel>
-          <Panel title="Setup Edge" testId="journal-setups">
+          <Panel title="Setup Edge (history)" testId="journal-setups">
             <div className="space-y-2.5">
               {data.setup_breakdown?.map((b) => (
                 <div key={b.setup} className="flex items-center justify-between text-[12px]">

@@ -4,6 +4,7 @@ import { endpoints } from "../lib/api";
 import { fmtNum, fmtPct, changeColor } from "../lib/format";
 import { Panel } from "../components/Panel";
 import { PageHeader } from "./Market";
+import { RetiredBanner } from "../components/RetiredBanner"; // ai_assisted: true
 import { LivePrice } from "../components/LivePrice";
 
 // intraday_v2 "selective strength": one decision a day at 10:30 (see backend get_intraday_live)
@@ -35,11 +36,12 @@ export default function Intraday() {
   const cands = data.candidates || [];
   const bought = cands.filter((c) => c.decision === "BOUGHT").length;
   const nifty = data.nifty_ret === null || data.nifty_ret === undefined ? null : 100 * data.nifty_ret;
-  const decisionNote = data.stale && data.decision_date ? ` · names below are from the ${data.decision_date} decision` : "";
+  const decisionNote = data.stale && data.decision_date ? ` · last decision was on ${data.decision_date}` : "";
 
   return (
     <div className="p-4 min-h-full" data-testid="intraday-page">
-      <PageHeader title="Intraday · Selective Strength" subtitle={`${data.message || ""}${decisionNote}`} />
+      <PageHeader title="Intraday (retired) · Selective Strength" subtitle={`${data.message || ""}${decisionNote}`} />
+      <RetiredBanner>Retired 2026-11: intraday v2 book closed, no new entries. History only.</RetiredBanner>
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-px bg-white/[0.06] border border-white/[0.08] mb-4">
         <Metric label="Status" value={(data.status || "—").replace("_", " ")} tone={STATUS_TONE[data.status] || "default"} />
@@ -48,7 +50,7 @@ export default function Intraday() {
         <Metric label="Bought" value={bought} tone="bull" />
       </div>
 
-      <Panel title="10:30 decision" className="p-0" testId="intraday-table">
+      <Panel title="Last 10:30 decision" className="p-0" testId="intraday-table">
         <div className="overflow-x-auto">
           <table className="w-full border-collapse min-w-[900px]">
             <thead>

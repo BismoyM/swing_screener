@@ -26,7 +26,7 @@ export default function Portfolio() {
 
   return (
     <div className="p-4 min-h-full" data-testid="portfolio-page">
-      <PageHeader title="Portfolio" subtitle={`${t.positions_open} open · ${t.holdings_count} holdings · heat ${t.portfolio_heat}`} />
+      <PageHeader title="Portfolio" subtitle={`${t.holdings_count} holdings`} />
 
       {/* Command Center — full portfolio (long-term holdings + open trades), mirrors platform hero */}
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-px bg-white/[0.06] border border-white/[0.08] mb-4" data-testid="pf-command-center">
@@ -35,8 +35,8 @@ export default function Portfolio() {
         {t.avg_r != null && <Metric label="Avg R" value={`${fmtNum(t.avg_r, 2)}R`} sub="realized" tone="default" testId="pf-avgr" />}
         <Metric label="Deployed" value={fmtINR(t.deployed, { decimals: 0 })} sub={`${t.deployed_pct}% of ${fmtINR(t.total_capital, { decimals: 0 })}`} tone="warn" testId="pf-deployed" />
         <Metric label="Cash" value={fmtINR(t.cash, { decimals: 0 })} sub={`${t.cash_pct}% free`} tone="bull" testId="pf-cash" />
-        <Metric label="Positions" value={`${t.positions_open} / ${t.max_positions}`} sub={`${t.holdings_count} holdings`} tone="default" testId="pf-positions" />
-        <Metric label="Heat" value={t.portfolio_heat} sub={`${t.deployed_pct}% deployed`} tone={heatTone} testId="pf-heat" />
+        <Metric label="Positions" value={`${t.positions_open} / ${t.max_positions}`} tone="default" testId="pf-positions" />
+        <Metric label="Heat" value={t.portfolio_heat} sub="risk level" tone={heatTone} testId="pf-heat" />
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-4">

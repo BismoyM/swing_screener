@@ -78,33 +78,35 @@ export default function Intel() {
         </Panel>
       </div>
 
-      {/* Sub-tab bar */}
-      <div className="flex items-center gap-1 mb-4 border-b border-white/[0.08] overflow-x-auto" data-testid="intel-subtabs">
-        {SUBTABS.map((t) => (
-          <button
-            key={t}
-            onClick={() => setTab(t)}
-            data-testid={`subtab-${t}`}
-            className={`px-3 py-2 text-[12px] font-medium whitespace-nowrap border-b-2 -mb-px transition-colors ${
-              tab === t
-                ? "border-[var(--accent-cyan)] text-white"
-                : "border-transparent text-slate-500 hover:text-slate-300"
-            }`}
-          >
-            {t}
-          </button>
-        ))}
-      </div>
+      {/* ai_assisted: true — Sector Rotation always visible; PEAD + Re-entry are
+          reference-only (swing entries retired) and live in a closed section. */}
+      <SectorTable data={data} open={open} setOpen={setOpen} />
 
-      {tab === "Sector Rotation" && (
-        <SectorTable data={data} open={open} setOpen={setOpen} />
-      )}
-      {tab === "PEAD + Momentum" && (
-        <PeadPanel pead={pead} rows={peadRows} isLive={isLive} />
-      )}
-      {tab === "Re-entry" && (
-        <ReentryPanel rows={reentry} isLive={isLive} />
-      )}
+      <details className="mt-4 terminal-panel" data-testid="intel-signals-ref">
+        <summary className="px-3 py-2 text-[11px] uppercase tracking-wider text-slate-500 cursor-pointer select-none">
+          Signals (reference · swing entries retired)
+        </summary>
+        <div className="p-3">
+          <div className="flex items-center gap-1 mb-4 border-b border-white/[0.08] overflow-x-auto" data-testid="intel-subtabs">
+            {SUBTABS.filter((t) => t !== "Sector Rotation").map((t) => (
+              <button
+                key={t}
+                onClick={() => setTab(t)}
+                data-testid={`subtab-${t}`}
+                className={`px-3 py-2 text-[12px] font-medium whitespace-nowrap border-b-2 -mb-px transition-colors ${
+                  tab === t
+                    ? "border-[var(--accent-cyan)] text-white"
+                    : "border-transparent text-slate-500 hover:text-slate-300"
+                }`}
+              >
+                {t}
+              </button>
+            ))}
+          </div>
+          {tab !== "Re-entry" && <PeadPanel pead={pead} rows={peadRows} isLive={isLive} />}
+          {tab === "Re-entry" && <ReentryPanel rows={reentry} isLive={isLive} />}
+        </div>
+      </details>
     </div>
   );
 }
@@ -186,12 +188,12 @@ function PeadPanel({ pead, rows, isLive }) {
   return (
     <div>
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-4">
-        <Kpi label="Buy Signals" value={pead.buy_count ?? "—"} tone="text-bull" />
+        <Kpi label="Candidates" value={pead.buy_count ?? "—"} tone="text-bull" />
         <Kpi label="Watch" value={pead.watch_count ?? "—"} tone="text-warn" />
         <Kpi label="Top Sector" value={pead.top_sector || "—"} />
         <Kpi label="Scan Time" value={scanTime} tone="text-slate-300" />
       </div>
-      <Panel title={`PEAD + Momentum · ${rows.length} signals`} className="p-0" testId="intel-pead">
+      <Panel title={`PEAD + Momentum · ${rows.length} candidates`} className="p-0" testId="intel-pead">
         {!isLive && (
           <div className="px-3 py-2 text-[11px] text-warn border-b border-white/[0.06]">
             Live PEAD scan unavailable — showing last-known intel.

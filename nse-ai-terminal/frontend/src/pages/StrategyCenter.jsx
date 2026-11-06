@@ -3,6 +3,7 @@ import { endpoints } from "../lib/api";
 import { fmtPct, fmtNum } from "../lib/format";
 import { Panel } from "../components/Panel";
 import { PageHeader } from "./Market";
+import { RetiredBanner } from "../components/RetiredBanner"; // ai_assisted: true
 import { AlertTriangle, Bot } from "lucide-react";
 
 // ── tone helpers ────────────────────────────────────────────────────────────
@@ -80,12 +81,9 @@ export default function StrategyCenter() {
   return (
     <div className="p-4 min-h-full" data-testid="strategy-page">
       <div className="flex items-center justify-between flex-wrap gap-2">
-        <PageHeader title="📋 Strategy Decision" subtitle="VIVEK primary · CONFLUENCE · OUR shadow · Kronos discoveries" />
-        <div className="flex items-center gap-2">
-          {isDemo ? <Badge tone="amber">Demo</Badge> : <Badge tone="green">Live</Badge>}
-          {data.stale && !isDemo && <Badge tone="amber">Cached</Badge>}
-        </div>
+        <PageHeader title="Strategy Decision" subtitle="Retired strategies (history)" />
       </div>
+      <RetiredBanner>Retired 2026-11: Vivek / Phase-9 entries are off. History only.</RetiredBanner>
 
       {/* Meta row */}
       <div className="text-[11px] font-mono text-slate-400 mb-3 flex items-center gap-2 flex-wrap">
@@ -98,6 +96,9 @@ export default function StrategyCenter() {
         </span>
       </div>
 
+      {/* ai_assisted: true — retired panels collapsed by default */}
+      <details open={false} className="mb-4" data-testid="strategy-retired-panels">
+        <summary className="cursor-pointer select-none text-[11px] uppercase tracking-[0.14em] text-slate-500 hover:text-slate-300 mb-3">Retired signal panels</summary>
       {/* Stale banner */}
       {isStale && (
         <div className="mb-4 flex items-start gap-2 rounded-md border border-[rgba(245,158,11,0.30)] bg-[rgba(245,158,11,0.08)] px-3 py-2.5" data-testid="strategy-stale">
@@ -111,7 +112,7 @@ export default function StrategyCenter() {
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-4">
         {/* VIVEK PRIMARY */}
-        <Panel title="🏅 VIVEK Primary" testId="strategy-vivek">
+        <Panel title="VIVEK Primary" testId="strategy-vivek">
           <div className="mb-2 flex items-center gap-2">
             <Badge tone={actionTone(vp.label)}>{vp.label || vp.action || "WAIT"}</Badge>
             <span className="text-[11px] text-slate-500">{vp.sub}</span>
@@ -144,7 +145,7 @@ export default function StrategyCenter() {
         </Panel>
 
         {/* CONFLUENCE */}
-        <Panel title="⭐ Confluence" testId="strategy-confluence">
+        <Panel title="Confluence" testId="strategy-confluence">
           <div className="text-[10px] tracking-[0.14em] uppercase text-slate-500 mb-2">VIVEK + OUR agree</div>
           {confluence.length ? (
             <div className="flex flex-wrap gap-1.5">
@@ -158,7 +159,7 @@ export default function StrategyCenter() {
         </Panel>
 
         {/* OUR RESEARCH / SHADOW */}
-        <Panel title="🔬 Our Research / Shadow" testId="strategy-shadow">
+        <Panel title="Our Research / Shadow" testId="strategy-shadow">
           <div className="text-[11px] text-warn mb-2 flex items-center gap-1">
             <AlertTriangle size={12} /> NOT VIVEK-approved. Research / shadow only.
           </div>
@@ -179,6 +180,7 @@ export default function StrategyCenter() {
           )}
         </Panel>
       </div>
+      </details>
 
       {/* KRONOS DISCOVERIES */}
       <Panel
@@ -200,7 +202,7 @@ export default function StrategyCenter() {
         )}
         {kronos.available === false ? (
           <div className="text-[12px] text-slate-500 py-2">
-            🤖 Kronos — confirmation layer unavailable this run (pipeline continued; no other section affected).
+            Kronos — confirmation layer unavailable this run (pipeline continued; no other section affected).
           </div>
         ) : discoveries.length === 0 ? (
           <div className="text-[12px] text-slate-500 py-2">No favorable Kronos discoveries today.</div>
@@ -225,7 +227,7 @@ export default function StrategyCenter() {
           </div>
         )}
         <div className="text-[10px] text-slate-600 mt-3 leading-relaxed border-t border-white/[0.06] pt-2">
-          Research / discovery only — Kronos never creates a BUY/ENTRY and never affects any score (Conviction, OUR, VIVEK). Not a multibagger predictor.
+          Research only: Kronos never creates an entry or changes any score.
         </div>
       </Panel>
     </div>

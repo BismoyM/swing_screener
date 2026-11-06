@@ -57,13 +57,12 @@ export default function Tax() {
               </table>
             )}
           </Panel>
+          {/* ai_assisted: true — disclaimer folded into footnote */}
+          <p className="mt-2 text-[11px] text-slate-500 leading-relaxed" data-testid="tax-disclaimer">{data.disclaimer}</p>
         </div>
         <div className="lg:col-span-5 space-y-4">
           <Panel title="F&O / Options Income" testId="tax-fno-note">
             <p className="text-[12px] text-slate-400 leading-relaxed">{data.fno_note}</p>
-          </Panel>
-          <Panel title="Disclaimer" testId="tax-disclaimer">
-            <p className="text-[12px] text-slate-500 leading-relaxed">{data.disclaimer}</p>
           </Panel>
         </div>
       </div>

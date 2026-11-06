@@ -5,7 +5,7 @@ const PATTERNS = [
     rows: [
       ["WHAT IS CHANGING?", "Revenue grew 28% YoY (DERIVED), EBITDA margin expanded 3pp (DERIVED), Defence Indigenisation (SECTOR_CLASSIFIED)"],
       ["BUSINESS QUALITY", "ROE 18%, D/E 0.3, FCF positive"],
-      ["MARKET CONFIRMATION", "OUR 72, RSI 58, Vol ratio 2.1x, above 200DMA"],
+      ["MARKET CONFIRMATION", "RSI 58, Vol ratio 2.1x, above 200DMA"],
       ["WHAT TO WATCH", "Order book confirmation (currently DATA_UNAVAILABLE), sustained margin in next quarter"],
     ],
   },
@@ -14,7 +14,7 @@ const PATTERNS = [
     rows: [
       ["WHAT IS CHANGING?", "PAT moved from −₹25Cr to +₹18Cr (DERIVED = HIGH confidence)"],
       ["BUSINESS QUALITY", "D/E falling but still 1.8x, FCF marginal"],
-      ["MARKET CONFIRMATION", "OUR 45, still below 200DMA"],
+      ["MARKET CONFIRMATION", "Still below 200DMA"],
       ["WHAT TO WATCH", "D/E reduction, FCF turning positive, 3 consecutive profitable quarters"],
     ],
   },
