@@ -65,7 +65,7 @@ export const TopBar = () => {
             <div className="w-6 h-6 flex items-center justify-center bg-[var(--accent-cyan)]/10 border border-[var(--accent-cyan)]/30 rounded-sm">
               <Activity size={13} className="text-[var(--accent-cyan)]" strokeWidth={2} />
             </div>
-            <span className="text-[13px] tracking-[0.14em] font-medium text-white">NSE AI TERMINAL</span>
+            <span className="text-[13px] tracking-[0.14em] font-medium text-white">TRADING AI TERMINAL</span>
           </div>
         </div>
 

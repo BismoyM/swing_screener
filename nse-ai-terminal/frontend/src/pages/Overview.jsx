@@ -152,64 +152,6 @@ export default function Overview() {
       </div>
 
       {/* Retired swing signals — collapsed, history only */}
-      <details data-testid="home-retired" className="terminal-panel">
-        <summary className="cursor-pointer select-none px-4 h-10 flex items-center text-[11px] tracking-[0.16em] uppercase text-amber-500/70 hover:text-amber-400">
-          Swing signals (retired · history only)
-        </summary>
-        <div className="p-4 space-y-4 opacity-80">
-          <p className="text-[12px] text-slate-500">Vivek / Phase-9 / swing entries are off since 2026-11. Shown for reference.</p>
-          <div className="flex flex-wrap items-center gap-3">
-            <div className={`flex flex-col px-4 py-2 border rounded-md ${actionTone[data.today_action] || ""}`} data-testid="today-action">
-              <span className="text-[10px] tracking-[0.2em] uppercase opacity-70">Today's Action</span>
-              <span className="font-mono text-lg font-semibold tracking-tight">{actionLabel[data.today_action] || "—"}</span>
-            </div>
-            <span className="edge-badge" data-testid="our-edge-count">
-              <Zap size={9} className="inline mr-1 -mt-0.5" />
-              {data.our_edge_today ?? 0} Our Edge (Phase-9, retired)
-            </span>
-          </div>
-          {data.action_reason && (
-            <div>
-              <div className="text-[10px] tracking-[0.18em] uppercase text-slate-500 mb-1">Action reason</div>
-              <p className="text-[13px] text-slate-400 leading-relaxed">{data.action_reason}</p>
-            </div>
-          )}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-px bg-white/[0.06] border border-white/[0.08]">
-            <Kpi
-              icon={Target}
-              label="Top Opportunity"
-              value={data.top_opportunity?.symbol}
-              hint={`Score ${data.top_opportunity?.score ?? "—"} · ${data.top_opportunity?.signal?.replace("_", " ") ?? "—"}`}
-              tone="cyan"
-              testId="kpi-top"
-              to={data.top_opportunity?.symbol ? `/stock/${data.top_opportunity.symbol}` : undefined}
-            />
-            <Kpi
-              icon={Wallet}
-              label="Available Cash"
-              value={fmtINR(cap.available_cash, { compact: true, decimals: 2 })}
-              hint={`Risk ${cap.risk_per_trade_pct}% · ${fmtINR(cap.max_risk_per_trade, { compact: true, decimals: 2 })}/trade`}
-              tone="default"
-              testId="kpi-cash"
-            />
-            <Kpi
-              icon={Flame}
-              label="Portfolio Heat"
-              value={data.portfolio_heat}
-              hint={`Deployed ${cap.deployed_pct}% · ${fmtINR(cap.deployed, { compact: true, decimals: 2 })}`}
-              tone="bull"
-              testId="kpi-heat"
-              bar={cap.deployed_pct}
-            />
-          </div>
-          <Panel title="Daily Lesson" testId="daily-lesson">
-            <div className="flex gap-3">
-              <GraduationCap size={18} className="accent-cyan shrink-0 mt-0.5" strokeWidth={1.5} />
-              <p className="text-[13px] text-slate-300 leading-relaxed">{data.daily_lesson}</p>
-            </div>
-          </Panel>
-        </div>
-      </details>
     </div>
   );
 }

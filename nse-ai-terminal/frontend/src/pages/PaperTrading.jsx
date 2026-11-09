@@ -44,7 +44,7 @@ export default function PaperTrading() {
   const qc = useQueryClient();
   const initialTab = (() => {
     const t = new URLSearchParams(window.location.search).get("tab");
-    return SUBTABS.includes(t) ? t : "P5 Strategy";
+    return ACTIVE_TABS.includes(t) ? t : "P5 Strategy";
   })();
   const [tab, setTab] = useState(initialTab);
   const [showArchive, setShowArchive] = useState(ARCHIVE_TABS.includes(initialTab));
@@ -189,30 +189,7 @@ export default function PaperTrading() {
             {t}
           </button>
         ))}
-        <button
-          onClick={() => setShowArchive((v) => !v)}
-          data-testid="subtab-archive-toggle"
-          className="ml-2 px-2 py-2 text-[11px] text-slate-500 hover:text-slate-300 whitespace-nowrap"
-        >
-          {showArchive ? "Archive ▾" : "Archive ▸"}
-        </button>
       </div>
-      {showArchive && (
-        <div className="flex items-center gap-1 -mt-3 mb-4 overflow-x-auto" data-testid="paper-archive-tabs">
-          {ARCHIVE_TABS.map((t) => (
-            <button
-              key={t}
-              onClick={() => setTab(t)}
-              data-testid={`subtab-${t}`}
-              className={`px-2 py-1 text-[11px] whitespace-nowrap rounded-sm transition-colors ${
-                tab === t ? "bg-white/[0.06] text-slate-300" : "text-slate-500 hover:text-slate-300"
-              }`}
-            >
-              {t}
-            </button>
-          ))}
-        </div>
-      )}
 
       {ARCHIVE_TABS.includes(tab) && <RetiredBanner note={ARCHIVE_NOTES[tab]} />}
       {tab === "P5 Strategy" && <P5Tab p5={p5} />}
@@ -1618,6 +1595,21 @@ function P5Tab({ p5 }) {
         <Stat label="Condor trades" value={`${c.wins ?? 0}/${c.trades ?? 0} won`} tone={tone(c.net)} sub={fmtINR(c.net, { compact: true, sign: true })} testId="p5-ctrades" />
       </div>
 
+      {/* What happens next — plain-language status per sleeve. ai_assisted: true */}
+      {(p5.next_steps || []).length > 0 && (
+        <Panel title="What happens next" testId="p5-next">
+          <div className="grid md:grid-cols-3 gap-3">
+            {p5.next_steps.map((n) => (
+              <div key={n.book} className="border border-white/[0.08] p-3">
+                <div className="text-[11px] uppercase tracking-wider text-slate-500 mb-1">{n.book}</div>
+                <div className="text-xs text-slate-200 mb-1">{n.now}</div>
+                <div className="text-xs accent-cyan">{n.next}</div>
+              </div>
+            ))}
+          </div>
+        </Panel>
+      )}
+
       <Panel title="How P5 works" testId="p5-rules">
         <ul className="text-xs text-slate-300 space-y-1 list-disc pl-5">
           <li><b>Momentum (₹2L)</b>: first week of each month buy the 10 F&amp;O stocks with the best 12-month return (~₹20k each); all cash (6% liquid yield) when NIFTY is below its 200-day average.</li>
@@ -1663,14 +1655,6 @@ function P5Tab({ p5 }) {
         </Panel>
       )}
 
-      <details data-testid="p5-retired-details">
-        <summary className="cursor-pointer text-[11px] text-slate-500 hover:text-slate-300 select-none">Retired strategies</summary>
-        <Panel title="Retired strategies (entries off — history kept)" testId="p5-retired" className="mt-2">
-          <ul className="text-xs text-slate-400 space-y-1">
-            {(p5.retired || []).map((r) => (<li key={r.name}><span className="text-slate-200">{r.name}</span> — off since {r.since}: {r.why}</li>))}
-          </ul>
-        </Panel>
-      </details>
     </div>
   );
 }

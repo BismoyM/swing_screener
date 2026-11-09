@@ -25,7 +25,7 @@ import {
   ChevronDown,
 } from "lucide-react";
 
-// ai_assisted: true — grouped sidebar; retired pages live in a collapsed "Retired (history)" group
+// ai_assisted: true — grouped sidebar; retired pages removed from nav 2026-11-10 (still routable by URL)
 const groups = [
   {
     title: "Today",
@@ -38,7 +38,7 @@ const groups = [
   {
     title: "Strategies",
     items: [
-      { to: "/paper", label: "Paper Books", sub: "P5 · Options", icon: FlaskConical, testId: "nav-paper" },
+      { to: "/paper", label: "Paper Trading", sub: "P5 · Dip · Options", icon: FlaskConical, testId: "nav-paper" },
     ],
   },
   {
@@ -67,20 +67,6 @@ const groups = [
       { to: "/intel", label: "Intel", icon: Radio, testId: "nav-intel" },
       { to: "/radar", label: "Radar", icon: RadarIcon, testId: "nav-radar" },
       { to: "/system", label: "System", icon: Server, testId: "nav-system" },
-    ],
-  },
-  {
-    key: "retired",
-    title: "Retired (history)",
-    collapsible: true,
-    defaultOpen: false,
-    retired: true,
-    items: [
-      { to: "/strategy", label: "Vivek / Phase-9", icon: SlidersHorizontal, testId: "nav-strategy" },
-      { to: "/entry", label: "Swing Entry", icon: Target, testId: "nav-entry" },
-      { to: "/intraday", label: "Intraday", icon: Activity, testId: "nav-intraday" },
-      { to: "/alerts", label: "Volume Alerts", icon: Bell, testId: "nav-alerts" },
-      { to: "/research-agent", label: "Research Agent", icon: Bot, testId: "nav-research-agent" },
     ],
   },
 ];

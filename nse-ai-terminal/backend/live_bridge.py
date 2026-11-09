@@ -4308,17 +4308,83 @@ def _collect_p5() -> Dict[str, Any]:
             c.close()
     dip["value"] = dip["capital"] + dip["net"]
 
+    next_steps = _p5_next_steps(home, mom, con, dip)
+
     total_cap = mom["capital"] + con["capital"]
     total_val = mom["equity_at_cost"] + con["sleeve"]
     return {
         "name": "P5 - monthly momentum + BANKNIFTY condor",
         "capital": total_cap, "value": total_val, "pnl": total_val - total_cap,
-        "momentum": mom, "condor": con, "index_dip": dip, "retired": P5_RETIRED,
+        "momentum": mom, "condor": con, "index_dip": dip, "next_steps": next_steps, "retired": P5_RETIRED,
         "backtest": {"window": "Nov-2023 to Sep-2026", "start": 400000, "end": 701558, "cagr_pct": 21.2,
                      "win_pct": 64, "losing_months": "6 of 35", "max_dd_pct": -9.4,
                      "expected_forward": "about 10-13%/yr (backtest window is partly in-sample)"},
         "source": "live",
     }
+
+
+def _p5_next_steps(home: str, mom: Dict[str, Any], con: Dict[str, Any], dip: Dict[str, Any]) -> List[Dict[str, str]]:
+    """Plain-language 'what happens next' for each P5 sleeve (read-only). ai_assisted: true"""
+    from datetime import date, timedelta
+    today = date.today()
+    nxt_month = (today.replace(day=1) + timedelta(days=32)).replace(day=1)
+    sig = (dip.get("signals") or [{}])[0]
+    close, ma200 = sig.get("close"), sig.get("ma200")
+    steps: List[Dict[str, str]] = []
+
+    # momentum
+    if mom.get("holdings"):
+        m_now = f"Invested in {len(mom['holdings'])} stocks."
+    else:
+        m_now = "In cash (earning ~6%/yr) — NIFTY was below its 200-day average at the last monthly check."
+    if close and ma200:
+        side = "above" if close > ma200 else "below"
+        likely = "likely to BUY 10 stocks" if close > ma200 else "likely to stay in cash"
+        m_next = (f"Next check {nxt_month:%d %b}. NIFTY {close:,.0f} is {side} its 200-day average {ma200:,.0f} "
+                  f"right now, so {likely} (decided on that day's price).")
+    else:
+        m_next = f"Next check {nxt_month:%d %b}."
+    steps.append({"book": "Momentum", "now": m_now, "next": m_next})
+
+    # condor: next BANKNIFTY expiry from the options runner's own snapshots
+    exp = None
+    c = _ro(os.path.join(home, "options_oi_history.db"))
+    if c is not None:
+        try:
+            row = c.execute("SELECT MIN(expiry) FROM oi_snapshots WHERE underlying='BANKNIFTY' AND expiry >= ?",
+                            (today.isoformat(),)).fetchone()
+            exp = row[0] if row else None
+        finally:
+            c.close()
+    if con.get("open"):
+        p = con["open"][0]
+        c_now, c_next = f"Condor OPEN on {p.get('underlying')} {p.get('expiry')}.", "Managed every 15 min until expiry."
+    else:
+        c_now = "No condor open."
+        if exp:
+            e = date.fromisoformat(exp)
+            w0, w1 = e - timedelta(days=8), e - timedelta(days=2)
+            if today < w0:
+                c_next = (f"Next BANKNIFTY expiry {e:%d %b}. Entry window {w0:%d %b}–{w1:%d %b} (checked 2:45 pm daily); "
+                          "trades only if options are expensive (IV − realised vol ≥ 5 pts).")
+            elif today <= w1:
+                c_next = f"In the entry window now (expiry {e:%d %b}) — checked 2:45 pm daily, trades only if IV − realised vol ≥ 5 pts."
+            else:
+                c_next = f"Too close to the {e:%d %b} expiry; next window opens before the following monthly expiry."
+        else:
+            c_next = "Waits for the next monthly BANKNIFTY expiry (2–8 days out)."
+    steps.append({"book": "BANKNIFTY condor", "now": c_now, "next": c_next})
+
+    # dip
+    if dip.get("open"):
+        d_now, d_next = "Holding NIFTY.", "Sells on a close above the 5-day average or after 10 days (checked 9:40 am)."
+    else:
+        r = sig.get("rsi2")
+        d_now = "Waiting for a dip." + (f" RSI(2) is {r:.0f}; needs < 5." if r is not None else "")
+        d_next = ("Buys when NIFTY drops sharply 2–3 days while staying above its 200-day average (checked 9:40 am)."
+                  if not (close and ma200 and close <= ma200) else "NIFTY is below its 200-day average — no dip buys until it recovers.")
+    steps.append({"book": "NIFTY dip-buying", "now": d_now, "next": d_next})
+    return steps
 
 
 def get_p5() -> Dict[str, Any]:
