@@ -136,9 +136,11 @@ _movers_refresh = {"running": False, "started": 0.0}
 _cache: Dict[str, Any] = {}
 _cache_locks: Dict[str, threading.Lock] = {}
 _cache_locks_guard = threading.Lock()
+_cache_gen = [0]                                   # bumped by clear_cache(); stale refreshes must not write back
+_revalidate_slots = threading.BoundedSemaphore(2)  # at most 2 background refreshes at once (review fix #9)
 
 
-def _cached(key: str, producer, ttl: Optional[int] = None):
+def _cached(key: str, producer, ttl: Optional[int] = None, swr: bool = False):
     """TTL cache with per-key coalescing: on a cold/expired entry, concurrent
     callers block on ONE producer() call instead of each spawning their own
     subprocess collector. Without this, a burst of requests right after a
@@ -146,11 +148,12 @@ def _cached(key: str, producer, ttl: Optional[int] = None):
     starve each other's CPU and time out — the whole app looks "blank" even
     though each individual request would have been fast against a warm cache.
 
-    Once a value exists, refreshes are stale-while-revalidate: the expired value
-    is served immediately and the producer re-runs on a background thread. The
-    full _collect() legitimately takes ~3.5 min against the real data directory
-    (_intradaypaper and _daymtm alone are ~100s each), so blocking a request on
-    a refresh made every tab hang until it timed out."""
+    swr=True (opt-in, only for the slow "_raw" collector): once a value exists,
+    an expired value is served immediately and the producer re-runs on a
+    background thread. The full _collect() legitimately takes ~3.5 min, so
+    blocking a request on that refresh made every tab hang. Every other key
+    (per-symbol LTP/stock, P5, options) blocks for a fresh value, so a page
+    never shows an hours-old price as current (2026-11-10 review fix #6)."""
     now = time.time()
     ttl = _TTL_SECONDS if ttl is None else ttl
     hit = _cache.get(key)
@@ -160,14 +163,22 @@ def _cached(key: str, producer, ttl: Optional[int] = None):
     with _cache_locks_guard:
         lock = _cache_locks.setdefault(key, threading.Lock())
 
-    if hit:
+    if hit and swr:
         if lock.acquire(blocking=False):
+            if not _revalidate_slots.acquire(blocking=False):
+                lock.release()          # too many refreshes in flight: serve stale, retry on a later request
+                return hit[1]
+            gen = _cache_gen[0]
+
             def _revalidate() -> None:
                 try:
-                    _cache[key] = (time.time(), producer())
+                    value = producer()
+                    if _cache_gen[0] == gen:        # clear_cache() ran meanwhile -> drop the old result
+                        _cache[key] = (time.time(), value)
                 except Exception as exc:  # noqa: BLE001
                     logger.info("background refresh failed for %r (%s)", key, exc)
                 finally:
+                    _revalidate_slots.release()
                     lock.release()
 
             threading.Thread(
@@ -187,6 +198,7 @@ def _cached(key: str, producer, ttl: Optional[int] = None):
 
 
 def clear_cache() -> None:
+    _cache_gen[0] += 1
     _cache.clear()
 
 
@@ -2621,7 +2633,7 @@ def get_screener() -> Dict[str, Any]:
     column (scores / R:R / targets stay from the scan). Raises on any failure."""
     if not LIVE_ENABLED:
         raise RuntimeError("live disabled")
-    raw = _cached("_raw", _collect)
+    raw = _cached("_raw", _collect, swr=True)
     out = _screener_from(raw)
     try:
         _overlay_live_prices(out)
@@ -2639,7 +2651,7 @@ def get_stock(symbol: str) -> Dict[str, Any]:
     the symbol genuinely has no obtainable data (invalid/delisted/no history)."""
     if not LIVE_ENABLED:
         raise RuntimeError("live disabled")
-    raw = _cached("_raw", _collect)
+    raw = _cached("_raw", _collect, swr=True)
     opps = raw.get("opps") or []
     sym = (symbol or "").upper()
     match = next((o for o in opps if (o.get("symbol") or "").upper() == sym), None)
@@ -2665,7 +2677,7 @@ def get_portfolio() -> Dict[str, Any]:
     """Real, current portfolio from the journal. Raises on any failure."""
     if not LIVE_ENABLED:
         raise RuntimeError("live disabled")
-    raw = _cached("_raw", _collect)
+    raw = _cached("_raw", _collect, swr=True)
     return _portfolio_from(raw)
 
 
@@ -2673,7 +2685,7 @@ def get_journal() -> Dict[str, Any]:
     """Real trade journal (open + closed + stats) from the platform journal."""
     if not LIVE_ENABLED:
         raise RuntimeError("live disabled")
-    raw = _cached("_raw", _collect)
+    raw = _cached("_raw", _collect, swr=True)
     return _journal_from(raw)
 
 
@@ -2690,7 +2702,7 @@ def get_market() -> Dict[str, Any]:
     """Real market session status + freshness (indices/breadth from snapshot)."""
     if not LIVE_ENABLED:
         raise RuntimeError("live disabled")
-    raw = _cached("_raw", _collect)
+    raw = _cached("_raw", _collect, swr=True)
     out = _market_from(raw)
     try:
         _overlay_market_indices(out)
@@ -2703,7 +2715,7 @@ def get_home() -> Dict[str, Any]:
     """Real capital allocation + portfolio health for the Home directive."""
     if not LIVE_ENABLED:
         raise RuntimeError("live disabled")
-    raw = _cached("_raw", _collect)
+    raw = _cached("_raw", _collect, swr=True)
     return _home_from(raw)
 
 
@@ -2711,7 +2723,7 @@ def get_alerts() -> Dict[str, Any]:
     """Real volume-spike intraday alerts (from the platform's intraday_log)."""
     if not LIVE_ENABLED:
         raise RuntimeError("live disabled")
-    raw = _cached("_raw", _collect)
+    raw = _cached("_raw", _collect, swr=True)
     return _alerts_from(raw)
 
 
@@ -2719,7 +2731,7 @@ def get_paper() -> Dict[str, Any]:
     """Real paper-trading equity, analytics, positions + kill-switch state."""
     if not LIVE_ENABLED:
         raise RuntimeError("live disabled")
-    raw = _cached("_raw", _collect)
+    raw = _cached("_raw", _collect, swr=True)
     return _paper_from(raw)
 
 
@@ -2727,7 +2739,7 @@ def get_paper_signals() -> List[Dict[str, Any]]:
     """Real recent signals from the paper engine's signals log (read-only)."""
     if not LIVE_ENABLED:
         raise RuntimeError("live disabled")
-    raw = _cached("_raw", _collect)
+    raw = _cached("_raw", _collect, swr=True)
     rows = raw.get("papersignals")
     if rows is None:
         raise RuntimeError("no paper signals in live snapshot")
@@ -3069,7 +3081,7 @@ def get_killswitch() -> Dict[str, Any]:
     """Real broker kill-switch status (read-only, from the platform DB)."""
     if not LIVE_ENABLED:
         raise RuntimeError("live disabled")
-    raw = _cached("_raw", _collect)
+    raw = _cached("_raw", _collect, swr=True)
     return _killswitch_status(raw)
 
 
@@ -3078,7 +3090,7 @@ def get_research_agent() -> Dict[str, Any]:
     """Real research-agent profiles (thesis scores + citations) + summary."""
     if not LIVE_ENABLED:
         raise RuntimeError("live disabled")
-    raw = _cached("_raw", _collect)
+    raw = _cached("_raw", _collect, swr=True)
     return _research_agent_from(raw)
 
 
@@ -3086,7 +3098,7 @@ def get_system_health() -> Dict[str, Any]:
     """Real, offline-safe system health (daily_health checks) + market freshness."""
     if not LIVE_ENABLED:
         raise RuntimeError("live disabled")
-    raw = _cached("_raw", _collect)
+    raw = _cached("_raw", _collect, swr=True)
     return _system_health_from(raw)
 
 
@@ -4258,6 +4270,63 @@ def _ro(path: str):
     return c
 
 
+def _source_constant(rel_path: str, name: str) -> Optional[float]:
+    """Read a numeric module constant (e.g. CONDOR_CAPITAL = 200_000.0) from a paper engine's source, so the
+    terminal never carries its own stale copy (review fix #7). The backend does not import the engines."""
+    try:
+        txt = (Path(str(SS_DIR)) / rel_path).read_text()
+    except OSError:
+        return None
+    m = re.search(rf"^{name}\s*=\s*([0-9_]+(?:\.[0-9]*)?)", txt, re.M)
+    return float(m.group(1).replace("_", "")) if m else None
+
+
+_CLOSES_SCRIPT = r"""
+import json, pickle, sys
+f, syms = sys.argv[1], sys.argv[2:]
+with open(f, "rb") as fh:
+    data = pickle.load(fh)
+out = {}
+for s in syms:
+    df = data.get(s)
+    try:
+        c = df["Close"].dropna()
+        if len(c):
+            out[s] = float(c.iloc[-1])
+    except Exception:
+        pass
+print("@@CLOSES@@" + json.dumps(out))
+"""
+
+
+def _last_closes(symbols: List[str]) -> Dict[str, float]:
+    """Last cached daily close per symbol from the newest ohlcv_90d cache file, read through the swing
+    venv (the backend venv has no pandas) -- marks momentum holdings to market (review fix #5).
+    Cached per (file, symbols); {} if unavailable."""
+    import glob
+    if not symbols or not SS_DIR:
+        return {}
+    files = sorted(glob.glob(str(Path(str(SS_DIR)) / "ohlcv_cache" / "ohlcv_90d_1d_*.pkl")))
+    if not files:
+        return {}
+    key = "closes::" + files[-1] + "::" + ",".join(sorted(symbols))
+
+    def _run():
+        proc = subprocess.run([_resolve_python(SS_DIR), "-c", _CLOSES_SCRIPT, files[-1], *sorted(symbols)],
+                              cwd=str(SS_DIR), capture_output=True, text=True, timeout=_SUBPROCESS_TIMEOUT)
+        o = proc.stdout or ""
+        i = o.find("@@CLOSES@@")
+        if i == -1:
+            raise RuntimeError((proc.stderr or o)[-200:])
+        return json.loads(o[i + len("@@CLOSES@@"):])
+
+    try:
+        return _cached(key, _run, ttl=6 * 3600)
+    except Exception as exc:  # noqa: BLE001
+        logger.info("last-close lookup failed (%s)", exc)
+        return {}
+
+
 def _collect_p5() -> Dict[str, Any]:
     home = os.path.expanduser("~")
     mom: Dict[str, Any] = {"capital": 200000.0, "cash": None, "holdings": [], "fills": [], "rebalances": []}
@@ -4278,9 +4347,15 @@ def _collect_p5() -> Dict[str, Any]:
             c.close()
     at_cost = sum((h["shares"] or 0) * (h["entry_price"] or 0) for h in mom["holdings"])
     mom["equity_at_cost"] = (mom["cash"] or 0) + at_cost
+    marks = _last_closes([h["symbol"] for h in mom["holdings"]])
+    for h in mom["holdings"]:
+        h["last_close"] = marks.get(h["symbol"])
+    marked = sum((h["shares"] or 0) * (marks.get(h["symbol"]) or h["entry_price"] or 0) for h in mom["holdings"])
+    mom["unmarked"] = [h["symbol"] for h in mom["holdings"] if h["symbol"] not in marks]
+    mom["equity"] = (mom["cash"] or 0) + marked
     mom["regime"] = mom["rebalances"][0]["regime"] if mom["rebalances"] else "not run yet"
 
-    con: Dict[str, Any] = {"capital": 200000.0, "open": [], "closed": [], "signals": []}
+    con: Dict[str, Any] = {"capital": _source_constant("vrp_lab/vrp_paper.py", "CONDOR_CAPITAL") or 200000.0, "open": [], "closed": [], "signals": []}
     c = _ro(os.path.join(home, "vrp_paper_trading.db"))
     if c is not None:
         try:
@@ -4296,7 +4371,7 @@ def _collect_p5() -> Dict[str, Any]:
     con.setdefault("trades", 0); con.setdefault("net", 0.0); con.setdefault("wins", 0)
     con["sleeve"] = con["capital"] + con["net"]
 
-    dip: Dict[str, Any] = {"capital": 200000.0, "open": [], "closed": [], "signals": [], "net": 0.0}
+    dip: Dict[str, Any] = {"capital": _source_constant("index_dip/index_dip_paper.py", "CAPITAL") or 200000.0, "open": [], "closed": [], "signals": [], "net": 0.0}
     c = _ro(os.path.join(home, "index_dip_paper.db"))
     if c is not None:
         try:
@@ -4311,10 +4386,12 @@ def _collect_p5() -> Dict[str, Any]:
     next_steps = _p5_next_steps(home, mom, con, dip)
 
     total_cap = mom["capital"] + con["capital"]
-    total_val = mom["equity_at_cost"] + con["sleeve"]
+    total_val = mom["equity"] + con["sleeve"]          # momentum at last close; open condor not marked
+    con["open_unmarked"] = bool(con["open"])
     return {
         "name": "P5 - monthly momentum + BANKNIFTY condor",
         "capital": total_cap, "value": total_val, "pnl": total_val - total_cap,
+        "valuation": ("momentum holdings at last cached close" + (f" (no price: {', '.join(mom['unmarked'])} -> at cost)" if mom["unmarked"] else "")) + ("; open condor shown at 0 until it closes (not marked to market)" if con["open"] else ""),
         "momentum": mom, "condor": con, "index_dip": dip, "next_steps": next_steps, "retired": P5_RETIRED,
         "backtest": {"window": "Nov-2023 to Sep-2026", "start": 400000, "end": 701558, "cagr_pct": 21.2,
                      "win_pct": 64, "losing_months": "6 of 35", "max_dd_pct": -9.4,

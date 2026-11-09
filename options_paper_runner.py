@@ -78,17 +78,28 @@ def _price_map_for(positions: Sequence[Dict]) -> Dict[str, float]:
     return out
 
 
-def _expiry_settlement_exits(pos: Dict) -> Tuple[Optional[Dict[str, float]], Optional[float]]:
+SETTLE_AFTER = (15, 40)   # on expiry day, settle only after the official close (matches vrp_paper)
+
+
+def _expiry_settlement_exits(pos: Dict, now: Optional[datetime] = None
+                             ) -> Tuple[Optional[Dict[str, float]], Optional[float]]:
     """Settle an EXPIRED position at intrinsic value.
 
     Expired options drop off the live quote feed, so ``get_quotes`` returns no
     LTP and a normal close can never complete — the position would occupy a slot
-    forever. On/after expiry an option is worth only its intrinsic value against
+    forever. After expiry an option is worth only its intrinsic value against
     the underlying's settlement level, so we can close it deterministically.
+
+    2026-11-10 review fixes (ai_assisted: true):
+      * on expiry day itself, only after SETTLE_AFTER (a quote gap during the live
+        session must not throw away the remaining time value);
+      * the settlement level is the expiry-day daily close (dates normalised to IST);
+        the live spot is used only on expiry day itself, never for an older expiry.
 
     Returns (exits_by_token, settle_spot) when the position is expired and a
     settlement spot is available, else (None, None).
     """
+    now = now or datetime.now()
     exp = pos.get("expiry")
     if not exp:
         return None, None
@@ -96,30 +107,35 @@ def _expiry_settlement_exits(pos: Dict) -> Tuple[Optional[Dict[str, float]], Opt
         exp_date = date.fromisoformat(str(exp)[:10])
     except (TypeError, ValueError):
         return None, None
-    if exp_date > date.today():
-        return None, None  # not expired yet — a live quote should exist
+    today = now.date()
+    if exp_date > today or (exp_date == today and (now.hour, now.minute) < SETTLE_AFTER):
+        return None, None  # still trading -- a live quote should exist (retry next run)
 
     import options_chain as oc
 
     settle_spot: Optional[float] = None
     candles = oc.get_underlying_candles(pos.get("underlying"), days=60, interval="1d")
     if candles is not None and not candles.empty:
-        key = exp_date.isoformat()
         try:
-            idx = candles.index.strftime("%Y-%m-%d")
-            hits = candles[idx == key]
-            if not hits.empty:
-                settle_spot = float(hits["Close"].iloc[-1])
-            else:  # expiry not a candle row (holiday/data gap) -> last close on/before it
-                prior = candles[idx <= key]
-                if not prior.empty:
-                    settle_spot = float(prior["Close"].iloc[-1])
+            idx = candles.index
+            if getattr(idx, "tz", None) is not None:   # some bars are stamped 18:30 UTC (AGENTS.md trap 13)
+                idx = idx.tz_convert("Asia/Kolkata")
+            days = list(idx.strftime("%Y-%m-%d"))
+            key = exp_date.isoformat()
+            if key in days:
+                settle_spot = float(candles["Close"].iloc[len(days) - 1 - days[::-1].index(key)])
+            elif days and max(days) > key:
+                # the feed has bars after the expiry but none on it (holiday-shifted expiry):
+                # the last close on/before it is the settlement level
+                prior = [i for i, d in enumerate(days) if d <= key]
+                if prior:
+                    settle_spot = float(candles["Close"].iloc[prior[-1]])
         except Exception:
             settle_spot = None
+    if settle_spot is None and exp_date == today:
+        settle_spot = oc.get_spot(pos.get("underlying"))   # post-close spot, expiry day only
     if settle_spot is None:
-        settle_spot = oc.get_spot(pos.get("underlying"))
-    if settle_spot is None:
-        return None, None
+        return None, None  # no reliable settlement level yet -- retry next run
 
     exits: Dict[str, float] = {}
     for leg in pos.get("legs", []):
@@ -290,8 +306,7 @@ def cmd_manage(args) -> int:
                 if exits is None:
                     print(f"  {tag} EXIT ({decision['reason']}) but legs unpriced")
                     continue
-                if decision["reason"] != "TIME_STOP":
-                    decision["reason"] = "EXPIRY_SETTLE"
+                decision["reason"] = "EXPIRY_SETTLE"   # settled at intrinsic, not a market exit
             if args.dry_run:
                 print(f"  {tag} would EXIT ({decision['reason']}) "
                       f"pnl={_fmt_inr(decision['unrealized_pnl'])}")

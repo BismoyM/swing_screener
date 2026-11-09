@@ -98,21 +98,36 @@ def test_back_adjusted_split_on_held_name_preserves_value(cache):
     assert not after["frozen"]
 
 
-def test_unadjusted_bonus_jump_is_rescaled_by_the_standard_ratio(cache):
+def test_ratio_matching_jump_freezes_until_the_cache_confirms_the_split(cache):
     cache["write"](upto=-1)                                      # book opened yesterday
     _rebalance()
     before = _holdings()["S10"]
     s = cache["series"]["S10"].copy()
-    s[-1] = s[-2] * 0.5 * 1.02                                   # today: 1:1 bonus + a real +2%
+    s[-1] = s[-2] * 0.5 * 1.02                                   # today: -49%: a 1:1 bonus OR a real crash
     cache["series"]["S10"] = s
     cache["write"]()
     conn = mp._connect()
     _, raw, _, _ = mp.load_prices(["S10"])
     mp.reconcile(conn, raw, date.today().isoformat())
     conn.commit()
+    mid = _holdings()["S10"]
+    assert mid["frozen"] == 1 and mid["shares"] == before["shares"]   # no guess either way
+    assert mid["frozen_reason"].startswith(mp.PENDING_SPLIT)
+    # a genuine crash: the cache never back-adjusts -> stays frozen on the next run
+    mp.reconcile(conn, raw, date.today().isoformat())
+    conn.commit()
+    assert _holdings()["S10"]["frozen"] == 1
+    # it WAS a bonus: the cache back-adjusts all earlier closes by 0.5 -> auto-confirmed, shares doubled
+    s2 = s.copy()
+    s2[:-1] = s2[:-1] * 0.5
+    cache["series"]["S10"] = s2
+    cache["write"]()
+    _, raw2, _, _ = mp.load_prices(["S10"])
+    mp.reconcile(conn, raw2, date.today().isoformat())
+    conn.commit()
     after = _holdings()["S10"]
-    assert after["shares"] == pytest.approx(before["shares"] * 2, rel=1e-9)   # ratio 0.5 exactly
     assert not after["frozen"]
+    assert after["shares"] == pytest.approx(before["shares"] * 2, rel=1e-9)
 
 
 def test_unexplained_drop_freezes_and_is_never_sold(cache):
@@ -166,7 +181,7 @@ def test_overweight_winner_is_trimmed_back_to_equal_weight(cache):
     assert mp._cash(mp._connect()) >= 0
 
 
-def test_ranking_ignores_split_jump_but_counts_real_crash(cache):
+def test_ranking_skips_ambiguous_ratio_jump_and_counts_real_crash(cache):
     s11 = cache["series"]["S11"].copy()
     s11[150:] = s11[150:] * 0.2                                  # unadjusted 1:5 split mid-year
     s10 = cache["series"]["S10"].copy()
@@ -176,7 +191,7 @@ def test_ranking_ignores_split_jump_but_counts_real_crash(cache):
     px, raw, nifty, _ = mp.load_prices()
     targets, regime, _, _ = mp.pick_targets(px, nifty)
     assert regime == "RISK_ON"
-    assert targets[0] == "S11"                                   # still the strongest name
+    assert "S11" not in targets                                  # unadjusted ratio jump: ambiguous -> skipped
     assert "S10" not in targets                                  # the crash counts
 
 

@@ -193,15 +193,20 @@ def pick_targets(px, nifty):
     rets = window.pct_change(fill_method=None).iloc[1:]
     # neutralise one-day moves that look like unadjusted splits/bonuses; keep genuine moves
     ca = pd.DataFrame(False, index=rets.index, columns=rets.columns)
+    # The cache is back-adjusted, so a confirmed split/bonus does not show up as a jump. A jump that still
+    # matches a standard ratio is ambiguous (unadjusted split OR a genuine crash of that size): we cannot tell,
+    # so the name is left out of this month's ranking rather than guessed either way (2026-11-10 review fix).
+    ambiguous = set()
     for (d, sym), r in rets[rets.abs() > JUMP_LIMIT].stack().items():
         if snap_ratio(1 + r):
-            ca.loc[d, sym] = True
-            print(f"  NOTE {sym} {d.date()} one-day move {r:+.0%} looks like a split/bonus -- ignored in ranking")
+            ambiguous.add(sym)
+            print(f"  NOTE {sym} {d.date()} one-day move {r:+.0%} matches a split/bonus ratio but the cache has not "
+                  f"adjusted it -- left out of this month's ranking (could be a real crash)")
         else:
             print(f"  WARNING {sym} {d.date()} one-day move {r:+.0%} kept as a real move (check if it was a demerger)")
-    clean = rets.mask(ca, 0.0)
-    mom = (1 + clean.fillna(0)).prod() - 1
+    mom = (1 + rets.fillna(0)).prod() - 1
     eligible = (window.notna().mean() >= 0.95) & px.iloc[-1].notna()   # full year AND a current price
+    eligible &= ~eligible.index.isin(list(ambiguous))
     mom = mom[eligible]
     return list(mom.nlargest(TOP_N).index), "RISK_ON", now, ma
 
@@ -224,8 +229,36 @@ def _rescale(conn, day, h, f, why):
     h["shares"], h["entry_price"] = shares, entry
 
 
+PENDING_SPLIT = "possible split/bonus ratio"
+
+
+def confirm_pending_splits(conn, raw, day):
+    """Unfreeze holdings frozen as a possible split once the cache has back-adjusted their history by the
+    same ratio (a genuine crash is never back-adjusted, so it stays frozen for a human)."""
+    for row in conn.execute("SELECT * FROM mom_holdings WHERE frozen=1 AND frozen_reason LIKE ?",
+                            (PENDING_SPLIT + "%",)).fetchall():
+        h = dict(row)
+        sym = h["symbol"]
+        try:
+            f = float(h["frozen_reason"][len(PENDING_SPLIT):].split(":")[0])
+        except ValueError:
+            continue
+        s = raw[sym].dropna() if sym in raw else pd.Series(dtype=float)
+        prior = s[s.index <= pd.Timestamp(h["ref_date"])]
+        if prior.empty or not h["ref_close"]:
+            continue
+        g = float(prior.iloc[-1]) / float(h["ref_close"])
+        if abs(g / f - 1) <= ADJ_TOL:
+            _rescale(conn, day, h, g, f"cache back-adjusted {sym} by {g:.4f} -- split/bonus confirmed")
+            conn.execute("UPDATE mom_holdings SET frozen=0, frozen_reason=NULL, ref_date=?, ref_close=? "
+                         "WHERE symbol=?", (s.index[-1].date().isoformat(), float(s.iloc[-1]), sym))
+            _log(conn, day, sym, "RESOLVE", h["shares"], h["entry_price"], note=f"auto: split confirmed by cache ({g:.4f})")
+            print(f"  RESOLVED {sym}: split/bonus confirmed by the back-adjusted cache")
+
+
 def reconcile(conn, raw, day):
     """Bring every unfrozen holding's share count in line with the cache's price basis."""
+    confirm_pending_splits(conn, raw, day)
     for row in conn.execute("SELECT * FROM mom_holdings WHERE COALESCE(frozen,0)=0").fetchall():
         h = dict(row)
         sym = h["symbol"]
@@ -250,8 +283,13 @@ def reconcile(conn, raw, day):
             if abs(r) <= JUMP_LIMIT:
                 continue
             f = snap_ratio(1 + r)
-            if f:   # rescale by the corporate ratio itself; the rest of that day's move is real P&L
-                _rescale(conn, day, h, f, f"unadjusted {r:+.0%} on {d.date()} matches ratio {f:.3f}")
+            if f:   # could be an unadjusted split/bonus OR a genuine crash of that size: never guess (it
+                # would hide a real loss). Freeze; confirm_pending_splits() unfreezes it once the back-adjusted
+                # cache rewrites the history by this ratio, otherwise a human resolves it.
+                _freeze(conn, day, sym, f"{PENDING_SPLIT} {f:.6f}: {r:+.0%} on {d.date()} -- waiting for the cache to "
+                                        f"back-adjust (or `resolve {sym} --ratio {f:.3f}` / `--genuine`)")
+                frozen = True
+                break
             else:
                 _freeze(conn, day, sym, f"unexplained {r:+.0%} on {d.date()} (demerger or real crash?)")
                 frozen = True
