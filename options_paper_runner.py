@@ -33,7 +33,9 @@ from typing import Dict, List, Optional, Sequence, Tuple
 logger = logging.getLogger(__name__)
 
 DEFAULT_UNDERLYINGS = ["NIFTY", "BANKNIFTY"]
-MAX_CONCURRENT = 4
+MAX_CONCURRENT = 2   # halved from 4 on 2026-11-10: round-6 backtest of these rules lost money (ai_assisted: true)
+# Safety stop (2026-11-10): no NEW entries once the book's booked profit falls below this; exits still run.
+MIN_REALIZED_TO_TRADE = 20_000.0
 DEFAULT_SCAN_LIMIT = 25
 
 
@@ -171,6 +173,10 @@ def cmd_trade(args) -> int:
 
     if len(open_positions) >= args.max_positions:
         print(f"at capacity: {len(open_positions)}/{args.max_positions} open")
+        return 0
+    realized = float(state.get("realized_pnl") or 0.0)
+    if realized < MIN_REALIZED_TO_TRADE:
+        print(f"SAFETY STOP: booked P&L {_fmt_inr(realized)} < {_fmt_inr(MIN_REALIZED_TO_TRADE)} -- no new entries")
         return 0
 
     held = {p.get("underlying") for p in open_positions}

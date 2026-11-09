@@ -1,0 +1,17 @@
+{'config': 'base', 'trades': 143, 'invested_pct': np.float64(70.3), 'IS_cagr': np.float64(27.13), 'IS_maxdd': np.float64(-16.38), 'IS_sharpe': np.float64(1.32), 'OOS_cagr': np.float64(18.1), 'OOS_maxdd': np.float64(-16.68), 'OOS_sharpe': np.float64(0.9), 'y2022': -0.3, 'y2023': 58.8, 'y2024': 24.2, 'y2025': 25.6, 'y2026': 0.7}
+{'config': 'confirm1_band0', 'trades': 171, 'invested_pct': np.float64(76.6), 'IS_cagr': np.float64(31.75), 'IS_maxdd': np.float64(-17.23), 'IS_sharpe': np.float64(1.47), 'OOS_cagr': np.float64(10.54), 'OOS_maxdd': np.float64(-24.39), 'OOS_sharpe': np.float64(0.57), 'y2022': 2.1, 'y2023': 66.0, 'y2024': 24.2, 'y2025': 4.9, 'y2026': 0.7}
+{'config': 'confirm1_band1', 'trades': 171, 'invested_pct': np.float64(76.0), 'IS_cagr': np.float64(29.68), 'IS_maxdd': np.float64(-18.76), 'IS_sharpe': np.float64(1.4), 'OOS_cagr': np.float64(10.4), 'OOS_maxdd': np.float64(-24.66), 'OOS_sharpe': np.float64(0.57), 'y2022': 2.1, 'y2023': 61.1, 'y2024': 24.2, 'y2025': 4.6, 'y2026': 0.7}
+{'config': 'confirm3_band0', 'trades': 161, 'invested_pct': np.float64(73.9), 'IS_cagr': np.float64(28.74), 'IS_maxdd': np.float64(-19.22), 'IS_sharpe': np.float64(1.37), 'OOS_cagr': np.float64(17.01), 'OOS_maxdd': np.float64(-16.68), 'OOS_sharpe': np.float64(0.86), 'y2022': 1.4, 'y2023': 60.0, 'y2024': 24.2, 'y2025': 22.4, 'y2026': 0.7}
+{'config': 'confirm3_band1', 'trades': 157, 'invested_pct': np.float64(73.1), 'IS_cagr': np.float64(27.3), 'IS_maxdd': np.float64(-19.22), 'IS_sharpe': np.float64(1.31), 'OOS_cagr': np.float64(18.1), 'OOS_maxdd': np.float64(-16.68), 'OOS_sharpe': np.float64(0.9), 'y2022': 0.1, 'y2023': 58.6, 'y2024': 24.2, 'y2025': 25.6, 'y2026': 0.7}
+{'config': 'confirm5_band0', 'trades': 148, 'invested_pct': np.float64(71.7), 'IS_cagr': np.float64(30.29), 'IS_maxdd': np.float64(-16.38), 'IS_sharpe': np.float64(1.44), 'OOS_cagr': np.float64(18.1), 'OOS_maxdd': np.float64(-16.68), 'OOS_sharpe': np.float64(0.9), 'y2022': 0.1, 'y2023': 65.9, 'y2024': 24.2, 'y2025': 25.6, 'y2026': 0.7}
+{'config': 'confirm5_band1', 'trades': 143, 'invested_pct': np.float64(70.3), 'IS_cagr': np.float64(27.13), 'IS_maxdd': np.float64(-16.38), 'IS_sharpe': np.float64(1.32), 'OOS_cagr': np.float64(18.1), 'OOS_maxdd': np.float64(-16.68), 'OOS_sharpe': np.float64(0.9), 'y2022': -0.3, 'y2023': 58.8, 'y2024': 24.2, 'y2025': 25.6, 'y2026': 0.7}
+
+variants not worse than base OOS: 3 of 6
+        config  trades  invested_pct  IS_cagr  IS_maxdd  IS_sharpe  OOS_cagr  OOS_maxdd  OOS_sharpe  y2022  y2023  y2024  y2025  y2026
+          base     143          70.3    27.13    -16.38       1.32     18.10     -16.68        0.90   -0.3   58.8   24.2   25.6    0.7
+confirm1_band0     171          76.6    31.75    -17.23       1.47     10.54     -24.39        0.57    2.1   66.0   24.2    4.9    0.7
+confirm1_band1     171          76.0    29.68    -18.76       1.40     10.40     -24.66        0.57    2.1   61.1   24.2    4.6    0.7
+confirm3_band0     161          73.9    28.74    -19.22       1.37     17.01     -16.68        0.86    1.4   60.0   24.2   22.4    0.7
+confirm3_band1     157          73.1    27.30    -19.22       1.31     18.10     -16.68        0.90    0.1   58.6   24.2   25.6    0.7
+confirm5_band0     148          71.7    30.29    -16.38       1.44     18.10     -16.68        0.90    0.1   65.9   24.2   25.6    0.7
+confirm5_band1     143          70.3    27.13    -16.38       1.32     18.10     -16.68        0.90   -0.3   58.8   24.2   25.6    0.7
