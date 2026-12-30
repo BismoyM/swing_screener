@@ -269,13 +269,60 @@ def _alltrades():
     from journal import get_all_trades
     return get_all_trades(50) or []
 
-def _closes(symbols):
+_OHLCV = {}
+
+def _cache_close(sym):
+    # newest daily close for sym across the ohlcv caches (the screener snapshot only covers scanned names,
+    # so a held stock that drops out of the scan keeps a weeks-old price -- 2026-11-13 TDPOWERSYS fix)
+    import glob, os, pickle
+    if not _OHLCV:
+        files = sorted(glob.glob("ohlcv_cache/ohlcv_*_1d_*.pkl"), key=os.path.getmtime)[-4:]
+        _OHLCV["files"] = []
+        for f in reversed(files):
+            try:
+                with open(f, "rb") as fh:
+                    _OHLCV["files"].append(pickle.load(fh))
+            except Exception:
+                pass
+    best = None
+    for data in _OHLCV["files"]:
+        df = data.get(sym) if isinstance(data, dict) else None
+        if df is None:
+            continue
+        try:
+            c = df["Close"].dropna()
+            if not len(c):
+                continue
+            idx = c.index
+            if getattr(idx, "tz", None) is not None:
+                idx = idx.tz_convert("Asia/Kolkata")
+            d = str(idx[-1].date())
+            if best is None or d > best[0]:
+                best = (d, float(c.iloc[-1]))
+        except Exception:
+            continue
+    return best
+
+def _fresh_close(sym):
+    # the newer of the screener snapshot close and the ohlcv-cache close
     import snapshot
+    snap_px, snap_d = None, ""
+    try:
+        row = snapshot.get_latest(sym) or {}
+        snap_px = row.get("close") or row.get("snapshot_close") or row.get("price")
+        snap_d = str(row.get("data_timestamp") or "")[:10]
+    except Exception:
+        pass
+    cc = _cache_close(sym)
+    if cc and (snap_px is None or cc[0] > snap_d):
+        return cc[1]
+    return snap_px
+
+def _closes(symbols):
     res = {}
     for s in symbols:
         try:
-            row = snapshot.get_latest(s) or {}
-            res[s] = row.get("close") or row.get("snapshot_close") or row.get("price")
+            res[s] = _fresh_close(s)
         except Exception:
             res[s] = None
     return res
@@ -330,8 +377,7 @@ def _ltholdings():
     rows = []
     for sym, m in HOLDINGS_META.items():
         try:
-            snap = snapshot.get_latest(sym) or {}
-            cur = snap.get("close") or snap.get("snapshot_close") or snap.get("price")
+            cur = _fresh_close(sym)
         except Exception:
             cur = None
         rows.append({
@@ -2319,6 +2365,15 @@ try:
     import journal
     for t in (journal.get_open_trades() or []):
         _add(t.get("symbol"))
+except Exception:
+    pass
+# P5 momentum paper holdings (2026-12-02, owner: "holdings not showing realtime updates"). ai_assisted: true
+try:
+    import sqlite3 as _sq
+    _mc = _sq.connect("file:%s?mode=ro" % os.path.expanduser("~/momentum_paper_trading.db"), uri=True)
+    for (_s,) in _mc.execute("SELECT symbol FROM mom_holdings WHERE shares > 0"):
+        _add(_s)
+    _mc.close()
 except Exception:
     pass
 
@@ -4347,9 +4402,22 @@ def _collect_p5() -> Dict[str, Any]:
             c.close()
     at_cost = sum((h["shares"] or 0) * (h["entry_price"] or 0) for h in mom["holdings"])
     mom["equity_at_cost"] = (mom["cash"] or 0) + at_cost
-    marks = _last_closes([h["symbol"] for h in mom["holdings"]])
+    syms = [h["symbol"] for h in mom["holdings"]]
+    closes = _last_closes(syms)
+    # live LTP (20s price cache, Angel One -> yfinance) first, last cached close as fallback. ai_assisted: true
+    try:
+        lp = get_live_prices() or {}
+    except Exception:
+        lp = {}
+    live = {k: float(v) for k, v in (lp.get("prices") or {}).items() if k in syms and v}
+    marks = {s: live.get(s) or closes.get(s) for s in syms if live.get(s) or closes.get(s)}
     for h in mom["holdings"]:
-        h["last_close"] = marks.get(h["symbol"])
+        h["last_close"] = closes.get(h["symbol"])
+        h["ltp"] = marks.get(h["symbol"])
+        h["live"] = h["symbol"] in live
+        h["pnl"] = round(((h["ltp"] or 0) - (h["entry_price"] or 0)) * (h["shares"] or 0), 2) if h["ltp"] else None
+    mom["prices_as_of"] = lp.get("as_of") if live else None
+    mom["prices_live"] = bool(live)
     marked = sum((h["shares"] or 0) * (marks.get(h["symbol"]) or h["entry_price"] or 0) for h in mom["holdings"])
     mom["unmarked"] = [h["symbol"] for h in mom["holdings"] if h["symbol"] not in marks]
     mom["equity"] = (mom["cash"] or 0) + marked
@@ -4391,7 +4459,7 @@ def _collect_p5() -> Dict[str, Any]:
     return {
         "name": "P5 - monthly momentum + BANKNIFTY condor",
         "capital": total_cap, "value": total_val, "pnl": total_val - total_cap,
-        "valuation": ("momentum holdings at last cached close" + (f" (no price: {', '.join(mom['unmarked'])} -> at cost)" if mom["unmarked"] else "")) + ("; open condor shown at 0 until it closes (not marked to market)" if con["open"] else ""),
+        "valuation": (("momentum holdings at live LTP" if mom.get("prices_live") else "momentum holdings at last cached close") + (f" (no price: {', '.join(mom['unmarked'])} -> at cost)" if mom["unmarked"] else "")) + ("; open condor shown at 0 until it closes (not marked to market)" if con["open"] else ""),
         "momentum": mom, "condor": con, "index_dip": dip, "next_steps": next_steps, "retired": P5_RETIRED,
         "backtest": {"window": "Nov-2023 to Sep-2026", "start": 400000, "end": 701558, "cagr_pct": 21.2,
                      "win_pct": 64, "losing_months": "6 of 35", "max_dd_pct": -9.4,

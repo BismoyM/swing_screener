@@ -47,11 +47,11 @@ HOLDINGS = [
     "AZAD",       # Azad Engineering — aerospace precision
     "BSE",        # BSE Ltd — stock exchange
     "RADICO",     # Radico Khaitan — premium spirits
-    "RELIANCE",   # Reliance Industries
     "ANANTRAJ",   # Anant Raj — data centres + realty
     # COALINDIA exited 2026-08-03 at ~₹414, -₹50 loss
     # TITAN exited 2026-08-26 at ₹5,124, +₹131 (+2.63%)
     # HFCL exited 2026-10-21 at ₹274.15 (23 sh), +₹1,374.80 (+27.88%) — journal id 25
+    # RELIANCE exited 2026-11-12 at ₹1,337.00 (98 sh @ ₹1,289.95), +₹4,610.90 gross (+3.65%) — journal id 27
     # NOTE: HINDCOPPER and TDPOWERSYS are also held at the broker but are tracked as
     # OPEN journal trades (ids 23, 24). Deployed capital = HOLDINGS_META + open journal
     # trades, so listing them here too would double-count them. Leave them out.
@@ -65,17 +65,19 @@ LONG_TERM_HOLDINGS = HOLDINGS
 # Exited: E2E (+23.2%), HEG (+12.2%), KSHINTL (+11.5%) on 2026-07-28 — +₹3,263 realized
 # Exited: COALINDIA at stop on 2026-08-03 — -₹50 realized
 # Exited: HFCL on 2026-10-21 at ₹274.15 — +₹1,374.80 realized (journal id 25)
-# Long-term book invested: ₹2,60,899.90  |  6 holdings
-# Plus OPEN journal trades HINDCOPPER (₹23,822.48) and TDPOWERSYS (₹32,459.60) — NOT listed
+# Exited: RELIANCE on 2026-11-12 at ₹1,337.00 — +₹4,610.90 realized gross (journal id 27)
+# Long-term book invested: ₹1,34,485.00  |  5 holdings (2026-11-13, after the RELIANCE exit)
+# Plus OPEN journal trades HINDCOPPER (₹23,822.48), TDPOWERSYS (44 @ ₹792.78 = ₹34,882.32) and CPPLUS
+# (6 @ ₹4,280.03 = ₹25,680.18) — NOT listed
 # here, see the note in HOLDINGS above. Broker grand total invested: ₹3,17,182.25.
 HOLDINGS_META = {
     #            avg_price   first_buy      qty   invested (broker — exact from holdings page)
     "ANANTRAJ":  {"entry_price": 562.24,  "entry_date": "2026-07-09", "shares": 21,  "allocated": 11807.00},
     "AZAD":      {"entry_price": 2442.95, "entry_date": "2026-07-13", "shares": 2,   "allocated": 4885.90},
-    "BSE":       {"entry_price": 3698.92, "entry_date": "2025-12-09", "shares": 11,  "allocated": 40688.10},
+    # BSE exited 2026-11-23 at ₹3,967.20 (all 11 sh), +₹2,951.08 gross — journal id 28
     "PARAS":     {"entry_price": 1310.08, "entry_date": "2026-07-13", "shares": 25,  "allocated": 32752.00},
     "RADICO":    {"entry_price": 4032.00, "entry_date": "2026-02-11", "shares": 11,  "allocated": 44352.00},
-    "RELIANCE":  {"entry_price": 1289.95, "entry_date": "2026-07-09", "shares": 98,  "allocated": 126414.90},
+    # RELIANCE exited 2026-11-12 at ₹1,337.00 (all 98 sh), +₹4,610.90 gross — journal id 27
     # COALINDIA exited 2026-08-03 at ~₹414 (stop hit), -₹50.34 loss
     # SBCL exited 2026-08-10 at ₹1,025.05 (+₹1,590.50, +18.4%), RSI 87 overbought
     # TITAN exited 2026-08-26 at ₹5,124.00 (1 sh @ ₹4,992.60, +₹131.40, +2.63%)
@@ -1233,7 +1235,16 @@ def send_telegram_long(message: str, parse_mode=None) -> str:
     return status
 
 
+# Owner 2026-11-24: "I don't want any more mails" (morning + screening). Every cron email goes through
+# send_email (automate.py imports it), so this one switch stops them all; jobs and Telegram keep running.
+# Set True to re-enable.   ai_assisted: true
+EMAIL_ENABLED = False
+
+
 def send_email(subject: str, html_body: str) -> bool:
+    if not EMAIL_ENABLED:
+        print(f"Email disabled (notify.EMAIL_ENABLED=False) - not sent: {subject}")
+        return False
     import time as _time
     msg = MIMEMultipart("alternative")
     msg["Subject"] = subject

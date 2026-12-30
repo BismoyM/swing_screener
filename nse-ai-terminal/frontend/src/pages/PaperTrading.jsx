@@ -32,7 +32,7 @@ export default function PaperTrading() {
     refetchInterval: 60000,
   });
   const { data: ks, refetch: refetchKs } = useQuery({ queryKey: ["killswitch"], queryFn: endpoints.killswitch });
-  const { data: p5 } = useQuery({ queryKey: ["paper-p5"], queryFn: endpoints.paperP5, refetchInterval: 60000 });
+  const { data: p5 } = useQuery({ queryKey: ["paper-p5"], queryFn: endpoints.paperP5, refetchInterval: 20000 }); // 20s: live LTP on P5 holdings (2026-12-02)
   const { data: opt, refetch: refetchOpt } = useQuery({
     queryKey: ["paperOptions"],
     queryFn: endpoints.paperOptions,
@@ -413,8 +413,8 @@ function P5Tab({ p5 }) {
       <div className="grid lg:grid-cols-2 gap-4">
         <Panel title={`Momentum holdings · ${(m.holdings || []).length}`} className="p-0" testId="p5-holdings">
           {(m.holdings || []).length ? (
-            <table className="w-full"><thead><tr><th className={th}>Symbol</th><th className={th}>Shares</th><th className={th}>Entry</th><th className={th}>Last</th><th className={th}>Since</th></tr></thead>
-              <tbody>{m.holdings.map((h) => (<tr key={h.symbol} className="border-t border-white/[0.04]"><td className={td}>{h.symbol}{h.frozen ? " (frozen)" : ""}</td><td className={td}>{fmtNum(h.shares, 0)}</td><td className={td}>{fmtNum(h.entry_price)}</td><td className={`${td} ${h.last_close == null ? "" : h.last_close >= h.entry_price ? "text-bull" : "text-bear"}`}>{h.last_close != null ? fmtNum(h.last_close) : "—"}</td><td className={td}>{h.entry_date}</td></tr>))}</tbody></table>
+            <table className="w-full"><thead><tr><th className={th}>Symbol</th><th className={th}>Shares</th><th className={th}>Entry</th><th className={th}>LTP</th><th className={th}>P&amp;L</th><th className={th}>Since</th></tr></thead>
+              <tbody>{m.holdings.map((h) => (<tr key={h.symbol} className="border-t border-white/[0.04]"><td className={td}>{h.symbol}{h.frozen ? " (frozen)" : ""}</td><td className={td}>{fmtNum(h.shares, 0)}</td><td className={td}>{fmtNum(h.entry_price)}</td><td className={`${td} ${h.ltp == null ? "" : h.ltp >= h.entry_price ? "text-bull" : "text-bear"}`} title={h.live ? "live LTP" : "last close (no live price)"}>{h.ltp != null ? fmtNum(h.ltp) : "—"}{h.live ? <span className="ml-1 text-[9px] text-bull">●</span> : null}</td><td className={`${td} ${h.pnl == null ? "" : h.pnl >= 0 ? "text-bull" : "text-bear"}`}>{h.pnl != null ? `${fmtINR(h.pnl)} (${(((h.ltp / h.entry_price) - 1) * 100).toFixed(1)}%)` : "—"}</td><td className={td}>{h.entry_date}</td></tr>))}</tbody></table>
           ) : <div className="p-4 text-xs text-slate-400">In cash — NIFTY below its 200-day average at the last rebalance.</div>}
         </Panel>
         <Panel title="Momentum rebalances" className="p-0" testId="p5-rebal">
